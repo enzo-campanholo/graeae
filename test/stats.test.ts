@@ -142,6 +142,7 @@ describe("the media connection's statistics", () => {
       estimate: 6_812_346,
       keyFrames: 4,
       resolutionChanges: 3,
+      pli: 2,
       capture: { surface: "browser", width: 1912, height: 1011 },
     });
     // The estimate is the connection's, so it rides on the picture sent alone.
@@ -157,6 +158,91 @@ describe("the media connection's statistics", () => {
     });
     expect(inbound).not.toHaveProperty("estimate");
     expect(inAudio).toMatchObject({ direction: "in", kind: "audio", audioLevel: 0.041, nack: 1 });
+  });
+
+  // Two readings 15 s apart, as Chromium gives them for a picture sent and one received:
+  // the means are over that reading's own frames and packets.
+  function counters(at: number, sent: Record<string, number>, received: Record<string, number>): StatsEntry[] {
+    return [
+      { id: "SRC", type: "media-source", kind: "video", trackIdentifier: "track-1", framesPerSecond: 59.94 },
+      { id: "OUT", type: "outbound-rtp", kind: "video", mid: "0", timestamp: at, mediaSourceId: "SRC", ...sent },
+      { id: "IN", type: "inbound-rtp", kind: "video", mid: "2", timestamp: at, ...received },
+    ];
+  }
+
+  it("give a picture's encode, send and decode means over the reading's own 15 s, and what the sharer was asked", () => {
+    const counted: Counted = new Map();
+    const first = streamSummaries(
+      counters(
+        1_000,
+        { framesEncoded: 100, qpSum: 2_500, totalEncodeTime: 0.5, packetsSent: 1_000, totalPacketSendDelay: 2, pliCount: 1, firCount: 0, nackCount: 4, hugeFramesSent: 1 },
+        { framesDecoded: 90, totalDecodeTime: 0.27, jitterBufferDelay: 3.6, jitterBufferEmittedCount: 90, keyFramesDecoded: 1 },
+      ),
+      counted,
+    );
+    // The first reading has nothing to take a mean against, but its counts are as they stand.
+    expect(first[0]).toEqual({ direction: "out", kind: "video", mid: "0", captureFps: 59.9, pli: 1, fir: 0, nack: 4, hugeFrames: 1 });
+    expect(first[1]).toEqual({ direction: "in", kind: "video", mid: "2", layer: null, keyFramesDecoded: 1 });
+
+    const [out, inbound] = streamSummaries(
+      counters(
+        16_000,
+        { framesEncoded: 1_000, qpSum: 23_000, totalEncodeTime: 3.65, packetsSent: 11_000, totalPacketSendDelay: 37, pliCount: 3, firCount: 1, nackCount: 9, hugeFramesSent: 4 },
+        { framesDecoded: 890, totalDecodeTime: 2.67, jitterBufferDelay: 51.6, jitterBufferEmittedCount: 890, keyFramesDecoded: 5 },
+      ),
+      counted,
+    );
+
+    expect(out).toEqual({
+      direction: "out",
+      kind: "video",
+      mid: "0",
+      captureFps: 59.9,
+      pli: 3,
+      fir: 1,
+      nack: 9,
+      hugeFrames: 4,
+      qp: 22.8, // 20,500 / 900
+      encodeMs: 3.5, // 3.15 s / 900 frames
+      sendDelay: 3.5, // 35 s / 10,000 packets
+    });
+    expect(inbound).toEqual({
+      direction: "in",
+      kind: "video",
+      mid: "2",
+      layer: null,
+      keyFramesDecoded: 5,
+      decodeMs: 3, // 2.4 s / 800 frames
+      jitterBufferMs: 60, // 48 s / 800 frames
+    });
+  });
+
+  it("leave a mean out when what it divides by did not move, never 0 or NaN", () => {
+    const counted: Counted = new Map();
+    const still = counters(
+      1_000,
+      { framesEncoded: 100, qpSum: 2_500, totalEncodeTime: 0.5, packetsSent: 1_000, totalPacketSendDelay: 2 },
+      { framesDecoded: 90, totalDecodeTime: 0.27, jitterBufferDelay: 3.6, jitterBufferEmittedCount: 90 },
+    );
+    streamSummaries(still, counted);
+
+    const [out, inbound] = streamSummaries(
+      still.map((entry) => ({ ...entry, timestamp: 16_000 })),
+      counted,
+    );
+
+    for (const field of ["qp", "encodeMs", "sendDelay"]) expect(out).not.toHaveProperty(field);
+    for (const field of ["decodeMs", "jitterBufferMs"]) expect(inbound).not.toHaveProperty(field);
+  });
+
+  it("leave a mean out when the browser does not give its counter, as Firefox does not", () => {
+    const counted: Counted = new Map();
+    streamSummaries(counters(1_000, { framesEncoded: 100 }, { framesDecoded: 90 }), counted);
+
+    const [out, inbound] = streamSummaries(counters(16_000, { framesEncoded: 1_000 }, { framesDecoded: 890 }), counted);
+
+    expect(out).toEqual({ direction: "out", kind: "video", mid: "0", captureFps: 59.9 });
+    expect(inbound).toEqual({ direction: "in", kind: "video", mid: "2", layer: null });
   });
 
   it("leave out a capture whose track it was not told of", () => {

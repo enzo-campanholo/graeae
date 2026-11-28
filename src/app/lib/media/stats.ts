@@ -7,8 +7,10 @@
 // The fields past the basics answer the share reliability map's questions: which
 // encoder a share goes out on and whether it is hardware, how the capture's size moves
 // under it, what Chrome estimates the upload to be against what it aims to send, and
-// what a watcher's picture and sound actually do. Nothing else goes in: every field is
-// on every line of a long evening.
+// what a watcher's picture and sound actually do. Ticket 19 of that map adds where a
+// share's key frames come from, whether frames wait or go unsent before they leave, and
+// whether a watcher's freezes are its jitter buffer's or its decoder's. Nothing else
+// goes in: every field is on every line of a long evening.
 
 import type { QualityName } from "../../../shared/encoding.ts";
 import { receivedQuality } from "./encodings.ts";
@@ -57,10 +59,28 @@ export interface StreamSummary {
   keyFrames?: number;
   /** How many times the encoder changed the sent picture's size for what held it back. */
   resolutionChanges?: number;
-  /** What the receiver asked again: key frames (`pliCount`, `firCount`) and lost packets (`nackCount`). */
+  /**
+   * What a watcher asked again, as the receiver counts what it sent or the sender what it
+   * received: key frames (`pliCount`, `firCount`) and lost packets (`nackCount`).
+   */
   pli?: number;
   fir?: number;
   nack?: number;
+  /** The encoder's mean QP over this reading's frames: lower is a finer picture. */
+  qp?: number;
+  /** Mean milliseconds a packet sent waited in the browser before it went out, over this reading. */
+  sendDelay?: number;
+  /** Mean milliseconds to encode a frame sent, over this reading. */
+  encodeMs?: number;
+  /** Frames a second the capture gives, before any the encoder does not send. */
+  captureFps?: number;
+  /** Frames sent far over the size the target bitrate gives them, in all: Chromium's `hugeFramesSent`. */
+  hugeFrames?: number;
+  /** Mean milliseconds a received frame waited in the jitter buffer, over this reading. */
+  jitterBufferMs?: number;
+  /** Mean milliseconds to decode a received frame, over this reading. */
+  decodeMs?: number;
+  keyFramesDecoded?: number;
   /**
    * A received sound's level, from 0 to 1: screen audio, since a webcam share has none.
    * Not `level`, which the tab's log sets on every line for how bad it is.
@@ -84,12 +104,15 @@ export interface PairSummary {
   remote: { type?: string; protocol?: string };
 }
 
-/** The bytes each stream had counted at the last summary, by its stats id, to give its bitrate. */
-export type Counted = Map<string, { bytes: number; at: number }>;
+/**
+ * Each stream's entry at the last summary, by its stats id: its counters only ever grow,
+ * so the change since then gives the bitrate and the means over this reading alone.
+ */
+export type Counted = Map<string, StatsEntry>;
 
 /**
  * The summary of every stream in `entries`, updating `counted` for the next one's
- * bitrates. `captures` holds each captured picture's track at this reading, by its id.
+ * bitrates and means. `captures` holds each captured picture's track at this reading, by its id.
  */
 export function streamSummaries(
   entries: Iterable<StatsEntry>,
@@ -106,18 +129,19 @@ export function streamSummaries(
   for (const entry of all) {
     const out = entry.type === "outbound-rtp";
     if (!out && entry.type !== "inbound-rtp") continue;
-    const bytes = number(out ? entry.bytesSent : entry.bytesReceived);
-    const at = number(entry.timestamp);
     const before = counted.get(entry.id);
-    if (bytes !== undefined && at !== undefined) counted.set(entry.id, { bytes, at });
-    const bitrate =
-      before && bytes !== undefined && at !== undefined && at > before.at
-        ? Math.round(((bytes - before.bytes) * 8 * 1000) / (at - before.at))
-        : undefined;
+    counted.set(entry.id, entry);
+    const elapsed = change(entry, before, "timestamp");
+    const bytes = change(entry, before, out ? "bytesSent" : "bytesReceived");
+    const bitrate = elapsed && elapsed > 0 && bytes !== undefined ? Math.round((bytes * 8 * 1000) / elapsed) : undefined;
     const far = out ? remote.get(entry.id) : undefined;
     const height = number(entry.frameHeight);
     const video = entry.kind === "video";
-    const source = out && video ? byId.get(String(entry.mediaSourceId)) : undefined;
+    const sent = out && video;
+    const received = !out && video;
+    // Means over this reading: the change in a sum over the change in what it sums.
+    const over = (sum: string, count: string, scale = 1) => mean(entry, before, sum, count, scale);
+    const source = sent ? byId.get(String(entry.mediaSourceId)) : undefined;
     const capture = typeof source?.trackIdentifier === "string" ? captures.get(source.trackIdentifier) : undefined;
     summaries.push(
       compact({
@@ -145,9 +169,17 @@ export function streamSummaries(
         estimate: out && video ? estimate : undefined,
         keyFrames: number(entry.keyFramesEncoded),
         resolutionChanges: number(entry.qualityLimitationResolutionChanges),
-        pli: out ? undefined : number(entry.pliCount),
-        fir: out ? undefined : number(entry.firCount),
-        nack: out ? undefined : number(entry.nackCount),
+        pli: out && !video ? undefined : number(entry.pliCount),
+        fir: out && !video ? undefined : number(entry.firCount),
+        nack: out && !video ? undefined : number(entry.nackCount),
+        qp: sent ? over("qpSum", "framesEncoded") : undefined,
+        sendDelay: sent ? over("totalPacketSendDelay", "packetsSent", 1000) : undefined,
+        encodeMs: sent ? over("totalEncodeTime", "framesEncoded", 1000) : undefined,
+        captureFps: tenths(source?.framesPerSecond),
+        hugeFrames: sent ? number(entry.hugeFramesSent) : undefined,
+        jitterBufferMs: received ? over("jitterBufferDelay", "jitterBufferEmittedCount", 1000) : undefined,
+        decodeMs: received ? over("totalDecodeTime", "framesDecoded", 1000) : undefined,
+        keyFramesDecoded: received ? number(entry.keyFramesDecoded) : undefined,
         audioLevel: !out && !video ? rounded(entry.audioLevel) : undefined,
         capture: capture && compact(capture),
       }),
@@ -187,6 +219,29 @@ function codecOf(entry: StatsEntry | undefined): string | undefined {
   if (!name) return undefined;
   const profile = /profile-level-id=([0-9a-f]{6})/i.exec(String(entry?.sdpFmtpLine ?? ""))?.[1];
   return profile ? `${name} ${profile.toLowerCase()}` : name;
+}
+
+/** How far a cumulative counter moved since the entry before; absent without one, or without the counter. */
+function change(entry: StatsEntry, before: StatsEntry | undefined, field: string): number | undefined {
+  const now = number(entry[field]);
+  const then = number(before?.[field]);
+  return now === undefined || then === undefined ? undefined : now - then;
+}
+
+/**
+ * `sum`'s change over `count`'s since the entry before, times `scale`, to one place;
+ * absent when `count` did not move, so a still stream never reads 0 or NaN.
+ */
+function mean(entry: StatsEntry, before: StatsEntry | undefined, sum: string, count: string, scale: number): number | undefined {
+  const summed = change(entry, before, sum);
+  const counted = change(entry, before, count);
+  return summed === undefined || counted === undefined || counted <= 0 ? undefined : tenths((summed / counted) * scale);
+}
+
+/** To one place: a mean of milliseconds, a QP or a frame rate needs no more. */
+function tenths(value: unknown): number | undefined {
+  const it = number(value);
+  return it === undefined ? undefined : Math.round(it * 10) / 10;
 }
 
 function whole(value: unknown): number | undefined {

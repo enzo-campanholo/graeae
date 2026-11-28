@@ -109,8 +109,13 @@
 //   encoder's `qualityLimitationReason`), `framesDropped`, `freezes`; a picture sent
 //   adds `encoder`, `hardware`, `codec`, `targetBitrate`, `estimate` (the browser's
 //   `availableOutgoingBitrate`), `keyFrames`, `resolutionChanges` and `capture` (the
-//   track's `surface`, `width` and `height` at that reading); a picture received adds
-//   `decoder`, `freezeSeconds`, `pli`, `fir` and `nack`; a sound received, its `audioLevel`
+//   track's `surface`, `width` and `height` at that reading), the `pli`, `fir` and
+//   `nack` it received, `hugeFrames` (`hugeFramesSent`), `captureFps` (the capture's own
+//   rate, before frames not sent) and, as means over the reading's own frames and
+//   packets, `qp`, `encodeMs` and `sendDelay` (ms a packet waited in the browser's
+//   pacer); a picture received adds `decoder`, `freezeSeconds`, `pli`, `fir`, `nack`,
+//   `keyFramesDecoded` and the means `jitterBufferMs` and `decodeMs`; a sound received,
+//   its `audioLevel`. A mean is left out when what it divides by did not move.
 // - `error`: `window.onerror`, `unhandledrejection` and caught errors, with the stack
 //
 // The daily allowance. Estimated for 6 people for 5 hours, each sharing a webcam and
