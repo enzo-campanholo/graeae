@@ -2,7 +2,7 @@
 
 Type: task
 Status: ready-for-human
-Blocked by: 19, 20
+Blocked by: 19
 Map: ../map.md
 
 ## Question
@@ -88,3 +88,12 @@ For each run, record:
 A session here writes the prompt under **Prompt for MONSTRAO**, as [Windows evidence run on MONSTRAO](09-windows-evidence-run.md) did, once 19 and 20 are resolved and the owner says the desktop is free. If ticket 20 already settles the fix on this server, this run only confirms it on a real game before the build ticket is written.
 
 The owner's part: say when MONSTRAO is free, paste the prompt, and play the match if there is no demo.
+
+## Comments
+
+**2026-11-28, from [The estimate after a calm start](20-the-estimate-after-a-calm-start.md).** On this server, the estimate after a calm start is whatever Chrome's start-up probes reached: 5.3 to 7.9 Mbps today, since they stop at 5 Mbps, held through the menu. It then climbs to 12 Mbps 6 to 11 s after the motion starts, because OpenH264 fills its target. So cause 1 is real, but the failure to grow in the match is not reproduced here; it points at cause 2. For the runs above:
+
+- **Run 2 is `--max-bitrate 20000`.** The probes take the estimate to 15 to 20 Mbps before the menu ends, and the share sent 11 Mbps 3 s after motion started, in 3 starts of 3, with no more padding or freezes at the watcher. 12000 caps the estimate itself at 12, and sent about 1.5 Mbps less than today in motion.
+- **Run 3 is not needed.** No hint and "detail" turn on probing at 5 Mbps every 5 s, and each probe set the estimate back to about 5.7. With 20000 the probes still made falls, and padding rose from 1.4% to 2.4%. If it is run anyway, it goes with 20000.
+- **Cause 3: the key-frame cadence is WebRTC's.** OpenH264 here also makes one every 3,000 frames: WebRTC's default `keyFrameInterval` for H.264. Here they froze nothing, at 5.6 Mbps or at 20. Whether D3D12's key frames, at the same cadence, freeze a watcher less at 20 Mbps is for the MONSTRAO run.
+- **Every fall here was a probe result.** Chrome's delay detector never reported overuse in 25 starts.

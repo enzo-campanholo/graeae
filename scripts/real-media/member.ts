@@ -69,7 +69,7 @@
 //   tab <n>                      drive tab n (1 is the first) and bring it to the front
 //   content <kind> <title> [WxH] [X,Y] [fps] [tone Hz]   opens scripts/real-media/content.html in
 //                                a window of its own and clicks it so it plays sound;
-//                                kind is game, document, tone or portrait
+//                                kind is game, document, menu, tone or portrait
 //   navigate <kind>              the content window shows another kind, keeping its title
 //   raise                        puts the content window back on top of the member's own
 //   closecontent                 closes it
