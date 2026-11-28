@@ -48,7 +48,7 @@ Where Firefox does not give a field, it is left out. The line stays small: round
 - [x] Unit tests cover the new fields from two consecutive `RTCStatsReport`-shaped inputs, for a picture sent and a picture received. They check each mean and each cumulative count, a field left out when its divisor did not move, and a first reading with no previous one.
 - [x] `pnpm test`, `pnpm typecheck` and `pnpm lint` pass. The change is on `v1-build`.
 - [x] `graeae-test` runs it (`docs/agents/issue-tracker.md`, Closing a ticket).
-- [ ] An agent runs one short `scripts/real-media/` share and watch on `graeae-test`, pulls its logs (CLAUDE.md, Logs; the owner's token by `request_secret` if it has run out), and checks that each new field arrives. The sample lines and the version deployed go in the answer, with the members removed afterwards.
+- [x] An agent runs one short `scripts/real-media/` share and watch on `graeae-test`, pulls its logs (CLAUDE.md, Logs; the owner's token by `request_secret` if it has run out), and checks that each new field arrives. The sample lines and the version deployed go in the answer, with the members removed afterwards.
 
 **Out of scope:**
 - Anything that changes what a share sends, or how it is encoded.
@@ -58,7 +58,7 @@ Where Firefox does not give a field, it is left out. The line stays small: round
 
 ## Answer
 
-**Done, 2026-11-28**, by an agent alone, except for one check, which is carried into [A watcher freezes on a real game](17-a-watcher-freezes-on-a-real-game.md) (see **Not done here** below). On `v1-build`: `ebe5090` adds the fields and `0dc3812` changes only a comment (the daily estimate in `log.ts`). Neither is pushed. `pnpm test` (544 Vitest tests, 73 browser and loopback specs), `pnpm typecheck` and `pnpm lint` pass. Deployed to `graeae-test` as version `102e84a7` (build `ebe5090`). No migration.
+**Done, 2026-11-28**, by an agent, with the owner giving a new log token. On `v1-build`: `ebe5090` adds the fields and `0dc3812` changes only a comment (the daily estimate in `log.ts`). Neither is pushed. `pnpm test` (544 Vitest tests, 73 browser and loopback specs), `pnpm typecheck` and `pnpm lint` pass. Deployed to `graeae-test` as version `102e84a7` (build `ebe5090`). No migration.
 
 **The fields.** The code is in `src/app/lib/media/stats.ts` and the catalogue at the top of `src/shared/log.ts`. `Counted` now holds each stream's whole previous stats entry instead of its bytes and time, so any counter's change since the last reading is at hand. Both the bitrate and the means come from that change. A mean is left out when there is no previous reading, when the browser does not give the counter (Firefox), or when the count it divides by did not move. It is rounded to one decimal.
 
@@ -81,6 +81,12 @@ These are a first reading (counts and `captureFps`, with no means yet), a later 
 
 **What this run already shows** (software encoding, so not evidence about Windows): `captureFps` 40 next to `fps` 39 to 40, `limitedBy` "cpu" and `encodeMs` 18.4, and a 120 fps content window. So on this server the capture itself delivers only 40 fps, and the encoder is not dropping frames. That is exactly the distinction ticket 17 needs on MONSTRAO. `sendDelay` stayed at 0 at 12 Mbps. At the watcher, the jitter buffer held 12 to 14 ms and decoding took 5.3 ms a frame, with no freezes.
 
-**Not done here: the pull from Workers Logs.** The owner's token in `.logs/cloudflare-token` had expired. It was asked for twice with `request_secret` (03:16 and 03:20 UTC) and both timed out. So the lines were checked as the tabs sent them to the instance, not as Workers Logs kept them. Ticket 17's run pulls these logs with a new token anyway, and its first check is that the fields are in them. If someone wants this run's own logs before then (they are kept for 3 days): `pnpm logs graeae-test 2026-11-28T03:11Z 2026-11-28T03:16Z`, then check that `.source.qp`, `.source.jitterBufferMs` and the other new fields appear on the `stats` lines from both pages.
+**The pull from Workers Logs.** The token in `.logs/cloudflare-token` had expired. Two requests for a new one timed out at 03:16 and 03:20 UTC. The owner gave one at about 20:00 UTC, but it had been made with an end date of 27 November, so it had already expired at 02:59:59 UTC on the 28th. A second one, active until 6 December, worked. `pnpm logs graeae-test 2026-11-28T03:11Z 2026-11-28T03:16Z` saved 228 events in `.logs/graeae-test-1795835460000-1795835760000.jsonl`.
+
+- On ProbeS's share (10 lines), every new field for a picture sent is there as `.source.<field>`: `pli`, `fir`, `nack`, `hugeFrames` and `captureFps` on every line, and `qp` (20.5 to 22.7), `encodeMs` (15.6 to 18.5) and `sendDelay` (0) from the second line on.
+- On ProbeW's watch (8 lines), `keyFramesDecoded` is there on every line, and `jitterBufferMs` (10.4 to 13.5) and `decodeMs` (5 to 5.4) from the second line on.
+- ProbeW's webcam carries the fields for a picture sent too.
+- The file holds no token and no invite code: the only matches for "invite" are the `invite.made` and `invite.used` events.
+- The last line of the share, read as it stopped, has no `encoder` or `captureFps`, because the track had ended. That is expected.
 
 **Clean-up.** This machine was already signed in as the owner, so no `/setup` was used. ProbeS and ProbeW were removed, and their browser profiles, invite files and signal file deleted. The virtual desktop was stopped. No other member, room or invite was touched, and no branch was made.

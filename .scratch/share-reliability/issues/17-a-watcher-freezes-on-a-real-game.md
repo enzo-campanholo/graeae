@@ -104,4 +104,4 @@ The owner's part: say when MONSTRAO is free, paste the prompt, and play the matc
 - **Cause 2:** `captureFps` against `fps` tells frames the capture never gave (`limitedBy` "cpu" with the two equal, as on this server) from frames Chrome did not send. `sendDelay` is the pacer's queue alone (WebRTC's `time_in_send_queue`), so anything above 0 means packets waited. `hugeFrames` counts frames far over the target's size.
 - **Cause 4:** a freeze with high `jitterBufferMs` points at the jitter buffer, and one with high `decodeMs` at the decoder.
 
-**First check of this run:** the logs it pulls carry these fields as `.source.<field>`. Ticket 19 checked them only as the tabs sent them, because the log token had expired and the owner was not there to give a new one.
+They are read from the pulled logs as `.source.<field>`. Ticket 19 checked that they arrive in Workers Logs. The owner's log token is in `.logs/cloudflare-token` until 6 December.
