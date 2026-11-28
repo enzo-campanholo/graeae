@@ -121,9 +121,9 @@
 // The daily allowance. Estimated for 6 people for 5 hours, each sharing a webcam and
 // watching 3 shares, with one screen share at two qualities: the usage reports (every 5
 // seconds per tab with media, logged by both ends) are about 43,000 lines; `stats`
-// (about 5 streams per tab every 15 seconds, some 500 bytes each) about 36,000; everything else a few
+// (about 5 streams per tab every 15 seconds, some 600 bytes each) about 36,000; everything else a few
 // thousand. About 85,000 lines in all, under half of the free plan's 200,000 a day, and
-// some 40 MB, far under the 0.5 GB a day it allows from 1 December 2026. It takes both of
+// some 45 MB, far under the 0.5 GB a day it allows from 1 December 2026. It takes both of
 // the ticket's cuts to stay under half: `stats` every 15 seconds rather than 10 (at 10,
 // about 102,000 lines), and invocation logs off (`wrangler.jsonc`), since every
 // heartbeat, report and alarm is an invocation and would add about 65,000 more.
