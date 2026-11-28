@@ -1,7 +1,7 @@
 # More readings in the logs
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Map: ../map.md
 
@@ -45,9 +45,9 @@ Where Firefox does not give a field, it is left out. The line stays small: round
 - The log catalogue at the top of the shared log module: the `stats` entry lists every new field.
 
 **Acceptance criteria:**
-- [ ] Unit tests cover the new fields from two consecutive `RTCStatsReport`-shaped inputs, for a picture sent and a picture received. They check each mean and each cumulative count, a field left out when its divisor did not move, and a first reading with no previous one.
-- [ ] `pnpm test`, `pnpm typecheck` and `pnpm lint` pass. The change is on `v1-build`.
-- [ ] `graeae-test` runs it (`docs/agents/issue-tracker.md`, Closing a ticket).
+- [x] Unit tests cover the new fields from two consecutive `RTCStatsReport`-shaped inputs, for a picture sent and a picture received. They check each mean and each cumulative count, a field left out when its divisor did not move, and a first reading with no previous one.
+- [x] `pnpm test`, `pnpm typecheck` and `pnpm lint` pass. The change is on `v1-build`.
+- [x] `graeae-test` runs it (`docs/agents/issue-tracker.md`, Closing a ticket).
 - [ ] An agent runs one short `scripts/real-media/` share and watch on `graeae-test`, pulls its logs (CLAUDE.md, Logs; the owner's token by `request_secret` if it has run out), and checks that each new field arrives. The sample lines and the version deployed go in the answer, with the members removed afterwards.
 
 **Out of scope:**
@@ -55,3 +55,32 @@ Where Firefox does not give a field, it is left out. The line stays small: round
 - Naming the decoder to a tab that is not capturing.
 - The 15 s cadence, or any new event besides `stats`.
 - Windows: the MONSTRAO run in ticket 17 reads these fields there.
+
+## Answer
+
+**Done, 2026-11-28**, by an agent alone, except for one check, which is carried into [A watcher freezes on a real game](17-a-watcher-freezes-on-a-real-game.md) (see **Not done here** below). On `v1-build`: `ebe5090` adds the fields and `0dc3812` changes only a comment (the daily estimate in `log.ts`). Neither is pushed. `pnpm test` (544 Vitest tests, 73 browser and loopback specs), `pnpm typecheck` and `pnpm lint` pass. Deployed to `graeae-test` as version `102e84a7` (build `ebe5090`). No migration.
+
+**The fields.** The code is in `src/app/lib/media/stats.ts` and the catalogue at the top of `src/shared/log.ts`. `Counted` now holds each stream's whole previous stats entry instead of its bytes and time, so any counter's change since the last reading is at hand. Both the bitrate and the means come from that change. A mean is left out when there is no previous reading, when the browser does not give the counter (Firefox), or when the count it divides by did not move. It is rounded to one decimal.
+
+- **A picture sent:** `pli`, `fir` and `nack` received (until now a sent picture never carried them), `hugeFrames` (`hugeFramesSent`), `captureFps` (its media-source's `framesPerSecond`), and the means `qp`, `encodeMs` and `sendDelay`. A sound sent stays as it was.
+- **A picture received:** `keyFramesDecoded`, and the means `jitterBufferMs` and `decodeMs`.
+
+**`sendDelay` is the pacer's queue alone.** In WebRTC `main`, `totalPacketSendDelay` adds each packet's `time_in_send_queue()` (`modules/rtp_rtcp/include/rtp_rtcp_defines.cc`). That time is set when the pacer releases the packet, minus any pause (`modules/pacing/prioritized_packet_queue.cc`). It does not include capture or encode time. So 0 means nothing waited (a mean under 0.05 ms), and any wait at all shows up as more than 0.
+
+**Checked on `graeae-test`.** Two throwaway members joined "Windows evidence" from the owner's invites. Each was a headed Chromium on one Xvfb display, driven by `scripts/real-media/member.ts`. ProbeS shared a 1920x1080 window of `content.html` (`game`) from 03:12:19 to 03:14:50 UTC. ProbeW watched it and shared a fake webcam, so that its decoder was named. These sample lines are as the tabs sent them to the instance (`statslines`), with the page's id and time removed:
+
+```json
+{"direction":"out","kind":"video","mid":"0","fps":59,"width":1920,"height":1080,"packetsLost":0,"jitter":0.000455,"rtt":0.002,"limitedBy":"none","encoder":"OpenH264","hardware":false,"codec":"H264 42001f","targetBitrate":12000000,"estimate":13530780,"keyFrames":2,"resolutionChanges":0,"pli":1,"fir":0,"nack":0,"captureFps":61,"hugeFrames":2,"capture":{"surface":"window","width":1920,"height":1080}}
+{"direction":"out","kind":"video","mid":"0","bitrate":11982064,"fps":39,"width":1920,"height":1080,"packetsLost":0,"jitter":0.000055,"rtt":0.002472,"limitedBy":"cpu","encoder":"OpenH264","hardware":false,"codec":"H264 42001f","targetBitrate":12000000,"estimate":20399589,"keyFrames":3,"resolutionChanges":0,"pli":1,"fir":0,"nack":0,"qp":20.7,"sendDelay":0,"encodeMs":18.5,"captureFps":40,"hugeFrames":2,"capture":{"surface":"window","width":1920,"height":1080}}
+{"direction":"in","kind":"video","mid":"0","fps":57,"width":1920,"height":1080,"packetsLost":0,"jitter":0.004,"rtt":0.001,"layer":"1080p","framesDropped":0,"freezes":0,"freezeSeconds":0,"decoder":"FFmpeg","pli":1,"fir":0,"nack":0,"keyFramesDecoded":1}
+{"direction":"in","kind":"video","mid":"0","bitrate":11997201,"fps":40,"width":1920,"height":1080,"packetsLost":0,"jitter":0.005,"rtt":0.002,"layer":"1080p","framesDropped":0,"freezes":0,"freezeSeconds":0,"decoder":"FFmpeg","pli":1,"fir":0,"nack":0,"jitterBufferMs":12.4,"decodeMs":5.3,"keyFramesDecoded":2}
+{"direction":"out","kind":"video","mid":"0","bitrate":446204,"fps":30,"width":640,"height":480,"packetsLost":0,"jitter":0.000977,"rtt":0.00238,"limitedBy":"none","encoder":"OpenH264","hardware":false,"codec":"H264 42001f","targetBitrate":1500000,"estimate":2948307,"keyFrames":2,"resolutionChanges":0,"pli":0,"fir":0,"nack":0,"qp":12,"sendDelay":0,"encodeMs":1.2,"captureFps":29,"hugeFrames":0,"capture":{"width":640,"height":480}}
+```
+
+These are a first reading (counts and `captureFps`, with no means yet), a later reading of the share, the same two at the watcher, and the watcher's webcam. Every new field arrived, and the counts at the two ends agree: the one `pli` ProbeW sent is the one ProbeS received. In the lines the tabs sent, a picture sent's line is about 555 bytes and a picture received's about 405, roughly 110 and 60 bytes more than before. The daily estimate in `log.ts` moves from "some 500 bytes" a line to 600, and from 40 MB a day to 45, still far under the 0.5 GB. None of the new names is in `log.ts`'s never-logged keys, and none collides with a name the instance sets (`level`, `at`, `event`, `source`), which is what lost `level` in [Readings in the logs](05-readings-in-the-logs.md).
+
+**What this run already shows** (software encoding, so not evidence about Windows): `captureFps` 40 next to `fps` 39 to 40, `limitedBy` "cpu" and `encodeMs` 18.4, and a 120 fps content window. So on this server the capture itself delivers only 40 fps, and the encoder is not dropping frames. That is exactly the distinction ticket 17 needs on MONSTRAO. `sendDelay` stayed at 0 at 12 Mbps. At the watcher, the jitter buffer held 12 to 14 ms and decoding took 5.3 ms a frame, with no freezes.
+
+**Not done here: the pull from Workers Logs.** The owner's token in `.logs/cloudflare-token` had expired. It was asked for twice with `request_secret` (03:16 and 03:20 UTC) and both timed out. So the lines were checked as the tabs sent them to the instance, not as Workers Logs kept them. Ticket 17's run pulls these logs with a new token anyway, and its first check is that the fields are in them. If someone wants this run's own logs before then (they are kept for 3 days): `pnpm logs graeae-test 2026-11-28T03:11Z 2026-11-28T03:16Z`, then check that `.source.qp`, `.source.jitterBufferMs` and the other new fields appear on the `stats` lines from both pages.
+
+**Clean-up.** This machine was already signed in as the owner, so no `/setup` was used. ProbeS and ProbeW were removed, and their browser profiles, invite files and signal file deleted. The virtual desktop was stopped. No other member, room or invite was touched, and no branch was made.

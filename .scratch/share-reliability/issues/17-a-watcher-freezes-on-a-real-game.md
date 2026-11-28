@@ -97,3 +97,11 @@ The owner's part: say when MONSTRAO is free, paste the prompt, and play the matc
 - **Run 3 is not needed.** No hint and "detail" turn on probing at 5 Mbps every 5 s, and each probe set the estimate back to about 5.7. With 20000 the probes still made falls, and padding rose from 1.4% to 2.4%. If it is run anyway, it goes with 20000.
 - **Cause 3: the key-frame cadence is WebRTC's.** OpenH264 here also makes one every 3,000 frames: WebRTC's default `keyFrameInterval` for H.264. Here they froze nothing, at 5.6 Mbps or at 20. Whether D3D12's key frames, at the same cadence, freeze a watcher less at 20 Mbps is for the MONSTRAO run.
 - **Every fall here was a probe result.** Chrome's delay detector never reported overuse in 25 starts.
+
+**2026-11-28, from [More readings in the logs](19-more-readings-in-the-logs.md).** `graeae-test` runs version `102e84a7` (build `ebe5090`). Each `stats` line now also gives, for a picture sent: the `pli`, `fir` and `nack` it received, `hugeFrames`, `captureFps`, and the reading's mean `qp`, `encodeMs` and `sendDelay`. For a picture received it adds `keyFramesDecoded` and the means `jitterBufferMs` and `decodeMs`. For the runs above:
+
+- **Cause 3:** a key frame the sharer made with its `pli`/`fir` unchanged since the last reading came from the encoder itself, not from a watcher.
+- **Cause 2:** `captureFps` against `fps` tells frames the capture never gave (`limitedBy` "cpu" with the two equal, as on this server) from frames Chrome did not send. `sendDelay` is the pacer's queue alone (WebRTC's `time_in_send_queue`), so anything above 0 means packets waited. `hugeFrames` counts frames far over the target's size.
+- **Cause 4:** a freeze with high `jitterBufferMs` points at the jitter buffer, and one with high `decodeMs` at the decoder.
+
+**First check of this run:** the logs it pulls carry these fields as `.source.<field>`. Ticket 19 checked them only as the tabs sent them, because the log token had expired and the owner was not there to give a new one.
