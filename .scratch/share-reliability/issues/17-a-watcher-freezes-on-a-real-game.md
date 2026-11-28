@@ -2,7 +2,7 @@
 
 Type: task
 Status: ready-for-human
-Blocked by: 19
+Blocked by: none
 Map: ../map.md
 
 ## Question
@@ -88,6 +88,62 @@ For each run, record:
 A session here writes the prompt under **Prompt for MONSTRAO**, as [Windows evidence run on MONSTRAO](09-windows-evidence-run.md) did, once 19 and 20 are resolved and the owner says the desktop is free. If ticket 20 already settles the fix on this server, this run only confirms it on a real game before the build ticket is written.
 
 The owner's part: say when MONSTRAO is free, paste the prompt, and play the match if there is no demo.
+
+## Prompt for MONSTRAO
+
+Written 28 November, from this file and the comments below; it replaces the run list above where they differ (run 3 is dropped, as ticket 20 found). Nothing in it waits on anything but the owner.
+
+**The owner's part:**
+- [ ] Tell a session on this machine (MONSTRINHO) that MONSTRAO is free, and for about how long (the run takes about 1.5 hours, 2 at most). That session makes three invites into "Windows evidence" (Win Chrome, Win Watcher, Win Spare) with `pnpm as-owner invite`, gives them in chat, and starts Linux A: `scripts/real-media/linux-partner.sh --no-share --minutes 150 --url-file <Linux A's invite> --out .logs/real-game-<date>/linux-a`. It says when Linux A is in the room.
+- [ ] Open an agent on MONSTRAO and paste the prompt below, with the three invites filled in.
+- [ ] Answer it once if it asks for a demo (below), and say here when it has pushed.
+
+> You are on MONSTRAO, my Windows desktop. In the graeae repo, run `git fetch origin`, check out `origin/v1-build`, and `pnpm install`. You take readings of a CS2 window share on `https://graeae-test.cloudflare-item736.workers.dev`. You decide nothing and change nothing in graeae's code.
+>
+> **Read first:** `.scratch/share-reliability/issues/17-a-watcher-freezes-on-a-real-game.md` (all of it: what the 28 November logs showed and the causes you are testing), then the section "Instructions for the MONSTRAO agent" of `.scratch/share-reliability/issues/09-windows-evidence-run.md` for its Rules and Tools, which hold unchanged. The instance runs build `ebe5090`. Record Chrome's exact version, the GPU driver and the Windows build.
+>
+> **The members**, in the room "Windows evidence"; each invite works once:
+> - Win Chrome shares, in the installed Chrome: `<invite>`
+> - Win Watcher watches, in Chrome: `<invite>`
+> - Win Spare replaces either if its invite goes wrong: `<invite>`
+>
+> **Linux A** is in the room from my Linux machine, in Chromium on Linux. It watches Win Chrome's screen share by itself whenever one is live and records what it receives, and it shares nothing. If it is not in the room, tell me once and go on without it.
+>
+> **CS2.** Find a demo first (`*.dem` under Steam's `steamapps\common\Counter-Strike Global Offensive\game\csgo\`, or anywhere on the disk). If there is none, ask me, once, to download one (CS2's Watch tab, Your Matches, or any match from HLTV) and tell you where it is; if I cannot, I play the match myself, and the report says so. Never join an online server. Start CS2 yourself (`steam.exe -applaunch 730 -console`), in fullscreen windowed at 1920x1080 as on 28 November, with the game's own volume low. Record `fps_max` and the graphics preset, and keep them the same for every start. To start the demo from the main menu at a moment you choose, bind a key in the console (`bind F8 "playdemo <name>"`) and press it from a script; then go to one fixed tick at the start of a live round (`demo_gototick`), the same tick in every start, so every start plays the same motion. Record the demo and the tick. Return to the main menu (`disconnect`) between starts.
+>
+> **Each start**, timed in UTC and written down as it happens:
+> 1. CS2 is on its main menu. Reload Win Chrome and Win Watcher, so each start opens new media connections.
+> 2. In Win Watcher, hold a fake camera open without sharing it, so that Chrome names its decoder: start it with `--webcam fake` and run `eval navigator.mediaDevices.getUserMedia({ video: true }).then((s) => (window.__heldCamera = s, "held"))`.
+> 3. Start `nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.encoder,utilization.decoder,memory.used --format=csv -l 1` into a file, and `sample 250` in both members.
+> 4. Win Chrome shares CS2's window (`--pick "Counter-Strike 2"`, or the window's exact title), audio on as graeae has it. Win Watcher watches it.
+> 5. 2 minutes on the menu, untouched. Then press the key, and once the demo is at the tick, let it play for 5 minutes. Write down the UTC second the demo's motion began.
+> 6. Stop the share. `unsample` both, save Win Chrome's `statslines`, stop `nvidia-smi`.
+>
+> Every start runs Win Chrome with `--chromium-arg=--webrtc-event-logging=<a folder of its own for that start>`.
+>
+> **The runs**, in this order: 1, 2, 1, 2, then 4 and 5 only if their condition holds.
+> - **Run 1, as today**: no `fixes.js` option.
+> - **Run 2**: `--max-bitrate 20000`.
+> - **Run 4**: run 2's option with `--degradation balanced`, two starts, only if in either start of run 2, during the match, Win Chrome sent under 50 fps in more than 10% of its seconds while `captureFps` was 55 or more, or a watcher froze for more than 2% of the match.
+> - **Run 5**: the better of run 2 and run 4 (the fewer freeze seconds at the watchers) with `--codec H264:4200` (baseline), one start, only if in any start of run 2 or 4, Win Watcher sent 3 or more `pli` with its packets lost unchanged.
+>
+> **Record, per start**, in a table per run:
+> - at the end of the menu: the estimate (`availableOutgoingBitrate`), sent and target; the seconds from the motion's start until the estimate first reaches 12 Mbps, and until sent first reaches 11;
+> - every fall of the estimate by over 15% in 2 s, with its size, and how long it took to come back;
+> - in the match: sent against target, the seconds sent was over target, `limitedBy`, `fps` against `captureFps` (frames the capture gave but Chrome did not send), `hugeFrames`, and the mean `sendDelay` per packet;
+> - each key frame Win Chrome made, and whether a `pli` or `fir` it received came just before it;
+> - at Win Watcher: freezes and freeze seconds (menu and match apart), frames received against decoded, dropped, packets lost, `nack`, `pli`, `keyFrames`, mean jitter-buffer and decode time per frame, and the decoder;
+> - the GPU's load and its encoder's load in the match.
+>
+> **The report.** On a branch `evidence/windows-<YYYY-MM-DD>` from `origin/v1-build` (add `-2` if it exists), `docs/evidence/windows-<YYYY-MM-DD>.md`: the versions above, the demo and tick, a table per run, the UTC times of every start (share start, motion start, share stop) so that the Linux machine can pull its logs, and a closing list of what could not be done and why. Beside it, in `docs/evidence/windows-<YYYY-MM-DD>/`: the readings, the `statslines`, the `nvidia-smi` files and the raw WebRTC event logs (the Linux machine decodes them), under 50 MB in all; if over, leave out the readings at 250 ms first and say so. Push the branch, open no pull request, and tell me in one line that it is pushed.
+>
+> **Clean up.** Quit CS2, close every browser you started, and delete the user-data-dirs you made. Leave the members on `graeae-test`.
+
+**For the session here, once the branch is pushed.** Pull `pnpm logs graeae-test <first share start − 5 min> <last stop + 5 min>` a few minutes after the run, decode each event log with `.logs/calm-start/scripts/eventlog.ts`, and read Linux A's readings in `.logs/real-game-<date>/linux-a/`. Then decide the fix or "leave it, because", with its build ticket, and resolve this ticket. Remove Win Chrome, Win Watcher, Win Spare and Linux A (`pnpm as-owner remove`), and cancel any invite not used.
+
+**Not in the run, on purpose.** A watcher on the owner's second machine (Linux A is the watcher on another machine, at no cost to the owner), a Firefox watcher (Firefox froze on 28 November as Chrome did, and decodes the same stream), and a hint other than "motion" (ticket 20).
+
+**Tools added for it, 28 November.** `sample` (`scripts/real-media/page.js`) now also reads, for a sent picture, frames sent, `hugeFrames`, packets, the pacer's summed wait, the `pli`/`fir`/`nack` received and the capture's own rate, and for a received one, jitter and the summed jitter-buffer and decode times: ticket 19's fields, every 250 ms instead of every 15 s. `linux-partner.sh --no-share` watches and shares nothing.
 
 ## Comments
 

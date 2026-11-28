@@ -6,11 +6,12 @@
 # media server. Run it from the repo root:
 #
 #   scripts/real-media/linux-partner.sh [--watch <name>] [--minutes <n>] [--url-file <file>]
-#                                       [--name <label>] [--out <dir>]
+#                                       [--name <label>] [--out <dir>] [--no-share]
 #
 # Defaults: --watch "Win Chrome", --minutes 110, --url-file .owner/invites/release-linux-a,
 # --name "Linux A", --out .logs/linux-partner-<UTC time>. The invite is used once; given the
 # same invite again, member.ts rejoins the room it led to.
+# --no-share: it only watches, and shares nothing.
 #
 # What it leaves in <out>:
 #   member.log          every line member.ts printed: its streams every 5 seconds (frame rate,
@@ -31,6 +32,7 @@ minutes=110
 url_file=".owner/invites/release-linux-a"
 label="Linux A"
 out=".logs/linux-partner-$(date -u +%Y%m%dT%H%M%SZ)"
+sharing=yes
 while (($#)); do
   case "$1" in
     --watch) watch="$2"; shift 2 ;;
@@ -38,6 +40,7 @@ while (($#)); do
     --url-file) url_file="$2"; shift 2 ;;
     --name) label="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
+    --no-share) sharing=no; shift ;;
     *) echo "unknown option $1 (see the header of $0)" >&2; exit 2 ;;
   esac
 done
@@ -111,7 +114,7 @@ share() {
 }
 
 send 'sample 1000'
-share
+[[ "$sharing" == yes ]] && share
 chunk=1
 started=$(date +%s)
 deadline=$((started + minutes * 60))
@@ -120,7 +123,7 @@ while up && (($(date +%s) < deadline)); do
   send "$poll"
   sleep 5
   state=$(grep -o '"partner [^"]*"' "$log" | tail -n 1)
-  if [[ "$state" == *"sharing=false"* ]]; then
+  if [[ "$sharing" == yes && "$state" == *"sharing=false"* ]]; then
     say "its share has ended: sharing again"
     share
   fi
@@ -134,7 +137,7 @@ done
 
 if up; then
   say "time is up: stopping the share and writing the readings"
-  send 'stop screen'
+  [[ "$sharing" == yes ]] && send 'stop screen'
   send 'wait 2'
   send "unsample \"$(printf '%s/samples-%02d.jsonl' "$out" "$chunk")\""
   send "statslines \"$out/statslines.jsonl\""

@@ -121,7 +121,9 @@ const captureOf = (source) => {
  * estimate, round trip and bytes (padding and probes included), and each stream's own
  * bytes, target, frames, freezes and limit, its encoder or decoder, codec, key frames,
  * QP and encode time, the capture it comes from at that reading, and a received sound's
- * level. `sampleStop` hands them over and stops.
+ * level. A sent picture adds frames sent, `hugeFrames`, packets, the pacer's summed wait
+ * (`sendDelay`, s), the `pli`/`fir`/`nack` it received and the capture's own rate; a
+ * received one adds jitter and the summed jitter-buffer and decode times (s). `sampleStop` hands them over and stops.
  */
 kept.samples = [];
 kept.sampleStart = (ms) => {
@@ -166,6 +168,14 @@ kept.sampleStart = (ms) => {
             keyFrames: entry.keyFramesEncoded,
             qpSum: entry.qpSum,
             encodeTime: entry.totalEncodeTime,
+            framesSent: entry.framesSent,
+            hugeFrames: entry.hugeFramesSent,
+            packets: entry.packetsSent,
+            sendDelay: entry.totalPacketSendDelay,
+            pli: entry.pliCount,
+            fir: entry.firCount,
+            nack: entry.nackCount,
+            captureFps: byId.get(entry.mediaSourceId)?.framesPerSecond,
             capture: captureOf(byId.get(entry.mediaSourceId)),
           });
         } else if (entry.type === "outbound-rtp") {
@@ -195,6 +205,10 @@ kept.sampleStart = (ms) => {
             pli: entry.pliCount,
             fir: entry.firCount,
             nack: entry.nackCount,
+            jitter: entry.jitter,
+            jitterBufferDelay: entry.jitterBufferDelay,
+            jitterBufferEmitted: entry.jitterBufferEmittedCount,
+            decodeTime: entry.totalDecodeTime,
             decoder: entry.decoderImplementation,
             hardware: entry.powerEfficientDecoder,
             codec: codecOf(byId.get(entry.codecId)),
