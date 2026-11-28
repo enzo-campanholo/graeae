@@ -48,10 +48,17 @@ A short set of build tickets in `.scratch/v1-build/issues/`, one per decided fix
 - [Whether a share sends H.264 high](issues/14-whether-a-share-sends-h264-high.md): adopted on the lower QP at the same bitrate, for a one-quality Chromium screen share whose browser lists high and calls it power-efficient, with baseline otherwise and webcam, Firefox and two qualities unchanged; Linux Chromium decoding high under the media server's `42e01f` label is checked first with a fake-high rig on this server, and stops the build if it fails. Build ticket: [A screen share sends H.264 high](../v1-build/issues/54-a-screen-share-sends-h264-high.md).
 - [Where the two-profile loop is written down](issues/15-where-the-two-profile-loop-is-written-down.md): one sentence in `CLAUDE.md`'s "Working in the repo" (to share and watch on one Windows machine, use two browsers, or the shared window loops the watcher's sound until it is muted), carried by [Screen audio only from a tab or one application](../v1-build/issues/52-screen-audio-only-from-a-tab-or-application.md); the README and scripts stay as they are, since `owner-checks.sh` already uses two browsers and `scripts/real-media/` cannot loop.
 - [The final Windows check](issues/16-the-final-windows-check.md): a MONSTRAO agent takes every reading in Chrome and Helium from a pasted prompt, running graeae's own code with no overrides. It also reads `encodingInfo`'s answer, Chrome and Firefox watchers on graeae's own high share, and a webcam still on baseline. It runs first, and only a pass lets the wizard be edited and run. The owner's eye on a real game is the existing `t32-game` check, with one line added; a fail there is read from the logs before high is turned off. Build ticket: [The final Windows check](../v1-build/issues/55-the-final-windows-check.md).
+- [The upload estimate on a real game](issues/18-the-upload-estimate-on-a-real-game.md): folded into [A watcher freezes on a real game](issues/17-a-watcher-freezes-on-a-real-game.md), since on 28 November the estimate stuck low after a calm start is part of what froze the watcher; its runs are ticket 17's.
 
 ## Not yet specified
 
-Nothing. Every ticket is resolved, and every decided fix has its build ticket (v1-build 50 to 55).
+Tickets 01 to 16 are resolved, and every fix they decided has its build ticket (v1-build 50 to 55). The owner's real games, shared on 27 and 28 November, opened one bug and the two tickets it waits on:
+
+- [A watcher freezes on a real game](issues/17-a-watcher-freezes-on-a-real-game.md): on CS2, a watcher on a separate machine froze 18 to 24% of the match with almost nothing lost. The estimate sat at about 5.8 Mbps after a calm start, and the sharer made a key frame every 3,000 frames. It is graeae's, not the watcher's machine. The deciding run needs MONSTRAO (`ready-for-human`) and waits on 19 and 20.
+- [More readings in the logs](issues/19-more-readings-in-the-logs.md): the key-frame requests a sharer receives, the encoder's QP, the pacer's wait, and the watcher's jitter-buffer and decode times. `ready-for-agent`.
+- [The estimate after a calm start](issues/20-the-estimate-after-a-calm-start.md): the calm-then-motion start reproduced on this server, as today, with fix A and with fix B. `ready-for-agent`.
+
+Neither holds Owner's verification: the owner passed `t32-game` and `launcher-audio`.
 
 ## Out of scope
 
