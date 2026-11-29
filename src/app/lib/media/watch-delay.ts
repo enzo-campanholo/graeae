@@ -9,13 +9,14 @@
 // and `docs/research/large-frames-chrome-159.md`). Holding every frame this long lets a
 // late one arrive before it is due. Build ticket 69 sets it
 // (`.scratch/v1-build/issues/69-a-screen-share-plays-a-little-behind.md`): the smallest
-// value under 500 ms that removes the freezes. Take it out once Chrome fixes the drafted
-// bug, which ticket 17 links.
+// value under 500 ms that removed the freezes in a CS2 match, of 0, 250, 350, 450 and 500
+// (`docs/evidence/windows-2026-11-29.md` on `evidence/windows-2026-11-29`). Take it out
+// once Chrome fixes the drafted bug, which ticket 17 links.
 
 import type { ShareKind } from "../../../shared/socket/index.ts";
 
 /** Milliseconds a watched screen share plays behind, picture and sound together. */
-export const WATCH_DELAY_MS = 400;
+export const WATCH_DELAY_MS = 250;
 
 /** The `jitterBufferTarget` each receiver of a watched share of `kind` gets: null is the browser's own. */
 export function watchDelay(kind: ShareKind): number | null {

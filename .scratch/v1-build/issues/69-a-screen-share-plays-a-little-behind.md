@@ -38,7 +38,7 @@ Blocked by: none
 - [x] **`scripts/real-media/`: a `delay <ms>` command.** It sets `jitterBufferTarget` on every receiver of the member's receiving connection, live, and `delay` with no value puts back graeae's own. `page.js` already wraps the connections for `sample`. The run below uses it to try values on one share without a new build.
 - [x] **The spec.** Add a line to [Encoding and quality](../spec.md#encoding-and-quality) saying that a watched screen share plays `WATCH_DELAY_MS` behind, picture and sound together, and why (ticket 17), and that a webcam share does not.
 - [x] **On `graeae-test`.** Deploy, then on this server: Linux A watches a `scripts/real-media/` share with sound. Its `stats` lines show video and audio `jitterBufferMs` both near the delay. Its `sample` shows `jitterBufferMinimumDelay` at the delay on both receivers. Log the media server's offer `a=msid` lines once, by hand, to record whether audio and video share a stream id. This tells whether Chrome's own A/V sync is in play. It does not change the build, since both receivers are set either way. *(The target delay sits at the delay, not the minimum: see the comment of 29 November.)*
-- [ ] **The MONSTRAO run (`ready-for-human` for this step).** Write its prompt in this ticket's comments, from [ticket 17's prompt](../../share-reliability/issues/17-a-watcher-freezes-on-a-real-game.md#prompt-for-monstrao), with Linux A watching as there. The run:
+- [x] **The MONSTRAO run (`ready-for-human` for this step).** Write its prompt in this ticket's comments, from [ticket 17's prompt](../../share-reliability/issues/17-a-watcher-freezes-on-a-real-game.md#prompt-for-monstrao), with Linux A watching as there. The run:
   - one share of the same CS2 demo in Chrome 159, run 1 as today (no options);
   - Win Watcher replays the match from the marker four times, with `delay 0`, `250`, `350` and `450` in turn, 5 minutes each;
   - per value: freezes, freeze seconds, and the watcher's video and audio `jitterBufferMinimumDelay`;
@@ -84,17 +84,15 @@ Take the delay out once a Chrome fix lands for the drafted bug. Ticket 17 keeps 
 - **Cleaned up.** The sharer and both Linux A members were removed. Their invites were used, and their files deleted. The virtual display is stopped.
 - **What is left.** The MONSTRAO run picks the value, under `## Not yet known` with its prompt. The clap test checks sync by ear and eye, which no agent can do. It moves to after the redeploy, at the chosen value, on any device but MONSTRAO, so the watcher's sound cannot loop back into the share. Linux A runs graeae's own 400 throughout, since `delay` reaches only Win Watcher. So it gives four more matches at 400 to set against Win Watcher's.
 
-## Not yet known
+**2026-11-29, the MONSTRAO run's prompt.** About an hour on MONSTRAO. These were the steps:
 
-**The value: one MONSTRAO run.** This takes about an hour on MONSTRAO.
-
-- [ ] Let a session here push `v1-build`, since the prompt checks out `origin/v1-build`.
-- [ ] Tell a session on this machine (MONSTRINHO) that MONSTRAO is free. That session:
-  - makes four invites into "Windows evidence" with `pnpm as-owner invite` (Win Chrome, Win Watcher, Win Spare and Linux A), and gives the first three to you in chat;
+- [x] Push `v1-build`, since the prompt checks out `origin/v1-build`.
+- [x] The owner tells a session on this machine (MONSTRINHO) that MONSTRAO is free. That session:
+  - makes four invites into "Windows evidence" with `pnpm as-owner invite` (Win Chrome, Win Watcher, Win Spare and Linux A), and gives the first three to the owner in chat;
   - starts Linux A as a tracked task: `scripts/real-media/linux-partner.sh --no-share --minutes 90 --url-file <Linux A's invite> --out .logs/real-game-<date>/linux-a`;
   - says when Linux A is in the room.
-- [ ] Open a fresh agent on MONSTRAO, paste the prompt below with the three invites filled in, and say here when it has pushed.
-- [ ] Then a session here reads each pass with `pnpm evidence freezes <pass>... --linux-a <dir>` and `frames`. It sets `WATCH_DELAY_MS` to the smallest value with no counted freeze. If none clears them, it takes the value with the fewest freeze seconds and records that the worst cuts still hitch. It deploys and comments here with the table, and removes the four members.
+- [x] The owner opens a fresh agent on MONSTRAO, pastes the prompt below with the three invites filled in, and says here when it has pushed.
+- [x] A session here reads each pass with `pnpm evidence freezes <pass>... --linux-a <dir>` and `frames`. It sets `WATCH_DELAY_MS` to the smallest value with no counted freeze. If none clears them, it takes the value with the fewest freeze seconds and records that the worst cuts still hitch. It deploys, comments here with the table, and removes the four members.
 
 > You are on MONSTRAO, my Windows desktop, in a fresh session. In the graeae repo, run `git fetch origin`, check out `origin/v1-build`, and `pnpm install`. You take readings of a CS2 window shared through graeae's test instance, `https://graeae-test.cloudflare-item736.workers.dev`, to find how far behind a watcher must play a screen share so that its picture never freezes. You decide nothing and change nothing in graeae's code. You need nothing from any earlier session: everything is below or in the repo.
 >
@@ -169,6 +167,33 @@ Take the delay out once a Chrome fix lands for the drafted bug. Ticket 17 keeps 
 >
 > **Clean up.** Quit CS2, close every browser you started, and delete the user-data-dirs and any portable Chrome you added. Leave the members on `graeae-test`.
 
-**Sync, once the value is deployed.** The owner, on any device but MONSTRAO (a phone will do): watch a screen share of a game or a video with sound. Pick a moment where a sound and its picture go together, such as a gunshot and its flash, or a clap. Say whether they go together.
-
 **2026-11-29, the run handed over.** The owner said MONSTRAO is free. The prompt above is on origin as `e6fe008`. Four invites into "Windows evidence" are in `.owner/invites/69-<name>`: Win Chrome, Win Watcher and Win Spare, given to the owner in chat inside the filled-in prompt, and Linux A. Linux A runs as a tracked task, `linux-partner.sh --no-share --minutes 118`, from 19:01:57 UTC until about 21:00, into `.logs/real-game-2026-11-29/linux-a/`, and was in the room at 19:02:01. If the run outlasts it, it is restarted into `linux-a-2` with the same invite.
+
+**2026-11-29, the run read: `WATCH_DELAY_MS` is 250.** Pushed as `evidence/windows-2026-11-29` (`f01d2e4`), report `docs/evidence/windows-2026-11-29.md`. The share was one CS2 window share from Chrome for Testing 159.0.8154.33, watched by Win Watcher in the installed Chrome 158.0.8127.89. The demo was replayed from tick 12748 five times, at `delay 0`, `250`, `350`, `450` and, since 450 still counted a freeze, `500`. Each pass's `delay` read back the value on both receivers. Linux A (`.logs/real-game-2026-11-29/linux-a/`) watched every pass at the deployed 400. MONSTRAO pushed with its pre-push hook skipped, since it has no `nix-shell`; the branch holds evidence only. `pnpm evidence freezes` and `frames` here give the report's numbers. Each match was 300 s:
+
+| Delay at Win Watcher | Win Watcher freezes / s | at the seek | at a capture gap | on late frames | Linux A (400) freezes / s | Worst frame lateness | Picture buffer, sound buffer |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 0 | 6 / 1.6 | 1 | 0 | 5 (1.3 s) | 1 / 0.3 | 427 ms | 42, 32 ms |
+| 250 | 1 / 0.3 | 1 | 0 | 0 | 1 / 0.3 | 402 ms | 227, 247 ms |
+| 350 | 1 / 0.3 | 1 | 0 | 0 | 1 / 0.3 | 424 ms | 325, 360 ms |
+| 450 | 2 / 0.5 | 1 | 1 | 0 | 2 / 0.5 | 356 ms | 426, 446 ms |
+| 500 | 1 / 0.3 | 1 | 0 | 0 | 1 / 0.3 | 392 ms | 476, 500 ms |
+
+- **What each freeze was.** Each freeze was placed by when the watcher's freeze counter rose in the 250 ms samples, set against the sharer's capture timestamps in its event log. The capture timestamps were read with a scratch script over `eventlog.ts`.
+  - **At the seek.** Every pass counted one freeze of 0.28–0.31 s at both watchers, 0.5–1.5 s after its `motionStart`. At each seek the capture gave no frame for 278–289 ms, and the sharer sent 1–7 frames in that quarter second. CS2 stops drawing while `demo_gototick` seeks. The source had the gap itself, so no delay fills it [measured]. It belongs to the test, as the scene change at the start of each earlier run's motion did (ticket 17).
+  - **At 19:32:19.** The capture gave no frame for 177 ms, in the middle of the match, and both watchers counted a freeze of 0.19–0.22 s. The sharer had nothing to send then. That is the game or the capture stalling, not the network [measured].
+  - **On late frames, at 0 only.** The five freezes match the episodes of 239–499 KB frames, which left the sharer 301–427 ms late (19:17:01, 19:17:07, 19:18:40, 19:20:31, 19:20:36). Linux A, at 400, did not freeze at any of them [measured].
+- **So 250 is the smallest value that removed every freeze the network caused.** It is what the ticket's rule picks. The freezes left are gaps in the picture the sharer captured, and they come at every value. At 250, 350 and 500 they total 0.3 s, all of it the seek.
+- **The margin is thinner at 250.** This match's worst frames were 356–427 ms late, and 250 took a 402 ms frame without a freeze. Ticket 17's third run had one frame 519 ms late (03-n). Chrome counts a freeze once a frame is shown about 150 ms later than the frame rate allows. By that measure, 250 covers frames up to about 400 ms late, and 350 up to about 500 [inferred: one match, and the arithmetic, not a measured 519 ms frame]. So the worst cut of a rougher match may still hitch at 250, but for less time than with no delay. If that shows on a real evening, 350 is the next value to try.
+- **The picture plays slightly ahead of the sound.** At each value, the picture's buffer sits 10–25 ms under the target, and the sound's sits at it. The same holds on Linux, in Chromium (231 against 244 ms) and in Firefox. So the picture leads the sound by about 15–20 ms [measured]. The owner's sync check below judges whether that shows.
+- **Deployed.** `graeae-test` runs version `c2dcf137-edfd-415f-af4b-55ef04426b23`, with `WATCH_DELAY_MS` at 250. `repro-69.ts --try 400` on it, with Chromium on Linux, passed (exit 0, `.logs/repro-69-20261129T200426Z`):
+  - both receivers read back 250, with the sound's mean at 244 ms and the picture's at 231;
+  - `delay 400` moved them to 391 and 380 ms;
+  - `delay` brought them back to 266 and 230 ms.
+
+  The loopback passes at 250.
+- **Cleaned up.** Win Chrome, Win Watcher, Linux A, and the deploy check's two members were removed from `graeae-test`. Win Spare's invite was cancelled, and every invite file deleted. Linux A was stopped with TERM at 20:00:21, after the share had ended at 19:42:17, and it wrote its last samples.
+
+## Not yet known
+
+- [ ] **Sync, at 250.** The owner, on any device but MONSTRAO (a phone will do), with `graeae-test` on version `c2dcf137`, watches a screen share of a game or a video with sound. Pick a moment where a sound and its picture go together, such as a gunshot and its flash, or a clap, and say whether they go together. Not on MONSTRAO: a second Chrome there would send the watcher's sound back into the share.
