@@ -1,7 +1,7 @@
 # A watcher freezes on a real game
 
 Type: task
-Status: ready-for-human
+Status: resolved
 Blocked by: none
 Map: ../map.md
 
@@ -303,3 +303,35 @@ A "loop" is a 1 s window in which the sharer encoded 6 frames or fewer while its
   - `maxFramerate`, `frameRate` constraints, `degradationPreference` and the others do not reach the trigger.
   - 159 has been stable since 24 November, and Chrome updates itself, so a 158 workaround would serve sharers only until the rollout finishes.
 - **Firefox.** It has no D3D12 encoder, so it cannot have this bug. But as a sharer it has no screen-share audio at all (`audio-capture.md` §3), and its encoders are software (`capture-rate-and-hardware-encode.md`). A Firefox watcher cannot negotiate H.264 Main or High, so it would need baseline. None of it has been measured on a game.
+
+**2026-11-29, what causes the hitches left on 159** ([research](../../../docs/research/large-frames-chrome-159.md)). Each hitch is one P frame of 230–500 KB, against a median of 13.6 KB. Its packets leave the sharer spread over 170–445 ms, so the frame arrives that late, and Chrome counts a freeze once a gap reaches about 167 ms (the sharer's event log, scratch `rtp.ts EPISODES=1`). There are three stages:
+
+- **The encoder (the gap is in Chrome).**
+  - Chrome's D3D12 H.264 path picks one QP per frame from past frames and gives it to the driver as a constant QP. It never sets the driver's maximum frame size (`MAX_FRAME_SIZE`/`MaxFrameBitSize` appear nowhere in the 8154 delegates; checked here). It never re-encodes or drops a frame that came out too big.
+  - After a calm stretch, QP sits near 16–22. The first frame of a scene cut then comes out huge [source; the QP link measured].
+  - libvpx's real-time VP8/VP9 have exactly this handling. No Chromium bug or CL was found for it. Open CL 8870320 drops frames only after the buffer overflows.
+  - No page setting reaches it: bitrate, frame rate, `contentHint`, the codec profile and `degradationPreference` don't [source]. Baseline at half the bitrate still made 390 KB frames [measured].
+- **The pacer works as designed.** It sends at 1.1 × the estimate (`kDefaultPaceMultiplierWithSendSideBwe`, checked here), which fits the measured drain of about 12 Mbps. No page API changes it.
+- **The watcher works as designed.** The jitter estimator clamps outliers, so it stays at about 37 ms and never makes room for them [source, measured].
+- **The one page lever is a watcher delay.** It is `jitterBufferTarget` at a fixed 350–400 ms, set on **both** the share's video and audio receivers so the sound stays in sync. Set on video alone, Chrome realigns the audio at only 80 ms a second [source].
+  - 350–400 ms covers every frame delay measured on 159 except two: 437 ms (05-n) and 519 ms (03-n). Those would still hitch, but shorter [inferred].
+  - Whether Cloudflare's offer puts the share's audio and video in one sync group is [unverified]. It needs a Windows run.
+- **Firefox:**
+  - As a watcher it shares libwebrtc's receiver, so it should hitch on the same frames [inferred].
+  - As a sharer it encodes with libvpx or OpenH264. libvpx has scene-cut handling, but whether Firefox enables it for a game is [unverified].
+
+## Answer
+
+**Resolved 2026-11-29.** The freezes have two causes, and neither is graeae's code or the watcher's machine.
+
+- **On Chrome 158, the loops.** Chrome 158's D3D12 encoder rebuilds its rate controller whenever the whole-number frame rate changes, which gives QP-16 frames and frame-dropper loops. Chrome 159 fixes this (bug 572902679, `6c5ba76`). In the third run, the watcher froze for 1.2–2.2 s a match on 159, against 4.2–11.0 s on 158, with loops in only one 158 start. No workaround on 158 is worth building ([`hardware-encoder-frame-spiral.md`](../../../docs/research/hardware-encoder-frame-spiral.md), section 5). 159 is reaching users by itself, so there is no update hint.
+- **On Chrome 159, what remains.** Single scene-cut frames of 200–500 KB, against a median of 14 KB, sent at 1.1 × the estimate, so they arrive 170–445 ms late ([`large-frames-chrome-159.md`](../../../docs/research/large-frames-chrome-159.md)). They are the cause of 15 of the 20 worst delays in the three 159 matches. The other 5 are runs of 60–130 KB frames sent while the estimate dipped.
+  - The gap is in Chrome: its D3D12 H.264 path has no per-frame size cap and no scene-cut handling, which libvpx's real-time VP8 and VP9 have. It is fixable there, and no page setting reaches it. [A bug is drafted](../chromium-bug-d3d12-large-frames.md) for the owner to file.
+  - Whether Chrome will fix it, and when, is unknown. CL 8870320, in review, drops overflowing frames but would not cap these.
+- **What graeae does: [v1-build 69](../../v1-build/issues/69-a-screen-share-plays-a-little-behind.md).** A watched screen share plays a fixed delay behind, picture and sound together, under 500 ms. The value is the smallest that one MONSTRAO run finds removes the freezes. It hides the late frames from either cause. It does not make the encoder better, and it may not hide the very worst cut (519 ms) under 500 ms. It comes out once Chrome is fixed. The owner rejected sound out of sync and an adaptive delay.
+- **Firefox**, from source and not measured on a game:
+  - As a watcher, it uses the same libwebrtc receiver, so it should hitch on the same frames, and ticket 69's delay applies to it too.
+  - As a sharer, it encodes with libvpx (VP9). libvpx has the scene-cut handling, but whether Firefox's settings turn it on for a game is unverified.
+- **Left, noted in the comments above:**
+  - one watch refused just after a share went live (`not_found_track_error`), unrelated to the freezes;
+  - `pnpm as-owner cancel` reports every 404 as an unknown device.
