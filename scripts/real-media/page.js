@@ -1,7 +1,7 @@
 // Runs in graeae's page before its own scripts (`member.ts` passes it to `addInitScript`).
 // Keeps every media connection and capture the page makes, so the driver can read their
 // statistics and see a capture end, without graeae's code knowing. Nothing here changes
-// what the page does, but `fail` when the driver asks.
+// what the page does, but `fail` and `delay` when the driver asks.
 /* global window, document, console, performance, Event, setInterval, clearInterval */
 
 const kept = { connections: [], captures: [] };
@@ -123,7 +123,10 @@ const captureOf = (source) => {
  * QP and encode time, the capture it comes from at that reading, and a received sound's
  * level. A sent picture adds frames sent, `hugeFrames`, packets, the pacer's summed wait
  * (`sendDelay`, s), the `pli`/`fir`/`nack` it received and the capture's own rate; a
- * received one adds jitter and the summed jitter-buffer and decode times (s). `sampleStop` hands them over and stops.
+ * received one adds jitter and the summed jitter-buffer and decode times (s). A received
+ * picture or sound gives its jitter buffer's summed delay, minimum delay (at least the
+ * `jitterBufferTarget` a page sets, build ticket 69) and target delay (s), each over
+ * `jitterBufferEmitted`. `sampleStop` hands them over and stops.
  */
 kept.samples = [];
 kept.sampleStart = (ms) => {
@@ -207,6 +210,8 @@ kept.sampleStart = (ms) => {
             nack: entry.nackCount,
             jitter: entry.jitter,
             jitterBufferDelay: entry.jitterBufferDelay,
+            jitterBufferMinimumDelay: entry.jitterBufferMinimumDelay,
+            jitterBufferTargetDelay: entry.jitterBufferTargetDelay,
             jitterBufferEmitted: entry.jitterBufferEmittedCount,
             decodeTime: entry.totalDecodeTime,
             decoder: entry.decoderImplementation,
@@ -266,6 +271,35 @@ kept.fail = (purpose) => {
   Object.defineProperty(connection, "connectionState", { get: () => "failed" });
   connection.dispatchEvent(new Event("connectionstatechange"));
   return { failed: true };
+};
+
+// The `jitterBufferTarget` graeae itself gives each receiver (build ticket 69: a watched
+// screen share's delay, or null), noted as it sets it, so `delay` with no value puts it back.
+const own = new WeakMap();
+const targetProperty = window.RTCRtpReceiver && Object.getOwnPropertyDescriptor(window.RTCRtpReceiver.prototype, "jitterBufferTarget");
+if (targetProperty?.set) {
+  Object.defineProperty(window.RTCRtpReceiver.prototype, "jitterBufferTarget", {
+    ...targetProperty,
+    set(value) {
+      own.set(this, value);
+      targetProperty.set.call(this, value);
+    },
+  });
+}
+
+/**
+ * Sets `jitterBufferTarget` on every receiver of the open receiving connection to `ms`,
+ * live, or with no `ms` back to graeae's own. graeae sets its own again on its next pull.
+ * Gives each receiver's mid, kind and target as the browser reads it back.
+ */
+kept.delay = (ms) => {
+  if (!targetProperty?.set) return { error: "this browser has no jitterBufferTarget" };
+  const connection = kept.connections.filter((c) => c.connectionState !== "closed" && purposeOf(c) === "receiving").at(-1);
+  if (!connection) return { error: "no open receiving connection" };
+  return connection.getTransceivers().map(({ mid, receiver }) => {
+    targetProperty.set.call(receiver, ms === undefined ? (own.get(receiver) ?? null) : ms);
+    return { mid, kind: receiver.track.kind, target: receiver.jitterBufferTarget };
+  });
 };
 
 /** The longest time between two frames shown since the last `fail`, with one picture watched. */

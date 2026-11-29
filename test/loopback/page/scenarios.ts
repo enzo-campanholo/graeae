@@ -5,8 +5,10 @@
 
 import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
 import type { Capture } from "../../../src/app/lib/media/client.ts";
-import type { MediaPurpose } from "../../../src/shared/socket/index.ts";
-import type { RunSeen, ShareSeen, WatchSeen } from "../observations.ts";
+import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
+import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
+import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
+import type { WatchesSeen, RunSeen, ShareSeen, Watched, WatchSeen } from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
 
 /** A moving 720p picture, as a webcam share's capture. */
@@ -25,6 +27,17 @@ function capture(): Capture {
   const stream = canvas.captureStream(30);
   stream.getVideoTracks()[0]!.addEventListener("ended", () => clearInterval(timer));
   return { kind: "webcam", stream, audio: false, ended: new Promise(() => undefined) };
+}
+
+/** A steady tone, as a screen share's screen audio. */
+function tone(): MediaStreamTrack {
+  const context = new AudioContext();
+  const oscillator = context.createOscillator();
+  const out = context.createMediaStreamDestination();
+  oscillator.connect(out);
+  oscillator.start();
+  void context.resume();
+  return out.stream.getAudioTracks()[0]!;
 }
 
 /** A tab with both its media connections made, the stand-in, and what the run has seen. */
@@ -82,11 +95,24 @@ class Run {
     await this.client.restarted(await this.server.answer(this.note(sdp)));
   }
 
-  /** A watch of another member's share, through to the quality it arrives at. */
-  async watch(): Promise<Omit<WatchSeen, keyof RunSeen>> {
-    const { offer, mid } = await this.server.pull(capture().stream!.getVideoTracks()[0]!);
-    const { answer } = await this.client.pull(offer, mid);
+  /**
+   * A watch of another member's share of `kind`, with a sound when `sound`, through to the
+   * quality it arrives at, and each of its receivers' `jitterBufferTarget` once the tab
+   * has answered.
+   */
+  async watch(kind: ShareKind = "webcam", sound = false): Promise<Watched> {
+    const picture = capture().stream!.getVideoTracks()[0]!;
+    const { offer, mids } = await this.server.pull(picture, ...(sound ? [tone()] : []));
+    const [mid, audio] = mids as [string, string | undefined];
+    const { answer, stream } = await this.client.pull(offer, kind, mid, audio);
+    // Played, as the stage plays it: Chromium takes a sound out of its jitter buffer only
+    // as something plays it. Muted, so it may play with no gesture.
+    const element = document.createElement("video");
+    element.muted = true;
+    element.srcObject = stream;
+    void element.play().catch(() => undefined);
     await this.server.pulled(this.note(answer, "receiving"));
+    const targets = { video: this.receiver(mid).jitterBufferTarget, ...(audio ? { audio: this.receiver(audio).jitterBufferTarget } : {}) };
     const quality = await new Promise<string | null>((resolve) => {
       const stop = this.client.received(mid, (heard) => {
         if (heard === null) return;
@@ -99,7 +125,35 @@ class Run {
         resolve(null);
       }, 5000);
     });
-    return { mid, answered: directionOf(answer, mid), quality };
+    return { mid, ...(audio ? { audio } : {}), answered: directionOf(answer, mid), quality, targets };
+  }
+
+  /**
+   * The tab's receiving connection. The client keeps it to itself; a receiver's
+   * `jitterBufferTarget` is read back only here, as no statistic gives it.
+   */
+  private receiving(): RTCPeerConnection {
+    const { peers } = this.client as unknown as { peers: Record<MediaPurpose, { connection: RTCPeerConnection } | null> };
+    return peers.receiving!.connection;
+  }
+
+  /** The receiver of the tab's receiving connection on `mid`. */
+  private receiver(mid: string): RTCRtpReceiver {
+    const transceiver = this.receiving().getTransceivers().find((one) => one.mid === mid);
+    if (!transceiver) throw new Error(`the receiving connection has no transceiver ${mid}`);
+    return transceiver.receiver;
+  }
+
+  /**
+   * What the tab's `stats` line says of each stream it receives, from two readings
+   * two seconds apart, as the client's own 15-second tick takes them.
+   */
+  async receivedStats(): Promise<StreamSummary[]> {
+    const counted: Counted = new Map();
+    const read = async () => streamSummaries((await this.receiving().getStats()).values() as Iterable<StatsEntry>, counted);
+    await read();
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    return read();
   }
 
   /** Stops watching the share on `mid`, as the room client does: no negotiation until the next. */
@@ -178,4 +232,35 @@ export async function ticket60sOrder(): Promise<WatchSeen> {
   const watch = await run.watch();
   run.close();
   return { ...run.seen, ...watch };
+}
+
+/** A watch of a screen share with its screen audio, and the tab's `stats` line for it. */
+export async function screenShareWithSound(): Promise<WatchesSeen> {
+  const run = new Run();
+  const watch = await run.watch("screen", true);
+  const received = await run.receivedStats();
+  run.close();
+  return { watches: [watch], received };
+}
+
+/** A watch of a webcam share. */
+export async function webcamShare(): Promise<WatchesSeen> {
+  const run = new Run();
+  const watch = await run.watch("webcam");
+  run.close();
+  return { watches: [watch], received: [] };
+}
+
+/**
+ * A watch of a screen share with its sound, ended, then a watch of a webcam share the
+ * stand-in puts on the ended picture's section.
+ */
+export async function webcamOnAScreenSharesSection(): Promise<WatchesSeen> {
+  const run = new Run();
+  const screen = await run.watch("screen", true);
+  await run.unwatch(screen.mid);
+  await run.unwatch(screen.audio!);
+  const webcam = await run.watch("webcam");
+  run.close();
+  return { watches: [screen, webcam], received: [] };
 }

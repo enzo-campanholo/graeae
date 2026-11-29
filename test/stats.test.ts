@@ -217,6 +217,20 @@ describe("the media connection's statistics", () => {
     });
   });
 
+  // Ticket 69: a watched screen share's sound waits in its jitter buffer too, so a deployed
+  // run shows both sides near the delay. Chromium counts a sound's buffer per sample.
+  it("give a sound received its jitter buffer's mean over the reading's own samples", () => {
+    const counted: Counted = new Map();
+    const sound = (at: number, delay: number, samples: number): StatsEntry[] => [
+      { id: "INA", type: "inbound-rtp", kind: "audio", mid: "1", timestamp: at, jitterBufferDelay: delay, jitterBufferEmittedCount: samples },
+    ];
+    streamSummaries(sound(1_000, 960, 48_000), counted);
+
+    const [received] = streamSummaries(sound(16_000, 289_920, 768_000), counted);
+
+    expect(received).toEqual({ direction: "in", kind: "audio", mid: "1", jitterBufferMs: 401.3 }); // 288,960 s / 720,000 samples
+  });
+
   it("leave a mean out when what it divides by did not move, never 0 or NaN", () => {
     const counted: Counted = new Map();
     const still = counters(

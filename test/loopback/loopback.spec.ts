@@ -9,7 +9,8 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
-import type { RunSeen, WatchSeen } from "./observations.ts";
+import { WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
+import type { WatchesSeen, RunSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -95,4 +96,31 @@ test("ticket 60's order, a watch, two shares stopped and a second watch, arrives
   expect(seen.quality).toBe("720p");
   expect(seen.shares.map(({ error, arrived }) => ({ error, arrived }))).toEqual(Array(2).fill({ error: null, arrived: true }));
   expect(new Set(seen.ufrags.receiving).size).toBe(1);
+});
+
+// Ticket 69: a watched screen share plays WATCH_DELAY_MS behind, picture and sound
+// together, so a late frame of a game's scene cut arrives before it is due; a webcam
+// share plays as soon as it can.
+
+test("a watched screen share's picture and sound both play WATCH_DELAY_MS behind, and its stats line gives the sound's jitter buffer", async ({ page }) => {
+  const seen = await scenario<WatchesSeen>(page, "screenShareWithSound()");
+
+  expect(seen.watches[0]!.targets).toEqual({ video: WATCH_DELAY_MS, audio: WATCH_DELAY_MS });
+  const sound = seen.received.find((stream) => stream.kind === "audio" && stream.mid === seen.watches[0]!.audio);
+  expect(sound?.jitterBufferMs).toBeGreaterThan(0);
+});
+
+test("a watched webcam share keeps the browser's own jitter buffer", async ({ page }) => {
+  const seen = await scenario<WatchesSeen>(page, "webcamShare()");
+
+  expect(seen.watches[0]!.targets).toEqual({ video: null });
+});
+
+test("a webcam share on a section a screen share's picture left gets the browser's own jitter buffer back", async ({ page }) => {
+  const seen = await scenario<WatchesSeen>(page, "webcamOnAScreenSharesSection()");
+  const [screen, webcam] = seen.watches;
+
+  expect(webcam!.mid).toBe(screen!.mid);
+  expect(screen!.targets.video).toBe(WATCH_DELAY_MS);
+  expect(webcam!.targets).toEqual({ video: null });
 });

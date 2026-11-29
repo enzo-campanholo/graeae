@@ -16,13 +16,14 @@
 // it on a deployed instance.
 
 import { encodingPlan, type Codec, type Degradation, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
-import type { IceServer, MediaPurpose } from "../../../shared/socket/index.ts";
+import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
 import { browserFamily, isScreenAudio, screenCapture, stereoOpus, type BrowserFamily } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
 import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
+import { watchDelay } from "./watch-delay.ts";
 import { transportTotals, type StatsEntry, type TransportTotals } from "./transport.ts";
 import { pairSummary, STATS_EVERY_MS, streamSummaries, type CaptureNow, type Counted } from "./stats.ts";
 import { every } from "../ticker.ts";
@@ -337,7 +338,7 @@ export class BrowserMediaClient implements MediaClient {
     this.board.forget(capture);
   }
 
-  async pull(offer: string, video: string, audio?: string) {
+  async pull(offer: string, kind: ShareKind, video: string, audio?: string) {
     // The tab never offers on the receiving connection, so there is nothing to roll back:
     // each of its sections is the media server's. Chrome makes each transceiver `recvonly`
     // from the offer that adds it and keeps it so, a reused section too, since the tab never
@@ -345,9 +346,15 @@ export class BrowserMediaClient implements MediaClient {
     // a share (`docs/media-server.md`; the loopback's reused section checks it).
     const connection = this.peer("receiving");
     await connection.setRemoteDescription({ type: "offer", sdp: offer });
+    const delay = watchDelay(kind);
     const tracks = [video, ...(audio === undefined ? [] : [audio])].map((mid) => {
       const transceiver = this.transceiver(mid);
       if (!transceiver) throw new Error(`The media server's offer has no transceiver ${mid}`);
+      // Before the first frame, and on every pull, so a reused transceiver never keeps an
+      // earlier share's delay. Both receivers, so the sound stays with the picture:
+      // with only the picture delayed, Chrome moves the sound at most 80 ms a second, and
+      // only when the offer groups the two (`docs/research/large-frames-chrome-159.md`).
+      if ("jitterBufferTarget" in transceiver.receiver) transceiver.receiver.jitterBufferTarget = delay;
       return transceiver.receiver.track;
     });
     const answer = await connection.createAnswer();

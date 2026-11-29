@@ -83,6 +83,11 @@
 //                                so the page restarts (sending) or replaces (receiving) it
 //   gaps                         the longest time between two frames shown since the last
 //                                fail, with one picture watched (a replacement's blank time)
+//   delay [<ms>]                 sets jitterBufferTarget on every receiver of the receiving
+//                                connection to <ms>, live; with no value, back to graeae's
+//                                own (WATCH_DELAY_MS on a screen share, null on a webcam),
+//                                which graeae also sets again on its next pull. Prints each
+//                                receiver's target as the browser reads it back
 //   sample <ms> | unsample <file>   reads the page's connections every <ms> (estimate, round
 //                                trip, bytes, target, frames, freezes) and writes them, one
 //                                JSON a line, to <file>
@@ -462,6 +467,10 @@ async function run(line: string) {
     }
     case "gaps":
       return say(`gaps ${JSON.stringify(await page.evaluate("window.__realMedia.gaps()"))}`);
+    case "delay": {
+      if (rest[0] !== undefined && !/^\d+$/.test(rest[0])) throw new Error(`a whole number of milliseconds, not ${rest[0]}`);
+      return say(`delay ${JSON.stringify(await page.evaluate(`window.__realMedia.delay(${rest[0] ?? ""})`))}`);
+    }
     case "sample":
       return say(JSON.stringify(await page.evaluate(`window.__realMedia.sampleStart(${Number(rest[0]) || 250})`)));
     case "unsample": {

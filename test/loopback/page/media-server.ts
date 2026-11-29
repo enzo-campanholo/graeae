@@ -37,27 +37,33 @@ export class StandInMediaServer {
   }
 
   /**
-   * Offers the tab a watch of `track` on its receiving connection. Like the media server,
-   * it puts the watch on a section a closed watch left inactive, the lowest mid first,
-   * and makes a new one only when there is none. Nothing renegotiates the receiving
-   * connection between watches, so this offer is the first to say the closed one ended.
+   * Offers the tab a watch of `tracks` on its receiving connection, in one offer: a
+   * picture, and a screen share's sound with it. Like the media server, it puts each
+   * track on a section a closed watch left inactive, the lowest mid first, and makes a
+   * new one only when there is none. Nothing renegotiates the receiving connection between
+   * watches, so this offer is the first to say the closed one ended. The mids are in the
+   * order of `tracks`.
    */
-  async pull(track: MediaStreamTrack): Promise<{ offer: string; mid: string }> {
-    const reused = this.receiving
-      .getTransceivers()
-      .filter((one) => one.mid !== null && !this.pulling.has(one.mid))
-      .filter((one) => one.direction === "inactive" && one.receiver.track.kind === track.kind)
-      .sort((a, b) => Number(a.mid) - Number(b.mid))[0];
-    const transceiver = reused ?? this.receiving.addTransceiver(track, { direction: "sendonly" });
-    if (reused) {
-      await reused.sender.replaceTrack(track);
-      reused.direction = "sendonly";
+  async pull(...tracks: MediaStreamTrack[]): Promise<{ offer: string; mids: string[] }> {
+    const taken = new Set<RTCRtpTransceiver>();
+    for (const track of tracks) {
+      const reused = this.receiving
+        .getTransceivers()
+        .filter((one) => one.mid !== null && !this.pulling.has(one.mid) && !taken.has(one))
+        .filter((one) => one.direction === "inactive" && one.receiver.track.kind === track.kind)
+        .sort((a, b) => Number(a.mid) - Number(b.mid))[0];
+      const transceiver = reused ?? this.receiving.addTransceiver(track, { direction: "sendonly" });
+      if (reused) {
+        await reused.sender.replaceTrack(track);
+        reused.direction = "sendonly";
+      }
+      taken.add(transceiver);
     }
     await this.receiving.setLocalDescription(await this.receiving.createOffer());
     await gathered(this.receiving);
-    const mid = transceiver.mid!;
-    this.pulling.add(mid);
-    return { offer: this.receiving.localDescription!.sdp, mid };
+    const mids = [...taken].map((transceiver) => transceiver.mid!);
+    for (const mid of mids) this.pulling.add(mid);
+    return { offer: this.receiving.localDescription!.sdp, mids };
   }
 
   /** Takes the tab's answer to a watch. */

@@ -73,6 +73,12 @@ sections.
   *Ticket 61, on `graeae-test`: each watch, first or later, in a new section listing
   H.264 42e01f at 125, VP9, VP8 and AV1 with their retransmissions, sent on 125 and
   decoded (`repro-59.ts` and `repro-58.ts`).* The stand-in offers Chrome's own list.
+- **A screen share's picture and sound come in one offer**, each in a section of its
+  own, since the instance pulls both tracks in one call (`src/instance/shares.ts`). The
+  tab sets both receivers' delay from that one offer (build ticket 69). Whether the offer
+  groups the two under one `a=msid` stream id, which decides whether Chrome's own A/V
+  sync is in play, is seen on `graeae-test` in build ticket 69. The stand-in offers both
+  in one offer, each in a section of its own kind, with no stream id.
 
 ## The transport
 

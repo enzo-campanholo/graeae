@@ -16,7 +16,7 @@
 // the tab reports them. It is in a build for Seam 2 only.
 
 import { encodingPlan, TWO_QUALITIES, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
-import type { IceServer, MediaPurpose } from "../../../shared/socket/index.ts";
+import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
 import { screenCapture, type BrowserFamily } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
@@ -225,8 +225,10 @@ export class FakeMediaClient implements MediaClient {
     control().sent = sent;
   }
 
-  async pull(offer: string, video: string, audio?: string) {
+  async pull(offer: string, kind: ShareKind, video: string, audio?: string) {
+    // Nothing plays here, so nothing is delayed.
     void offer;
+    void kind;
     this.pulled.add(video);
     if (audio !== undefined) this.pulled.add(audio);
     const sections = Math.max(...[...this.pulled].map(Number)) + 1;

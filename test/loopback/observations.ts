@@ -1,6 +1,8 @@
 // What each loopback scenario (`page/scenarios.ts`) reports back to its check
 // (`loopback.spec.ts`): plain data, so it crosses from the page to Node.
 
+import type { StreamSummary } from "../../src/app/lib/media/stats.ts";
+
 /** One share, from its offer to its stop. */
 export interface ShareSeen {
   /** The mid the offer gave its video, or null when the browser gave none. */
@@ -20,12 +22,25 @@ export interface RunSeen {
   ufrags: { sending: string[]; receiving: string[] };
 }
 
-/** A run that ends in a watch. */
-export interface WatchSeen extends RunSeen {
-  /** The mid the stand-in put the watch on. */
+/** One watch of another member's share. */
+export interface Watched {
+  /** The mid the stand-in put the watch's picture on. */
   mid: string;
-  /** The direction the tab answered for that section. */
+  /** The mid it put the watch's sound on, when it has one. */
+  audio?: string;
+  /** The direction the tab answered for the picture's section. */
   answered: string | null;
   /** The quality the tab's client heard the watch arrive at, or null when nothing arrived. */
   quality: string | null;
+  /** Each receiver's `jitterBufferTarget` once the tab answered: null is the browser's own. */
+  targets: { video: number | null; audio?: number | null };
+}
+
+/** A run that ends in a watch. */
+export interface WatchSeen extends RunSeen, Watched {}
+
+/** A run of watches, each kept, and what the tab's `stats` line says of what it received at the end. */
+export interface WatchesSeen {
+  watches: Watched[];
+  received: StreamSummary[];
 }

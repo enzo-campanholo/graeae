@@ -115,13 +115,16 @@
 //   packets, `qp`, `encodeMs` and `sendDelay` (ms a packet waited in the browser's
 //   pacer); a picture received adds `decoder`, `freezeSeconds`, `pli`, `fir`, `nack`,
 //   `keyFramesDecoded` and the means `jitterBufferMs` and `decodeMs`; a sound received,
-//   its `audioLevel`. A mean is left out when what it divides by did not move.
+//   its `audioLevel` and the mean `jitterBufferMs`, per sample (build ticket 69, so a run
+//   shows a screen share's sound held as long as its picture). A mean is left out when
+//   what it divides by did not move.
 // - `error`: `window.onerror`, `unhandledrejection` and caught errors, with the stack
 //
 // The daily allowance. Estimated for 6 people for 5 hours, each sharing a webcam and
 // watching 3 shares, with one screen share at two qualities: the usage reports (every 5
 // seconds per tab with media, logged by both ends) are about 43,000 lines; `stats`
-// (about 5 streams per tab every 15 seconds, some 600 bytes each) about 36,000; everything else a few
+// (about 5 streams per tab every 15 seconds, some 600 bytes each, a sound's
+// `jitterBufferMs` adding some 20 bytes to its line) about 36,000; everything else a few
 // thousand. About 85,000 lines in all, under half of the free plan's 200,000 a day, and
 // some 45 MB, far under the 0.5 GB a day it allows from 1 December 2026. It takes both of
 // the ticket's cuts to stay under half: `stats` every 15 seconds rather than 10 (at 10,

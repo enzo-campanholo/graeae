@@ -76,7 +76,7 @@ export interface StreamSummary {
   captureFps?: number;
   /** Frames sent far over the size the target bitrate gives them, in all: Chromium's `hugeFramesSent`. */
   hugeFrames?: number;
-  /** Mean milliseconds a received frame waited in the jitter buffer, over this reading. */
+  /** Mean milliseconds a received frame, or a received sound's sample, waited in the jitter buffer, over this reading. */
   jitterBufferMs?: number;
   /** Mean milliseconds to decode a received frame, over this reading. */
   decodeMs?: number;
@@ -177,7 +177,7 @@ export function streamSummaries(
         encodeMs: sent ? over("totalEncodeTime", "framesEncoded", 1000) : undefined,
         captureFps: tenths(source?.framesPerSecond),
         hugeFrames: sent ? number(entry.hugeFramesSent) : undefined,
-        jitterBufferMs: received ? over("jitterBufferDelay", "jitterBufferEmittedCount", 1000) : undefined,
+        jitterBufferMs: out ? undefined : over("jitterBufferDelay", "jitterBufferEmittedCount", 1000),
         decodeMs: received ? over("totalDecodeTime", "framesDecoded", 1000) : undefined,
         keyFramesDecoded: received ? number(entry.keyFramesDecoded) : undefined,
         audioLevel: !out && !video ? rounded(entry.audioLevel) : undefined,

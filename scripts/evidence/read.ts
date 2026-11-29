@@ -5,7 +5,8 @@
 // (the sharer's WebRTC event log). The match is `motionStart` plus `--seconds` (300); the
 // menu, for `freezes`, is `shareStart` + 5 s to + 120 s. Each view prints a line a start.
 //
-//   pnpm evidence freezes <start>... [--linux-a <dir>]   a watcher's freezes, menu and match;
+//   pnpm evidence freezes <start>... [--linux-a <dir>]   a watcher's freezes, menu and match, and its picture's
+//                                                       and sound's jitter buffer (ms a frame waited, and the least it held);
 //                                                       from Linux A's `samples-NN.jsonl` with --linux-a
 //   pnpm evidence sharer <start>...                     encode time, QP, low-QP readings and QP falls, pacer wait
 //   pnpm evidence loops <start>... [-v]                 frame-dropper loops: under 7 frames sent in 1 s
@@ -89,13 +90,13 @@ const before = <T extends { at: number }>(samples: T[], t: number) => {
   return found;
 };
 
-/** A watcher's received video over [from, to]: the stream with the most bytes, as a delta. */
-function watched(samples: Sample[], from: number, to: number) {
+/** The received stream `keep` takes over [from, to] with the most bytes: its first and last readings. */
+function busiest(samples: Sample[], from: number, to: number, keep: (stat: Stat) => boolean) {
   const byMid = new Map<string, Array<Stat & { at: number }>>();
   for (const sample of samples) {
     if (sample.at < from || sample.at > to) continue;
     for (const stat of sample.in ?? []) {
-      if ((stat.kind !== undefined && stat.kind !== "video") || stat.frames === undefined) continue;
+      if (!keep(stat)) continue;
       const mid = String(stat.mid);
       byMid.set(mid, [...(byMid.get(mid) ?? []), { at: sample.at, ...stat }]);
     }
@@ -104,8 +105,25 @@ function watched(samples: Sample[], from: number, to: number) {
   const best = [...byMid.values()].sort((a, b) => span(b) - span(a))[0] ?? [];
   const a = best[0];
   const b = best.at(-1);
-  if (!a || !b || a === b) return null;
-  const d = (key: string) => n(b, key) - n(a, key);
+  return !a || !b || a === b ? null : { a, b, d: (key: string) => n(b, key) - n(a, key) };
+}
+
+/**
+ * A jitter buffer's means over a delta, in ms: what a frame or sample waited (`jbMs`) and
+ * the least the buffer would hold (`minJbMs`, `jitterBufferMinimumDelay`: at the delay a
+ * page sets, build ticket 69). Null for a counter the readings lack.
+ */
+const buffered = ({ b, d }: { b: Stat; d: (key: string) => number }) => {
+  const per = (key: string) => (b[key] === undefined ? null : fixed((1000 * d(key)) / d("jitterBufferEmitted")));
+  return { jbMs: per("jitterBufferDelay"), minJbMs: per("jitterBufferMinimumDelay") };
+};
+
+/** A watcher's received video over [from, to]: the stream with the most bytes, as a delta, with its sound's jitter buffer. */
+function watched(samples: Sample[], from: number, to: number) {
+  const video = busiest(samples, from, to, (stat) => (stat.kind === undefined || stat.kind === "video") && stat.frames !== undefined);
+  if (!video) return null;
+  const { a, b, d } = video;
+  const sound = busiest(samples, from, to, (stat) => stat.kind === "audio");
   const secs = (b.at - a.at) / 1000;
   return {
     from: clock(a.at),
@@ -122,7 +140,8 @@ function watched(samples: Sample[], from: number, to: number) {
     pli: d("pli"),
     keyFrames: d("keyFrames"),
     fps: fixed(d("frames") / secs),
-    jbMs: fixed((1000 * d("jitterBufferDelay")) / d("jitterBufferEmitted")),
+    ...buffered(video),
+    sound: sound && buffered(sound),
     decodeMs: fixed((1000 * d("decodeTime")) / d("frames"), 2),
     size: `${String(b.width)}x${String(b.height)}`,
     decoder: b.decoder,

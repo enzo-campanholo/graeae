@@ -944,7 +944,7 @@ export class RoomClient {
    * this gives, once it settles.
    */
   private async takePull(share: LiveShare, { offer, video, audio }: { offer: string; video: string; audio?: string }): Promise<string> {
-    const { answer, stream } = await this.media.pull(offer, video, audio);
+    const { answer, stream } = await this.media.pull(offer, share.kind, video, audio);
     this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, received: null }];
     this.listen(share, video);
     await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
