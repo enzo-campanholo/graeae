@@ -1,8 +1,10 @@
 // A watched screen share's sound kept just after its picture: how much longer the sound
 // took than the picture, from two readings of each receiver's statistics, and the sound's
 // next delay from it. The expected values are worked by hand from build ticket 69's rule:
-// the picture never moves, the sound goes half way each second to 35 ms after it, and never
-// more than 150 ms from the picture's delay.
+// the picture never moves; each second the sound goes all the way to 35 ms after it when
+// it is sooner, and half way when it is later; never more than 50 ms under the picture's
+// delay, whatever it is, nor 150 over it, nor under none; and a silent second, or one
+// whose level the browser does not give, is no reading.
 
 import { describe, expect, it } from "vitest";
 import { soundAfterPicture, soundDelay } from "../src/app/lib/media/watch-delay.ts";
@@ -16,8 +18,8 @@ describe("how much longer the sound took than the picture, over a second", () =>
       { delay: 17.5, emitted: 130 },
     ] as const;
     const sound = [
-      { delay: 20, emitted: 200, playout: 4000, samples: 100_000 },
-      { delay: 32.5, emitted: 250, playout: 5920, samples: 148_000 },
+      { delay: 20, emitted: 200, playout: 4000, samples: 100_000, energy: 0, duration: 0 },
+      { delay: 32.5, emitted: 250, playout: 5920, samples: 148_000, energy: 1e-4, duration: 1 },
     ] as const;
 
     expect(soundAfterPicture(picture, sound)).toBeCloseTo(40);
@@ -29,11 +31,25 @@ describe("how much longer the sound took than the picture, over a second", () =>
       { delay: 2.5, emitted: 10 },
     ] as const;
     const sound = [
+      { delay: 0, emitted: 0, energy: 0, duration: 0 },
+      { delay: 2.2, emitted: 10, energy: 1e-4, duration: 1 },
+    ] as const;
+
+    expect(soundAfterPicture(picture, sound)).toBeCloseTo(-30);
+  });
+
+  it("has no reading when the browser does not give the sound's level", () => {
+    // As above, but with no `totalAudioEnergy`: a silent second cannot be told from a heard one.
+    const picture = [
+      { delay: 0, emitted: 0 },
+      { delay: 2.5, emitted: 10 },
+    ] as const;
+    const sound = [
       { delay: 0, emitted: 0 },
       { delay: 2.2, emitted: 10 },
     ] as const;
 
-    expect(soundAfterPicture(picture, sound)).toBeCloseTo(-30);
+    expect(soundAfterPicture(picture, sound)).toBeNull();
   });
 
   it("has no reading while either plays nothing", () => {
@@ -49,32 +65,68 @@ describe("how much longer the sound took than the picture, over a second", () =>
     expect(soundAfterPicture(still, playing)).toBeNull();
     expect(soundAfterPicture(playing, still)).toBeNull();
   });
+
+  it("has no reading over a second of silence, when the sound's buffer swells", () => {
+    const picture = [
+      { delay: 0, emitted: 0 },
+      { delay: 7.5, emitted: 30 },
+    ] as const;
+    // A second of sound whose mean square level is 1e-8 (-80 dBFS): a muted share, or a quiet game.
+    const silent = [
+      { delay: 0, emitted: 0, energy: 0, duration: 0 },
+      { delay: 15, emitted: 50, energy: 1e-8, duration: 1 },
+    ] as const;
+    // The same at 1e-4 (-40 dBFS): something to hear.
+    const heard = [
+      { delay: 0, emitted: 0, energy: 0, duration: 0 },
+      { delay: 15, emitted: 50, energy: 1e-4, duration: 1 },
+    ] as const;
+
+    expect(soundAfterPicture(picture, silent)).toBeNull();
+    expect(soundAfterPicture(picture, heard)).toBeCloseTo(50);
+  });
 });
 
 describe("the sound's delay, each second", () => {
   it("stays where it is with no reading", () => {
-    expect(soundDelay(250, null)).toBe(250);
+    expect(soundDelay(250, null, 250)).toBe(250);
   });
 
-  it("goes half way to 35 ms after the picture", () => {
+  it("comes down half way to 35 ms after the picture", () => {
     // 105 after is 70 too late: 35 off the delay.
-    expect(soundDelay(250, 105)).toBe(215);
-    // 15 after is 20 too soon: 10 on.
-    expect(soundDelay(160, 15)).toBe(170);
+    expect(soundDelay(250, 105, 250)).toBe(215);
+  });
+
+  it("goes up all the way at once when the sound is sooner than 35 after", () => {
+    // 15 after is 20 too soon: 20 on.
+    expect(soundDelay(200, 15, 250)).toBe(220);
+    // 30 ahead of the picture is 65 too soon: 65 on.
+    expect(soundDelay(250, -30, 250)).toBe(315);
   });
 
   it("is left alone within 5 ms of 35 after", () => {
-    expect(soundDelay(180, 39)).toBe(180);
-    expect(soundDelay(180, 31)).toBe(180);
+    expect(soundDelay(220, 39, 250)).toBe(220);
+    expect(soundDelay(220, 31, 250)).toBe(220);
   });
 
-  it("holds a sound that plays ahead of the picture past the picture's delay", () => {
-    // 30 ahead is 65 too soon: 32.5 on.
-    expect(soundDelay(250, -30)).toBe(283);
+  it("never goes more than 50 ms under the picture's delay, nor 150 over it", () => {
+    // 210 after would take 230 to 142.5; 50 under 250 is 200.
+    expect(soundDelay(230, 210, 250)).toBe(200);
+    expect(soundDelay(390, -190, 250)).toBe(400);
   });
 
-  it("never moves the sound more than 150 ms from the picture's delay", () => {
-    expect(soundDelay(110, 210)).toBe(100);
-    expect(soundDelay(390, -190)).toBe(400);
+  it("keeps to the picture's delay as it is, not only 250", () => {
+    // The picture at 400 (real-media's `delay 400`): 105 after is 35 off, as at 250.
+    expect(soundDelay(400, 105, 400)).toBe(365);
+    // 50 under 400 is 350: the sound goes no lower, though 250's bound would let it go to 200.
+    expect(soundDelay(360, 100, 400)).toBe(350);
+    expect(soundDelay(540, -190, 400)).toBe(550);
+  });
+
+  it("never asks for less than no delay, however small the picture's", () => {
+    // The picture at 30: 50 under it would be -20, which the browser refuses.
+    expect(soundDelay(20, 135, 30)).toBe(0);
+    // The picture as soon as it can (null, read as 0).
+    expect(soundDelay(30, 115, 0)).toBe(0);
   });
 });

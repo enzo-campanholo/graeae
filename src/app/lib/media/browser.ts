@@ -23,7 +23,7 @@ import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
 import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
-import { type Held, heldOf, SOUND_EVERY_MS, soundAfterPicture, soundDelay, WATCH_DELAY_MS, watchDelay } from "./watch-delay.ts";
+import { type ReceiverTotals, totalsOf, SOUND_EVERY_MS, soundAfterPicture, soundDelay, watchDelay } from "./watch-delay.ts";
 import { transportTotals, type StatsEntry, type TransportTotals } from "./transport.ts";
 import { pairSummary, STATS_EVERY_MS, streamSummaries, type CaptureNow, type Counted } from "./stats.ts";
 import { every } from "../ticker.ts";
@@ -375,21 +375,24 @@ export class BrowserMediaClient implements MediaClient {
    * The picture's delay is never moved.
    */
   private steer(connection: RTCPeerConnection, sound: string, picture: string) {
-    const heard = this.transceiver(sound)?.receiver;
-    if (!heard || !("jitterBufferTarget" in heard)) return;
-    let last: { picture: Held; sound: Held } | null = null;
+    const soundReceiver = this.transceiver(sound)?.receiver;
+    const pictureReceiver = this.transceiver(picture)?.receiver;
+    if (!soundReceiver || !pictureReceiver || !("jitterBufferTarget" in soundReceiver)) return;
+    let last: { picture: ReceiverTotals; sound: ReceiverTotals } | null = null;
     const stop = every(SOUND_EVERY_MS, () => {
       void connection
         .getStats()
         .then((stats) => {
           const entries = [...(stats.values() as Iterable<StatsEntry>)];
-          const now = { picture: heldOf(entries, picture), sound: heldOf(entries, sound) };
+          const now = { picture: totalsOf(entries, picture), sound: totalsOf(entries, sound) };
           const then = last;
           last = now.picture && now.sound ? { picture: now.picture, sound: now.sound } : null;
           if (!then || !last) return;
-          const current = heard.jitterBufferTarget ?? WATCH_DELAY_MS;
-          const next = soundDelay(current, soundAfterPicture([then.picture, last.picture], [then.sound, last.sound]));
-          if (next !== current) heard.jitterBufferTarget = next;
+          // The picture's target as it is now, which real-media's `delay` may have moved.
+          const pictureTarget = pictureReceiver.jitterBufferTarget ?? 0;
+          const current = soundReceiver.jitterBufferTarget ?? pictureTarget;
+          const next = soundDelay(current, soundAfterPicture([then.picture, last.picture], [then.sound, last.sound]), pictureTarget);
+          if (next !== current) soundReceiver.jitterBufferTarget = next;
         })
         .catch(() => undefined);
     });

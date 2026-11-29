@@ -50,8 +50,9 @@ export default defineConfig({
         browserName: "chromium",
         launchOptions: {
           executablePath: process.env.GRAEAE_CHROMIUM || undefined,
-          // Host candidates by address, so the stand-in in the same page reaches them.
-          args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
+          // Host candidates by address, so the stand-in in the same page reaches them; and a
+          // watch played with its sound on and no click (test/loopback/page/scenarios.ts).
+          args: ["--disable-features=WebRtcHideLocalIpsWithMdns", "--autoplay-policy=no-user-gesture-required"],
         },
       },
     },

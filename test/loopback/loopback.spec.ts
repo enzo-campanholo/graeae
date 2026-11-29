@@ -9,7 +9,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
-import { SOUND_AFTER_MS, SOUND_MOVED_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
+import { SOUND_AFTER_MS, SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
 import type { WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -119,10 +119,33 @@ test("a watched screen share's sound is steered to SOUND_AFTER_MS after its pict
 
   expect(seen.seconds.map((second) => second.picture)).toEqual(Array(20).fill(WATCH_DELAY_MS));
   for (const { sound } of seen.seconds) {
-    expect(sound).toBeGreaterThanOrEqual(WATCH_DELAY_MS - SOUND_MOVED_MOST_MS);
-    expect(sound).toBeLessThanOrEqual(WATCH_DELAY_MS + SOUND_MOVED_MOST_MS);
+    expect(sound).toBeGreaterThanOrEqual(WATCH_DELAY_MS - SOUND_UNDER_MOST_MS);
+    expect(sound).toBeLessThanOrEqual(WATCH_DELAY_MS + SOUND_OVER_MOST_MS);
   }
   for (const { after } of seen.seconds.slice(-5)) expect(Math.abs(after! - SOUND_AFTER_MS)).toBeLessThanOrEqual(10);
+});
+
+for (const pictureMs of [100, 400]) {
+  test(`with the picture's delay moved to ${pictureMs} once watching, the sound follows it to SOUND_AFTER_MS after`, async ({ page }) => {
+    const seen = await scenario<SteeredSeen>(page, `screenShareSteered(25, ${pictureMs})`);
+
+    expect(seen.seconds.map((second) => second.picture)).toEqual(Array(25).fill(pictureMs));
+    for (const { sound } of seen.seconds) {
+      expect(sound).toBeGreaterThanOrEqual(Math.max(0, pictureMs - SOUND_UNDER_MOST_MS));
+      expect(sound).toBeLessThanOrEqual(pictureMs + SOUND_OVER_MOST_MS);
+    }
+    for (const { after } of seen.seconds.slice(-5)) expect(Math.abs(after! - SOUND_AFTER_MS)).toBeLessThanOrEqual(10);
+  });
+}
+
+// Over silence the sound's buffer holds more than once there is something to hear, so
+// steering on it would bring the next gunshot in early.
+
+test("a watched screen share's sound stays at WATCH_DELAY_MS while its sharer's screen audio is off", async ({ page }) => {
+  const seen = await scenario<SteeredSeen>(page, "screenShareSilent(10)");
+
+  expect(seen.seconds.map((second) => second.after)).toEqual(Array(10).fill(null));
+  expect(seen.seconds.map((second) => second.sound)).toEqual(Array(10).fill(WATCH_DELAY_MS));
 });
 
 test("a watched webcam share keeps the browser's own jitter buffer", async ({ page }) => {

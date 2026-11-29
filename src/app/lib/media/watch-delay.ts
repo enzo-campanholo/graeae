@@ -35,17 +35,33 @@ export const WATCH_DELAY_MS = 250;
  * Milliseconds the sound's delay at the watcher is kept over the picture's. What the
  * watcher's statistics cannot see (the picture's capture, encoding, decoding and drawing,
  * against the sound's capture) took 15–35 ms longer for the picture, measured on Linux
- * through the media server and directly. So the sound lands 0–20 ms after where a video
- * file's does, never before it. People notice a sound that comes early sooner than one
- * that comes late.
+ * through the media server and directly. There the sound's median lands level with a video
+ * file's or up to 26 ms after it; Windows is unmeasured. People notice a sound that comes early
+ * sooner than one that comes late.
  */
 export const SOUND_AFTER_MS = 35;
 
-/** The most the sound's delay is moved from the picture's, either way, should a reading be wrong. */
-export const SOUND_MOVED_MOST_MS = 150;
+/**
+ * The most ms the sound's delay goes under the picture's. On Linux it settles 24–41 under,
+ * and with no steering, at the picture's own delay, it lands 45–58 ms after a video file's.
+ * So a wrong reading that holds it here leaves it about level with a file, not early.
+ */
+export const SOUND_UNDER_MOST_MS = 50;
+
+/** The most ms the sound's delay goes over the picture's, should a reading be wrong: later is the safer side. */
+export const SOUND_OVER_MOST_MS = 150;
 
 /** How often the sound's delay is set again. */
 export const SOUND_EVERY_MS = 1000;
+
+/**
+ * The mean square level (0 to 1) under which a second of sound counts as silent: -60 dBFS.
+ * Over silence, as when the sharer turns their screen audio off, the sound's buffer holds
+ * more than it does once there is something to hear, so a silent second is no reading.
+ * Chromium 158 also reads a received sound as silent while nothing plays it unmuted, so
+ * the steering holds while a watcher has the share muted.
+ */
+export const SILENT_BELOW = 1e-6;
 
 /** The `jitterBufferTarget` each receiver of a watched share of `kind` starts with: null is the browser's own. */
 export function watchDelay(kind: ShareKind): number | null {
@@ -55,55 +71,74 @@ export function watchDelay(kind: ShareKind): number | null {
 /**
  * What a receiver's statistics give, summed since it started, in seconds: its jitter
  * buffer's delay over what it emitted (inbound-rtp `jitterBufferDelay` and
- * `jitterBufferEmittedCount`), and for a sound the device's (media-playout
- * `totalPlayoutDelay` over `totalSamplesCount`), when the browser gives it.
+ * `jitterBufferEmittedCount`), and for a sound, when the browser gives them, the device's
+ * (media-playout `totalPlayoutDelay` over `totalSamplesCount`) and its level (inbound-rtp
+ * `totalAudioEnergy` over `totalSamplesDuration`).
  */
-export interface Held {
+export interface ReceiverTotals {
   delay: number;
   emitted: number;
   playout?: number;
   samples?: number;
+  energy?: number;
+  duration?: number;
 }
 
 /** What the statistics `entries` of a receiving connection give for the receiver on `mid`; null before it has any. */
-export function heldOf(entries: readonly StatsEntry[], mid: string): Held | null {
+export function totalsOf(entries: readonly StatsEntry[], mid: string): ReceiverTotals | null {
   const inbound = entries.find((entry) => entry.type === "inbound-rtp" && entry.mid === mid);
   if (typeof inbound?.jitterBufferDelay !== "number" || typeof inbound.jitterBufferEmittedCount !== "number") return null;
-  const held: Held = { delay: inbound.jitterBufferDelay, emitted: inbound.jitterBufferEmittedCount };
-  if (inbound.kind !== "audio") return held;
+  const totals: ReceiverTotals = { delay: inbound.jitterBufferDelay, emitted: inbound.jitterBufferEmittedCount };
+  if (inbound.kind !== "audio") return totals;
+  if (typeof inbound.totalAudioEnergy === "number" && typeof inbound.totalSamplesDuration === "number") {
+    totals.energy = inbound.totalAudioEnergy;
+    totals.duration = inbound.totalSamplesDuration;
+  }
   const playout = entries.find((entry) => entry.type === "media-playout" && (inbound.playoutId === undefined || entry.id === inbound.playoutId));
-  if (typeof playout?.totalPlayoutDelay !== "number" || typeof playout.totalSamplesCount !== "number") return held;
-  return { ...held, playout: playout.totalPlayoutDelay, samples: playout.totalSamplesCount };
+  if (typeof playout?.totalPlayoutDelay === "number" && typeof playout.totalSamplesCount === "number") {
+    totals.playout = playout.totalPlayoutDelay;
+    totals.samples = playout.totalSamplesCount;
+  }
+  return totals;
 }
 
 /**
  * How many ms longer the sound took than the picture between two readings of each:
  * the sound's jitter buffer and device against the picture's jitter buffer, each a mean
- * over what it played between them. Null when either played nothing between them.
+ * over what it played between them. Null when either played nothing between them, or the
+ * sound was silent (`SILENT_BELOW`), or the browser does not give its level, since then a
+ * silent second cannot be told from a heard one.
  */
-export function soundAfterPicture(picture: readonly [Held, Held], sound: readonly [Held, Held]): number | null {
-  const mean = ([then, now]: readonly [Held, Held]) => {
+export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTotals], sound: readonly [ReceiverTotals, ReceiverTotals]): number | null {
+  const mean = ([then, now]: readonly [ReceiverTotals, ReceiverTotals]) => {
     const emitted = now.emitted - then.emitted;
     return emitted > 0 ? (now.delay - then.delay) / emitted : null;
   };
-  const shown = mean(picture);
-  const buffered = mean(sound);
-  if (shown === null || buffered === null) return null;
+  const pictureHeld = mean(picture);
+  const soundHeld = mean(sound);
+  if (pictureHeld === null || soundHeld === null) return null;
   const [then, now] = sound;
+  const duration = (now.duration ?? 0) - (then.duration ?? 0);
+  if (!(duration > 0) || ((now.energy ?? 0) - (then.energy ?? 0)) / duration < SILENT_BELOW) return null;
   const samples = (now.samples ?? 0) - (then.samples ?? 0);
   const device = samples > 0 ? ((now.playout ?? 0) - (then.playout ?? 0)) / samples : 0;
-  return (buffered + device - shown) * 1000;
+  return (soundHeld + device - pictureHeld) * 1000;
 }
 
 /**
- * The sound's next `jitterBufferTarget`, from its `current` one and how many ms `after`
- * the picture's delay the sound's is (null when there is no reading): half way to
- * `SOUND_AFTER_MS`, left alone within 5 ms of it, and never more than
- * `SOUND_MOVED_MOST_MS` from the picture's delay. With no reading the sound stays where it
- * is, which starts at the picture's delay, where it has always come after the picture.
+ * The sound's next `jitterBufferTarget`, from its `current` one, how many ms `after` the
+ * picture's delay the sound's is (null when there is no reading), and the picture's own
+ * `jitterBufferTarget` as it is now (`picture`). A sound sooner than `SOUND_AFTER_MS` goes
+ * all the way there at once, and a later one half way, so a wrong reading errs late; it is
+ * left alone within 5 ms; and it stays between `SOUND_UNDER_MOST_MS` under the picture's
+ * target (never under 0, which the browser refuses) and `SOUND_OVER_MOST_MS` over it. With
+ * no reading the sound stays where it is, which starts at the picture's delay, where it
+ * has always come after the picture.
  */
-export function soundDelay(current: number, after: number | null): number {
-  if (after === null || !Number.isFinite(after) || Math.abs(after - SOUND_AFTER_MS) < 5) return current;
-  const next = current - (after - SOUND_AFTER_MS) / 2;
-  return Math.round(Math.min(WATCH_DELAY_MS + SOUND_MOVED_MOST_MS, Math.max(WATCH_DELAY_MS - SOUND_MOVED_MOST_MS, next)));
+export function soundDelay(current: number, after: number | null, picture: number): number {
+  if (after === null || !Number.isFinite(after)) return current;
+  const off = after - SOUND_AFTER_MS;
+  if (Math.abs(off) < 5) return current;
+  const next = current - (off < 0 ? off : off / 2);
+  return Math.round(Math.min(picture + SOUND_OVER_MOST_MS, Math.max(0, picture - SOUND_UNDER_MOST_MS, next)));
 }

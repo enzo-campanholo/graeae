@@ -22,11 +22,21 @@ Positive d means the sound is late.
 
 ## Answer
 
-> **Superseded by [section 8](#8-what-graeae-ships-the-sound-steered-from-the-watchers-statistics).**
-> The fixed K below was measured against the sharer's own screen, which shows its flash about
-> 45 ms after its beep. Against a video file that Chrome plays on the same desktop, K = 100
-> makes the sound early. graeae instead sets the sound's target each second from the watcher's
-> own statistics, with nothing grouped.
+The watcher's sound came 10–60 ms after its picture, against a video file Chrome plays on the same
+desktop. It did so before ticket 69 and without graeae or the media server: at the watcher, the
+sound's jitter buffer and device hold it longer than the picture's buffer holds the picture.
+Chrome lines the two up only within one stream, and the media server gives each its own. graeae
+leaves the offer as it is. Each second the watcher sets the sound's `jitterBufferTarget` from its
+own statistics, so the sound lands just after the picture, leaning late. The picture's delay is
+never moved. Through the media server, on Linux, the sound's median then lands level with a
+file's or up to 26 ms after it, at picture delays of 100, 250 and 400 ([section 8](#8-what-graeae-ships-the-sound-steered-from-the-watchers-statistics)).
+Windows is unmeasured.
+
+### The first answer, superseded
+
+What follows was written before the file reference. Its fixed K was measured against the
+sharer's own screen. There the content tab's beep is heard about 18 ms before its flash shows,
+where a file's comes 13–26 ms after it. Against a file, K = 100 makes the sound about 50 ms early.
 
 Chrome's A/V sync and `jitterBufferTarget` do not combine well. Sync's corrections are extra
 minimum delays that start at 0. Chrome combines them with the page's target by **max()**, not by
@@ -262,8 +272,8 @@ and `sync-69.ts` with the two fixes in turn (`…T221024Z`, `…T222425Z`, `…T
 **The reference.** `sync-p2p.ts`'s `file` variant plays a WebM whose flash and beep are together,
 in the watcher's Chromium on the same desktop. It reads the watcher's sound 13–26 ms after its
 picture across runs. That is what the recording and the desktop add to sound and picture that
-are together. On the sharer's own desktop, the content tab shows its flash 15–20 ms *before* its
-beep. So d for a file is +41..+49, not 0. The "+95" through Cloudflare was about +50 against a file,
+are together. On the sharer's own desktop, the content tab's beep is heard 15–20 ms *before* its
+flash shows. So d for a file is +41..+49, not 0. The "+95" through Cloudflare was about +50 against a file,
 and K = 100 left the sound about 50 ms early [measured].
 
 **The control.** `sync-p2p.ts` shares the tab from one Chromium straight to another, with no graeae
@@ -286,12 +296,12 @@ with a second controller behind it [measured; why Chrome reads it differently, i
 wrote it, so Chrome's lip sync never runs. Each second the tab reads the receiving connection's
 `getStats()`. It takes the sound's mean `jitterBufferDelay` per emitted sample plus the
 `media-playout` device delay, and the picture's mean `jitterBufferDelay` per frame, over the
-second before (`soundAfterPicture`). It then moves the sound's `jitterBufferTarget` half way to
-`SOUND_AFTER_MS` = 35 over the picture's, with a ±5 ms dead band, never more than 150 ms from
-`WATCH_DELAY_MS` (`soundDelay`). The picture's target is never touched. The 35 covers what the
-statistics cannot see, the 15–35 ms the sharer's capture and the picture's drawing add, so the
-sound lands just after the picture and not before it. Through Cloudflare (`…T223424Z`, three
-phases of 45 s, Chromium on Linux):
+second before (`soundAfterPicture`). It then moves the sound's `jitterBufferTarget` toward
+`SOUND_AFTER_MS` = 35 over the picture's (`soundDelay`), with a ±5 ms dead band. The picture's
+target is never touched. The 35 covers what the statistics cannot see: the picture's capture,
+encoding, decoding and drawing took 15–35 ms longer than the sound's capture. With it, the
+sound's median lands just after a file's, not before it. Through Cloudflare (`…T223424Z`,
+three phases of 45 s, Chromium on Linux, the first version of the steering):
 
 | Phase | Sound target | Watcher's sound after picture, median (p10) | Against a file (+13..+26) | d | Picture, sharer to watcher |
 |---|---:|---:|---:|---:|---:|
@@ -300,9 +310,60 @@ phases of 45 s, Chromium on Linux):
 | 3 | 229 | +28 (+11) | +2..+15 | +43 | 268 ms |
 
 The sound's target settles 20–35 ms under the picture's and stays there, and the picture holds its
-250 [measured]. Without a reading (before the first second, or a browser without the
-statistics), the sound stays at the picture's target, where it has always come after the picture.
-Without `media-playout`, the device delay counts as 0 and the sound lands later, not earlier.
+250 [measured].
+
+**Leaning late.** An outside review of that first version found ways a wrong reading could still
+bring the sound in early. `soundDelay` now leans late in four ways [source]:
+
+- A sound sooner than 35 after goes all the way up at once. A later one comes down only half
+  way each second.
+- It goes no more than `SOUND_UNDER_MOST_MS` (50) under the picture's target. Unsteered, at the
+  picture's target, the sound lands 45–58 ms after a file's, and each ms off its target moves it
+  about a ms. So a wrong reading that holds it at the bound leaves it about level with a file.
+  (The first bound, 80, would have left it 25–40 ms early; the spec review caught it.) Steered,
+  it settles 24–41 under, inside the bound. It may go up to `SOUND_OVER_MOST_MS` (150) over,
+  since late is the safer side.
+- Both bounds follow the picture's target as it is, so `delay <ms>` and any other
+  `WATCH_DELAY_MS` keep the sound with the picture. It is never set under 0, which the browser
+  refuses.
+- A second whose sound is silent (mean square under `SILENT_BELOW`, −60 dBFS, from inbound-rtp
+  `totalAudioEnergy` over `totalSamplesDuration`) is no reading. Over silence, as when the sharer
+  turns their screen audio off, the sound's buffer holds more than it does once there is
+  something to hear. Steering on silence would bring the next gunshot in early. Chromium also
+  reads a sound that nothing plays unmuted as silent, so a watcher who mutes the share stops the
+  steering until they unmute.
+
+Without a reading (before the first second, over silence, or in a browser without the
+statistics, the sound's level among them), the sound stays where it is. It starts at the picture's target, where it has always
+come after the picture. Without `media-playout`, the device delay counts as 0, and the sound lands
+later, not earlier. A browser without `jitterBufferTarget` is not steered at all (the check in `steer`) [source].
+
+The loopback (`test/loopback`) checks that the loop closes in Chromium: the picture stays at its
+delay (250, and 100 and 400 set once watching), and the sound settles within 10 ms of 35 after it.
+With the sharer's sound off, the sound stays at 250. The loopback cannot check the 35 itself; only
+`sync-69.ts` measures that.
+
+Late frames bend the reading. `jitterBufferDelay` counts from a frame's arrival, so the frames of
+a scene cut that arrive late, the ones the delay is for, are held less, though they play on the
+same schedule. In that second the picture's mean drops and the sound reads later than it is, so
+it comes down half the error, and goes back up the next second. A cut of ten frames 200 ms late
+at 60 fps reads about 33 ms too late, and moves the sound about 16 ms sooner for a second, never
+past the bound [inferred: arithmetic; `sync-69.ts` shares a calm tab and has no late frames].
+
+Through Cloudflare, with the picture's delay set live by `delay <ms>` (Chromium on Linux):
+
+| Picture's delay | Sound target at the end | Watcher's sound after picture, median (p10) | Against a file (+13..+26) | Picture, sharer to watcher |
+|---|---:|---:|---:|---:|
+| 250 | 226 | +39 (+35) | +13..+26 | 244 ms |
+| 100 | 59 | +34 (+28) | +8..+21 | 117 ms |
+| 400 | 370 | +36 (+28) | +10..+23 | 417 ms |
+| 250 | 211 | +20 (+16) | −6..+7 | 267 ms |
+
+That is `graeae-test` `fda6593c`, `.logs/sync-69-20261129T232627Z`, four phases of 45 s. The run
+before the four changes above (`cec8e452`, `…T231207Z`) gave +28, +30, +39 and +49 in the same
+phases. The picture holds whichever delay it is given, and the sound follows it within a few
+seconds. The sound's median comes level with a file's or up to 26 ms after it, never clearly
+before it [measured].
 
 Open: Windows. The statistics follow its device delay, whatever it is. What they cannot see,
 the picture's capture, decoding and drawing against the sound's capture, is unmeasured there. If
@@ -320,12 +381,10 @@ Its "A/V sync, settled" bullets say sync raises the sound "by at most 80 ms per 
 - Convergence takes 20–40 s and stops anywhere within ±30 ms.
 
 Its advice to set equal targets on both receivers holds. But equal targets leave the natural
-~100 ms lag in place [measured]. They do not "sit near the target" together.
+~100 ms lag (against the sharer's screen; about 50 against a file) in place [measured]. They do not "sit near the target" together.
 
 ## What would settle the open points
 
-- **K on Windows**: `sync-69.ts` with ungrouped equal targets, on the Windows sharer and watcher.
-- **The grouped option**: `--group --sound none` on Linux and Windows. Each phase should run at
-  least 60 s, and the run should record its options and the per-second buffers in `results.json`.
-- **Sender reports**: Cloudflare's sender-report interval, and whether its reports are its own.
-  This can be read from a `webrtc-internals` dump's `remote-outbound-rtp`.
+- **Sync on Windows**: `sync-69.ts` needs two desktops of one machine, so on Windows it needs
+  porting, or the owner's flash-and-gunshot check on a Windows watcher. If what the statistics
+  cannot see is more than `SOUND_AFTER_MS` there, the sound comes early by the difference.

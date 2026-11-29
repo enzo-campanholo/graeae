@@ -7,7 +7,7 @@ import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
 import type { Capture } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
-import { heldOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
+import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
 import type { WatchesSeen, RunSeen, ShareSeen, SteeredSeen, Watched, WatchSeen } from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
@@ -45,6 +45,9 @@ function tone(): MediaStreamTrack {
 class Run {
   readonly client = new BrowserMediaClient();
   readonly server = new StandInMediaServer();
+  /** The tone of each watch with a sound, as its sharer sends it, and whether its sharer has turned it off. */
+  private readonly tones: MediaStreamTrack[] = [];
+  private silent = false;
   readonly seen: RunSeen = { shares: [], ufrags: { sending: [], receiving: [] } };
 
   constructor() {
@@ -103,13 +106,17 @@ class Run {
    */
   async watch(kind: ShareKind = "webcam", sound = false): Promise<Watched> {
     const picture = capture().stream!.getVideoTracks()[0]!;
-    const { offer, mids } = await this.server.pull(picture, ...(sound ? [tone()] : []));
+    const sounds = sound ? [tone()] : [];
+    for (const track of sounds) track.enabled = !this.silent;
+    this.tones.push(...sounds);
+    const { offer, mids } = await this.server.pull(picture, ...sounds);
     const [mid, audio] = mids as [string, string | undefined];
     const { answer, stream } = await this.client.pull(offer, kind, mid, audio);
     // Played, as the stage plays it: Chromium takes a sound out of its jitter buffer only
-    // as something plays it. Muted, so it may play with no gesture.
+    // as something plays it. With its sound on, which needs no gesture under the config's
+    // autoplay policy: Chromium reads a muted sound's level as 0, a silent second, which the
+    // sound's steering skips (`watch-delay.ts`).
     const element = document.createElement("video");
-    element.muted = true;
     element.srcObject = stream;
     void element.play().catch(() => undefined);
     await this.server.pulled(this.note(answer, "receiving"));
@@ -157,6 +164,17 @@ class Run {
     return read();
   }
 
+  /** Turns every watch's sound off at its sharer, and each later one's, as `setAudio` does: a disabled track sends silence. */
+  silence() {
+    this.silent = true;
+    for (const track of this.tones) track.enabled = false;
+  }
+
+  /** Sets the `jitterBufferTarget` of the picture of the watch `watched` to `ms`. */
+  delayPicture(watched: Watched, ms: number) {
+    this.receiver(watched.mid).jitterBufferTarget = ms;
+  }
+
   /**
    * The watch `watched` of a screen share with its sound, for `seconds`: each second, how
    * much longer the sound took than the picture over it, and each receiver's delay.
@@ -166,7 +184,7 @@ class Run {
     const sound = this.receiver(watched.audio!);
     const read = async () => {
       const entries = [...((await this.receiving().getStats()).values() as Iterable<StatsEntry>)];
-      return { picture: heldOf(entries, watched.mid), sound: heldOf(entries, watched.audio!) };
+      return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!) };
     };
     const steered: SteeredSeen = { seconds: [] };
     let then = await read();
@@ -270,9 +288,21 @@ export async function screenShareWithSound(): Promise<WatchesSeen> {
   return { watches: [watch], received };
 }
 
-/** A watch of a screen share with its screen audio, followed for `seconds`. */
-export async function screenShareSteered(seconds: number): Promise<SteeredSeen> {
+/** A watch of a screen share with its screen audio, followed for `seconds`, its picture at `pictureMs` when given. */
+export async function screenShareSteered(seconds: number, pictureMs?: number): Promise<SteeredSeen> {
   const run = new Run();
+  const watch = await run.watch("screen", true);
+  // The picture's delay moved once watching, as real-media's `delay <ms>` moves it.
+  if (pictureMs !== undefined) run.delayPicture(watch, pictureMs);
+  const steered = await run.steered(watch, seconds);
+  run.close();
+  return steered;
+}
+
+/** A watch of a screen share whose sharer has its screen audio off, followed for `seconds`. */
+export async function screenShareSilent(seconds: number): Promise<SteeredSeen> {
+  const run = new Run();
+  run.silence();
   const watch = await run.watch("screen", true);
   const steered = await run.steered(watch, seconds);
   run.close();
