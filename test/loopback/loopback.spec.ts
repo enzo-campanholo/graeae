@@ -9,8 +9,8 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
-import { WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { WatchesSeen, RunSeen, WatchSeen } from "./observations.ts";
+import { SOUND_AFTER_MS, SOUND_MOVED_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
+import type { WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -98,16 +98,31 @@ test("ticket 60's order, a watch, two shares stopped and a second watch, arrives
   expect(new Set(seen.ufrags.receiving).size).toBe(1);
 });
 
-// Ticket 69: a watched screen share plays WATCH_DELAY_MS behind, picture and sound
-// together, so a late frame of a game's scene cut arrives before it is due; a webcam
-// share plays as soon as it can.
+// Ticket 69: a watched screen share plays WATCH_DELAY_MS behind, so a late frame of a
+// game's scene cut arrives before it is due, its sound starting there too; a webcam share
+// plays as soon as it can.
 
-test("a watched screen share's picture and sound both play WATCH_DELAY_MS behind, and its stats line gives the sound's jitter buffer", async ({ page }) => {
+test("a watched screen share's picture and sound both start WATCH_DELAY_MS behind, and its stats line gives the sound's jitter buffer", async ({ page }) => {
   const seen = await scenario<WatchesSeen>(page, "screenShareWithSound()");
 
   expect(seen.watches[0]!.targets).toEqual({ video: WATCH_DELAY_MS, audio: WATCH_DELAY_MS });
   const sound = seen.received.find((stream) => stream.kind === "audio" && stream.mid === seen.watches[0]!.audio);
   expect(sound?.jitterBufferMs).toBeGreaterThan(0);
+});
+
+// With both at WATCH_DELAY_MS, the sound's jitter buffer and device held it longer than the
+// picture's, and the media server gives each its own stream, so Chrome never lines them up
+// (`watch-delay.ts`).
+
+test("a watched screen share's sound is steered to SOUND_AFTER_MS after its picture, which stays at WATCH_DELAY_MS", async ({ page }) => {
+  const seen = await scenario<SteeredSeen>(page, "screenShareSteered(20)");
+
+  expect(seen.seconds.map((second) => second.picture)).toEqual(Array(20).fill(WATCH_DELAY_MS));
+  for (const { sound } of seen.seconds) {
+    expect(sound).toBeGreaterThanOrEqual(WATCH_DELAY_MS - SOUND_MOVED_MOST_MS);
+    expect(sound).toBeLessThanOrEqual(WATCH_DELAY_MS + SOUND_MOVED_MOST_MS);
+  }
+  for (const { after } of seen.seconds.slice(-5)) expect(Math.abs(after! - SOUND_AFTER_MS)).toBeLessThanOrEqual(10);
 });
 
 test("a watched webcam share keeps the browser's own jitter buffer", async ({ page }) => {

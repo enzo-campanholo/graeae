@@ -86,7 +86,9 @@
 //   delay [<ms>]                 sets jitterBufferTarget on every receiver of the receiving
 //                                connection to <ms>, live; with no value, back to graeae's
 //                                own (WATCH_DELAY_MS on a screen share, null on a webcam),
-//                                which graeae also sets again on its next pull. Prints each
+//                                which graeae also sets again on its next pull. A screen
+//                                share's sound holds it only until graeae steers it again,
+//                                within a second (watch-delay.ts). Prints each
 //                                receiver's target as the browser reads it back
 //   sample <ms> | unsample <file>   reads the page's connections every <ms> (estimate, round
 //                                trip, bytes, target, frames, freezes) and writes them, one

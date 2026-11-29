@@ -76,12 +76,14 @@ sections.
 - **A screen share's picture and sound come in one offer**, each in a section of its
   own, since the instance pulls both tracks in one call (`src/instance/shares.ts`). The
   tab sets both receivers' delay from that one offer (build ticket 69). The two sections
-  have different `a=msid` stream ids, so Chrome's own A/V sync, which works within one
-  stream, never pairs them: the sound stays with the picture only because both receivers
-  hold the same delay. *Build ticket 69, on `graeae-test` (`29272281`), two watches of a
+  have different `a=msid` stream ids, so Chrome, which lines up sound and picture only
+  within one stream, never pairs them. The tab leaves the offer as it is and steers the
+  sound's delay from the two receivers' statistics (`watch-delay.ts`); putting the sound
+  in the picture's stream brought in Chrome's own lip sync, which moved the picture's delay
+  against the tab's (`docs/research/av-sync-watched-share.md`). *Build ticket 69, on `graeae-test` (`29272281`), two watches of a
   tab share with sound (`repro-69.ts`): video `a=msid:yoZwppHh …` against audio
   `a=msid:kRYHPgsd …`, and new ids, again apart, on the second.* The stand-in offers both
-  in one offer, each in a section of its own kind, with no stream id.
+  in one offer, each in a section of its own kind and a stream of its own.
 
 ## The transport
 

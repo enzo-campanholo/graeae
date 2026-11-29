@@ -7,8 +7,9 @@ import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
 import type { Capture } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
+import { heldOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
-import type { WatchesSeen, RunSeen, ShareSeen, Watched, WatchSeen } from "../observations.ts";
+import type { WatchesSeen, RunSeen, ShareSeen, SteeredSeen, Watched, WatchSeen } from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
 
 /** A moving 720p picture, as a webcam share's capture. */
@@ -156,6 +157,32 @@ class Run {
     return read();
   }
 
+  /**
+   * The watch `watched` of a screen share with its sound, for `seconds`: each second, how
+   * much longer the sound took than the picture over it, and each receiver's delay.
+   */
+  async steered(watched: Watched, seconds: number): Promise<SteeredSeen> {
+    const picture = this.receiver(watched.mid);
+    const sound = this.receiver(watched.audio!);
+    const read = async () => {
+      const entries = [...((await this.receiving().getStats()).values() as Iterable<StatsEntry>)];
+      return { picture: heldOf(entries, watched.mid), sound: heldOf(entries, watched.audio!) };
+    };
+    const steered: SteeredSeen = { seconds: [] };
+    let then = await read();
+    for (let second = 0; second < seconds; second++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const now = await read();
+      const after =
+        then.picture && then.sound && now.picture && now.sound
+          ? soundAfterPicture([then.picture, now.picture], [then.sound, now.sound])
+          : null;
+      steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget });
+      then = now;
+    }
+    return steered;
+  }
+
   /** Stops watching the share on `mid`, as the room client does: no negotiation until the next. */
   async unwatch(mid: string) {
     await this.server.unpull(mid);
@@ -241,6 +268,15 @@ export async function screenShareWithSound(): Promise<WatchesSeen> {
   const received = await run.receivedStats();
   run.close();
   return { watches: [watch], received };
+}
+
+/** A watch of a screen share with its screen audio, followed for `seconds`. */
+export async function screenShareSteered(seconds: number): Promise<SteeredSeen> {
+  const run = new Run();
+  const watch = await run.watch("screen", true);
+  const steered = await run.steered(watch, seconds);
+  run.close();
+  return steered;
 }
 
 /** A watch of a webcam share. */

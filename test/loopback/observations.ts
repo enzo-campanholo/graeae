@@ -39,6 +39,12 @@ export interface Watched {
 /** A run that ends in a watch. */
 export interface WatchSeen extends RunSeen, Watched {}
 
+/** A watch of a screen share with its sound, followed second by second. */
+export interface SteeredSeen {
+  /** Each second: how many ms longer the sound took than the picture over it (`soundAfterPicture`; null: no reading), and each receiver's delay. */
+  seconds: Array<{ after: number | null; picture: number | null; sound: number | null }>;
+}
+
 /** A run of watches, each kept, and what the tab's `stats` line says of what it received at the end. */
 export interface WatchesSeen {
   watches: Watched[];

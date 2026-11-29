@@ -41,8 +41,9 @@ export class StandInMediaServer {
    * picture, and a screen share's sound with it. Like the media server, it puts each
    * track on a section a closed watch left inactive, the lowest mid first, and makes a
    * new one only when there is none. Nothing renegotiates the receiving connection between
-   * watches, so this offer is the first to say the closed one ended. The mids are in the
-   * order of `tracks`.
+   * watches, so this offer is the first to say the closed one ended. Like the media
+   * server, it gives each track a stream of its own, so a picture and its sound come with
+   * different stream ids. The mids are in the order of `tracks`.
    */
   async pull(...tracks: MediaStreamTrack[]): Promise<{ offer: string; mids: string[] }> {
     const taken = new Set<RTCRtpTransceiver>();
@@ -57,6 +58,7 @@ export class StandInMediaServer {
         await reused.sender.replaceTrack(track);
         reused.direction = "sendonly";
       }
+      transceiver.sender.setStreams(new MediaStream());
       taken.add(transceiver);
     }
     await this.receiving.setLocalDescription(await this.receiving.createOffer());

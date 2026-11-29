@@ -23,7 +23,7 @@ import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
 import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
-import { watchDelay } from "./watch-delay.ts";
+import { type Held, heldOf, SOUND_EVERY_MS, soundAfterPicture, soundDelay, WATCH_DELAY_MS, watchDelay } from "./watch-delay.ts";
 import { transportTotals, type StatsEntry, type TransportTotals } from "./transport.ts";
 import { pairSummary, STATS_EVERY_MS, streamSummaries, type CaptureNow, type Counted } from "./stats.ts";
 import { every } from "../ticker.ts";
@@ -66,6 +66,8 @@ export class BrowserMediaClient implements MediaClient {
   private readonly following = new Map<Capture, () => void>();
   /** The notes on each live share, for its sharer. */
   private readonly board = new NotesBoard<Capture>();
+  /** Each watched screen share's sound steered to just after its picture, by the sound's mid on the receiving connection. */
+  private readonly steering = new Map<string, { picture: string; stop: () => void }>();
 
   plan(kind: Capture["kind"]): EncodingPlan {
     return encodingPlan(this.browser, kind);
@@ -117,6 +119,8 @@ export class BrowserMediaClient implements MediaClient {
 
   replace(iceServers: IceServer[], health: (health: MediaHealth) => void) {
     this.retire();
+    // The steered sounds are the old connection's. They keep the delay they have now.
+    this.unsteerAll();
     this.replaced = this.peers.receiving;
     this.peers.receiving = this.made("receiving", iceServers, health);
   }
@@ -345,22 +349,62 @@ export class BrowserMediaClient implements MediaClient {
     // sets a direction here; it answered `inactive` only for a section the tab had made for
     // a share (`docs/media-server.md`; the loopback's reused section checks it).
     const connection = this.peer("receiving");
+    // A reused section is no longer an earlier share's.
+    for (const [sound, { picture }] of this.steering) if (sound === audio || picture === video) this.unsteer(sound);
     await connection.setRemoteDescription({ type: "offer", sdp: offer });
     const delay = watchDelay(kind);
     const tracks = [video, ...(audio === undefined ? [] : [audio])].map((mid) => {
       const transceiver = this.transceiver(mid);
       if (!transceiver) throw new Error(`The media server's offer has no transceiver ${mid}`);
       // Before the first frame, and on every pull, so a reused transceiver never keeps an
-      // earlier share's delay. Both receivers, so the sound stays with the picture:
-      // with only the picture delayed, Chrome moves the sound at most 80 ms a second, and
-      // only when the offer groups the two (`docs/research/large-frames-chrome-159.md`).
+      // earlier share's delay. A screen share's sound starts at the picture's, where it
+      // comes after it, and is then steered to just after it.
       if ("jitterBufferTarget" in transceiver.receiver) transceiver.receiver.jitterBufferTarget = delay;
       return transceiver.receiver.track;
     });
     const answer = await connection.createAnswer();
     await connection.setLocalDescription({ type: "answer", sdp: stereoOpus(answer.sdp ?? "") });
     if (!connection.localDescription) throw new Error("The browser made no answer");
+    if (kind === "screen" && audio !== undefined) this.steer(connection, audio, video);
     return { answer: connection.localDescription.sdp, stream: new MediaStream(tracks) };
+  }
+
+  /**
+   * Each second, sets the delay of the sound on `sound` from how much longer it took than
+   * the picture on `picture` over the second before (`soundAfterPicture`, `soundDelay`).
+   * The picture's delay is never moved.
+   */
+  private steer(connection: RTCPeerConnection, sound: string, picture: string) {
+    const heard = this.transceiver(sound)?.receiver;
+    if (!heard || !("jitterBufferTarget" in heard)) return;
+    let last: { picture: Held; sound: Held } | null = null;
+    const stop = every(SOUND_EVERY_MS, () => {
+      void connection
+        .getStats()
+        .then((stats) => {
+          const entries = [...(stats.values() as Iterable<StatsEntry>)];
+          const now = { picture: heldOf(entries, picture), sound: heldOf(entries, sound) };
+          const then = last;
+          last = now.picture && now.sound ? { picture: now.picture, sound: now.sound } : null;
+          if (!then || !last) return;
+          const current = heard.jitterBufferTarget ?? WATCH_DELAY_MS;
+          const next = soundDelay(current, soundAfterPicture([then.picture, last.picture], [then.sound, last.sound]));
+          if (next !== current) heard.jitterBufferTarget = next;
+        })
+        .catch(() => undefined);
+    });
+    this.steering.set(sound, { picture, stop });
+  }
+
+  /** Stops steering the sound on `sound`, which keeps the delay it has. */
+  private unsteer(sound: string) {
+    this.steering.get(sound)?.stop();
+    this.steering.delete(sound);
+  }
+
+  /** Stops steering every sound. */
+  private unsteerAll() {
+    for (const sound of [...this.steering.keys()]) this.unsteer(sound);
   }
 
   received(video: string, heard: (quality: QualityName | null) => void): () => void {
@@ -387,7 +431,7 @@ export class BrowserMediaClient implements MediaClient {
   drop(video: string) {
     // The media server has closed the pull, so nothing arrives on it. Its transceivers
     // stay on the receiving connection until the media server's next offer settles them.
-    void video;
+    for (const [sound, { picture }] of this.steering) if (picture === video) this.unsteer(sound);
   }
 
   setAudio(capture: Capture, on: boolean) {
@@ -435,6 +479,7 @@ export class BrowserMediaClient implements MediaClient {
   private shut(purpose: MediaPurpose) {
     const peer = this.peers[purpose];
     this.peers[purpose] = null;
+    if (purpose === "receiving") this.unsteerAll();
     peer?.stopStats();
     peer?.connection.close();
   }

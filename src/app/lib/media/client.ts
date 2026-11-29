@@ -133,8 +133,9 @@ export interface MediaClient {
    * Applies the media server's `offer` to receive a watched share on the receiving
    * connection's transceiver `video`, and its screen audio on `audio` when it has any,
    * and makes the answer to send back. `stream` is the share's picture and sound; null
-   * when there is none. A share of `kind` "screen" plays `WATCH_DELAY_MS` behind,
-   * picture and sound together; a webcam share as soon as it can (`watch-delay.ts`).
+   * when there is none. A share of `kind` "screen" plays its picture `WATCH_DELAY_MS`
+   * behind and its sound just after the picture; a webcam share as soon as it can
+   * (`watch-delay.ts`).
    */
   pull(offer: string, kind: ShareKind, video: string, audio?: string): Promise<{ answer: string; stream: MediaStream | null }>;
   /**
