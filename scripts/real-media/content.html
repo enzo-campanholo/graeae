@@ -1,13 +1,14 @@
 <!doctype html>
 <!--
   Something to share for `pnpm real-media`, served by the driver on localhost:
-  content.html?kind=game|document|tone|portrait&title=<window title>&fps=<frame rate>&tone=<Hz, 0 for none>
+  content.html?kind=game|document|menu|tone|portrait|sync&title=<window title>&fps=<frame rate>&tone=<Hz, 0 for none>
   - game: fast-moving full-colour pictures, as a game would be, at `fps` (default 60).
   - document: a white text document, the brightest thing a member is likely to share.
   - menu: a game's main menu: a still, detailed backdrop and panels, with a figure that
     idles, a little dust drifting and a pulsing button, so most of the picture holds still.
   - tone: a dark page with a moving meter and a tone, for tab audio.
   - portrait: a tall, colourful page, for a portrait-shaped window.
+  - sync: black, with a white flash and a beep together once a second, for `sync-69.ts`.
   Any kind plays a tone when `tone` is above 0 (tone's default 440), once the page is
   clicked, since a browser plays no sound before a click.
 -->
@@ -53,7 +54,54 @@
         lfo.start();
       });
 
-      if (kind === "document") {
+      if (kind === "sync") {
+        // Black, with a white flash and a 1 kHz beep together once a second, from the first
+        // click: each beep is scheduled on the sound's clock, and the flash shows from the
+        // moment the browser says that beep leaves the speakers, so a recording of the
+        // screen and the sound gives how far apart a share plays them (`sync-69.ts`).
+        document.body.style.background = "#000";
+        const flash = document.createElement("div");
+        flash.style.cssText = "position: fixed; inset: 0; background: #fff; visibility: hidden";
+        document.body.append(flash);
+        let beeps = null;
+        const due = [];
+        addEventListener("pointerdown", () => {
+          if (beeps) return;
+          beeps = new AudioContext();
+          // A quiet hum throughout (-40 dBFS, under where a beep is read), so the sound
+          // never falls silent, as a game's rarely does.
+          const hum = beeps.createOscillator();
+          const quiet = beeps.createGain();
+          hum.frequency.value = 150;
+          quiet.gain.value = 0.01;
+          hum.connect(quiet).connect(beeps.destination);
+          hum.start();
+          let next = beeps.currentTime + 1;
+          setInterval(() => {
+            while (next < beeps.currentTime + 1) {
+              const oscillator = beeps.createOscillator();
+              const gain = beeps.createGain();
+              oscillator.frequency.value = 1000;
+              gain.gain.value = 0.5;
+              oscillator.connect(gain).connect(beeps.destination);
+              oscillator.start(next);
+              oscillator.stop(next + 0.08);
+              due.push(next);
+              next += 1;
+            }
+          }, 200);
+        });
+        const show = (now) => {
+          requestAnimationFrame(show);
+          if (!beeps) return;
+          // When the sound's clock reads `t`, in this page's clock.
+          const stamp = beeps.getOutputTimestamp();
+          const at = (t) => (stamp.performanceTime ? stamp.performanceTime + (t - stamp.contextTime) * 1000 : now + (t - beeps.currentTime) * 1000);
+          while (due.length > 0 && at(due[0]) + 100 < now) due.shift();
+          flash.style.visibility = due.length > 0 && at(due[0]) <= now ? "visible" : "hidden";
+        };
+        requestAnimationFrame(show);
+      } else if (kind === "document") {
         document.body.className = "document";
         const words =
           "The evening plan is simple. Everyone joins the voice channel at nine, picks a game, and whoever is hosting shares their screen so the others can follow along. When two people are playing at once, both share, and the rest choose which to watch. ".repeat(3);

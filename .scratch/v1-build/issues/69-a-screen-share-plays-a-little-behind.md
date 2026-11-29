@@ -194,6 +194,32 @@ Take the delay out once a Chrome fix lands for the drafted bug. Ticket 17 keeps 
   The loopback passes at 250.
 - **Cleaned up.** Win Chrome, Win Watcher, Linux A, and the deploy check's two members were removed from `graeae-test`. Win Spare's invite was cancelled, and every invite file deleted. Linux A was stopped with TERM at 20:00:21, after the share had ended at 19:42:17, and it wrote its last samples.
 
+**2026-11-29, sync measured: the watcher's sound comes about 100 ms after its picture, at every delay.** The owner asked for a measurement in place of their flash-and-gunshot check. `scripts/real-media/sync-69.ts` makes one on `graeae-test` (`c2dcf137`, 250), with Chromium on Linux:
+
+- Two virtual desktops, each with its own sound server. The sharer shares a tab of `content.html`'s new `sync` kind. It shows a white flash and a beep together once a second, with a quiet hum between, and plays it on its own speakers too.
+- One ffmpeg records both desktops on one clock: the middle of the picture at 120 fps, and each desktop's sound a millisecond at a time.
+- On each desktop, it reads where each beep starts against its flash. The sharer's own screen and speakers are the reference: the watcher's figure minus the sharer's takes out what the page and the recording add.
+- `desktop.sh` now keeps each sound server off the session bus, so a second desktop's server can start.
+
+Each row is one phase of 30–40 beeps, and every number is a median. "Sound after picture" is the watcher's figure minus the sharer's, and positive means the sound comes later. Run with the hum: `.logs/sync-69-20261129T210404Z` and `…210558Z`; the runs before the hum in `…203929Z`, `…205153Z` and `…205933Z`.
+
+| Watcher's targets: picture, sound | Sound after picture | Sharer to watcher: picture, sound | Watcher's buffers, mean: picture, sound (+ its playout) |
+| --- | ---: | --- | --- |
+| 250, 250 (graeae now) | +95 ms (+82 to +111 without the hum) | 242, 337 ms | 230; 257 + 40 ms |
+| 0, 0 (graeae before ticket 69) | +98 to +102 ms | 29–30, 128–131 ms | 2; 49–50 + 40 ms |
+| 400, 400 | +74 ms (no hum) | 400, 474 ms | — |
+| **250, 150** | **+0.4 ms** (−10 without the hum) | 244, 247 ms | 229; 165 + 40 ms |
+
+- **This gap was there before this ticket.** At delay 0 the sound already came about 100 ms after the picture. The delay leaves it about the same [measured].
+- **The 15–20 ms in the comment above was too small.** It compared the two jitter buffers alone. The sound also spends about 40 ms in playout after its buffer, which `media-playout`'s `totalPlayoutDelay` reports. Its buffer's mean sits 7–44 ms over its target (the most when the sound falls silent between beeps). The picture's buffer sits 10–20 ms under its own target. With the buffers and playout, the watcher alone accounts for about 70 of the 95 ms. The other ~25 ms is somewhere else on the way: the sharer's tab capture or the watcher's drawing [inferred].
+- **Chrome's own A/V sync does not help here.** With `--group`, the media server's offer is rewritten so the sound and the picture share one stream id. At delay 0, Chrome then holds the picture to meet the sound, to within 1.5 ms. With a target on either receiver, it misses by −30 to +67 ms, and up to half the watcher's flashes go missing [measured, `…204253Z`, `…204516Z`, `…205014Z`].
+- **A sound target 100 ms under the picture's lines them up on Linux.** The picture keeps its 250 ms against late frames, and the sound arrives 90 ms sooner than now. A sound early by more than about 45 ms is noticed sooner than one late by 100, and Windows' playout delay is unmeasured. So a fixed 100 ms could leave the sound early there [inferred, from ITU-R BT.1359's thresholds].
+- **Cleaned up.** Sharer69 and Linux A were removed from `graeae-test`, their invite files deleted, and both desktops stopped.
+
 ## Not yet known
 
-- [ ] **Sync, at 250.** The owner, on any device but MONSTRAO (a phone will do), with `graeae-test` on version `c2dcf137`, watches a screen share of a game or a video with sound. Pick a moment where a sound and its picture go together, such as a gunshot and its flash, or a clap, and say whether they go together. Not on MONSTRAO: a second Chrome there would send the watcher's sound back into the share.
+- [x] ~~**Sync, at 250.**~~ Measured, in place of the owner's check: the sound comes about 95 ms after the picture on Linux, as it did before this ticket (the comment above).
+- [ ] **Whether the sound plays ahead of its own delay to meet the picture.** The owner chooses:
+  - the sound's target 100 ms under the picture's (150 at 250), measured on Linux only;
+  - the watcher setting the sound's target from its own `getStats`, every few seconds;
+  - or leaving the sound about 100 ms behind, as it has always been.

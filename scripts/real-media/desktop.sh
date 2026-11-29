@@ -2,6 +2,8 @@
 # A virtual desktop for `pnpm real-media` on a headless Linux machine: an X display
 # (Xvfb) with a window manager, so the browser's picker lists windows, and a sound server
 # with a null output, so a tab's sound plays and can be captured. Not a test.
+# Its sound server keeps off the session bus, where a second one could not register, so
+# two desktops can run at once, each with its own sound (`sync-69.ts` does).
 #
 #   scripts/real-media/desktop.sh start [display] [WIDTHxHEIGHT]   # default :99 1920x1080
 #   scripts/real-media/desktop.sh stop [display]
@@ -30,7 +32,7 @@ case "$command" in
       Xvfb $display -screen 0 ${size}x24 -nolisten tcp >'$state/xvfb.log' 2>&1 & echo \$! >'$state/xvfb.pid'
       sleep 1
       DISPLAY=$display openbox >'$state/openbox.log' 2>&1 & echo \$! >'$state/openbox.pid'
-      PULSE_RUNTIME_PATH='$state/pulse' pulseaudio --daemonize=no --exit-idle-time=-1 -n \
+      DBUS_SESSION_BUS_ADDRESS='unix:path=$state/no-bus' PULSE_RUNTIME_PATH='$state/pulse' pulseaudio --daemonize=no --exit-idle-time=-1 -n \
         --load='module-native-protocol-unix socket=$state/pulse/native auth-anonymous=1' \
         --load='module-null-sink sink_name=graeae' --load='module-always-sink' \
         >'$state/pulse.log' 2>&1 & echo \$! >'$state/pulse.pid'

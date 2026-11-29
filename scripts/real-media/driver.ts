@@ -18,11 +18,15 @@ export class Member {
 
   readonly label: string;
 
-  /** `args` go to member.ts after its own: `--chromium-arg=…`, `--fake-h264 …` and the like. */
-  constructor(label: string, file: string, position: string, args: string[] = []) {
+  /**
+   * `args` go to member.ts after its own: `--chromium-arg=…`, `--fake-h264 …` and the like.
+   * `env` is laid over this process's own: another desktop's DISPLAY and PULSE_SERVER.
+   */
+  constructor(label: string, file: string, position: string, args: string[] = [], env: Record<string, string> = {}) {
     this.label = label;
     this.process = spawn("node", ["scripts/real-media/member.ts", "--url-file", file, "--name", label, "--webcam", "fake", "--every", "0", "--position", position, ...args], {
       stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, ...env },
     });
     for (const stream of [this.process.stdout, this.process.stderr]) {
       createInterface({ input: stream }).on("line", (line) => {
