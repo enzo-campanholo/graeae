@@ -124,9 +124,9 @@ const captureOf = (source) => {
  * level. A sent picture adds frames sent, `hugeFrames`, packets, the pacer's summed wait
  * (`sendDelay`, s), the `pli`/`fir`/`nack` it received and the capture's own rate; a
  * received one adds jitter and the summed jitter-buffer and decode times (s). A received
- * picture or sound gives its jitter buffer's summed delay, minimum delay (at least the
- * `jitterBufferTarget` a page sets, build ticket 69) and target delay (s), each over
- * `jitterBufferEmitted`. `sampleStop` hands them over and stops.
+ * picture or sound gives its jitter buffer's summed delay, target delay (which the
+ * `jitterBufferTarget` a page sets raises, build ticket 69) and minimum delay (what the
+ * network alone needs, leaving that target out), in s, each over `jitterBufferEmitted`. `sampleStop` hands them over and stops.
  */
 kept.samples = [];
 kept.sampleStart = (ms) => {

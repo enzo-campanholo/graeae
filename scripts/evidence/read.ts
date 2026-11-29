@@ -6,7 +6,7 @@
 // menu, for `freezes`, is `shareStart` + 5 s to + 120 s. Each view prints a line a start.
 //
 //   pnpm evidence freezes <start>... [--linux-a <dir>]   a watcher's freezes, menu and match, and its picture's
-//                                                       and sound's jitter buffer (ms a frame waited, and the least it held);
+//                                                       and sound's jitter buffer (ms waited, aimed for, and the network alone needed);
 //                                                       from Linux A's `samples-NN.jsonl` with --linux-a
 //   pnpm evidence sharer <start>...                     encode time, QP, low-QP readings and QP falls, pacer wait
 //   pnpm evidence loops <start>... [-v]                 frame-dropper loops: under 7 frames sent in 1 s
@@ -109,13 +109,14 @@ function busiest(samples: Sample[], from: number, to: number, keep: (stat: Stat)
 }
 
 /**
- * A jitter buffer's means over a delta, in ms: what a frame or sample waited (`jbMs`) and
- * the least the buffer would hold (`minJbMs`, `jitterBufferMinimumDelay`: at the delay a
- * page sets, build ticket 69). Null for a counter the readings lack.
+ * A jitter buffer's means over a delta, in ms: what a frame or sample waited (`jbMs`), what
+ * the buffer aimed for (`targetJbMs`, `jitterBufferTargetDelay`, which the delay a page sets
+ * raises: build ticket 69), and what the network alone would need (`minJbMs`,
+ * `jitterBufferMinimumDelay`, which leaves that delay out). Null for a counter the readings lack.
  */
 const buffered = ({ b, d }: { b: Stat; d: (key: string) => number }) => {
   const per = (key: string) => (b[key] === undefined ? null : fixed((1000 * d(key)) / d("jitterBufferEmitted")));
-  return { jbMs: per("jitterBufferDelay"), minJbMs: per("jitterBufferMinimumDelay") };
+  return { jbMs: per("jitterBufferDelay"), targetJbMs: per("jitterBufferTargetDelay"), minJbMs: per("jitterBufferMinimumDelay") };
 };
 
 /** A watcher's received video over [from, to]: the stream with the most bytes, as a delta, with its sound's jitter buffer. */
