@@ -161,3 +161,145 @@ Written 28 November, from this file and the comments below; it replaces the run 
 - **Cause 4:** a freeze with high `jitterBufferMs` points at the jitter buffer, and one with high `decodeMs` at the decoder.
 
 They are read from the pulled logs as `.source.<field>`. Ticket 19 checked that they arrive in Workers Logs. The owner's log token is in `.logs/cloudflare-token` until 6 December.
+
+**2026-11-28, the run handed over.** The owner said MONSTRAO is free. The prompt above is on origin as `5bf78d4`. Four invites into "Windows evidence" were made with `pnpm as-owner invite`, each in `.owner/invites/real-game-<name>`: Win Chrome, Win Watcher and Win Spare, given to the owner in chat inside the filled-in prompt, and Linux A. Linux A first ran from 20:19 UTC but stopped at 20:23, before any share, when the session that started it ended its turn: a background process outside the session's own tracked tasks does not outlive the turn. It runs again as a tracked task, `linux-partner.sh --no-share --minutes 118`, from 20:24:34 UTC until about 22:22, into `.logs/real-game-2026-11-28/linux-a-2/`, sampling every 1000 ms (the 2-hour limit of a tracked task; restarted into `linux-a-3` if the run outlasts it). The ticket stays `ready-for-human` until the MONSTRAO agent pushes its branch.
+
+**2026-11-28, the MONSTRAO run read.** Pushed as `evidence/windows-2026-11-28` (`5b5ec72`), report `docs/evidence/windows-2026-11-28.md`: seven clean starts on a Spirit vs FURIA demo from tick 12748, Chrome 158.0.8127.89, RTX 5070 Ti, CS2 at `fps_max` 400. A first start was dropped because the console stayed on the picture. Everything the prompt asked for is there, and the event logs decode here with `eventlog.ts`. Linux A, re-read on the report's exact match windows (`.logs/real-game-2026-11-28/linux-a-2/`), agrees with Win Watcher in every start:
+
+| Start | Settings | Win Watcher match freeze | Linux A match freeze | Size in the match | Pacer wait per packet |
+| --- | --- | --- | --- | --- | --- |
+| 01b | today | 14.4 s (4.8%) | 14.4 s (4.8%) | 1080p | 29 ms |
+| 03 | today | 43.6 s (14.5%) | 44.6 s (14.9%) | 1080p | 111 ms |
+| 02 | 20000 | 27.9 s (9.3%) | 29.3 s (9.8%) | 1080p | 63 ms |
+| 04 | 20000 | 42.5 s (14.2%) | 43.3 s (14.5%) | 1080p | 86 ms |
+| 05 | 20000, balanced | 13.4 s (4.5%) | 14.7 s (4.9%) | down to 360p | 22 ms |
+| 06 | 20000, balanced | 11.3 s (3.8%) | 13.0 s (4.3%) | down to 540p | 22 ms |
+| 07 | 20000, balanced, baseline | 6.8 s (2.3%) | 8.4 s (2.8%) | down to 360p | 9 ms |
+
+- Both watchers freeze together, with almost nothing lost and the jitter buffer at about 60 ms. So the freezes start at the sharer: packets wait in Chrome's pacer (29 to 111 ms each at 1080p), and the frames arrive late.
+- In 02-run2's event log the delay detector read "normal" in all 2,990 updates. Every fall came from a probe result of about 5 Mbps, every 5 s, as on this server (ticket 20). `--max-bitrate 20000` lifts the menu's estimate but does not keep it up in the match.
+- What it does not settle: "balanced" cut the freezes by giving up 1080p, which the destination does not allow. Run 5 changes the codec and "balanced" together, so the codec's own effect is unknown. And two starts of one setting differ by up to 3 times (4.8% against 14.5%), so one or two starts cannot rank settings. The GPU sat at 93 to 98% throughout, with CS2 uncapped.
+
+**2026-11-28, the second run's prompt.** Written to stand alone, for a fresh session on MONSTRAO; the invites are given in chat. Win Chrome and Win Watcher from the first run were removed, Win Spare's invite cancelled, and three new invites made into `.owner/invites/real-game-2-<name>`. Linux A rejoins with its first invite: `linux-partner.sh --no-share --minutes 118` from 22:09:53 UTC, until about 00:07, into `.logs/real-game-2026-11-28/linux-a-3/`. The first run's Linux A readings are in `linux-a-2/`.
+
+> You are on MONSTRAO, my Windows desktop, in a fresh session. In the graeae repo, run `git fetch origin`, check out `origin/v1-build`, and `pnpm install`. You take readings of a CS2 window shared through graeae's test instance, `https://graeae-test.cloudflare-item736.workers.dev`, to find why a watcher's picture freezes during a match. You decide nothing and change nothing in graeae's code. You need nothing from any earlier session: everything is below or in the repo.
+>
+> **What is known.** An earlier run today is `docs/evidence/windows-2026-11-28.md` on the branch `origin/evidence/windows-2026-11-28` (read it with `git show origin/evidence/windows-2026-11-28:docs/evidence/windows-2026-11-28.md`). Copy its layout, its tables and its "Reading methods" exactly, so the two reports compare line for line. In short: with graeae's own settings, a 1080p60 CS2 share in H.264 high froze two watchers on separate machines for 5 to 15% of a 5-minute match, with almost no packets lost. Packets waited 30 to 110 ms each in Chrome's send queue. Chrome's upload estimate kept falling, each time after a probe measured about 5 Mbps, and never because of congestion. Lowering the size ("balanced") cut the freezes, but gave up 1080p, which is not allowed. This run asks whether H.264 baseline at full size freezes less than high, and whether a GPU with headroom does.
+>
+> **Rules.**
+> - Never touch my own browser profiles: every browser you start gets its own user-data-dir. Delete them at the end.
+> - Never write an invite address, a cookie or anything from `/setup` into a file you push. `member.ts` prints the invite address once when it joins: drop those lines.
+> - Never share the entire screen. Share only CS2's window.
+> - Keep sound quiet: CS2's own volume at 0.08, and mute the watcher's playback.
+> - Never join an online CS2 server. Play the demo only.
+>
+> **Tools.** `scripts/real-media/member.ts` (`pnpm real-media`) drives one member in a real browser, typed or piped commands, one per line; its header lists every option and command. Set `GRAEAE_CHROMIUM=<path to chrome.exe>` to use the installed Chrome, and record its exact version. Each member joins with `--url <invite>` and `--name <label>`. The ones you need:
+> - `--pick "<window title>"` makes the picker choose that window by itself.
+> - `--codec H264:4200` offers H.264 baseline only.
+> - `--max-bitrate 20000` adds `x-google-max-bitrate=20000` to the answer.
+> - `--chromium-arg <flag>` passes a flag to Chrome, such as `--webrtc-event-logging=<folder>`.
+> - `--webcam fake` gives a generated camera.
+> - Commands: `share screen`, `stop screen`, `watch "<name>" screen`, `reload`, `sample <ms>` and then `unsample <file>` (every reading, one JSON a line), `statslines <file>`, and `eval <js>`.
+>
+> **The members**, in the room "Windows evidence". Each invite works once, and given the same invite again, `member.ts` rejoins with the same profile:
+> - Win Chrome shares, in the installed Chrome: `<invite>`
+> - Win Watcher watches, in Chrome: `<invite>`
+> - Win Spare replaces either if its invite goes wrong: `<invite>`
+>
+> **Linux A** is in the room from my Linux machine. It watches Win Chrome's screen share by itself whenever one is live, and it records what it receives. It shares nothing. If it is not in the room, tell me once and go on without it.
+>
+> **CS2**, as in the earlier run:
+> - Find the demo `spirit-vs-furia-m1-ancient.dem` on this disk (BLAST Rivals 2026 Season 2, Spirit vs FURIA, Ancient). The replay point is tick 12748, the end of freeze time in the first live round.
+> - Start CS2 yourself with `steam.exe -applaunch 730 -console`, in fullscreen windowed at 1920x1080. The display is at 120 Hz. Graphics are Custom, 4x MSAA, V-Sync off and NVIDIA Reflex on. `fps_max` is 400 (menu cap 200) unless the run says otherwise. Volume is 0.08.
+> - What worked before: a key bound to `playdemo` did not start playback from the main menu. Instead, open the console, type `playdemo spirit-vs-furia-m1-ancient` and close the console. Then seek with a bound key to `demo_gototick 12748`, at normal speed. Make sure the console is closed before the motion starts: an earlier start was thrown away because the console covered the picture. Go back to the main menu with `disconnect` between starts.
+> - At the end, restore the display to 144 Hz and CS2's volume to 0.636002.
+>
+> **Each start**, timed in UTC and written down as it happens:
+> 1. CS2 is on its main menu. Reload Win Chrome and Win Watcher, so each start opens new media connections.
+> 2. In Win Watcher (started with `--webcam fake`), hold a camera open without sharing it, so that Chrome names its decoder: `eval navigator.mediaDevices.getUserMedia({ video: true }).then((s) => (window.__heldCamera = s, "held"))`.
+> 3. Start `nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.encoder,utilization.decoder,memory.used --format=csv -l 1` into a file. Start `sample 250` in both members.
+> 4. Win Chrome shares CS2's window (`--pick "Counter-Strike 2"`, or the window's exact title), with audio on as graeae has it. Win Watcher watches it.
+> 5. 2 minutes on the menu, untouched. Then start the demo and seek to tick 12748. Write down the UTC second the motion began. Let it play for 5 minutes from then.
+> 6. Stop the share. `unsample` both members, save Win Chrome's `statslines`, and stop `nvidia-smi`.
+>
+> Every start runs Win Chrome with `--chromium-arg=--webrtc-event-logging=<a folder of its own for that start>`.
+>
+> **The runs.** Eight starts, in this order: A, B, C, A, B, C, A, B. No other option than those named, so the size stays as graeae keeps it.
+> - **A**: `--codec H264:4200`.
+> - **B**: `--codec H264:4200 --max-bitrate 20000`.
+> - **C**: graeae's own settings (no option), with CS2's `fps_max` at 144.
+>
+> **Record, per start**, in the same tables as the earlier report:
+> - the menu's estimate, sent and target, and the seconds from the motion to estimate 12 Mbps and payload 11 Mbps;
+> - in the match: the estimate's mean and peak, payload against target, the seconds above target, `limitedBy`, the frames sent against captured, the seconds under 50 fps sent, `hugeFrames`, and the mean send-queue wait per packet;
+> - the encoder, codec and every size sent;
+> - the GPU's load and its encoder's load, and every estimate fall over 15% in 2 s;
+> - each key frame, and whether a `pli` or `fir` came just before it;
+> - at Win Watcher, menu and match apart: freezes and freeze time, frames received, decoded and dropped, packets lost, `nack`, `pli`, key frames decoded, the mean jitter-buffer and decode time per frame, and the decoder.
+>
+> Then add one table that sets each run against the earlier report's Run 1 (graeae's own settings) and Run 2 (`--max-bitrate 20000`). Give each run's mean and range of Win Watcher's match freeze time.
+>
+> **The report.** On a branch `evidence/windows-2026-11-28-2` from `origin/v1-build` (add `-3` if it exists), write `docs/evidence/windows-2026-11-28-2.md`, holding:
+> - the Windows build, GPU driver, Chrome version and CS2 build;
+> - a start-times table (share start, menu cutoff, motion, share stop, in UTC), so that my Linux machine can match its readings;
+> - the run tables, the comparison table, and a closing list of what could not be done and why.
+>
+> Beside it, put in `docs/evidence/windows-2026-11-28-2/`: the readings, the `statslines`, the `nvidia-smi` files and the raw WebRTC event logs, under 50 MB in all. Also put the scripts you wrote to drive CS2 and to compute the tables in `scripts/`, so that a later run can reuse them. Push the branch, open no pull request, and tell me in one line that it is pushed.
+>
+> **Clean up.** Quit CS2, close every browser you started, delete the user-data-dirs you made, and restore the display and volume. Leave the members on `graeae-test`.
+
+**2026-11-28, the second run paused and resumed.** The MONSTRAO agent hit its usage limit after one complete start, which Linux A watched from 22:34:29 to 22:41:55 UTC; two earlier shares, 22:28:07 to 22:31:03 and 22:32:13 to 22:33:13, were cut short. The owner resumes it in the same session. Linux A was restarted at 22:49:59 UTC for 118 minutes, into `.logs/real-game-2026-11-28/linux-a-4/`. Stopping the old one lost its 1 s readings after 22:39:53, the last 2 minutes of that start: `linux-partner.sh` writes its samples every 10 minutes and not on a TERM. Its 15 s `stats` lines in Workers Logs cover those 2 minutes. To fix once nothing runs it: write the samples in its `stop`.
+
+**2026-11-29, the second run read, and the cause.** Pushed as `evidence/windows-2026-11-28-2` (`14ed7fc`), report `docs/evidence/windows-2026-11-28-2.md`: eight clean starts, Chrome 158.0.8127.89, the same demo and tick, with the scripts that drove CS2 in `scripts/real-media/windows-cs2-*.mjs`. Linux A (`linux-a-3`, `linux-a-4`), re-read on its exact match windows, again agrees with Win Watcher:
+
+| Start | Settings | CS2 `fps_max` | GPU | Win Watcher match freeze | Linux A match freeze | Loops (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 01-a | baseline | 400 | 94% | 10.6 s (3.5%) | 10.3 s of 184 s (5.6%) | 5.0 |
+| 04-a | baseline | 400 | 94% | 13.7 s (4.6%) | 12.8 s (4.3%) | 11.5 |
+| 07-a | baseline | 400 | 95% | 15.3 s (5.1%) | 16.4 s (5.5%) | 7.3 |
+| 02-b | baseline, 20000 | 400 | 95% | 14.1 s (4.7%) | 14.3 s (4.8%) | 8.3 |
+| 05-b | baseline, 20000 | 400 | 94% | 21.9 s (7.3%) | 21.8 s (7.3%) | 12.7 |
+| 08-b | baseline, 20000 | 400 | 93% | 9.9 s (3.3%) | 9.5 s (3.2%) | 5.7 |
+| 03-c | today | 144 | 52% | 7.8 s (2.6%) | 7.8 s (2.6%) | 0 |
+| 06-c | today | 144 | 51% | 4.1 s (1.4%) | 4.1 s (1.4%) | 1.3 |
+
+A "loop" is a 1 s window in which the sharer encoded 6 frames or fewer while its capture gave 50 or more. The first run's starts at `fps_max` 400 with today's settings had 5.5 s and 20.7 s of loops; with 20000, 13.5 s and 20.5 s.
+
+- **The freezes are loops at the sharer.** The sharer's event log (outgoing RTP, decoded with a scratch extension of `eventlog.ts`) and its 250 ms readings show the same pattern each time. Chrome encodes one frame of 600–800 KB at QP 16 while the encoder's target is 3–4 Mbps. The frame takes 0.4–0.9 s to leave the pacer, and libwebrtc's frame dropper drops the frames after it. The next frame is huge again, at about 2 encoded frames a second, for 1–5 s. The loop ends at QP about 50, then about 33. In 05-b, 1 frame in 100 left more than 480 ms after capture, the worst 1.9 s late; in 06-c that figure was 59 ms. Loop seconds track the watchers' freeze time in all 15 starts across both runs. Every loop had huge frames in the 2 s before it, and about half followed a key frame a watcher asked for. The delay detector read "normal" throughout, and encode time was about 5 ms a frame in every start.
+- **Why the frame is huge** ([research](../../../docs/research/hardware-encoder-frame-spiral.md); its main claims checked against the source here). Chrome 158's `D3D12VideoEncodeAccelerator` runs Chrome's software `H264RateController` and gives the driver a constant QP for each frame. The H.264 delegate rebuilds that controller whenever the whole-number frame rate in `SetRates` changes (`d3d12_video_encode_h264_delegate.cc` on `branch-heads/8127`, around line 310). A new controller gives the next P frame the minimum QP, 16, and its HRD buffer is only 40 KB. Chromium commit `6c5ba76` (bug 572902679, on `branch-heads/8154`, Chrome 159) keeps the controller and updates it in place. It follows real frame times, sizes the buffer to 1 s of bitrate, and caps QP at 35 for display content. 159.0.8154.33/.34 has been stable on Windows since 24 November. MONSTRAO still ran 158.
+- **What is still open.** Deep QP falls (10 or more between readings) are about as frequent capped (32–37 per match) as uncapped (41–59), so the busy GPU does not cause more resets. It decides whether a reset becomes a loop, and how is not yet known. Baseline against high at full GPU load is still not settled within one session. `--max-bitrate 20000` did not help.
+- **Next: a third run on Chrome 159**, D (today's settings) and A (baseline) alternating, six starts, CS2 uncapped, with QP, loop and big-frame lines added to the tables. If 159 removes the loops, the answer is "leave it, because Chrome 159 fixes it", perhaps with a prompt to update for sharers on 158. The owner chose not to have the app hint at capping a game's frame rate. Win Chrome and Win Watcher from the second run were removed, Win Spare's invite cancelled, and three invites made into `.owner/invites/real-game-3-<name>`. Linux A runs from 00:31:46 UTC for 118 minutes into `linux-a-5/`. `linux-partner.sh` now writes its readings when stopped, a TERM included.
+
+**2026-11-29, the third run read: Chrome 159 removes the loops.** Pushed as `evidence/windows-2026-11-28-3` (`54dee72`), report `docs/evidence/windows-2026-11-28-3.md`. MONSTRAO's Chrome updater held it on 158 (staged rollout), so the sharer ran portable Chrome for Testing builds: N is 159.0.8154.33 with today's settings, O is 158.0.8127.88 with today's settings, B is 159 with `--codec H264:4200`. Win Watcher stayed on the installed 158.0.8127.89. There were eight clean starts in the order N, O, N, O, N, O, B, B, all with CS2 at `fps_max` 400 and the GPU at 95–96%, on the same demo and tick. Linux A (`linux-a-7`) watched all eight. `freezes.ts`, `spiral.ts`, `qp.ts` and `enc.ts` here, on the report's motion windows, give the same numbers as the report:
+
+| Start | Sharer | Win Watcher match freeze | Linux A match freeze | Loops (s) | QP falls of 10+ | Pacer wait per packet |
+| --- | --- | --- | --- | --- | --- | --- |
+| 01-n | 159 | 1.2 s (0.4%) | 1.5 s (0.5%) | 0 | 1 | 19 ms |
+| 03-n | 159 | 2.2 s (0.7%) | 2.7 s (0.9%) | 0 | 0 | 16 ms |
+| 05-n | 159 | 1.8 s (0.6%) | 2.0 s (0.7%) | 0 | 1 | 20 ms |
+| 02-o | 158 | 4.2 s (1.4%) | 5.1 s (1.7%) | 0 | 41 | 6 ms |
+| 04-o | 158 | 11.0 s (3.7%) | 11.6 s (3.9%) | 7.7 | 47 | 26 ms |
+| 06-o | 158 | 4.5 s (1.5%) | 5.4 s (1.8%) | 0 | 42 | 7 ms |
+| 07-b | 159, baseline | 0.8 s (0.3%) | 0.8 s (0.3%) | 0 | 156 | 22 ms |
+| 08-b | 159, baseline | 1.5 s (0.5%) | 1.6 s (0.5%) | 0 | 136 | 22 ms |
+
+- **The controller's reset is gone in 159.** In O, about 40 times a match, QP falls by 10 or more between two readings, down to 16, the mark of a rebuilt rate controller. In N it falls 0–1 times. There are no loops in N or B. O looped in 04-o, two loops of 3.2 s and 4.5 s (QP about 38, 230–270 KB a frame), which follow a key frame a watcher asked for and huge frames. In O the largest frame on the wire was 744–750 KB, and the worst frame delay was 0.75–1.7 s. In N they were 403–512 KB and 0.37–0.52 s. Win Watcher's mean match freeze is 1.7 s in N against 6.6 s in O, and 29 s in the first run's installed 158.
+- **158 looped less today than in runs 1 and 2**: 7.7 s of loops in one start of three, against 5.5–20.7 s in every start before. That could be the Chrome for Testing build (`.88` against the installed `.89`) or chance. It does not change the reading. The QP falls, which are the cause, come at the same rate in O (41–47) as in runs 1 and 2 (41–59), and 159 removes them.
+- **Baseline adds nothing on 159.** B freezes as little as N (0.8–1.5 s), but at 4.7 Mbps against 8.4, QP about 40 against 31, and a jitter buffer of 68–89 ms against 37–41. Its QP still swings by 10 or more about 140 times a match, at the cap of 51, yet without loops. So there is no reason to reverse ticket 14's H.264 high.
+- **What 159 leaves**: 5–10 short freezes in a 5-minute match, 0.4–0.9% of it, with nothing lost, and no frame above 512 KB. N sends more than O (8.4 against 7.6 Mbps, above target for 107–112 s against 16–26 s), and its packets wait 16–20 ms in the pacer against 6–7 ms. That is below every start of runs 1 and 2. Encode time was about 5.1 ms a frame in every start.
+- **The busy GPU's part is left unanswered.** Without the resets there is nothing for it to turn into a loop. On 159 at 95% GPU, freeze time is below what 158 gave with the game capped (1.4–2.6%).
+- **Workers Logs** (`.logs/graeae-test-1795957800000-1795961700000.jsonl`, 13:10–14:15 UTC) show one failure. At 13:12:46, about 1 s after the first share went live, Linux A's pull was refused with `not_found_track_error`: the publisher was not sending yet. Its next watch, 5 s later, went live. `docs/media-server.md` records this refusal only for a track just closed (ticket 68), not for one just opened. It has nothing to do with freezes.
+- **Cleanup.** Win Chrome (both profiles), Win Watcher and Linux A have been removed from `graeae-test`. No invite from the three runs is still open: each `cancel` got a 404. `owner.ts` reports any 404 as "did not know this device", which is wrong for `cancel`. Linux A was stopped with TERM after its last 10-minute chunk, which already covered the last share.
+
+**2026-11-29, the owner's follow-up: 0 freezes, Chrome 158, Firefox.** The owner wants no freezes at all in normal play. They also asked whether Chrome 158 can be worked around, and whether Firefox works better. So the ticket stays open: "Chrome 159 fixes it" covers the loops but not the hitches that are left.
+
+- **What the 1.2–2.2 s on 159 is.** It comes as 5–8 freezes of 0.18–0.5 s each in a match. 25 of the 26 freezes in the N and B starts had a huge frame (`hugeFrames`: 2.5 times the mean size or more) in the 1.5 s before the watcher counted the freeze. Only 3 had a key frame there, so WebRTC's periodic key frames are not the main cause (scratch `causes.ts` on the sharer and Win Watcher samples). Each N and B start counts one freeze in the first second of motion, where the loading screen turns into the match. That freeze is the test's own scene change. A frame of 200–500 KB takes 0.2–0.5 s to cross at 8–9 Mbps. Chrome counts a freeze once a frame is about 150 ms later than the frame rate allows, so a big P frame on a scene change (a camera cut, say) is one freeze. That is [inferred]: no picture was recorded.
+- **Levers not yet tried for those freezes:**
+  - Watcher side: `RTCRtpReceiver.jitterBufferTarget`, a playout delay at the watcher that would let a frame arrive up to that much later without a gap, at that much more delay for the share's picture and its sound. Whether it removes Chrome's freezes, and what it does in Firefox, is [unverified].
+  - Sharer side: a higher bitrate shortens each large frame's delay. `--max-bitrate 20000` did not help on 158, but that was during loops.
+- **Chrome 158.** `docs/research/hardware-encoder-frame-spiral.md` §5 ranks the page's options:
+  - Offering only `42e01f` (software OpenH264) or VP8 avoids D3D12, at the CPU cost of 1080p60 in software next to a game.
+  - `contentHint` "detail" may stop the resets through zero-hertz mode's constant frame rate. On 158 that uses about half the bitrate, it brings back periodic probing (ticket 20), and it is unproven.
+  - `maxFramerate`, `frameRate` constraints, `degradationPreference` and the others do not reach the trigger.
+  - 159 has been stable since 24 November, and Chrome updates itself, so a 158 workaround would serve sharers only until the rollout finishes.
+- **Firefox.** It has no D3D12 encoder, so it cannot have this bug. But as a sharer it has no screen-share audio at all (`audio-capture.md` §3), and its encoders are software (`capture-rate-and-hardware-encode.md`). A Firefox watcher cannot negotiate H.264 Main or High, so it would need baseline. None of it has been measured on a game.

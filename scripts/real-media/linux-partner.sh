@@ -17,7 +17,8 @@
 #   member.log          every line member.ts printed: its streams every 5 seconds (frame rate,
 #                       frames decoded, decoder, codec, the received tone's level) and each
 #                       poll's "partner ..." state
-#   samples-NN.jsonl    `sample 1000` readings, written every 10 minutes so a crash keeps them
+#   samples-NN.jsonl    `sample 1000` readings, written every 10 minutes so a crash keeps them,
+#                       and the rest when it stops, a TERM included
 #   statslines.jsonl    the page's own "stats" log lines, written at the end
 #   run.txt             when it started and ended, in UTC, for `pnpm logs`
 #
@@ -54,8 +55,20 @@ say() { printf '%s partner: %s\n' "$(date -u +%T)" "$*" | tee -a "$out/run.txt";
 member=""
 fifo=""
 display=""
+chunk=""
+written=no
+# Writes the readings taken since the last chunk, once, and waits for member.ts to say so.
+write_samples() {
+  [[ -n "$chunk" && "$written" == no ]] || return 0
+  written=yes
+  local file
+  file=$(printf '%s/samples-%02d.jsonl' "$out" "$chunk")
+  printf 'unsample "%s"\n' "$file" >&3 2>/dev/null || return 0
+  for _ in $(seq 20); do grep -q "readings to .*${file##*/}" "$log" 2>/dev/null && return 0; sleep 1; done
+}
 stop() {
   if [[ -n "$member" ]] && kill -0 "$member" 2>/dev/null; then
+    write_samples
     printf 'quit\n' >&3 2>/dev/null || true
     for _ in $(seq 10); do kill -0 "$member" 2>/dev/null || break; sleep 1; done
     kill -- "-$member" 2>/dev/null || kill "$member" 2>/dev/null || true
@@ -139,7 +152,7 @@ if up; then
   say "time is up: stopping the share and writing the readings"
   [[ "$sharing" == yes ]] && send 'stop screen'
   send 'wait 2'
-  send "unsample \"$(printf '%s/samples-%02d.jsonl' "$out" "$chunk")\""
+  write_samples
   send "statslines \"$out/statslines.jsonl\""
   send 'wait 2'
   for _ in $(seq 30); do grep -q "stats lines to" "$log" && break; sleep 1; done
