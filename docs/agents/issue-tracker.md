@@ -12,6 +12,13 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 
 ## Closing a ticket
 
+A ticket about a failure closes on its **cause**: the part of the system that has it (graeae's code,
+the browser, the media server, the network), with every claim labelled as
+[research docs](../research/README.md) label them. A fix that removes part of a failure is stated
+with what is left, in numbers, and what is left gets its own cause. Saying a cause can or cannot be
+fixed names where the fix would go and the label the claim rests on. The owner asks for this
+before any remedy.
+
 The owner's standing instruction for every ticket that changes the app: deploy, check, clean up and
 close, without asking first. A ticket that changes only docs or research skips steps 1 and 2.
 

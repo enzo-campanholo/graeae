@@ -44,7 +44,8 @@ Blocked by: none
   - per value: freezes, freeze seconds, and the watcher's video and audio `jitterBufferMinimumDelay`;
   - a clap test by eye at the chosen value, for sync: a gunshot heard against its flash on screen;
   - `chrome://version`'s variations;
-  - if `450` still freezes, one more pass at `500`.
+  - if `450` still freezes, one more pass at `500`;
+  - each pass pushed as its own start folder, laid out as `scripts/evidence/read.ts` says (`timing.json` with the pass's `motionStart`, both members' samples, the event log), so `pnpm evidence freezes` and `frames` read it here.
 
   Then set `WATCH_DELAY_MS` to the smallest value with no counted freeze. If none clears them, use the value that leaves the fewest freeze seconds, and record that the worst cuts still hitch. Deploy, and comment here with the table.
 - [ ] **Firefox, only if it costs nothing extra.** A Linux Firefox watcher of a `scripts/real-media/` share reads back `jitterBufferTarget` as the delay on both receivers. This is recorded only, as Firefox off Windows is best effort.

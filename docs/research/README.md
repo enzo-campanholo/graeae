@@ -7,8 +7,11 @@ One question per file, `docs/research/<topic>.md`, written for the agent who nex
 - Title, then one line: when it was researched, against what (docs, a source tree at a branch and
   SHA, the installed version of a package), and from which graeae commit.
 - The answer first: a summary or table a reader can act on without reading on.
-- Then the evidence, each claim with its source link, and marked as observed (run, measured, read in
-  source at a pinned revision) or inferred.
+- Then the evidence, each claim with its source link and one label: **[source]** read in code at a
+  pinned revision, **[doc]** stated in documentation or a bug, **[measured]** from a run's files,
+  **[inferred]** reasoned from these, or **[unverified]** an open gap. Tickets label their claims the
+  same way (`docs/agents/issue-tracker.md`, "Closing a ticket").
+  `large-frames-chrome-159.md` is an example.
 - A claim about a browser names the build it holds for (Chromium milestone or version). Read source
   at that build's branch, not `main`.
 

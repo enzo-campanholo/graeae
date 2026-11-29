@@ -139,7 +139,7 @@ Written 28 November, from this file and the comments below; it replaces the run 
 >
 > **Clean up.** Quit CS2, close every browser you started, and delete the user-data-dirs you made. Leave the members on `graeae-test`.
 
-**For the session here, once the branch is pushed.** Pull `pnpm logs graeae-test <first share start − 5 min> <last stop + 5 min>` a few minutes after the run, decode each event log with `.logs/calm-start/scripts/eventlog.ts`, and read Linux A's readings in `.logs/real-game-<date>/linux-a/`. Then decide the fix or "leave it, because", with its build ticket, and resolve this ticket. Remove Win Chrome, Win Watcher, Win Spare and Linux A (`pnpm as-owner remove`), and cancel any invite not used.
+**For the session here, once the branch is pushed.** Pull `pnpm logs graeae-test <first share start − 5 min> <last stop + 5 min>` a few minutes after the run, read each start with `pnpm evidence` (`scripts/evidence/read.ts`: freezes, the sharer's readings, loops, and each frame from the event log), and Linux A's readings in `.logs/real-game-<date>/linux-a/` with its `freezes --linux-a`. Then decide the fix or "leave it, because", with its build ticket, and resolve this ticket. Remove Win Chrome, Win Watcher, Win Spare and Linux A (`pnpm as-owner remove`), and cancel any invite not used.
 
 **Not in the run, on purpose.** A watcher on the owner's second machine (Linux A is the watcher on another machine, at no cost to the owner), a Firefox watcher (Firefox froze on 28 November as Chrome did, and decodes the same stream), and a hint other than "motion" (ticket 20).
 

@@ -22,6 +22,7 @@
     "real-media": "node scripts/real-media/member.ts",
     "logs": "node scripts/logs/pull.ts",
     "logs:view": "node scripts/logs/view.ts",
+    "evidence": "node scripts/evidence/read.ts",
     "as-owner": "node scripts/owner.ts"
   },
   "devDependencies": {
