@@ -170,3 +170,5 @@ Take the delay out once a Chrome fix lands for the drafted bug. Ticket 17 keeps 
 > **Clean up.** Quit CS2, close every browser you started, and delete the user-data-dirs and any portable Chrome you added. Leave the members on `graeae-test`.
 
 **Sync, once the value is deployed.** The owner, on any device but MONSTRAO (a phone will do): watch a screen share of a game or a video with sound. Pick a moment where a sound and its picture go together, such as a gunshot and its flash, or a clap. Say whether they go together.
+
+**2026-11-29, the run handed over.** The owner said MONSTRAO is free. The prompt above is on origin as `e6fe008`. Four invites into "Windows evidence" are in `.owner/invites/69-<name>`: Win Chrome, Win Watcher and Win Spare, given to the owner in chat inside the filled-in prompt, and Linux A. Linux A runs as a tracked task, `linux-partner.sh --no-share --minutes 118`, from 19:01:57 UTC until about 21:00, into `.logs/real-game-2026-11-29/linux-a/`, and was in the room at 19:02:01. If the run outlasts it, it is restarted into `linux-a-2` with the same invite.
