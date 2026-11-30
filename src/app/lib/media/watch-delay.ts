@@ -36,7 +36,7 @@ export const WATCH_DELAY_MS = 250;
  * watcher's statistics cannot see (the picture's capture, encoding, decoding and drawing,
  * against the sound's capture) took 15–35 ms longer for the picture, measured on Linux
  * through the media server and directly. There the sound's median lands level with a video
- * file's or up to 26 ms after it; Windows is unmeasured. People notice a sound that comes early
+ * file's or up to 36 ms after it; Windows is unmeasured. People notice a sound that comes early
  * sooner than one that comes late.
  */
 export const SOUND_AFTER_MS = 35;

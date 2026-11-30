@@ -263,16 +263,30 @@ Each row is one phase of 30–40 beeps, and every number is a median. "Sound aft
 - **But it overshot, at the start of every watch.** As the buffer filled to 250, the reading lagged the target, and "too soon, all the way up" moved it up again each second. The sound went to 365, then to the 400 bound, and took 6 s to come back to 219. For those seconds it played about 8% slow, then about 6% fast, and up to about 150 ms late. With the picture moved to 400, it went to the 550 bound [measured, loopback, the committed `42243b5`].
 - **The fix.** A second in which the sound was stretched or squeezed by more than 1% of it (`MOVING_ABOVE`) is no reading, since its buffer is still on its way. The sound now comes down from 250 to 217 without passing it. With the picture at 400 it goes up once, to 387, and stays; at 100 it comes down in steps to 69 [measured, loopback].
 - **The tests.** `test/watch-delay.test.ts` adds a slowed second (7.7%, no reading) and a settled one (0.45%). The loopback's steering journeys now also check that no second fills a gap, and that the sound never goes over the higher of 250 and the picture's delay. Against `42243b5` that check fails (367 and 550); with the fix it passes.
-- **Not redeployed and not measured through Cloudflare.** A real network makes Chromium stretch the sound now and then by itself, to follow the network's jitter. If it does so above 1% for long, the sound holds where it is until it stops, which is late, not early, and no log line says so [inferred].
 - **Reviewed (Standards and Spec), and four points fixed.**
   - A browser that does not give `insertedSamplesForDeceleration`, `removedSamplesForAcceleration` or `totalSamplesReceived` would have skipped the wait, and overshot. It now gets no reading, as one without the sound's level does.
   - Both bounds held only on a reading, so a picture moved to 400 left the sound under 350 for as long as the wait lasted. They now hold every second.
   - The research doc's new claims carry their labels and the Chromium build; this comment's too. The repeated `(now.x ?? 0) - (then.x ?? 0)` in `soundAfterPicture` is one helper; a test's misnamed reading is `start`.
   - The loopback's comment claimed "never goes past where it is headed"; the check is a ceiling, the higher of 250 and the picture's delay, and now says so. Its gap check is a guard for the owner's question, not a test of the fix: it passed before the fix too.
 - **Left as they are.** The picture's buffer also takes time to reach a delay moved by `delay`, which only real-media does; in graeae the picture never moves. The three optional pairs on `ReceiverTotals` and the loopback reading its counters apart from `totalsOf` are judgement calls. Nobody has listened for the stretching; at up to 7.7% for under a second at the start of a watch it is probably not heard [inferred].
+- **Deployed and measured through Cloudflare.** `graeae-test` runs `81899207-a8d7-450e-bdd6-0b1f0c7e0768`. `sync-69.ts` now also records, each second from the watch, both targets and how many ms of the second's sound the watcher stretched, squeezed or filled in (`steering.json`). Chromium on Linux, four phases of 45 s (`.logs/sync-69-20261130T003559Z`), exit 0:
+
+  | Picture's delay | Sound target at the end | Sound after picture, median (p10) | Against a file (+13..+26) |
+  |---|---:|---:|---:|
+  | 250 | 241 | +49 (+46) | +23..+36 |
+  | 100 | 71 | +25 (+23) | −1..+12 |
+  | 400 | 389 | +26 (+17) | 0..+13 |
+  | 250 | 212 | +33 (+18) | +7..+20 |
+
+  - At the start of the watch the sound came down 250, 243, 235, 224, 216 and stopped, with no overshoot.
+  - No second had sound filled in.
+  - While steering, the most stretched in a second was 33 ms (3%), and most seconds none.
+  - The big stretches (up to 203 ms in a second) came only where real-media's `delay` set both receivers at once, and on the watch's first second, as the buffer filled to graeae's 250. Chrome does both by itself. In graeae the picture never moves.
+  - In the first phase the sound wandered between 211 and 242, in steps of 5–8 ms, about 1% each. That is where its median came 23–36 ms after a file's. It was never before one [measured].
+- **Cleaned up.** Sharer69 and Linux A were removed again, their invite files deleted, and both desktops stopped.
 
 ## Not yet known
 
 - [x] ~~**Sync, at 250.**~~ Measured, in place of the owner's check: about 45–58 ms late against a file on Linux, as before this ticket (the comment above).
-- [x] ~~**Whether the sound plays ahead of its own delay to meet the picture.**~~ The owner asked for a fix that never plays it early. The watcher now steers the sound to 35 ms over the picture by its own statistics. That measures level with a file or up to 26 ms late on Linux, at picture delays of 100, 250 and 400 (the two comments above).
+- [x] ~~**Whether the sound plays ahead of its own delay to meet the picture.**~~ The owner asked for a fix that never plays it early. The watcher now steers the sound to 35 ms over the picture by its own statistics. That measures level with a file or up to 36 ms late on Linux, at picture delays of 100, 250 and 400 (the three comments above).
 - [ ] **Sync on Windows.** The statistics follow the device's delay. What they cannot see (the picture's capture and drawing against the sound's capture) is unmeasured on Windows. If it runs more than 35 ms there, the sound comes early by the difference. `sync-69.ts` needs two desktops of one machine, so on Windows it would need porting. The owner's flash-and-gunshot check on a Windows watcher would settle it by eye and ear.

@@ -29,7 +29,7 @@ Chrome lines the two up only within one stream, and the media server gives each 
 leaves the offer as it is. Each second the watcher sets the sound's `jitterBufferTarget` from its
 own statistics, so the sound lands just after the picture, leaning late. The picture's delay is
 never moved. Through the media server, on Linux, the sound's median then lands level with a
-file's or up to 26 ms after it, at picture delays of 100, 250 and 400 ([section 8](#8-what-graeae-ships-the-sound-steered-from-the-watchers-statistics)).
+file's or up to 36 ms after it, at picture delays of 100, 250 and 400 ([section 8](#8-what-graeae-ships-the-sound-steered-from-the-watchers-statistics)).
 Windows is unmeasured.
 
 ### The first answer, superseded
@@ -362,6 +362,13 @@ than overshoot. On a real network Chromium also stretches by itself; while it do
 the sound holds where it is, never early, and no log line says so [inferred]. Both bounds now
 hold every second, with a reading or without, so a picture moved to 400 takes the sound to 350
 at once.
+
+Through Cloudflare (`graeae-test` `81899207`, `.logs/sync-69-20261130T003559Z`, its
+`steering.json`), the sound came down from 250 to 216 at the start of the watch without passing
+it, and no second had sound filled in. Steering stretched at most 33 ms of a second, about 3%,
+and most seconds nothing. The phases' medians against a file were +23..+36 at 250, −1..+12 at
+100, 0..+13 at 400 and +7..+20 at 250 again. In the first phase the target wandered 211–242 in
+steps of 5–8 ms [measured].
 
 Late frames bend the reading. `jitterBufferDelay` counts from a frame's arrival, so the frames of
 a scene cut that arrive late, the ones the delay is for, are held less, though they play on the

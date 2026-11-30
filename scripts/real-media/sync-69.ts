@@ -24,9 +24,11 @@
 // real-media `delay` command, set live; `own` is graeae's own again). For each, on each
 // desktop, the sound's start minus its flash's (positive: the sound comes after the
 // picture), and the watcher's minus the sharer's, which takes out what the recording itself
-// adds; how long a flash and a beep take to go from the sharer to the watcher; and the
+// adds; how long a flash and a beep take to go from the sharer to the watcher; the
 // watcher's jitter buffers over the phase (mean, target and minimum delay, and the sound's
-// playout delay after its buffer). Everything it read goes into <out> (default
+// playout delay after its buffer); and, each second from the watch, both targets and how much
+// of the sound the watcher stretched, squeezed or filled in (steering.json). Everything it
+// read goes into <out> (default
 // .logs/sync-69-<UTC time>).
 //
 // Two changes to try, on the watcher only, from before graeae steered the sound itself
@@ -87,6 +89,15 @@ const button = (name: string) => `[...document.querySelectorAll("button")].find(
 type Buffer = { kind: string; target: number | null; delay: number; targetDelay: number; minimumDelay: number; emitted: number; playoutDelay?: number; playoutSamples?: number };
 const BUFFERS =
   "(async () => { const c = window.__realMedia.connections.filter((c) => c.connectionState !== 'closed' && c.currentRemoteDescription?.type === 'offer').at(-1); if (!c) return []; const stats = [...(await c.getStats()).values()]; const playout = stats.find((s) => s.type === 'media-playout'); return stats.filter((s) => s.type === 'inbound-rtp' && s.jitterBufferEmittedCount).map((s) => ({ kind: s.kind, target: c.getTransceivers().find((t) => t.mid === s.mid)?.receiver.jitterBufferTarget ?? null, delay: s.jitterBufferDelay, targetDelay: s.jitterBufferTargetDelay, minimumDelay: s.jitterBufferMinimumDelay, emitted: s.jitterBufferEmittedCount, ...(s.kind === 'audio' && playout ? { playoutDelay: playout.totalPlayoutDelay, playoutSamples: playout.totalSamplesCount } : {}) })); })()";
+/**
+ * One second of the watched sound: when it ended (the watcher's clock), both receivers'
+ * targets, and of the second's sound, how many ms the receiver added and took out by
+ * stretching and squeezing it, and how many it filled in for packets that were missing.
+ */
+type Second = { at: number; sound: number | null; picture: number | null; stretched: number; concealed: number };
+const STEERING =
+  "(() => { const seconds = []; window.__steering = seconds; let then = null; setInterval(async () => { const c = window.__realMedia.connections.filter((c) => c.connectionState !== 'closed' && c.currentRemoteDescription?.type === 'offer').at(-1); if (!c) return; const stats = [...(await c.getStats()).values()]; const sound = stats.find((s) => s.type === 'inbound-rtp' && s.kind === 'audio'); if (!sound) return; const target = (kind) => c.getTransceivers().find((t) => t.receiver.track.kind === kind && t.currentDirection !== 'inactive')?.receiver.jitterBufferTarget ?? null; const now = { received: sound.totalSamplesReceived, stretched: sound.insertedSamplesForDeceleration + sound.removedSamplesForAcceleration, concealed: sound.concealedSamples }; if (then && now.received > then.received) { const ms = (field) => Math.round(((now[field] - then[field]) / (now.received - then.received)) * 1000); seconds.push({ at: Date.now(), sound: target('audio'), picture: target('video'), stretched: ms('stretched'), concealed: ms('concealed') }); } then = now; }, 1000); return true; })()";
+const SECONDS = "window.__steering";
 /** Over a phase, each stream's mean, target and minimum jitter buffer delay, and the sound's playout delay after it. */
 function held(before: Buffer[], after: Buffer[]) {
   return after.map((now) => {
@@ -133,6 +144,10 @@ try {
   }
   await watcher.run(`watch "${sharerName}" screen`);
   await watcher.until(has(`Stop watching ${sharerName}'s screen`), 30_000, "watched the screen");
+  // From here on, each second: both targets, and what the sound's receiver stretched,
+  // squeezed and filled in since the second before (SECONDS reads them back).
+  await watcher.eval(STEERING);
+  const marks: Array<{ at: number; phase: string }> = [];
   if (options.sound !== undefined) {
     // After graeae has set its own, on the pull that follows the watch.
     await wait(3000);
@@ -157,6 +172,7 @@ try {
   const phases: Array<{ name: string; command: string | null }> = [{ name: "own", command: null }, ...delays.map((ms, i) => (ms === "own" ? { name: `own-${i + 2}`, command: "delay" } : { name: `delay-${ms}`, command: `delay ${ms}` }))];
   for (const { name, command } of phases) {
     if (command) {
+      marks.push({ at: await watcher.eval<number>("Date.now()"), phase: name });
       await watcher.run(command);
       // The jitter buffer takes a few seconds to move to a new target.
       await wait(8000);
@@ -179,6 +195,11 @@ try {
       console.log(`  → the watcher's sound is ${verdict === 0 ? "" : "NOT "}with its picture: ${apart} ms, of ${IN_SYNC_MS.from}..${IN_SYNC_MS.to}`);
     }
   }
+  const steering = await watcher.eval<Second[]>(SECONDS);
+  writeFileSync(join(out, "steering.json"), `${JSON.stringify({ marks, seconds: steering }, null, 2)}\n`);
+  console.log("the watcher's sound, each second from the watch (sound target, picture target, ms of it stretched + squeezed, ms filled in):");
+  console.log(`  ${steering.map((s) => `${s.sound}/${s.picture} ${s.stretched}${s.concealed ? ` FILLED ${s.concealed}` : ""}`).join(" | ")}`);
+  for (const { at, phase } of marks) console.log(`  ${phase} from second ${steering.findIndex((s) => s.at >= at)}`);
   writeFileSync(join(out, "results.json"), `${JSON.stringify(results, null, 2)}\n`);
   console.log(`everything it read is in ${out}`);
 } catch (error) {
