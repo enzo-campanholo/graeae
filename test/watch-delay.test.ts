@@ -38,6 +38,28 @@ describe("how much longer the sound took than the picture, over a second", () =>
     expect(soundAfterPicture(picture, sound)).toBeCloseTo(-30);
   });
 
+  it("has no reading while the sound is still stretched or squeezed on its way to its delay", () => {
+    const picture = [
+      { delay: 0, emitted: 0 },
+      { delay: 7.5, emitted: 30 },
+    ] as const;
+    const heard = { energy: 0, duration: 0, received: 0 };
+    // 48,000 samples received over the second, 3,706 of them added to slow it down: 7.7%,
+    // as Chromium does while its buffer fills to a new target.
+    const slowed = [
+      { delay: 0, emitted: 0, ...heard, stretched: 0 },
+      { delay: 15, emitted: 50, energy: 1e-4, duration: 1, received: 48_000, stretched: 3706 },
+    ] as const;
+    // 218 of them, 0.45%, as it does now and then once it is there.
+    const there = [
+      { delay: 0, emitted: 0, ...heard, stretched: 0 },
+      { delay: 15, emitted: 50, energy: 1e-4, duration: 1, received: 48_000, stretched: 218 },
+    ] as const;
+
+    expect(soundAfterPicture(picture, slowed)).toBeNull();
+    expect(soundAfterPicture(picture, there)).toBeCloseTo(50);
+  });
+
   it("has no reading when the browser does not give the sound's level", () => {
     // As above, but with no `totalAudioEnergy`: a silent second cannot be told from a heard one.
     const picture = [

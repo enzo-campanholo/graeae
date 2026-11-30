@@ -257,6 +257,14 @@ Each row is one phase of 30–40 beeps, and every number is a median. "Sound aft
 - **Not redeployed.** `graeae-test` runs `fda6593c`, with the floor at 80 and the silence check skipped where there is no level. In the run above neither came into play in Chromium.
 - **Cleaned up.** Sharer69 and Linux A were removed from `graeae-test`, their invite files deleted, and both desktops stopped.
 
+**2026-11-29, the sound overshot at the start of a watch; it now waits for its buffer.** The owner asked whether the sound is still smooth, with no sudden jumps. The loopback now records, each second, what the sound's receiver did to what it played (inbound-rtp `concealedSamples`, `insertedSamplesForDeceleration`, `removedSamplesForAcceleration`). Details are in [the research](../../../docs/research/av-sync-watched-share.md), section 8.
+
+- **No jumps.** Chromium moves the sound's buffer to a new target by stretching or squeezing it, at up to 7.7% a second, and in no second of steering did it fill a gap [measured, loopback].
+- **But it overshot, at the start of every watch.** As the buffer filled to 250, the reading lagged the target, and "too soon, all the way up" moved it up again each second. The sound went to 365, then to the 400 bound, and took 6 s to come back to 219. For those seconds it played about 8% slow, then about 6% fast, and up to about 150 ms late. With the picture moved to 400, it went to the 550 bound [measured, loopback, the committed `42243b5`].
+- **The fix.** A second in which the sound was stretched or squeezed by more than 1% of it (`MOVING_ABOVE`) is no reading, since its buffer is still on its way. The sound now comes down from 250 to 217 without passing it. With the picture at 400 it goes up once, to 387, and stays; at 100 it comes down in steps to 69 [measured, loopback].
+- **The tests.** `test/watch-delay.test.ts` adds a slowed second (7.7%, no reading) and a settled one (0.45%). The loopback's steering journeys now also check that no second fills a gap, and that the sound never goes over the higher of 250 and the picture's delay. Against `42243b5` that check fails (367 and 550); with the fix it passes.
+- **Not redeployed and not measured through Cloudflare.** A real network makes Chromium stretch the sound now and then by itself. If it does so above 1% for long, the sound holds where it is until it stops.
+
 ## Not yet known
 
 - [x] ~~**Sync, at 250.**~~ Measured, in place of the owner's check: about 45–58 ms late against a file on Linux, as before this ticket (the comment above).

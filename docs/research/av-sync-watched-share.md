@@ -343,6 +343,19 @@ delay (250, and 100 and 400 set once watching), and the sound settles within 10 
 With the sharer's sound off, the sound stays at 250. The loopback cannot check the 35 itself; only
 `sync-69.ts` measures that.
 
+**The sound moves smoothly.** Chromium moves a sound's buffer to a new target by stretching or
+squeezing what it plays, at up to 7.7% a second (`insertedSamplesForDeceleration`,
+`removedSamplesForAcceleration`); it fills a gap (`concealedSamples`) only when packets are
+missing, never for a new target. In the loopback no second of steering filled a gap [measured].
+The first version did overshoot. While the buffer was still on its way, the reading lagged the
+target, so "too soon, all the way up" moved it up again each second. At the start of every
+watch, as the buffer filled to 250, the sound went to 365, then to the 400 bound, and took 6 s
+to come back to 219. For those seconds it played about 8% slow, then about 6% fast, and up to
+about 150 ms late. Now a second in which the sound was stretched or squeezed by more than 1%
+(`MOVING_ABOVE`) is no reading. The sound then comes down from 250 to 217 without passing it,
+and at a picture delay of 400 goes up once, to 387, and stays [measured, loopback]. Once there,
+Chromium stretches about 0.5% now and then, as it does unsteered.
+
 Late frames bend the reading. `jitterBufferDelay` counts from a frame's arrival, so the frames of
 a scene cut that arrive late, the ones the delay is for, are held less, though they play on the
 same schedule. In that second the picture's mean drops and the sound reads later than it is, so

@@ -112,29 +112,31 @@ test("a watched screen share's picture and sound both start WATCH_DELAY_MS behin
 
 // With both at WATCH_DELAY_MS, the sound's jitter buffer and device held it longer than the
 // picture's, and the media server gives each its own stream, so Chrome never lines them up
-// (`watch-delay.ts`).
+// (`watch-delay.ts`). The sound moves smoothly: Chromium stretches or squeezes it to a new
+// delay and never fills a gap for it, and the steering waits for it to get there, so it
+// never goes past where it is headed (it went to 400 at the start of a watch when it did not).
 
-test("a watched screen share's sound is steered to SOUND_AFTER_MS after its picture, which stays at WATCH_DELAY_MS", async ({ page }) => {
-  const seen = await scenario<SteeredSeen>(page, "screenShareSteered(20)");
-
-  expect(seen.seconds.map((second) => second.picture)).toEqual(Array(20).fill(WATCH_DELAY_MS));
-  for (const { sound } of seen.seconds) {
-    expect(sound).toBeGreaterThanOrEqual(WATCH_DELAY_MS - SOUND_UNDER_MOST_MS);
-    expect(sound).toBeLessThanOrEqual(WATCH_DELAY_MS + SOUND_OVER_MOST_MS);
+/** Checks the seconds of a steered watch whose picture is at `pictureMs`, the sound starting at WATCH_DELAY_MS. */
+function expectSteered(seen: SteeredSeen, pictureMs: number) {
+  expect(seen.seconds.map((second) => second.picture)).toEqual(Array(seen.seconds.length).fill(pictureMs));
+  const moved = seen.seconds.findIndex((second) => second.sound !== WATCH_DELAY_MS);
+  expect(moved).toBeGreaterThanOrEqual(0);
+  for (const { sound } of seen.seconds.slice(moved)) {
+    expect(sound).toBeGreaterThanOrEqual(Math.max(0, pictureMs - SOUND_UNDER_MOST_MS));
+    expect(sound).toBeLessThanOrEqual(pictureMs + SOUND_OVER_MOST_MS);
   }
+  for (const { sound } of seen.seconds) expect(sound).toBeLessThanOrEqual(Math.max(WATCH_DELAY_MS, pictureMs));
+  for (const { played } of seen.seconds) expect(played?.concealed).toBe(0);
   for (const { after } of seen.seconds.slice(-5)) expect(Math.abs(after! - SOUND_AFTER_MS)).toBeLessThanOrEqual(10);
+}
+
+test("a watched screen share's sound is steered smoothly to SOUND_AFTER_MS after its picture, which stays at WATCH_DELAY_MS", async ({ page }) => {
+  expectSteered(await scenario<SteeredSeen>(page, "screenShareSteered(20)"), WATCH_DELAY_MS);
 });
 
 for (const pictureMs of [100, 400]) {
-  test(`with the picture's delay moved to ${pictureMs} once watching, the sound follows it to SOUND_AFTER_MS after`, async ({ page }) => {
-    const seen = await scenario<SteeredSeen>(page, `screenShareSteered(25, ${pictureMs})`);
-
-    expect(seen.seconds.map((second) => second.picture)).toEqual(Array(25).fill(pictureMs));
-    for (const { sound } of seen.seconds) {
-      expect(sound).toBeGreaterThanOrEqual(Math.max(0, pictureMs - SOUND_UNDER_MOST_MS));
-      expect(sound).toBeLessThanOrEqual(pictureMs + SOUND_OVER_MOST_MS);
-    }
-    for (const { after } of seen.seconds.slice(-5)) expect(Math.abs(after! - SOUND_AFTER_MS)).toBeLessThanOrEqual(10);
+  test(`with the picture's delay moved to ${pictureMs} once watching, the sound follows it smoothly to SOUND_AFTER_MS after`, async ({ page }) => {
+    expectSteered(await scenario<SteeredSeen>(page, `screenShareSteered(25, ${pictureMs})`), pictureMs);
   });
 }
 

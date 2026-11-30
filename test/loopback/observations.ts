@@ -42,7 +42,20 @@ export interface WatchSeen extends RunSeen, Watched {}
 /** A watch of a screen share with its sound, followed second by second. */
 export interface SteeredSeen {
   /** Each second: how many ms longer the sound took than the picture over it (`soundAfterPicture`; null: no reading), and each receiver's delay. */
-  seconds: Array<{ after: number | null; picture: number | null; sound: number | null }>;
+  seconds: Array<{ after: number | null; picture: number | null; sound: number | null; played: SoundPlayed | null }>;
+}
+
+/**
+ * What the sound's receiver did to what it played over one second, in samples (inbound-rtp):
+ * how many it received, how many it made up to fill a gap (`concealedSamples`), and how many
+ * it added or took out by stretching or squeezing the sound to move its delay
+ * (`insertedSamplesForDeceleration`, `removedSamplesForAcceleration`).
+ */
+export interface SoundPlayed {
+  received: number;
+  concealed: number;
+  inserted: number;
+  removed: number;
 }
 
 /** A run of watches, each kept, and what the tab's `stats` line says of what it received at the end. */

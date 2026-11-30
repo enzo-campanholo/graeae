@@ -9,7 +9,7 @@ import { streamSummaries, type Counted, type StreamSummary } from "../../../src/
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
 import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
-import type { WatchesSeen, RunSeen, ShareSeen, SteeredSeen, Watched, WatchSeen } from "../observations.ts";
+import type { WatchesSeen, RunSeen, ShareSeen, SoundPlayed, SteeredSeen, Watched, WatchSeen } from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
 
 /** A moving 720p picture, as a webcam share's capture. */
@@ -184,7 +184,15 @@ class Run {
     const sound = this.receiver(watched.audio!);
     const read = async () => {
       const entries = [...((await this.receiving().getStats()).values() as Iterable<StatsEntry>)];
-      return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!) };
+      const inbound = entries.find((entry) => entry.type === "inbound-rtp" && entry.mid === watched.audio);
+      const count = (field: string) => (typeof inbound?.[field] === "number" ? inbound[field] : null);
+      const received = count("totalSamplesReceived");
+      const concealed = count("concealedSamples");
+      const inserted = count("insertedSamplesForDeceleration");
+      const removed = count("removedSamplesForAcceleration");
+      const played: SoundPlayed | null =
+        received !== null && concealed !== null && inserted !== null && removed !== null ? { received, concealed, inserted, removed } : null;
+      return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!), played };
     };
     const steered: SteeredSeen = { seconds: [] };
     let then = await read();
@@ -195,7 +203,16 @@ class Run {
         then.picture && then.sound && now.picture && now.sound
           ? soundAfterPicture([then.picture, now.picture], [then.sound, now.sound])
           : null;
-      steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget });
+      const played =
+        then.played && now.played
+          ? {
+              received: now.played.received - then.played.received,
+              concealed: now.played.concealed - then.played.concealed,
+              inserted: now.played.inserted - then.played.inserted,
+              removed: now.played.removed - then.played.removed,
+            }
+          : null;
+      steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget, played });
       then = now;
     }
     return steered;

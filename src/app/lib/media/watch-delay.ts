@@ -63,6 +63,16 @@ export const SOUND_EVERY_MS = 1000;
  */
 export const SILENT_BELOW = 1e-6;
 
+/**
+ * The share of a second's sound above which the sound's receiver counts as still on its way to
+ * its delay: what it added and took out by stretching and squeezing the sound, over what it
+ * received. Chromium moves a buffer to a new target by up to 7.7% a second, and once there does
+ * 0.5% now and then. While it is on its way the reading lags the target, and moving the
+ * target again on it overshoots: the loopback's sound went to 400 at the start of a watch and
+ * took 6 s to come back to 219.
+ */
+export const MOVING_ABOVE = 0.01;
+
 /** The `jitterBufferTarget` each receiver of a watched share of `kind` starts with: null is the browser's own. */
 export function watchDelay(kind: ShareKind): number | null {
   return kind === "screen" ? WATCH_DELAY_MS : null;
@@ -72,8 +82,10 @@ export function watchDelay(kind: ShareKind): number | null {
  * What a receiver's statistics give, summed since it started, in seconds: its jitter
  * buffer's delay over what it emitted (inbound-rtp `jitterBufferDelay` and
  * `jitterBufferEmittedCount`), and for a sound, when the browser gives them, the device's
- * (media-playout `totalPlayoutDelay` over `totalSamplesCount`) and its level (inbound-rtp
- * `totalAudioEnergy` over `totalSamplesDuration`).
+ * (media-playout `totalPlayoutDelay` over `totalSamplesCount`), its level (inbound-rtp
+ * `totalAudioEnergy` over `totalSamplesDuration`), and what it stretched and squeezed
+ * (inbound-rtp `insertedSamplesForDeceleration` and `removedSamplesForAcceleration`, over
+ * `totalSamplesReceived`).
  */
 export interface ReceiverTotals {
   delay: number;
@@ -82,6 +94,8 @@ export interface ReceiverTotals {
   samples?: number;
   energy?: number;
   duration?: number;
+  stretched?: number;
+  received?: number;
 }
 
 /** What the statistics `entries` of a receiving connection give for the receiver on `mid`; null before it has any. */
@@ -93,6 +107,11 @@ export function totalsOf(entries: readonly StatsEntry[], mid: string): ReceiverT
   if (typeof inbound.totalAudioEnergy === "number" && typeof inbound.totalSamplesDuration === "number") {
     totals.energy = inbound.totalAudioEnergy;
     totals.duration = inbound.totalSamplesDuration;
+  }
+  const { insertedSamplesForDeceleration: inserted, removedSamplesForAcceleration: removed, totalSamplesReceived: received } = inbound;
+  if (typeof inserted === "number" && typeof removed === "number" && typeof received === "number") {
+    totals.stretched = inserted + removed;
+    totals.received = received;
   }
   const playout = entries.find((entry) => entry.type === "media-playout" && (inbound.playoutId === undefined || entry.id === inbound.playoutId));
   if (typeof playout?.totalPlayoutDelay === "number" && typeof playout.totalSamplesCount === "number") {
@@ -107,7 +126,8 @@ export function totalsOf(entries: readonly StatsEntry[], mid: string): ReceiverT
  * the sound's jitter buffer and device against the picture's jitter buffer, each a mean
  * over what it played between them. Null when either played nothing between them, or the
  * sound was silent (`SILENT_BELOW`), or the browser does not give its level, since then a
- * silent second cannot be told from a heard one.
+ * silent second cannot be told from a heard one, or the sound was still on its way to its
+ * delay (`MOVING_ABOVE`).
  */
 export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTotals], sound: readonly [ReceiverTotals, ReceiverTotals]): number | null {
   const mean = ([then, now]: readonly [ReceiverTotals, ReceiverTotals]) => {
@@ -120,6 +140,8 @@ export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTot
   const [then, now] = sound;
   const duration = (now.duration ?? 0) - (then.duration ?? 0);
   if (!(duration > 0) || ((now.energy ?? 0) - (then.energy ?? 0)) / duration < SILENT_BELOW) return null;
+  const received = (now.received ?? 0) - (then.received ?? 0);
+  if (received > 0 && ((now.stretched ?? 0) - (then.stretched ?? 0)) / received > MOVING_ABOVE) return null;
   const samples = (now.samples ?? 0) - (then.samples ?? 0);
   const device = samples > 0 ? ((now.playout ?? 0) - (then.playout ?? 0)) / samples : 0;
   return (soundHeld + device - pictureHeld) * 1000;
