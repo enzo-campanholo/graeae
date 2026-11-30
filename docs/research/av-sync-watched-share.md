@@ -343,10 +343,12 @@ delay (250, and 100 and 400 set once watching), and the sound settles within 10 
 With the sharer's sound off, the sound stays at 250. The loopback cannot check the 35 itself; only
 `sync-69.ts` measures that.
 
-**The sound moves smoothly.** Chromium moves a sound's buffer to a new target by stretching or
-squeezing what it plays, at up to 7.7% a second (`insertedSamplesForDeceleration`,
-`removedSamplesForAcceleration`); it fills a gap (`concealedSamples`) only when packets are
-missing, never for a new target. In the loopback no second of steering filled a gap [measured].
+**The sound moves smoothly.** In the loopback (Chromium 158.0.8127.88 on Linux), Chromium moved
+the sound's buffer to each new target by stretching or squeezing what it played, at up to 7.7%
+of a second's samples (`insertedSamplesForDeceleration`, `removedSamplesForAcceleration`), and
+no second of steering had a gap filled in (`concealedSamples` 0) [measured]. Filling gaps is
+for packets that are missing, so a new target should never cause it, on any build [inferred,
+from the counters' definitions in W3C webrtc-stats]. Nobody has listened for the stretching.
 The first version did overshoot. While the buffer was still on its way, the reading lagged the
 target, so "too soon, all the way up" moved it up again each second. At the start of every
 watch, as the buffer filled to 250, the sound went to 365, then to the 400 bound, and took 6 s
@@ -354,7 +356,12 @@ to come back to 219. For those seconds it played about 8% slow, then about 6% fa
 about 150 ms late. Now a second in which the sound was stretched or squeezed by more than 1%
 (`MOVING_ABOVE`) is no reading. The sound then comes down from 250 to 217 without passing it,
 and at a picture delay of 400 goes up once, to 387, and stays [measured, loopback]. Once there,
-Chromium stretches about 0.5% now and then, as it does unsteered.
+Chromium stretches about 0.5% now and then [measured, loopback]. A browser that does not give
+the counters gets no reading, as one without the sound's level does, so it stays late rather
+than overshoot. On a real network Chromium also stretches by itself; while it does so above 1%,
+the sound holds where it is, never early, and no log line says so [inferred]. Both bounds now
+hold every second, with a reading or without, so a picture moved to 400 takes the sound to 350
+at once.
 
 Late frames bend the reading. `jitterBufferDelay` counts from a frame's arrival, so the frames of
 a scene cut that arrive late, the ones the delay is for, are held less, though they play on the

@@ -127,7 +127,8 @@ export function totalsOf(entries: readonly StatsEntry[], mid: string): ReceiverT
  * over what it played between them. Null when either played nothing between them, or the
  * sound was silent (`SILENT_BELOW`), or the browser does not give its level, since then a
  * silent second cannot be told from a heard one, or the sound was still on its way to its
- * delay (`MOVING_ABOVE`).
+ * delay (`MOVING_ABOVE`), or the browser does not say what it stretched, since then it cannot
+ * be told whether it was.
  */
 export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTotals], sound: readonly [ReceiverTotals, ReceiverTotals]): number | null {
   const mean = ([then, now]: readonly [ReceiverTotals, ReceiverTotals]) => {
@@ -138,12 +139,10 @@ export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTot
   const soundHeld = mean(sound);
   if (pictureHeld === null || soundHeld === null) return null;
   const [then, now] = sound;
-  const duration = (now.duration ?? 0) - (then.duration ?? 0);
-  if (!(duration > 0) || ((now.energy ?? 0) - (then.energy ?? 0)) / duration < SILENT_BELOW) return null;
-  const received = (now.received ?? 0) - (then.received ?? 0);
-  if (received > 0 && ((now.stretched ?? 0) - (then.stretched ?? 0)) / received > MOVING_ABOVE) return null;
-  const samples = (now.samples ?? 0) - (then.samples ?? 0);
-  const device = samples > 0 ? ((now.playout ?? 0) - (then.playout ?? 0)) / samples : 0;
+  const since = (field: "playout" | "samples" | "energy" | "duration" | "stretched" | "received") => (now[field] ?? 0) - (then[field] ?? 0);
+  if (!(since("duration") > 0) || since("energy") / since("duration") < SILENT_BELOW) return null;
+  if (!(since("received") > 0) || since("stretched") / since("received") > MOVING_ABOVE) return null;
+  const device = since("samples") > 0 ? since("playout") / since("samples") : 0;
   return (soundHeld + device - pictureHeld) * 1000;
 }
 
@@ -153,14 +152,12 @@ export function soundAfterPicture(picture: readonly [ReceiverTotals, ReceiverTot
  * `jitterBufferTarget` as it is now (`picture`). A sound sooner than `SOUND_AFTER_MS` goes
  * all the way there at once, and a later one half way, so a wrong reading errs late; it is
  * left alone within 5 ms; and it stays between `SOUND_UNDER_MOST_MS` under the picture's
- * target (never under 0, which the browser refuses) and `SOUND_OVER_MOST_MS` over it. With
- * no reading the sound stays where it is, which starts at the picture's delay, where it
- * has always come after the picture.
+ * target (never under 0, which the browser refuses) and `SOUND_OVER_MOST_MS` over it, with
+ * a reading or without. With no reading the sound otherwise stays where it is, which starts
+ * at the picture's delay, where it has always come after the picture.
  */
 export function soundDelay(current: number, after: number | null, picture: number): number {
-  if (after === null || !Number.isFinite(after)) return current;
-  const off = after - SOUND_AFTER_MS;
-  if (Math.abs(off) < 5) return current;
-  const next = current - (off < 0 ? off : off / 2);
+  const off = after === null || !Number.isFinite(after) ? 0 : after - SOUND_AFTER_MS;
+  const next = Math.abs(off) < 5 ? current : current - (off < 0 ? off : off / 2);
   return Math.round(Math.min(picture + SOUND_OVER_MOST_MS, Math.max(0, picture - SOUND_UNDER_MOST_MS, next)));
 }

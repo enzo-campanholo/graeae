@@ -113,8 +113,9 @@ test("a watched screen share's picture and sound both start WATCH_DELAY_MS behin
 // With both at WATCH_DELAY_MS, the sound's jitter buffer and device held it longer than the
 // picture's, and the media server gives each its own stream, so Chrome never lines them up
 // (`watch-delay.ts`). The sound moves smoothly: Chromium stretches or squeezes it to a new
-// delay and never fills a gap for it, and the steering waits for it to get there, so it
-// never goes past where it is headed (it went to 400 at the start of a watch when it did not).
+// delay, and no second of it is a gap filled in. The steering waits for the sound's buffer
+// to get where it was sent, so the sound never goes over the higher of WATCH_DELAY_MS and
+// the picture's delay; when it did not wait, it went to 400 at the start of a watch.
 
 /** Checks the seconds of a steered watch whose picture is at `pictureMs`, the sound starting at WATCH_DELAY_MS. */
 function expectSteered(seen: SteeredSeen, pictureMs: number) {

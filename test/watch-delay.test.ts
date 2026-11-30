@@ -18,8 +18,8 @@ describe("how much longer the sound took than the picture, over a second", () =>
       { delay: 17.5, emitted: 130 },
     ] as const;
     const sound = [
-      { delay: 20, emitted: 200, playout: 4000, samples: 100_000, energy: 0, duration: 0 },
-      { delay: 32.5, emitted: 250, playout: 5920, samples: 148_000, energy: 1e-4, duration: 1 },
+      { delay: 20, emitted: 200, playout: 4000, samples: 100_000, energy: 0, duration: 0, received: 0, stretched: 0 },
+      { delay: 32.5, emitted: 250, playout: 5920, samples: 148_000, energy: 1e-4, duration: 1, received: 48_000, stretched: 0 },
     ] as const;
 
     expect(soundAfterPicture(picture, sound)).toBeCloseTo(40);
@@ -31,8 +31,8 @@ describe("how much longer the sound took than the picture, over a second", () =>
       { delay: 2.5, emitted: 10 },
     ] as const;
     const sound = [
-      { delay: 0, emitted: 0, energy: 0, duration: 0 },
-      { delay: 2.2, emitted: 10, energy: 1e-4, duration: 1 },
+      { delay: 0, emitted: 0, energy: 0, duration: 0, received: 0, stretched: 0 },
+      { delay: 2.2, emitted: 10, energy: 1e-4, duration: 1, received: 48_000, stretched: 0 },
     ] as const;
 
     expect(soundAfterPicture(picture, sound)).toBeCloseTo(-30);
@@ -43,21 +43,35 @@ describe("how much longer the sound took than the picture, over a second", () =>
       { delay: 0, emitted: 0 },
       { delay: 7.5, emitted: 30 },
     ] as const;
-    const heard = { energy: 0, duration: 0, received: 0 };
+    const start = { energy: 0, duration: 0, received: 0 };
     // 48,000 samples received over the second, 3,706 of them added to slow it down: 7.7%,
     // as Chromium does while its buffer fills to a new target.
     const slowed = [
-      { delay: 0, emitted: 0, ...heard, stretched: 0 },
+      { delay: 0, emitted: 0, ...start, stretched: 0 },
       { delay: 15, emitted: 50, energy: 1e-4, duration: 1, received: 48_000, stretched: 3706 },
     ] as const;
     // 218 of them, 0.45%, as it does now and then once it is there.
     const there = [
-      { delay: 0, emitted: 0, ...heard, stretched: 0 },
+      { delay: 0, emitted: 0, ...start, stretched: 0 },
       { delay: 15, emitted: 50, energy: 1e-4, duration: 1, received: 48_000, stretched: 218 },
     ] as const;
 
     expect(soundAfterPicture(picture, slowed)).toBeNull();
     expect(soundAfterPicture(picture, there)).toBeCloseTo(50);
+  });
+
+  it("has no reading when the browser does not say what it stretched", () => {
+    // Heard, but with no `insertedSamplesForDeceleration`: a buffer on its way cannot be told from one that is there.
+    const picture = [
+      { delay: 0, emitted: 0 },
+      { delay: 7.5, emitted: 30 },
+    ] as const;
+    const sound = [
+      { delay: 0, emitted: 0, energy: 0, duration: 0 },
+      { delay: 15, emitted: 50, energy: 1e-4, duration: 1 },
+    ] as const;
+
+    expect(soundAfterPicture(picture, sound)).toBeNull();
   });
 
   it("has no reading when the browser does not give the sound's level", () => {
@@ -95,13 +109,13 @@ describe("how much longer the sound took than the picture, over a second", () =>
     ] as const;
     // A second of sound whose mean square level is 1e-8 (-80 dBFS): a muted share, or a quiet game.
     const silent = [
-      { delay: 0, emitted: 0, energy: 0, duration: 0 },
-      { delay: 15, emitted: 50, energy: 1e-8, duration: 1 },
+      { delay: 0, emitted: 0, energy: 0, duration: 0, received: 0, stretched: 0 },
+      { delay: 15, emitted: 50, energy: 1e-8, duration: 1, received: 48_000, stretched: 0 },
     ] as const;
     // The same at 1e-4 (-40 dBFS): something to hear.
     const heard = [
-      { delay: 0, emitted: 0, energy: 0, duration: 0 },
-      { delay: 15, emitted: 50, energy: 1e-4, duration: 1 },
+      { delay: 0, emitted: 0, energy: 0, duration: 0, received: 0, stretched: 0 },
+      { delay: 15, emitted: 50, energy: 1e-4, duration: 1, received: 48_000, stretched: 0 },
     ] as const;
 
     expect(soundAfterPicture(picture, silent)).toBeNull();
@@ -112,6 +126,13 @@ describe("how much longer the sound took than the picture, over a second", () =>
 describe("the sound's delay, each second", () => {
   it("stays where it is with no reading", () => {
     expect(soundDelay(250, null, 250)).toBe(250);
+  });
+
+  it("keeps within its bounds of the picture's delay even with no reading", () => {
+    // The picture moved to 400 while the sound's buffer is still on its way: 50 under is 350.
+    expect(soundDelay(250, null, 400)).toBe(350);
+    // And to 50: 150 over is 200.
+    expect(soundDelay(250, null, 50)).toBe(200);
   });
 
   it("comes down half way to 35 ms after the picture", () => {
