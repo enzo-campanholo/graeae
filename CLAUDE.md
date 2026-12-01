@@ -54,5 +54,5 @@ In each event, the line graeae wrote is the object at `.source` (so its own `sou
 
 Schema changes are SQL files in `src/instance/migrations/`, named `NNNN-what-it-does.sql` and numbered 1, 2, 3… with none shared or skipped. They are forward-only: never edit one that has merged.
 
-- A ticket that adds a migration renumbers it to follow the last one on the integration branch after merging that branch in, and before reporting done.
+- A ticket that adds a migration renumbers it to follow the last one on `main` after merging `main` in, and before reporting done.
 - A ticket that adds a migration tests it on an instance that already holds earlier data: start the harness on the migrations before it, add data over HTTP, `restart` on the full list, and check the data over HTTP. Where today's code cannot make that data on the older schema, as with media, `test/migrations.test.ts` shows the way round.
