@@ -1,14 +1,14 @@
 # Remaining browser checks
 
 Type: task
-Status: ready-for-human
+Status: resolved
 Map: ../map.md
 
 ## Release follow-up
 
 [Build ticket 65](../../v1-build/issues/65-the-release-checks-on-windows.md) covered Brave, Zen and the launcher stand-in on `graeae-test`. The README and build spec now reflect Brave's pass and Zen's screen-sharing gap. Two qualities stay off because of freezes (build ticket 17). The short-lived relay check passed (build ticket 25); the build spec documents the current sending and receiving renewal paths separately. No prototype rerun is needed for release.
 
-- [ ] Check application audio with a real launcher-started game known to be making sound. The stand-in isolated the application's sound, but the real game tried by the agent gave no audible sample. Until this check is recorded, the README leaves real-game audio unverified.
+- [x] Check application audio with a real launcher-started game known to be making sound. The stand-in isolated the application's sound, but the real game tried by the agent gave no audible sample. Until this check is recorded, the README leaves real-game audio unverified.
 
 ## Question
 
@@ -54,3 +54,5 @@ If the restart fails or blips badly, the spec says a tab on the relay reconnects
 - **Brave 1.100.58 (Chromium 158), at 1080p60: pass.** It shared a game window in hardware (`D3D12VideoEncodeAccelerator`) as H.264 high (`64001f`) at 59.9 fps and 11.2 Mbps, with Application Audio. The watcher got 60 fps, no freezes, and the tone. Brave can lose "not yet verified" in the platform table.
 - **A launcher-started application: pass on a stand-in.** A launcher playing 330 Hz started a Chrome app window playing 660 Hz. Sharing that window carried 660 Hz only; 330 Hz stayed at the noise floor whether the launcher played or was muted. One real Steam game (Persona 5 Royal, untouched) gave a live Application Audio track that read 0.0000 for 25 s: the game may simply have been silent. No caveat is needed from the stand-in; the real game is unsettled.
 - **Zen 1.24.3b (Gecko 160): watching and webcam pass, screen fails.** `zen-watch`: 59.9 fps, no freezes, the tone heard. `zen-webcam`: H.264 `42001f`, 26.8 fps at the watcher. `zen-screen`: Zen captured the window and published, but its VP9 sender encoded no frames, and the media server refused every pull with `empty_track_error`. The full readings are in build ticket 65's comment. By this ticket's rule, that names a gap on Zen in the Firefox row, unless it is graeae's or Firefox's on Windows, which nobody has checked.
+
+**2026-11-30: resolved with the owner's run** (`scripts/owner-checks.sh`, results in [Owner's verification](25-owners-verification.md#owners-results)). On 2026-11-27 the owner shared a launcher-started game's window from Windows Chrome on `graeae-test`, with the launcher still running. The viewer heard only the game: `launcher-audio` passes. The README's Limits no longer call real-game audio unverified. The owner noted some hitches and blockiness on the viewer's side only. They are in graeae-test's logs and became [A watcher freezes on a real game](../../share-reliability/issues/17-a-watcher-freezes-on-a-real-game.md) and [The upload estimate on a real game](../../share-reliability/issues/18-the-upload-estimate-on-a-real-game.md), both resolved. The other checks here stand as build ticket 65 left them. An owner rerun of Zen's screen share is optional. Left for the owner: delete the prototype with `./run.sh delete` in the worktree `~/.t3/worktrees/graeae/prototype-quality-proof`. It still runs as the Worker `graeae-quality-proof`.

@@ -204,11 +204,16 @@ finish() {
 # Linux machine that holds this repo, from a terminal you can copy out of onto Windows
 # (over SSH, say):
 #
-#   scripts/owner-checks.sh
+#   scripts/owner-checks.sh                         # continue with unrecorded checks
+#   scripts/owner-checks.sh --list                  # show check IDs and what is recorded
+#   scripts/owner-checks.sh --from t32-game         # start at this check, then continue
 #
 # Each check ends with pass, fail or skip and a note, written as a dated line under
-# "## Owner's results" in .scratch/v1/issues/25-owners-verification.md. The wizard skips
-# checks with an owner result or existing release evidence unless you name them to redo.
+# "## Owner's results" in .scratch/v1/issues/25-owners-verification.md. Ctrl-C keeps
+# saved results but not your place within a check. On rerun the wizard skips checks with
+# a result or existing release evidence unless you name them to redo. With --from, it
+# skips earlier checks, reruns the named check even if recorded, and skips later checks
+# that are already recorded. It still walks through the setup for the checks it runs.
 # For steps 3 and 5 of the nine-step pass it runs a Linux Chromium member on this machine
 # (scripts/real-media/desktop.sh and `pnpm real-media`), and stops it again when done.
 # The instance address is kept in .env.owner-checks (git-ignored).
@@ -238,14 +243,19 @@ DRIVER_DISPLAY=""
 LINUX_SHARING=0
 REDO=()
 DONE_THIS_RUN=()
-[[ -f "$RESULTS" ]] || { echo "No $RESULTS: run this from the graeae repo." >&2; exit 1; }
 
 # ── Results ───────────────────────────────────────────────────────────────
 
 recorded() { grep -qF "· \`$1\` ·" "$RESULTS"; }
-redoing() { local r; for r in "${REDO[@]}"; do [[ "$r" == "$1" ]] && return 0; done; return 1; }
-pending() { redoing "$1" || ! recorded "$1"; }
+has_id() { local wanted="$1" id; shift; for id in "$@"; do [[ "$id" == "$wanted" ]] && return 0; done; return 1; }
+pending() { has_id "$1" "${PLAN[@]}"; }
 any_pending() { local id; for id in "$@"; do pending "$id" && return 0; done; return 1; }
+
+check_stage() {
+  stage "$2"
+  note "Resume here: scripts/owner-checks.sh --from $1"
+  printf '\n'
+}
 
 # _append LINE puts LINE at the end of the "Owner's results" list, making the heading at
 # the end of the file if it is missing, and keeping any section after it in place.
@@ -404,8 +414,6 @@ stop_driver() {
   [[ -n "$DRIVER_DIR" ]] && rm -rf "$DRIVER_DIR"
   DRIVER_PID=""; DRIVER_DIR=""; DRIVER_DISPLAY=""; LINUX_SHARING=0
 }
-trap 'stop_driver' EXIT
-trap 'exit 130' INT TERM
 
 # The Linux member shares a white document that plays a beating 440 Hz tone, as a tab.
 linux_share_page() {
@@ -436,15 +444,66 @@ LINUX_IDS=(step3-windows-share step5-linux-tab t32-click-for-sound t32-light-pil
 BRAVE_IDS=(t32-panel t32-webcam t32-game t32-fullscreen-strip brave-1080p60 launcher-audio)
 ZEN_IDS=(zen-watch zen-webcam zen-screen)
 
-already=()
-for id in "${ALL_IDS[@]}"; do if recorded "$id"; then already+=("$id"); fi; done
-if (( ${#already[@]} )); then
-  _clear
-  printf '\n%sAlready recorded in %s:%s\n' "$BOLD" "${RESULTS#"$ROOT"/}" "$RESET"
-  grep -F "· \`" "$RESULTS" | sed -n '/^- [0-9]/p' | sed 's/^/  /'
-  printf '\n'
-  read -e -r -p "  Redo any? Type their names (e.g. t32-game zen-webcam), or Enter for none: " -a REDO || true
+usage() {
+  printf '%s\n' 'Usage: scripts/owner-checks.sh [--from CHECK | --list | --help]' \
+    '  No arguments: continue with unrecorded checks, with an option to redo recorded ones.' \
+    '  --from CHECK: run CHECK even if recorded, then continue with later unrecorded checks.' \
+    '  --list: show check IDs in order and whether they are recorded.'
+}
+
+FROM=""
+case "${1:-}" in
+  '') [[ $# == 0 ]] || { usage >&2; exit 2; } ;;
+  -h|--help) [[ $# == 1 ]] || { usage >&2; exit 2; }; usage; return ;;
+  --list) [[ $# == 1 ]] || { usage >&2; exit 2; } ;;
+  --from)
+    [[ $# == 2 ]] || { usage >&2; exit 2; }
+    FROM="$2"
+    if ! has_id "$FROM" "${ALL_IDS[@]}"; then
+      printf 'Unknown check ID: %s. Run scripts/owner-checks.sh --list for valid IDs.\n' "$FROM" >&2
+      exit 2
+    fi
+    ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+[[ -f "$RESULTS" ]] || { echo "No $RESULTS: run this from the graeae repo." >&2; exit 1; }
+if [[ "${1:-}" == --list ]]; then
+  for id in "${ALL_IDS[@]}"; do
+    if recorded "$id"; then status=recorded; else status=unrecorded; fi
+    printf '%-22s %s\n' "$id" "$status"
+  done
+  return
 fi
+
+if [[ -z "$FROM" ]]; then
+  for id in "${ALL_IDS[@]}"; do
+    recorded "$id" || continue
+    _clear
+    printf '\n%sAlready recorded in %s:%s\n' "$BOLD" "${RESULTS#"$ROOT"/}" "$RESET"
+    grep -F "· \`" "$RESULTS" | sed -n '/^- [0-9]/p' | sed 's/^/  /'
+    printf '\n'
+    read -e -r -p "  Redo any? Type their names (e.g. t32-game zen-webcam), or Enter for none: " -a REDO || true
+    break
+  done
+fi
+
+PLAN=()
+include=0
+for id in "${ALL_IDS[@]}"; do
+  if [[ -z "$FROM" || "$id" == "$FROM" ]]; then include=1; fi
+  (( include )) || continue
+  if [[ "$id" == "$FROM" ]] || has_id "$id" "${REDO[@]}" || ! recorded "$id"; then
+    PLAN+=("$id")
+  fi
+done
+if (( ${#PLAN[@]} == 0 )); then
+  say "All checks are already recorded in ${RESULTS#"$ROOT"/}."
+  return
+fi
+
+trap 'if [[ -n "$DRIVER_DISPLAY" || -n "$DRIVER_DIR" ]]; then stop_driver; fi' EXIT
+trap 'exit 130' INT TERM
 
 # Decided once, so a part's closing stage runs even after its checks are recorded.
 LINUX_PART=0; BRAVE_PART=0; ZEN_PART=0
@@ -454,10 +513,7 @@ if any_pending "${ZEN_IDS[@]}"; then ZEN_PART=1; fi
 
 # Before you start; each part's opening stage, and the Linux part's closing one; one stage
 # per check left.
-TOTAL_STAGES=$((1 + LINUX_PART * 2 + BRAVE_PART + ZEN_PART))
-for id in "${ALL_IDS[@]}"; do
-  if pending "$id"; then TOTAL_STAGES=$((TOTAL_STAGES + 1)); fi
-done
+TOTAL_STAGES=$((1 + LINUX_PART * 2 + BRAVE_PART + ZEN_PART + ${#PLAN[@]}))
 
 banner "graeae 0.1: the owner's checks on real machines"
 
@@ -476,16 +532,12 @@ printf '\n'
 ask GRAEAE_INSTANCE "graeae-test's address:"
 GRAEAE_INSTANCE="${GRAEAE_INSTANCE%/}"
 write_env GRAEAE_INSTANCE "$GRAEAE_INSTANCE"
-if (( LINUX_PART || BRAVE_PART || ZEN_PART )); then
-  ask OWNER_NAME "Your own display name in graeae, exactly as the room shows it:"
-  write_env OWNER_NAME "$OWNER_NAME"
-fi
 sleep 1
 
 # ── 1. Getting back in ────────────────────────────────────────────────────
 
 if pending back-in; then
-  stage "Getting back in as graeae-test's owner (README, Looking after an instance)"
+  check_stage back-in "Getting back in as graeae-test's owner (README, Looking after an instance)"
   say "On Windows, in Chrome, open this address (copy it from here; it holds your setup secret,"
   say "so paste it nowhere else):"
   printf '\n'
@@ -497,8 +549,15 @@ if pending back-in; then
   printf '\n'
   step "Chrome becomes an owner device and lands in the first room; every other owner device is forgotten."
   step "Check the gear in the room's bar opens the owner page."
+  note "You don't need to know your display name to recover access. Look it up once you're in."
   note "Pass: you land in a room as the owner, with the gear. Chrome stays your owner browser for the rest."
   record back-in "Getting back in: /setup#<secret> on Windows Chrome makes it the owner"
+fi
+
+if (( LINUX_PART || BRAVE_PART || ZEN_PART )); then
+  say "Use the display name shown in the room on your owner browser."
+  ask OWNER_NAME "Your own display name in graeae, exactly as the room shows it:"
+  write_env OWNER_NAME "$OWNER_NAME"
 fi
 
 # ── 2. The Linux member, for steps 3 and 5 ────────────────────────────────
@@ -509,6 +568,7 @@ if (( LINUX_PART )); then
   say "for the autoplay and pill checks."
   printf '\n'
   step "In Windows Chrome, in the room you will use, open the gear (the owner page)."
+  step "If an earlier wizard run left its test member $LINUX_NAME or an unused invite, remove that entry first."
   step "Under Invites: type the name $LINUX_NAME, tick only that room, press Create and copy link."
   printf '\n'
   invite=""
@@ -526,7 +586,7 @@ if (( LINUX_PART )); then
 fi
 
 if pending step3-windows-share && need_linux; then
-  stage "Step 3: the Linux member watches your Windows screen share, picture and sound"
+  check_stage step3-windows-share "Step 3: the Linux member watches your Windows screen share, picture and sound"
   step "On Windows, make something play sound: a game, or a video in another window."
   step "In Chrome: Share screen. In the picker either choose the Window that plays the sound, or"
   step "Entire screen with \"Also share system audio\" on. Press Share."
@@ -545,7 +605,7 @@ if pending step3-windows-share && need_linux; then
 fi
 
 if pending step5-linux-tab && need_linux; then
-  stage "Step 5: the Linux member shares a tab playing sound; you watch and listen on Windows"
+  check_stage step5-linux-tab "Step 5: the Linux member shares a tab playing sound; you watch and listen on Windows"
   say "The Linux member opens a white document in a tab, playing a 440 Hz tone that beats twice a"
   say "second, and shares that tab."
   if linux_share_page; then
@@ -564,7 +624,7 @@ if pending step5-linux-tab && need_linux; then
 fi
 
 if pending t32-click-for-sound && need_linux; then
-  stage "Ticket 32: the hover pill and \"Click for sound\" over bright content"
+  check_stage t32-click-for-sound "Ticket 32: the hover pill and \"Click for sound\" over bright content"
   linux_share_page || warn "the Linux member is not sharing; this check needs its white page"
   step "In Windows Chrome, switch to Dark and click the screen icon beside $LINUX_NAME in the bar"
   step "if its white document is not on your stage yet. Is the hover pill readable over white?"
@@ -576,11 +636,13 @@ if pending t32-click-for-sound && need_linux; then
 fi
 
 if pending t32-light-pill && need_linux; then
-  stage "Ticket 32: the light theme's pill edge over white"
+  check_stage t32-light-pill "Ticket 32: the light theme's pill edge over white"
   linux_share_page || warn "the Linux member is not sharing; this check needs its white page"
   step "In Windows Chrome: your avatar at the top of the bar, then Light. Watch $LINUX_NAME's"
-  step "screen if it is not already on your stage. On this real panel, can you tell where the pill ends"
-  step "and the white page begins? Agents found the edge faint but the icons clear."
+  step "screen if it is not already on your stage. Rest the mouse on the white picture: the pill is"
+  step "the row of buttons that appears in its top-right corner, as you checked in Dark. On this panel,"
+  step "can you tell where the pill ends and the white page begins? Agents found the edge faint but"
+  step "the icons clear. (The tone you hear is the Linux member's page; that is expected.)"
   step "Then switch back to the theme you use."
   record t32-light-pill "Ticket 32: the light theme's hover pill edge over white on a real panel"
 fi
@@ -618,7 +680,7 @@ if (( BRAVE_PART )); then
 fi
 
 if pending t32-panel; then
-  stage "Ticket 32: the room on a real display"
+  check_stage t32-panel "Ticket 32: the room on a real display"
   step "On a physical display at low brightness, check whether the stage is distinct from the"
   step "room background in both themes. In Light, open the gear, then People. Bring up Remove"
   step "from graeae for your Brave test member. Is the red confirmation button readable? Cancel."
@@ -626,7 +688,7 @@ if pending t32-panel; then
 fi
 
 if pending t32-webcam; then
-  stage "Ticket 32: a real webcam in a tile"
+  check_stage t32-webcam "Ticket 32: a real webcam in a tile"
   step "In Chrome: Share webcam (your real one). Your own preview should be mirrored and read as a mirror."
   step "In Brave: watch your webcam. A 4:3 camera sits between bars in its 16:9 frame: does it look"
   step "intended, not broken? Look in dark and in light (avatar menu), maximised and in a smaller window."
@@ -635,7 +697,7 @@ if pending t32-webcam; then
 fi
 
 if pending t32-game; then
-  stage "Ticket 32: a real game in a tile"
+  check_stage t32-game "Ticket 32: a real game in a tile"
   step "Start a game, windowed or borderless at 1920x1080, with the monitor at 120 Hz."
   step "In Chrome: Share screen, the Window tab, the game, Share. Chrome's preview shows all of"
   step "the game; there should be no \"Encoded in software…\" line under it."
@@ -647,8 +709,9 @@ if pending t32-game; then
 fi
 
 if pending t32-fullscreen-strip; then
-  stage "Ticket 32: fullscreen, and the strip"
-  say "Chrome is sharing your webcam and the game; Brave watches both."
+  check_stage t32-fullscreen-strip "Ticket 32: fullscreen, and the strip"
+  step "If not already live in Chrome, share your webcam and a game window at 1920x1080."
+  step "In Brave, make sure you're watching both shares."
   step "In Brave, hover the game's tile and press Fullscreen: it fills the screen on the dark"
   step "letterbox, the pill shows in a corner while you move the mouse. Esc to leave."
   step "Hover the webcam's tile and press Focus: the game drops to the strip at 96px. Does the game"
@@ -703,12 +766,12 @@ ask_line() {
 }
 
 if pending brave-1080p60; then
-  stage "v1/21: Brave shares a game at 1080p60 with hardware H.264"
+  check_stage brave-1080p60 "v1/21: Brave shares a game at 1080p60 with hardware H.264"
   browser_check brave-1080p60 Brave brave
 fi
 
 if pending launcher-audio; then
-  stage "v1/21: a game started through a launcher; the viewer hears only the game"
+  check_stage launcher-audio "v1/21: a game started through a launcher; the viewer hears only the game"
   step "Start a game through its launcher (Steam, Epic, Battle.net…) and leave the launcher running."
   step "Verify you can hear the game locally before sharing it; a silent menu does not test isolation."
   step "Make the launcher or another app sound too if you can (a friend's message, a store video,"
@@ -740,7 +803,7 @@ fi
 ZEN="Zen ${ZEN_VERSION:-?} on Windows 11"
 
 if pending zen-watch; then
-  stage "v1/21: Zen watches a Chrome screen share with its audio"
+  check_stage zen-watch "v1/21: Zen watches a Chrome screen share with its audio"
   step "On Windows, make something play sound: a game, or a video in another window."
   step "In Chrome: Share screen, the Window tab, that window, with its audio on, Share."
   step "In Zen: watch it for a minute and listen (click the picture if it says \"Click for sound\")."
@@ -751,7 +814,7 @@ if pending zen-watch; then
 fi
 
 if pending zen-webcam; then
-  stage "v1/21: Zen shares a webcam"
+  check_stage zen-webcam "v1/21: Zen shares a webcam"
   step "In Zen: Share webcam, and allow the camera when Zen asks. Your own preview is mirrored."
   step "In Chrome: watch it. For its size and rate, open chrome://webrtc-internals in a new tab,"
   step "pick graeae-test's connection, Stats Tables, the inbound-rtp entry with kind=video."
@@ -765,7 +828,7 @@ if pending zen-webcam; then
 fi
 
 if pending zen-screen; then
-  stage "v1/21: Zen shares a screen as video only"
+  check_stage zen-screen "v1/21: Zen shares a screen as video only"
   step "In Zen: Share screen. The first time, a notice comes before the picker; it says \"In Firefox,"
   step "a screen share is video only…\". Say in the note whether that reads right in Zen."
   step "In Zen's picker, choose a window that plays sound (or the whole screen), and Allow."

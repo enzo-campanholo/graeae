@@ -19,7 +19,7 @@ Each frame's lateness in the three 159 matches had a p99 of 221–241 ms and a w
 
 Spec: [Encoding and quality](../spec.md#encoding-and-quality).
 
-Status: ready-for-human
+Status: resolved
 
 Blocked by: none
 
@@ -289,4 +289,4 @@ Each row is one phase of 30–40 beeps, and every number is a median. "Sound aft
 
 - [x] ~~**Sync, at 250.**~~ Measured, in place of the owner's check: about 45–58 ms late against a file on Linux, as before this ticket (the comment above).
 - [x] ~~**Whether the sound plays ahead of its own delay to meet the picture.**~~ The owner asked for a fix that never plays it early. The watcher now steers the sound to 35 ms over the picture by its own statistics. That measures level with a file or up to 36 ms late on Linux, at picture delays of 100, 250 and 400 (the three comments above).
-- [ ] **Sync on Windows.** The statistics follow the device's delay. What they cannot see (the picture's capture and drawing against the sound's capture) is unmeasured on Windows. If it runs more than 35 ms there, the sound comes early by the difference. `sync-69.ts` needs two desktops of one machine, so on Windows it would need porting. The owner's flash-and-gunshot check on a Windows watcher would settle it by eye and ear.
+- [ ] **Sync on Windows.** The statistics follow the device's delay. What they cannot see (the picture's capture and drawing against the sound's capture) is unmeasured on Windows. If it runs more than 35 ms there, the sound comes early by the difference. `sync-69.ts` needs two desktops of one machine, so on Windows it would need porting. The owner's flash-and-gunshot check on a Windows watcher would settle it by eye and ear. **2026-11-30: the owner resolved the ticket on the assumption that this holds, and will run the flash-and-gunshot check on a Windows watcher on 2026-12-01. If the sound comes early there, that reopens this as a new ticket.**

@@ -41,7 +41,7 @@ What the 1,000 GB buys, by the estimate graeae was designed to: 30 hours a month
 - Designed for a group of about 4 to 6, with at most 8 members present in one room at once. Access lists and the number of rooms are not limited.
 - Four screens live at once at 1080p60 is the aim, but the load on a viewer's machine of decoding three or four game shares has not been measured.
 - Plan on at least 20 Mbps of upload to share a screen at 1080p60. The browser adapts to a weaker connection; graeae does not switch the share to 720p or warn about low upload speed.
-- One application's audio was isolated in a launcher test, but audio from a launcher-started game was not verified.
+- A shared game window carries only that game's audio, even with its launcher running beside it. This was checked once, with one game and launcher on Windows Chrome.
 - Hardware encoding at 1080p60 has been proven on two recent NVIDIA graphics cards only. The effect of sharing on a game is unmeasured on a weaker machine.
 - **The 144 Hz caveat:** on Windows, a sharer whose monitor runs at 144 Hz gets 48 fps instead of 60, until Chrome's fix for it ships. graeae notices and tells the sharer; setting the monitor to 120 Hz gives 60.
 - No phone layout, no sharing from a phone, no voice or text chat, no recording.

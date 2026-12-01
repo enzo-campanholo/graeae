@@ -6,7 +6,7 @@ Spec: [The room's screen](../spec.md#the-rooms-screen), [Other pages](../spec.md
 
 Blocked by: 28
 
-Status: ready-for-human
+Status: resolved
 
 The agent passes covered the fakes, real media on Linux, and Windows screenshots. What remains needs the owner's Windows Chrome, real webcam and game, and physical screen on `graeae-test`. Run `scripts/owner-checks.sh` for the panel and autoplay checks, the webcam and game tiles, and fullscreen and the strip. Record findings here before resolving the ticket.
 
@@ -125,3 +125,13 @@ From the grilling, as notes only:
 - **Still for the owner's eyes:** all of it on Windows Chrome with a real webcam, a real game and hardware encoding (the encode, frame rate and look of a real game at 1080p60 differ from a canvas animation encoded in software); whether a real Chrome ever shows "Click for sound" at all, since it needs a page nobody has clicked; the light theme's faint pill edge over white on a real panel; and the earlier items (the stage-to-ground separation on a dim laptop panel, the light stop red on a real screen).
 
 **2026-11-24: Windows screenshots for the owner's look.** Build ticket 65's check 7 shot the stage, the hover pill, the focused picture, fullscreen and the 96px strip, each with Win Chrome's hardware-encoded game window in it, in both themes at 1920x953 and 1366x768. They were `docs/evidence/windows-2026-11-24/07-*.png` on a branch since deleted; copies are on the repo's machine in `.impeccable/review/captures/windows-2026-11-24/` (not in git). A reopened tab counted as clicked under automation, so "Click for sound" did not show; whether a real Chrome shows it is still the owner's to see. The real webcam, the light pill's edge over white on a real panel, the light stop red, and stage against ground on a dim panel are still for the owner too.
+
+**2026-11-30: the owner's checks on Windows, resolved.** The owner ran them from `scripts/owner-checks.sh` on `graeae-test`, on 2026-11-27, with Windows Chrome as the sharer and Brave or a Linux Chromium member watching. Results are in [Owner's verification](../../v1/issues/25-owners-verification.md#owners-results). All pass:
+- `t32-panel`: the stage stands apart from the room background at low brightness, in both themes. The light stop red on Remove is readable.
+- `t32-webcam`: a real webcam in a tile, and the sharer's mirrored own preview.
+- `t32-game`: a real game shared on the hardware encoder. The owner saw some blockiness and hitches on the viewer's side only. Those are share reliability, not this pass's look, and went to share-reliability tickets 17 and 18.
+- `t32-fullscreen-strip`: a real game fullscreen and in the 96px strip.
+- `t32-click-for-sound`: the hover pill and "Click for sound" are readable over a white document on a real panel, in Dark.
+- `t32-light-pill`: the light theme's pill is visible over the white page (owner, 2026-11-30, after the wizard's step was reworded to say where the pill appears).
+
+Nothing changed in the app, so there was no deploy. Nothing is left in this ticket.
