@@ -86,7 +86,7 @@
 // - `pc.connection`, `pc.ice`, `pc.gathering`, `pc.signaling` (each a state change),
 //   `pc.pair` (the candidate pair in use, by type and protocol), `pc.restart`,
 //   `pc.restarted`, `pc.restart-failed`
-// - `capture.asked`, `capture.granted`, `capture.refused` (with the `error` name),
+// - `capture.asked`, `capture.granted`, `capture.refused` (with `error` or `why`),
 //   `capture.track` (what the browser captured), `capture.ended` (by the browser),
 //   `capture.track-ended`, `capture.muted`, `capture.unmuted`, `capture.audio-dropped`
 //   (a screen share's audio that was not a tab's or one application's, by `kind`, never

@@ -3,7 +3,8 @@
 // the spec's Screen audio section and Chromium's own track labels, not from the code.
 
 import { describe, expect, it } from "vitest";
-import { browserFamily, isScreenAudio, screenCapture, stereoOpus } from "../src/app/lib/media/capture.ts";
+import { browserFamily, isScreenAudio, pickDisplay, screenCapture, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
+import { logLine } from "../src/shared/log.ts";
 
 describe("a screen capture on Chromium", () => {
   const asked = screenCapture("chromium");
@@ -106,5 +107,62 @@ describe("screen audio's description", () => {
 
   it("is said once however often it is applied", () => {
     expect(stereoOpus(stereoOpus(offer))).toBe(stereoOpus(offer));
+  });
+});
+
+describe("opening the screen picker", () => {
+  it("asks getDisplayMedia with the browser's screen capture request and mediaDevices as this", async () => {
+    const stream = { id: "stream-1" };
+    let receivedOptions: ScreenCaptureRequest | undefined;
+    const devices = {
+      async getDisplayMedia(this: unknown, options: ScreenCaptureRequest) {
+        expect(this).toBe(devices);
+        receivedOptions = options;
+        return stream;
+      },
+    };
+
+    const picked = await pickDisplay(devices, "chromium");
+
+    expect(picked).toBe(stream);
+    expect(receivedOptions).toEqual(screenCapture("chromium"));
+  });
+
+  it("returns null when the picker is closed (NotAllowedError) so the room client logs capture.refused once", async () => {
+    const devices = {
+      async getDisplayMedia() {
+        throw new DOMException("Permission denied", "NotAllowedError");
+      },
+    };
+
+    await expect(pickDisplay(devices, "chromium")).resolves.toBeNull();
+  });
+
+  it("rethrows other capture errors unchanged", async () => {
+    const failure = new DOMException("Could not start video source", "NotReadableError");
+    const devices = {
+      async getDisplayMedia() {
+        throw failure;
+      },
+    };
+
+    await expect(pickDisplay(devices, "chromium")).rejects.toBe(failure);
+  });
+
+  it("throws NotSupportedError when mediaDevices or getDisplayMedia is missing, as on iOS Safari", async () => {
+    for (const devices of [undefined, {}]) {
+      const error = await pickDisplay(devices, "chromium").catch((thrown: unknown) => thrown);
+      expect(error).toBeInstanceOf(DOMException);
+      expect((error as DOMException).name).toBe("NotSupportedError");
+      expect((error as DOMException).message).toBe("Screen sharing is not supported in this browser");
+
+      const line = logLine("tab", "capture.refused", { kind: "screen", error });
+      expect(line).toMatchObject({
+        source: "tab",
+        event: "capture.refused",
+        kind: "screen",
+        error: { name: "NotSupportedError", message: "Screen sharing is not supported in this browser" },
+      });
+    }
   });
 });
