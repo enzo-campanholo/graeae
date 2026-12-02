@@ -2,24 +2,23 @@
   // The quality a viewer watches a two-quality share at: "Auto", "1080p" or "720p", as
   // a small segmented control in the watched share's pill of controls. One stop in the
   // tab order; the arrow keys move the choice, as in any group of radio buttons.
+  import { t } from "$lib/i18n/index.svelte.js";
+  import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice } from "../../../../shared/socket/index.ts";
 
   let {
-    share,
+    name,
+    kind,
     value,
     onchoose,
   }: {
-    /** Whose share and what kind, as "Kai's screen". */
-    share: string;
+    name: string;
+    kind: ShareKind;
     value: QualityChoice;
     onchoose: (quality: QualityChoice) => void;
   } = $props();
 
-  const options: { value: QualityChoice; label: string }[] = [
-    { value: "auto", label: "Auto" },
-    { value: "1080p", label: "1080p" },
-    { value: "720p", label: "720p" },
-  ];
+  const options: readonly QualityChoice[] = ["auto", "1080p", "720p"];
 
   let group = $state<HTMLDivElement | null>(null);
 
@@ -36,15 +35,15 @@
     const move = keys[event.key];
     if (!move) return;
     event.preventDefault();
-    const at = move(options.findIndex((option) => option.value === value));
-    onchoose(options[at]!.value);
+    const at = move(options.indexOf(value));
+    onchoose(options[at]!);
     group?.querySelectorAll<HTMLButtonElement>("[role=radio]")[at]?.focus();
   }
 </script>
 
-<div bind:this={group} class="flex gap-0.5" role="radiogroup" aria-label="Quality of {share}" tabindex="-1" {onkeydown}>
-  {#each options as option (option.value)}
-    {@const checked = option.value === value}
+<div bind:this={group} class="flex gap-0.5" role="radiogroup" aria-label={t().room.stage.quality.groupLabel(name, kind)} tabindex="-1" {onkeydown}>
+  {#each options as option (option)}
+    {@const checked = option === value}
     <button
       type="button"
       role="radio"
@@ -54,9 +53,9 @@
         "h-control-sm rounded-sm px-2 text-xs font-medium tabular-nums transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
         checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
       ]}
-      onclick={() => onchoose(option.value)}
+      onclick={() => onchoose(option)}
     >
-      {option.label}
+      {option === "auto" ? t().room.stage.quality.auto : option}
     </button>
   {/each}
 </div>

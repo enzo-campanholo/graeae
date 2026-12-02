@@ -22,9 +22,9 @@ export interface Route {
   whenRefused?: boolean;
   /**
    * The page draws over the page it was opened from, which stays as it was under it: its
-   * name for the overlay's dialog, and how wide it opens. See `Overlay.svelte`.
+   * stable id, its localized name for the overlay's dialog, and how wide it opens. See `Overlay.svelte`.
    */
-  overlay?: { name: string; size: "wide" | "column" };
+  overlay?: { id: string; name: () => string; size: "wide" | "column" };
 }
 
 export interface Match {

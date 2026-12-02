@@ -37,6 +37,7 @@ export default defineConfig({
   timeout: 300_000,
   use: {
     headless: true,
+    locale: "en-US",
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
     trace: "retain-on-failure",
   },

@@ -2,8 +2,9 @@
   // The confirm before the usage budget goes up: the one place the owner takes on more
   // possible cost, so it names the most the new budget can add to a month's Cloudflare
   // bill. Cancel holds the focus when it opens, so Enter alone never raises it.
-  import { budgetCost, INCLUDED_GIGABYTES } from "$lib/owner-usage.svelte.js";
-  import { dollars } from "$lib/words.js";
+  import { t } from "$lib/i18n/index.svelte.js";
+  import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES } from "$lib/owner-usage.svelte.js";
+  import { dollars, wholeNumber } from "$lib/words.js";
   import ConfirmDialog from "./ConfirmDialog.svelte";
 
   let {
@@ -23,29 +24,28 @@
   } = $props();
 
   const added = $derived(budgetCost(to) - budgetCost(from));
-  const amount = $derived(to.toLocaleString("en"));
+  const amount = $derived(wholeNumber(to));
+  const included = $derived(wholeNumber(INCLUDED_GIGABYTES));
+  const perGb = $derived(dollars(DOLLARS_PER_GIGABYTE));
 </script>
 
 <ConfirmDialog
   bind:open
-  title="Raise the usage budget to {amount} GB?"
-  action="Raise to {amount} GB"
+  title={t().owner.usage.raise.title(amount)}
+  action={t().owner.usage.raise.action(amount)}
   busy={saving}
   {onconfirm}
 >
   {#if added > 0}
     <span class="block">
-      This can add up to <span class="text-fg font-medium tabular-nums">{dollars(added)}</span> a month to your Cloudflare
-      bill.
+      {t().owner.usage.raise.addsBefore}<span class="text-fg font-medium tabular-nums">{dollars(added)}</span>{t().owner.usage.raise.addsAfter}
     </span>
     <span class="text-muted-foreground block">
-      Watched media past {INCLUDED_GIGABYTES.toLocaleString("en")} GB costs $0.05 per GB.
-      {#if budgetCost(from) > 0}At {amount} GB, a month costs at most {dollars(budgetCost(to))}.{/if}
+      {t().owner.usage.raise.addsDetail(included, perGb, budgetCost(from) > 0, amount, dollars(budgetCost(to)))}
     </span>
   {:else}
     <span class="block">
-      This adds <span class="text-fg font-medium tabular-nums">{dollars(0)}</span> to your Cloudflare bill. It stays
-      within the {INCLUDED_GIGABYTES.toLocaleString("en")} GB Cloudflare includes each month.
+      {t().owner.usage.raise.addsZeroBefore}<span class="text-fg font-medium tabular-nums">{dollars(0)}</span>{t().owner.usage.raise.addsZeroAfter(included)}
     </span>
   {/if}
 </ConfirmDialog>

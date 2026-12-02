@@ -2,6 +2,7 @@
   // The first-time notice before the browser's picker, shown once per device: what each
   // thing the picker offers sends. On Firefox it says instead that a screen share is
   // video only.
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { BrowserFamily } from "$lib/media/capture.js";
   import FootPanel, { type PanelPlace } from "./FootPanel.svelte";
 
@@ -19,10 +20,10 @@
   } = $props();
 </script>
 
-<FootPanel id="screen-notice-title" title="Before you pick" action="Choose what to share" {place} {oncontinue} {oncancel}>
+<FootPanel id="screen-notice-title" title={t().room.screenNotice.title} action={t().room.screenNotice.action} {place} {oncontinue} {oncancel}>
   {#if browser === "firefox"}
-    In Firefox, a screen share is video only and may be less smooth. A Chromium browser such as Chrome sends sound too.
+    {t().room.screenNotice.firefox}
   {:else}
-    A tab or a game's window sends its sound. A whole screen is video only.
+    {t().room.screenNotice.chromium}
   {/if}
 </FootPanel>

@@ -3,6 +3,7 @@
 // People asks it from a member's side and Rooms from a room's, in the same words.
 
 import type { MemberEntry, RoomSummary } from "../../../shared/api.ts";
+import { t, type RemovalShareGroup } from "$lib/i18n/index.svelte.js";
 import { andList } from "$lib/words.js";
 
 export interface Removal {
@@ -12,52 +13,39 @@ export interface Removal {
 
 /** A room's name, from its address. */
 export function roomName(rooms: readonly RoomSummary[], address: string): string {
-  return rooms.find((room) => room.address === address)?.name ?? "a room";
+  return rooms.find((room) => room.address === address)?.name ?? t().removal.fallbackRoom;
 }
 
 /** The confirm for taking the room at `address` away from `person`. */
 export function removalFromRoom(person: MemberEntry, address: string, rooms: readonly RoomSummary[]): Removal {
+  const copy = t().removal;
   const name = person.name;
   const room = roomName(rooms, address);
   const keeps = person.rooms.filter((other) => other !== address).map((other) => roomName(rooms, other));
   return {
-    title: `Remove ${name} from ${room}?`,
+    title: copy.fromRoomTitle(name, room),
     lines: [
       ...(person.present.includes(address)
-        ? [
-            `${name} is in ${room} now. Within about 2 seconds, their page there will say "Nothing here".`,
-            sharingLine(person, rooms, address),
-          ]
-        : [`${name} is not in ${room} now.`]),
-      keeps.length > 0
-        ? `They keep ${andList(keeps)}.`
-        : `${room} is their only room. They stay a member with no room until you tick one.`,
+        ? [copy.inRoomNow(name, room), sharingLine(person, rooms, address)]
+        : [copy.notInRoomNow(name, room)]),
+      keeps.length > 0 ? copy.keepsRooms(andList(keeps)) : copy.onlyRoom(room),
     ],
   };
 }
 
 /** The confirm for removing `person` from graeae. */
 export function removalFromInstance(person: MemberEntry, rooms: readonly RoomSummary[]): Removal {
+  const copy = t().removal;
   const name = person.name;
   const named = (addresses: readonly string[]) => andList(addresses.map((address) => roomName(rooms, address)));
-  const devices = person.devices.length;
-  const forgotten =
-    devices === 0
-      ? "They have no device left to forget."
-      : devices === 1
-        ? "Their device is forgotten."
-        : `Their ${devices} devices are forgotten.`;
   return {
-    title: `Remove ${name} from graeae?`,
+    title: copy.fromInstanceTitle(name),
     lines: [
       ...(person.present.length > 0
-        ? [
-            `${name} is in ${named(person.present)} now. Within about 2 seconds, every page of theirs will say "Nothing here".`,
-            sharingLine(person, rooms),
-          ]
-        : [`${name} is not in any room now.`]),
-      person.rooms.length > 0 ? `They lose ${named(person.rooms)}.` : "They have no room to lose.",
-      `${forgotten} Coming back takes a new invite.`,
+        ? [copy.inRoomsNow(name, named(person.present)), sharingLine(person, rooms)]
+        : [copy.notInAnyRoom(name)]),
+      person.rooms.length > 0 ? copy.losesRooms(named(person.rooms)) : copy.noRoomToLose,
+      copy.devicesForgotten(person.devices.length),
     ],
   };
 }
@@ -68,17 +56,15 @@ export function removalFromInstance(person: MemberEntry, rooms: readonly RoomSum
  * before the press.
  */
 function sharingLine(person: MemberEntry, rooms: readonly RoomSummary[], address?: string): string {
+  const copy = t().removal;
   const shares = person.sharing.filter((share) => address === undefined || share.room === address);
-  if (shares.length === 0) return address === undefined ? "They aren't sharing anything." : "They aren't sharing anything there.";
-  // Grouped by room, so two shares in one room read "screen and webcam shares in First room".
-  const sharesPhrase = (list: typeof shares) =>
-    `${andList(list.map((share) => share.kind))} ${list.length > 1 ? "shares" : "share"}`;
-  const items =
+  if (shares.length === 0) return copy.notSharing(address !== undefined);
+  const groups: RemovalShareGroup[] =
     address === undefined
-      ? [...new Set(shares.map((share) => share.room))].map(
-          (room) => `${sharesPhrase(shares.filter((share) => share.room === room))} in ${roomName(rooms, room)}`,
-        )
-      : [`${sharesPhrase(shares)} there`];
-  const ends = shares.length > 1 ? "end" : "ends";
-  return `Their ${andList(items)} ${ends} for everyone watching.`;
+      ? [...new Set(shares.map((share) => share.room))].map((room) => ({
+          roomName: roomName(rooms, room),
+          kinds: shares.filter((share) => share.room === room).map((share) => share.kind),
+        }))
+      : [{ roomName: roomName(rooms, address), kinds: shares.map((share) => share.kind) }];
+  return copy.sharingEnds(groups, address !== undefined);
 }

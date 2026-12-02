@@ -7,7 +7,8 @@
   import UserRound from "@lucide/svelte/icons/user-round";
   import { DropdownMenu } from "bits-ui";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-  import { theme, themes, type Theme } from "$lib/theme.svelte.js";
+  import { t } from "$lib/i18n/index.svelte.js";
+  import { theme, THEME_VALUES, type Theme } from "$lib/theme.svelte.js";
   import Avatar from "./Avatar.svelte";
 
   let {
@@ -39,13 +40,13 @@
             "hover:bg-raised data-[state=open]:bg-raised grid place-items-center rounded-md transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
             large ? "size-control-lg" : "size-control-sm",
           ]}
-          aria-label="You"
+          aria-label={t().common.you}
         >
           {#if name === null}<UserRound class="size-icon-sm" />{:else}<Avatar {name} {large} />{/if}
         </DropdownMenu.Trigger>
       {/snippet}
     </Tooltip.Trigger>
-    <Tooltip.Content {side}>You</Tooltip.Content>
+    <Tooltip.Content {side}>{t().common.you}</Tooltip.Content>
   </Tooltip.Root>
   <DropdownMenu.Portal>
     <DropdownMenu.Content
@@ -57,23 +58,23 @@
       <div class="flex items-center gap-2.5 p-2">
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}
         <span class="grid min-w-0">
-          <span class="text-fg truncate text-sm font-medium">{name ?? "You"}</span>
-          <span class="text-dim text-xs">{owner ? "Owner" : "Member"}</span>
+          <span class="text-fg truncate text-sm font-medium">{name ?? t().common.you}</span>
+          <span class="text-dim text-xs">{owner ? t().common.owner : t().common.member}</span>
         </span>
       </div>
       <DropdownMenu.Item class={itemClass}>
         {#snippet child({ props })}
-          <a {...props} href="/you"><UserRound />You</a>
+          <a {...props} href="/you"><UserRound />{t().common.you}</a>
         {/snippet}
       </DropdownMenu.Item>
       <DropdownMenu.Separator class="bg-raised-2 m-1 h-px" />
       <DropdownMenu.RadioGroup value={theme.current} onValueChange={(value) => theme.set(value as Theme)}>
-        <DropdownMenu.GroupHeading class="text-dim px-2 pt-1 pb-0.5 text-xs font-medium">Appearance</DropdownMenu.GroupHeading>
-        {#each themes as choice (choice.value)}
-          <DropdownMenu.RadioItem value={choice.value} class={itemClass} closeOnSelect={false}>
+        <DropdownMenu.GroupHeading class="text-dim px-2 pt-1 pb-0.5 text-xs font-medium">{t().you.appearance.title}</DropdownMenu.GroupHeading>
+        {#each THEME_VALUES as value (value)}
+          <DropdownMenu.RadioItem {value} class={itemClass} closeOnSelect={false}>
             {#snippet children({ checked })}
               <span class="grid size-icon-sm place-items-center">{#if checked}<Check />{/if}</span>
-              {choice.label}
+              {t().you.appearance.options[value]}
             {/snippet}
           </DropdownMenu.RadioItem>
         {/each}

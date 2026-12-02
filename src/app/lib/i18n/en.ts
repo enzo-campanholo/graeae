@@ -1,0 +1,431 @@
+// English catalog: the baseline copy for graeae.
+
+import type { Messages, Part } from "./types.ts";
+
+function andList(names: readonly string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+function span(left: number): string {
+  const days = Math.round(left / 86_400_000);
+  if (days >= 2) return `${days} days`;
+  const hours = Math.round(left / 3_600_000);
+  if (hours >= 2) return `${hours} hours`;
+  const minutes = Math.round(left / 60_000);
+  return minutes >= 2 ? `${minutes} minutes` : "a minute";
+}
+
+function sharePhrase(name: string, kind: "screen" | "webcam"): string {
+  return `${name}'s ${kind}`;
+}
+
+export const en: Messages = {
+  common: {
+    close: "Close",
+    cancel: "Cancel",
+    save: "Save",
+    saved: "Saved",
+    copy: "Copy",
+    copied: "Copied",
+    copyAgain: "Copy again",
+    copyLink: "Copy link",
+    remove: "Remove",
+    forget: "Forget",
+    keep: "Keep",
+    dismiss: "Dismiss",
+    loading: "Loading",
+    owner: "Owner",
+    member: "Member",
+    you: "You",
+    ownerPage: "Owner page",
+    rooms: "Rooms",
+    pageTitle: (page) => `${page} · graeae`,
+    ownerSectionTitle: (section) => `${section} · Owner · graeae`,
+  },
+  nothingHere: {
+    title: "Nothing here",
+    body: "If someone sent you a link, ask them for a new one.",
+  },
+  invite: {
+    joinAs: (name) => `Join as ${name}`,
+    remember: "graeae will remember this browser as yours.",
+  },
+  setup: {
+    missingTitle: "Missing secrets",
+    missingHeading: "This browser is yours, but secrets are missing",
+    missingBodyBefore: (count) =>
+      count === 1
+        ? "Sharing and watching need this secret. Add it to "
+        : "Sharing and watching need these secrets. Add them to ",
+    missingBodyAfter: " and deploy again.",
+    missingListLabel: "Missing secrets",
+    goToRooms: "Go to the rooms",
+    goToRoom: "Go to the room",
+  },
+  rooms: {
+    title: "Rooms",
+    noOneHere: "No one here",
+    sharesLive: (count) => `${count} ${count === 1 ? "share" : "shares"} live`,
+  },
+  you: {
+    title: "You",
+    displayName: {
+      title: "Display name",
+      description: "The name everyone in your rooms sees.",
+      failed: (max) => `Couldn't save that name. A name is 1 to ${max} characters.`,
+    },
+    devices: {
+      title: "Devices",
+      description: "The browsers graeae remembers as yours.",
+      listLabel: "Your devices",
+      thisDevice: "This device",
+      lastUsed: (ago) => `Last used ${ago}`,
+      confirmThis: "Coming back on this browser takes a new invite.",
+      forgetThis: "Forget this device",
+      add: "Add a device",
+      addFailed: "Couldn't make the link. Try again.",
+      linkRegionLabel: "Link for another browser",
+      linkLabel: "Device link",
+      expiredHeading: "That link has expired",
+      expiredBody: "Press Add a device for a new one.",
+      copiedHeading: "The link is on your clipboard",
+      readyHeading: "Your link is ready",
+      copiedBody: (expires) => `Open it in your other browser. It works once and expires ${expires}.`,
+      readyBody: (expires) => `Copy it and open it in your other browser. It works once and expires ${expires}.`,
+    },
+    appearance: {
+      title: "Appearance",
+      options: {
+        dark: "Dark",
+        light: "Light",
+        system: "Match system",
+      },
+    },
+    language: {
+      title: "Language",
+      matchBrowser: "Match browser",
+    },
+  },
+  room: {
+    bar: {
+      peopleLabel: "People",
+      hide: "Hide the bar",
+      show: "Show the bar",
+      here: "Here",
+      notHere: "Not here",
+      youTag: "you",
+      reconnectingTag: "reconnecting",
+      follow: (name, reconnecting) => (reconnecting ? `Follow ${name}, reconnecting` : `Follow ${name}`),
+    },
+    shortcuts: {
+      groupLabel: "Watch",
+      webcams: "Watch every webcam",
+      everything: "Watch everything",
+      nothing: "Watch nothing",
+    },
+    shareKind: (kind) => kind,
+    shareButtons: {
+      shareScreen: "Share screen",
+      shareWebcam: "Share webcam",
+      starting: "Starting",
+      screenLive: "Screen live",
+      webcamLive: "Webcam live",
+      startingScreen: "Starting screen share",
+      startingWebcam: "Starting webcam share",
+    },
+    watchToggle: ({ name, kind, own, watched, reconnecting }) => {
+      const whose = own ? "your" : `${name}'s`;
+      return `${watched ? `Stop watching ${whose} ${kind}` : `Watch ${whose} ${kind}`}${reconnecting ? ", reconnecting" : ""}`;
+    },
+    ownShare: {
+      stop: "Stop",
+      stopLabel: (kind) => `Stop sharing your ${kind}`,
+      audioToggle: (kind, on) => (on ? `Turn your ${kind} audio off` : `Turn your ${kind} audio on`),
+      previewLabel: (kind, hasPicture) => (hasPicture ? `Your ${kind}` : `Your ${kind}, with no picture`),
+      handedOver: "Now sharing from your other device.",
+      failed: (kind) => `Your ${kind === "screen" ? "screen share" : "webcam share"} didn't start. Try again.`,
+      note48Dismiss: "Dismiss the note on 48 fps",
+      note48: "Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps.",
+      noteUploadDismiss: "Dismiss the note on your upload",
+      noteUpload: (quality) =>
+        `Your upload is too slow for 1080p, so this share is at ${quality === "720p30" ? "720p and 30 fps" : "720p"}.`,
+      noteVideoOnly: "Video only. No one hears this share.",
+      noteSoftware: "Encoded in software, which uses more CPU and can slow your game.",
+    },
+    screenNotice: {
+      title: "Before you pick",
+      action: "Choose what to share",
+      firefox:
+        "In Firefox, a screen share is video only and may be less smooth. A Chromium browser such as Chrome sends sound too.",
+      chromium: "A tab or a game's window sends its sound. A whole screen is video only.",
+    },
+    handOver: {
+      title: (kind) => (kind === "screen" ? "Your screen is already live" : "Your webcam is already live"),
+      body: "It's live from another tab or device. Stop it there and share from here?",
+      action: "Share from here",
+    },
+    stage: {
+      label: "Stage",
+      reconnecting: "Reconnecting…",
+      otherShares: "Other shares",
+      empty: {
+        budgetUsedUp: "This month's usage budget is used up.",
+        budgetUsedUpOwner: "Watching stops until the month resets or you raise it. Shares stay live.",
+        budgetUsedUpMember: "Watching stops until the month resets or the owner raises it. Shares stay live.",
+        raiseInUsage: "Raise it in Usage",
+        followingIdle: (name) => `${name} isn't sharing anything now.`,
+        followingHint: "What they share next appears here.",
+        notWatching: "You're not watching anything yet.",
+        onlyYouSharing: "Only you are sharing.",
+        noOneSharing: "No one is sharing yet.",
+        pickShareHint: "Pick a share to watch it, or watch everything.",
+        startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
+        watchShareLabel: (name, kind) => `Watch ${sharePhrase(name, kind)}`,
+        watchEverything: "Watch everything",
+      },
+      budgetStrip: {
+        past: (level) => `Usage is past ${level} of this month's usage budget.`,
+        stopsWhenOut: "Watching stops for everyone when it runs out.",
+        usageLink: "Usage",
+      },
+      tile: {
+        focus: (name, kind) => `Focus ${sharePhrase(name, kind)}`,
+        backToGrid: "Back to the grid",
+        leaveFullscreen: "Leave fullscreen",
+        fullscreen: (name, kind) => `Show ${sharePhrase(name, kind)} fullscreen`,
+        stopWatching: (name, kind) => `Stop watching ${sharePhrase(name, kind)}`,
+        videoOnlyTag: "video only",
+        mutedTag: "muted",
+        receivedAtSr: "Received at",
+        pictureLabel: (name, kind, state) => {
+          const base = sharePhrase(name, kind);
+          if (state === "connecting") return `${base}, connecting`;
+          if (state === "noPicture") return `${base}, with no picture`;
+          return base;
+        },
+        clickForSound: "Click for sound",
+        clickForSoundLabel: (name, kind) => `Click for the sound of ${sharePhrase(name, kind)}`,
+      },
+      audio: {
+        mute: (name, kind) => `Mute ${sharePhrase(name, kind)}`,
+        unmute: (name, kind) => `Unmute ${sharePhrase(name, kind)}`,
+        volumeOf: (name, kind) => `Volume of ${sharePhrase(name, kind)}`,
+        volumeValue: (volume, muted) => (muted ? `${volume}%, muted` : `${volume}%`),
+        hearEvery: "Hear every share again",
+        hearOnly: (name, kind) => `Hear only ${sharePhrase(name, kind)}`,
+      },
+      quality: {
+        groupLabel: (name, kind) => `Quality of ${sharePhrase(name, kind)}`,
+        auto: "Auto",
+      },
+    },
+  },
+  owner: {
+    navLabel: "Owner page",
+    sections: {
+      people: {
+        label: "People",
+        description: "Everyone you have let in, with their rooms, devices and last visit.",
+      },
+      invites: {
+        label: "Invites",
+        description: "Invite someone by name, and see the invites nobody has used yet.",
+      },
+      rooms: {
+        label: "Rooms",
+        description: "Rename a room or make a new one. A room's address never changes.",
+      },
+      usage: {
+        label: "Usage",
+        description: "What members have watched this month, against your usage budget.",
+      },
+    },
+    meter: {
+      title: "Usage",
+      ariaLabel: "Usage this month",
+      of: (budget) => `of ${budget}`,
+      valueText: (used, budget) => `${used} of ${budget}`,
+    },
+    people: {
+      membersLabel: "Members",
+      hereNowCount: (count) => `${count} here now`,
+      hereNow: "Here now",
+      noDevice: "No device",
+      ownerTag: "owner",
+      stillStopping: (name) => `Still trying to stop what ${name} was sharing and watching.`,
+      removedNote: (name) => `You removed ${name} from graeae. Their devices are forgotten.`,
+      nobodyElse: "Nobody else yet. Someone you invite appears here once they press Join.",
+      onlyYouSoFar: "Only you so far",
+      summary: (total, hereNow) => `${total} members, ${hereNow} here now`,
+      pickHint: "Pick someone to change their rooms, see their devices, let them back in or remove them.",
+      ownerSubtitle: "The owner, with every room",
+      notInAnyRoom: "Not in any room now",
+      presentIn: (rooms) => `Present in ${rooms}`,
+      hereTag: "here",
+      devicesHeading: "Devices",
+      noDeviceLeft: 'No device left. "Let back in" makes them a new invite.',
+      forgetOwnWarning: 'This page will then say "Nothing here".',
+      letBackIn: "Let back in",
+      removeFromGraeae: "Remove from graeae",
+      letBackInCopied: (name) => `${name}'s link is on your clipboard`,
+      letBackInReady: (name) => `${name}'s link is ready`,
+      letBackInHint: (expires) =>
+        `Using it forgets their other devices and keeps their name and rooms. It works once and expires ${expires}.`,
+      inviteLinkLabel: "Invite link",
+      cancelInvite: "Cancel invite",
+      inviteFailed: "Couldn't make the invite. Try again.",
+    },
+    invites: {
+      pendingLabel: "Pending invites",
+      notUsedYet: "Not used yet",
+      newInvite: "New invite",
+      empty: "No unused invites. Someone you invite appears in People once they press Join.",
+      namePlaceholder: "The name everyone will see",
+      createAndCopy: "Create and copy link",
+      createFailed: "Couldn't make the invite. Check the name and rooms, then try again.",
+      copiedStatus: (name, expires) =>
+        `${name}'s link is on your clipboard. Send it to them. It works once and expires ${expires}.`,
+      readyStatus: (name, expires) =>
+        `${name}'s link is ready. Copy it and send it to them. It works once and expires ${expires}.`,
+      unusedStatus: (expires) => `Nobody has used this invite yet. It works once and expires ${expires}.`,
+    },
+    rooms: {
+      everyRoom: "Every room",
+      newRoom: "New room",
+      countHere: (count) => `${count} here`,
+      roomName: "Room name",
+      namePlaceholder: "What everyone will call it",
+      createRoom: "Create room",
+      createFailed: "Couldn't make the room. Check its name, then try again.",
+      onlyYouAccess: "Only you have access to a new room at first.",
+      renameFormLabel: (name) => `Rename ${name}`,
+      renameFailed: "Couldn't rename the room. Check the name, then try again.",
+      addressStays: (address) => `The address stays ${address}`,
+      addressLabel: "Address",
+      rename: "Rename",
+      access: "Access",
+    },
+    usage: {
+      thisMonth: "This month",
+      period: (since, until) => `${since} to ${until}`,
+      progress: (pct, today, days) => `Members have used ${pct}% of the usage budget by day ${today} of ${days}.`,
+      usedSoFar: "Used so far",
+      projected: "Projected by the month's end",
+      usageBudget: "Usage budget",
+      included: "Included by Cloudflare",
+      costSoFar: "Cost so far",
+      projectedCost: "Projected cost",
+      nextReset: "Next reset",
+      resetAt: (day) => `${day}, midnight UTC`,
+      runsOut: "At this rate the usage budget runs out before the month ends.",
+      footnote:
+        "The usage budget limits what members watch, not the whole Cloudflare bill. graeae counts a little more usage than Cloudflare does, and much more for watching through the relay.",
+      settingsLabel: "Usage settings",
+      gbPerMonth: "GB a month",
+      costPerMonth: (zero, formatted) => (zero ? `${formatted} a month` : `Up to ${formatted} a month`),
+      budgetInvalid: "Pick a whole number of GB, 1 or more.",
+      budgetFailed: "Couldn't save the usage budget. Try again.",
+      stopsWatching: "Members have already used that much. Saving it stops watching for everyone.",
+      pricingNote: (includedGb, perGbCost) =>
+        `Cloudflare includes ${includedGb} GB a month. Watched media past that costs ${perGbCost} per GB. When usage reaches the budget, watching stops, but shares stay live.`,
+      resetDayHeading: "Reset day",
+      dayOfMonth: "Day of the month",
+      resetDayInvalid: "Pick a day from 1 to 31.",
+      resetDayFailed: "Couldn't save the reset day. Try again.",
+      nextResetSentence: (day) => `Next reset ${day}, at midnight UTC.`,
+      resetDayHint: "Match it to your Cloudflare billing date. A month without that day resets on its last day.",
+      raise: {
+        title: (amount) => `Raise the usage budget to ${amount} GB?`,
+        action: (amount) => `Raise to ${amount} GB`,
+        addsBefore: "This can add up to ",
+        addsAfter: " a month to your Cloudflare bill.",
+        addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
+          `Watched media past ${includedGb} GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount} GB, a month costs at most ${maxCost}.` : ""}`,
+        addsZeroBefore: "This adds ",
+        addsZeroAfter: (includedGb) =>
+          ` to your Cloudflare bill. It stays within the ${includedGb} GB Cloudflare includes each month.`,
+      },
+    },
+  },
+  words: {
+    watchersLine: (names) => {
+      if (names.length === 0) return [{ text: "No one watching", name: false }];
+      const shown = names.length <= 3 ? names : names.slice(0, 2);
+      const parts: Part[] = [];
+      shown.forEach((name, i) => {
+        if (i > 0) {
+          const last = i === shown.length - 1 && names.length <= 3;
+          parts.push({ text: last ? " and " : ", ", name: false });
+        }
+        parts.push({ text: name, name: true });
+      });
+      if (names.length > 3) parts.push({ text: ` and ${names.length - 2} others`, name: false });
+      parts.push({ text: " watching", name: false });
+      return parts;
+    },
+    gigabytes: (value) => {
+      const digits = value < 10 ? 1 : 0;
+      return `${value.toLocaleString("en", { maximumFractionDigits: digits })} GB`;
+    },
+    wholeNumber: (value) => value.toLocaleString("en"),
+    andList,
+    timeLeft: (until, now) => `in ${span(until - now)}`,
+    timeRemaining: (until, now) => `${span(until - now)} left`,
+    timeAgo: (at, now) => {
+      const ago = Math.max(0, now - at);
+      const days = Math.round(ago / 86_400_000);
+      if (days >= 60) return `${Math.round(days / 30)} months ago`;
+      if (days >= 14) return `${Math.round(days / 7)} weeks ago`;
+      if (days >= 2) return `${days} days ago`;
+      const hours = Math.round(ago / 3_600_000);
+      if (hours >= 2) return `${hours} hours ago`;
+      const minutes = Math.round(ago / 60_000);
+      if (minutes >= 2) return `${minutes} minutes ago`;
+      return minutes === 1 ? "a minute ago" : "just now";
+    },
+    deviceLabel: (browser, os) => {
+      const known = (value: string) => value !== "" && value !== "Unknown";
+      if (known(browser) && known(os)) return `${browser} on ${os}`;
+      if (known(browser)) return browser;
+      if (known(os)) return `A browser on ${os}`;
+      return "A browser";
+    },
+    dollars: (value) => value.toLocaleString("en", { style: "currency", currency: "USD" }),
+    day: (ms) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }),
+  },
+  removal: {
+    fallbackRoom: "a room",
+    fromRoomTitle: (name, room) => `Remove ${name} from ${room}?`,
+    inRoomNow: (name, room) =>
+      `${name} is in ${room} now. Within about 2 seconds, their page there will say "Nothing here".`,
+    notInRoomNow: (name, room) => `${name} is not in ${room} now.`,
+    keepsRooms: (rooms) => `They keep ${rooms}.`,
+    onlyRoom: (room) => `${room} is their only room. They stay a member with no room until you tick one.`,
+    fromInstanceTitle: (name) => `Remove ${name} from graeae?`,
+    inRoomsNow: (name, rooms) =>
+      `${name} is in ${rooms} now. Within about 2 seconds, every page of theirs will say "Nothing here".`,
+    notInAnyRoom: (name) => `${name} is not in any room now.`,
+    losesRooms: (rooms) => `They lose ${rooms}.`,
+    noRoomToLose: "They have no room to lose.",
+    devicesForgotten: (count) => {
+      const forgotten =
+        count === 0
+          ? "They have no device left to forget."
+          : count === 1
+            ? "Their device is forgotten."
+            : `Their ${count} devices are forgotten.`;
+      return `${forgotten} Coming back takes a new invite.`;
+    },
+    notSharing: (inOneRoom) => (inOneRoom ? "They aren't sharing anything there." : "They aren't sharing anything."),
+    sharingEnds: (groups, inOneRoom) => {
+      const total = groups.reduce((count, group) => count + group.kinds.length, 0);
+      const phrase = (kinds: readonly ("screen" | "webcam")[]) =>
+        `${andList(kinds)} ${kinds.length > 1 ? "shares" : "share"}`;
+      const items = inOneRoom
+        ? [`${phrase(groups[0]!.kinds)} there`]
+        : groups.map((group) => `${phrase(group.kinds)} in ${group.roomName}`);
+      return `Their ${andList(items)} ${total > 1 ? "end" : "ends"} for everyone watching.`;
+    },
+  },
+};

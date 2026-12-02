@@ -9,10 +9,13 @@
   import Volume1 from "@lucide/svelte/icons/volume-1";
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
+  import { t } from "$lib/i18n/index.svelte.js";
+  import type { ShareKind } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
 
   let {
-    share,
+    name,
+    kind,
     volume,
     muted,
     only,
@@ -21,8 +24,8 @@
     onmute,
     ononly,
   }: {
-    /** Whose share and what kind, as "Kai's screen". */
-    share: string;
+    name: string;
+    kind: ShareKind;
     /** From 0 to 100. */
     volume: number;
     muted: boolean;
@@ -40,7 +43,7 @@
 
 <div class="flex items-center">
   <IconButton
-    label={muted ? `Unmute ${share}` : `Mute ${share}`}
+    label={muted ? t().room.stage.audio.unmute(name, kind) : t().room.stage.audio.mute(name, kind)}
     {size}
     side="bottom"
     class={muted ? "text-dim" : undefined}
@@ -57,13 +60,13 @@
       step="5"
       value={volume}
       style:--level="{volume}%"
-      aria-label="Volume of {share}"
-      aria-valuetext={muted ? `${volume}%, muted` : `${volume}%`}
+      aria-label={t().room.stage.audio.volumeOf(name, kind)}
+      aria-valuetext={t().room.stage.audio.volumeValue(volume, muted)}
       oninput={(event) => onvolume(Number(event.currentTarget.value))}
     />
     {#if only !== null}
       <IconButton
-        label={only ? "Hear every share again" : `Hear only ${share}`}
+        label={only ? t().room.stage.audio.hearEvery : t().room.stage.audio.hearOnly(name, kind)}
         {size}
         side="bottom"
         class={only ? "bg-raised-2 text-fg hover:bg-raised-2" : undefined}

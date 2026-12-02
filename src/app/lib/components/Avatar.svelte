@@ -1,6 +1,7 @@
 <script lang="ts">
   // A member's initial in a grey circle. The shares carry the colour, so the only colour
   // an avatar ever shows is the eye: the lit dot on the member you follow.
+  import { language } from "$lib/i18n/index.svelte.js";
   import { cn } from "$lib/utils.js";
 
   let {
@@ -28,7 +29,7 @@
   } = $props();
 
   const initial = $derived(
-    ([...new Intl.Segmenter().segment(name.trim())][0]?.segment ?? "?").toLocaleUpperCase(),
+    ([...new Intl.Segmenter(language.locale).segment(name.trim())][0]?.segment ?? "?").toLocaleUpperCase(language.locale),
   );
 </script>
 

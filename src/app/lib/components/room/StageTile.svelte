@@ -15,6 +15,7 @@
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
   import type { Snippet } from "svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
@@ -65,7 +66,6 @@
     children?: Snippet;
   } = $props();
 
-  const share = $derived(`${name}'s ${kind}`);
   const size = $derived(place === "strip" ? "icon-xs" : "icon-sm");
 
   let picture = $state<HTMLDivElement | null>(null);
@@ -100,25 +100,25 @@
       <button
         type="button"
         class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        aria-label="Focus {share}"
+        aria-label={t().room.stage.tile.focus(name, kind)}
         onclick={onfocus}
       ></button>
     {/if}
     <div class={["controls bg-raised/90 absolute flex gap-0.5 rounded-md p-0.5", place === "strip" ? "top-1 right-1" : "top-2 right-2"]}>
       {#if audio}
-        <div class={{ "mr-1": place !== "strip" }}><ShareAudio {share} {...audio} compact={place === "strip"} /></div>
+        <div class={{ "mr-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
       {/if}
       <!-- Too small to choose from in the strip: focus the share to choose. -->
       {#if quality && place !== "strip"}
-        <div class="mr-1"><QualityChoice {share} value={quality.value} onchoose={quality.onchoose} /></div>
+        <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
-        <IconButton label="Focus {share}" {size} side="bottom" onclick={onfocus}><LayoutPanelTop /></IconButton>
+        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" onclick={onfocus}><LayoutPanelTop /></IconButton>
       {:else if place === "focused" && onunfocus}
-        <IconButton label="Back to the grid" {size} side="bottom" onclick={onunfocus}><LayoutGrid /></IconButton>
+        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" onclick={onunfocus}><LayoutGrid /></IconButton>
       {/if}
       <IconButton
-        label={fullscreen ? "Leave fullscreen" : `Show ${share} fullscreen`}
+        label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
         {size}
         side="bottom"
         onclick={toggleFullscreen}
@@ -126,17 +126,17 @@
         {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
       </IconButton>
       {#if onstop}
-        <IconButton label="Stop watching {share}" {size} side="bottom" onclick={onstop}><EyeOff /></IconButton>
+        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" onclick={onstop}><EyeOff /></IconButton>
       {/if}
     </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
     <!-- The name gives way last: in the strip's narrow caption the kind truncates first. -->
     <span class="text-soft max-w-full shrink-0 truncate font-medium">{name}</span>
-    <span class="text-dim truncate text-xs">{kind}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> video only{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> muted{/if}</span>
+    <span class="text-dim truncate text-xs">{t().room.shareKind(kind)}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.videoOnlyTag}{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.mutedTag}{/if}</span>
     {#if lower}
       <span class="mark bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"
-        ><span class="sr-only">Received at&nbsp;</span>720p</span
+        ><span class="sr-only">{t().room.stage.tile.receivedAtSr}&nbsp;</span>720p</span
       >
     {/if}
   </figcaption>

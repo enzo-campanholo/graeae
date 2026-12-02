@@ -3,6 +3,7 @@
   // for a live share, the sharer's avatar and the share's icon over the name and kind. A
   // keyed choice names its key in its tooltip, as the bar's buttons do, never inside.
   import type { Component } from "svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -43,7 +44,7 @@
     {/if}
     <span class="grid gap-0.5">
       <span class="font-medium">{label}</span>
-      {#if kind}<span class="text-dim text-xs">{kind}</span>{/if}
+      {#if kind}<span class="text-dim text-xs">{t().room.shareKind(kind)}</span>{/if}
     </span>
   </button>
 {/snippet}

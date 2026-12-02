@@ -7,8 +7,9 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
-  import { budgetCost, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
-  import { dollars, gigabytes } from "$lib/words.js";
+  import { t } from "$lib/i18n/index.svelte.js";
+  import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
+  import { day, dollars, gigabytes, wholeNumber } from "$lib/words.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import Inspector from "./Inspector.svelte";
   import RaiseConfirm from "./RaiseConfirm.svelte";
@@ -40,15 +41,11 @@
     };
   });
 
-  /** A day as the owner reads it, in UTC, with no day of the week: "15 December". */
-  function day(ms: number): string {
-    return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  }
-
   // The reset day, as typed until it is saved.
+  type Problem = "invalid" | "failed" | null;
   let draft = $state<string | null>(null);
   let saving = $state(false);
-  let problem = $state<string | null>(null);
+  let problem = $state<Problem>(null);
   const shown = $derived(draft ?? String(current?.resetDay ?? ""));
 
   async function save(event: SubmitEvent) {
@@ -56,7 +53,7 @@
     if (draft === null || saving) return;
     const value = Number(draft);
     if (!Number.isInteger(value) || value < 1 || value > 31) {
-      problem = "Pick a day from 1 to 31.";
+      problem = "invalid";
       return;
     }
     saving = true;
@@ -64,15 +61,14 @@
     const saved = await usage.setResetDay(value);
     saving = false;
     if (saved) draft = null;
-    else problem = "Couldn't save the reset day. Try again.";
+    else problem = "failed";
   }
 
   // The usage budget, in whole GB, as typed until it is saved. Raising it asks first, in
   // a confirm that names the most it can add to the bill; lowering it saves at once.
-  const BUDGET_PROBLEM = "Pick a whole number of GB, 1 or more.";
   let budgetDraft = $state<string | null>(null);
   let budgetSaving = $state(false);
-  let budgetProblem = $state<string | null>(null);
+  let budgetProblem = $state<Problem>(null);
   let confirming = $state(false);
   const budgetNow = $derived(figures ? Math.round(figures.budget) : 0);
   const budgetShown = $derived(budgetDraft ?? String(budgetNow || ""));
@@ -89,7 +85,7 @@
     event.preventDefault();
     if (budgetDraft === null || budgetSaving) return;
     if (budgetTyped === null) {
-      budgetProblem = BUDGET_PROBLEM;
+      budgetProblem = "invalid";
       return;
     }
     budgetProblem = null;
@@ -103,7 +99,7 @@
     budgetSaving = false;
     confirming = false;
     if (saved) budgetDraft = null;
-    else budgetProblem = "Couldn't save the usage budget. Try again.";
+    else budgetProblem = "failed";
   }
 </script>
 
@@ -120,8 +116,8 @@
   <div class="owner-columns">
     <section class="grid gap-3" aria-labelledby="usage-month">
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
-        <span id="usage-month">This month</span>
-        <span class="text-dim tabular-nums">{day(current.since)} to {day(current.until)}</span>
+        <span id="usage-month">{t().owner.usage.thisMonth}</span>
+        <span class="text-dim tabular-nums">{t().owner.usage.period(day(current.since), day(current.until))}</span>
       </h2>
 
       <div class="grid gap-2">
@@ -130,11 +126,11 @@
           <div
             class="bg-raised-2 relative h-1 overflow-hidden rounded-full"
             role="meter"
-            aria-label="Usage this month"
+            aria-label={t().owner.meter.ariaLabel}
             aria-valuemin={0}
             aria-valuemax={figures.budget}
             aria-valuenow={figures.used}
-            aria-valuetext="{gigabytes(figures.used)} of {gigabytes(figures.budget)}"
+            aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
               class={["absolute inset-y-0 left-0 rounded-full opacity-30", runsOut ? "bg-warn" : "bg-soft"]}
@@ -156,37 +152,36 @@
           ></span>
         </div>
         <p class="text-muted-foreground text-xs tabular-nums">
-          Members have used {Math.round((figures.used / figures.budget) * 100)}% of the usage budget by day {month.today} of {month.days}.
+          {t().owner.usage.progress(Math.round((figures.used / figures.budget) * 100), month.today, month.days)}
         </p>
       </div>
 
       <dl class="grid">
-        {@render line("used", "Used so far", gigabytes(figures.used), "text-fg text-base font-medium", true)}
-        {@render line("projected", "Projected by the month's end", gigabytes(figures.projected), runsOut ? "text-warn" : "text-soft")}
-        {@render line("budget", "Usage budget", gigabytes(figures.budget))}
-        {@render line("included", "Included by Cloudflare", gigabytes(INCLUDED_GIGABYTES), "text-muted-foreground")}
-        {@render line("cost", "Cost so far", dollars(budgetCost(figures.used)))}
+        {@render line("used", t().owner.usage.usedSoFar, gigabytes(figures.used), "text-fg text-base font-medium", true)}
+        {@render line("projected", t().owner.usage.projected, gigabytes(figures.projected), runsOut ? "text-warn" : "text-soft")}
+        {@render line("budget", t().owner.usage.usageBudget, gigabytes(figures.budget))}
+        {@render line("included", t().owner.usage.included, gigabytes(INCLUDED_GIGABYTES), "text-muted-foreground")}
+        {@render line("cost", t().owner.usage.costSoFar, dollars(budgetCost(figures.used)))}
         <!-- Capped at the usage budget, where watching stops. -->
-        {@render line("projected-cost", "Projected cost", dollars(budgetCost(Math.min(figures.projected, figures.budget))))}
-        {@render line("reset", "Next reset", `${day(current.until)}, midnight UTC`)}
+        {@render line("projected-cost", t().owner.usage.projectedCost, dollars(budgetCost(Math.min(figures.projected, figures.budget))))}
+        {@render line("reset", t().owner.usage.nextReset, t().owner.usage.resetAt(day(current.until)))}
       </dl>
 
       <div class="text-dim grid gap-1 text-xs">
         {#if runsOut}
-          <p class="text-muted-foreground">At this rate the usage budget runs out before the month ends.</p>
+          <p class="text-muted-foreground">{t().owner.usage.runsOut}</p>
         {/if}
         <p>
-          The usage budget limits what members watch, not the whole Cloudflare bill. graeae counts a little more usage than
-          Cloudflare does, and much more for watching through the relay.
+          {t().owner.usage.footnote}
         </p>
       </div>
     </section>
 
-    <Inspector label="Usage settings">
-      <form class="grid gap-3" aria-label="Usage budget" onsubmit={saveBudget} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">Usage budget</h2>
+    <Inspector label={t().owner.usage.settingsLabel}>
+      <form class="grid gap-3" aria-label={t().owner.usage.usageBudget} onsubmit={saveBudget} novalidate>
+        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.usageBudget}</h2>
         <div class="grid gap-1.5">
-          <label for="usage-budget-gb" class="text-muted-foreground text-xs">GB a month</label>
+          <label for="usage-budget-gb" class="text-muted-foreground text-xs">{t().owner.usage.gbPerMonth}</label>
           <div class="flex items-center gap-1.5">
             <Input
               id="usage-budget-gb"
@@ -195,7 +190,7 @@
               min={1}
               step={1}
               value={budgetShown}
-              aria-invalid={budgetProblem === BUDGET_PROBLEM ? true : undefined}
+              aria-invalid={budgetProblem === "invalid" ? true : undefined}
               aria-describedby="usage-budget-cost"
               class="bg-raised-2 w-28 [appearance:textfield] text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
@@ -203,31 +198,30 @@
                 budgetProblem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={budgetDraft === null || budgetSaving}>Save</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={budgetDraft === null || budgetSaving}>{t().common.save}</Button>
             <!-- The dollar equivalent of what is typed, beside it. -->
             <p id="usage-budget-cost" class="text-soft ml-3 text-xs tabular-nums" aria-live="polite">
               {#if budgetTyped === null}
                 &nbsp;
-              {:else if budgetCost(budgetTyped) === 0}
-                {dollars(0)} a month
               {:else}
-                Up to {dollars(budgetCost(budgetTyped))} a month
+                {@const cost = budgetCost(budgetTyped)}
+                {t().owner.usage.costPerMonth(cost === 0, dollars(cost))}
               {/if}
             </p>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
           {#if budgetProblem}
-            <p class="text-muted-foreground" role="alert">{budgetProblem}</p>
+            <p class="text-muted-foreground" role="alert">
+              {budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}
+            </p>
           {:else if stopsWatching}
             <p class="text-warn flex items-center gap-2" role="status">
-              <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />Members have already used that much. Saving it stops watching
-              for everyone.
+              <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}
             </p>
           {/if}
           <p class="text-dim">
-            Cloudflare includes {INCLUDED_GIGABYTES.toLocaleString("en")} GB a month. Watched media past that costs $0.05 per GB.
-            When usage reaches the budget, watching stops, but shares stay live.
+            {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
           </p>
         </div>
       </form>
@@ -240,10 +234,10 @@
         onconfirm={() => budgetTyped !== null && storeBudget(budgetTyped)}
       />
 
-      <form class="grid gap-3" aria-label="Reset day" onsubmit={save} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">Reset day</h2>
+      <form class="grid gap-3" aria-label={t().owner.usage.resetDayHeading} onsubmit={save} novalidate>
+        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.resetDayHeading}</h2>
         <div class="grid gap-1.5">
-          <label for="usage-reset-day" class="text-muted-foreground text-xs">Day of the month</label>
+          <label for="usage-reset-day" class="text-muted-foreground text-xs">{t().owner.usage.dayOfMonth}</label>
           <div class="flex items-center gap-1.5">
             <Input
               id="usage-reset-day"
@@ -253,24 +247,26 @@
               max={31}
               step={1}
               value={shown}
-              aria-invalid={problem === "Pick a day from 1 to 31." ? true : undefined}
+              aria-invalid={problem === "invalid" ? true : undefined}
               class="bg-raised-2 w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 draft = event.currentTarget.value;
                 problem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={draft === null || saving}>Save</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={draft === null || saving}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
           {#if problem}
-            <p class="text-muted-foreground" role="alert">{problem}</p>
+            <p class="text-muted-foreground" role="alert">
+              {problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}
+            </p>
           {:else}
-            <p class="text-soft tabular-nums">Next reset {day(current.until)}, at midnight UTC.</p>
+            <p class="text-soft tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
           {/if}
           <p class="text-dim">
-            Match it to your Cloudflare billing date. A month without that day resets on its last day.
+            {t().owner.usage.resetDayHint}
           </p>
         </div>
       </form>

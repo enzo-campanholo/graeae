@@ -7,6 +7,7 @@
   import Mark from "$lib/components/Mark.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import { postJson } from "$lib/api.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import { navigate } from "../router/router.svelte.ts";
@@ -43,7 +44,7 @@
 </script>
 
 {#if current.state === "missing"}
-  <PageTitle title="Missing secrets · graeae" />
+  <PageTitle title={t().common.pageTitle(t().setup.missingTitle)} />
 {:else if current.state === "working"}
   <PageTitle title="graeae" />
 {/if}
@@ -52,24 +53,22 @@
   <NothingHere />
 {:else if current.state === "missing"}
   {@const { answer } = current}
-  {@const one = answer.missing.length === 1}
   <main class="grid min-h-dvh place-items-center p-6">
     <div class="grid max-w-[380px] justify-items-center gap-6 text-center">
       <Mark size="lg" />
       <div class="grid justify-items-center gap-1.5">
-        <h1 class="text-base font-medium text-balance">This browser is yours, but secrets are missing</h1>
+        <h1 class="text-base font-medium text-balance">{t().setup.missingHeading}</h1>
         <p class="text-muted-foreground text-balance">
-          Sharing and watching need {one ? "this secret" : "these secrets"}. Add {one ? "it" : "them"} to
-          <span class="text-soft">.secrets</span> and deploy again.
+          {t().setup.missingBodyBefore(answer.missing.length)}<span class="text-soft">.secrets</span>{t().setup.missingBodyAfter}
         </p>
       </div>
-      <ul class="grid justify-items-center gap-1" aria-label="Missing secrets">
+      <ul class="grid justify-items-center gap-1" aria-label={t().setup.missingListLabel}>
         {#each answer.missing as name (name)}
           <li class="bg-raised text-fg rounded-md px-2.5 py-1 text-xs font-medium">{name}</li>
         {/each}
       </ul>
       <Button class="min-w-40" onclick={() => navigate(answer.to, { replace: true })}>
-        {answer.to === "/" ? "Go to the rooms" : "Go to the room"}
+        {answer.to === "/" ? t().setup.goToRooms : t().setup.goToRoom}
       </Button>
     </div>
   </main>

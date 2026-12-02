@@ -4,6 +4,7 @@
   // as at the top of a room's bar. The gear and "You" open over it.
   import Settings from "@lucide/svelte/icons/settings";
   import type { Snippet } from "svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
   import Mark from "../Mark.svelte";
   import YouMenu from "../YouMenu.svelte";
@@ -24,7 +25,7 @@
   } = $props();
 </script>
 
-<PageTitle title="{title} · graeae" />
+<PageTitle title={t().common.pageTitle(title)} />
 
 <div class="mx-auto grid w-full max-w-plain gap-10 px-6 pt-5 pb-24">
   <header class="flex h-control items-center justify-between">
@@ -36,7 +37,7 @@
     </a>
     <nav class="flex items-center gap-1">
       {#if gear}
-        <IconButton label="Owner page" href="/owner"><Settings /></IconButton>
+        <IconButton label={t().common.ownerPage} href="/owner"><Settings /></IconButton>
       {/if}
       <YouMenu name={me} owner={gear} />
     </nav>

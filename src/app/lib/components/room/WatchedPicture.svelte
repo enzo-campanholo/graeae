@@ -20,6 +20,7 @@
   import Mark from "../Mark.svelte";
   import { gain } from "$lib/hearing.js";
   import { heldBack } from "$lib/hold-back.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
 
   let {
@@ -103,7 +104,7 @@
     bind:this={video}
     class="size-full object-contain"
     playsinline
-    aria-label="{name}'s {kind}{connecting ? ', connecting' : ''}"
+    aria-label={t().room.stage.tile.pictureLabel(name, kind, connecting ? "connecting" : "live")}
     onloadeddata={firstFrame}
   ></video>
   {#if refused}
@@ -113,17 +114,17 @@
         "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 left-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
         small ? "w-control-sm justify-center" : "px-2.5",
       ]}
-      aria-label={small ? `Click for the sound of ${name}'s ${kind}` : undefined}
+      aria-label={small ? t().room.stage.tile.clickForSoundLabel(name, kind) : undefined}
       onclick={retry}
     >
       <VolumeOff class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
-      {#if !small}Click for sound{/if}
+      {#if !small}{t().room.stage.tile.clickForSound}{/if}
     </button>
   {/if}
 {:else if arriving}
-  <div class="size-full" role="img" aria-label="{name}'s {kind}, connecting"></div>
+  <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
 {:else}
-  <div class="text-faint grid size-full place-items-center" role="img" aria-label="{name}'s {kind}, with no picture">
+  <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}>
     {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}

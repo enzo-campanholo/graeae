@@ -16,6 +16,7 @@
   // A share whose sending device has gone quiet breathes, as a reconnecting avatar does.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import Avatar from "../Avatar.svelte";
   import IconButton from "../IconButton.svelte";
@@ -60,13 +61,13 @@
     >
       <Avatar {name} />
       <span class="truncate font-medium">{name}</span>
-      <span class="text-dim -ml-1 shrink-0">· you</span>
+      <span class="text-dim -ml-1 shrink-0">· {t().room.bar.youTag}</span>
     </a>
     {#if screen}
-      {@render shareIcon("screen", screen, "your")}
+      {@render shareIcon("screen", screen, true)}
     {/if}
     {#if webcam}
-      {@render shareIcon("webcam", webcam, "your")}
+      {@render shareIcon("webcam", webcam, true)}
     {/if}
   </div>
 {:else}
@@ -84,20 +85,20 @@
     >
       <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
       <span class="truncate font-medium">{name}</span>
-      {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· reconnecting</span>{/if}
+      {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
     </button>
     {#if screen}
-      {@render shareIcon("screen", screen)}
+      {@render shareIcon("screen", screen, false)}
     {/if}
     {#if webcam}
-      {@render shareIcon("webcam", webcam)}
+      {@render shareIcon("webcam", webcam, false)}
     {/if}
   </div>
 {/if}
 
-{#snippet shareIcon(kind: ShareKind, share: RowShare, whose = `${name}'s`)}
+{#snippet shareIcon(kind: ShareKind, share: RowShare, own: boolean)}
   <IconButton
-    label={`${share.watched ? `Stop watching ${whose} ${kind}` : `Watch ${whose} ${kind}`}${share.reconnecting ? ", reconnecting" : ""}`}
+    label={t().room.watchToggle({ name, kind, own, watched: share.watched, reconnecting: !!share.reconnecting })}
     size="icon-xs"
     side="right"
     pressed={share.watched}

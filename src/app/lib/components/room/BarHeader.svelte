@@ -10,6 +10,7 @@
   import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
   import Settings from "@lucide/svelte/icons/settings";
   import { heldBack } from "../../hold-back.js";
+  import { t } from "../../i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
   import YouMenu from "../YouMenu.svelte";
 
@@ -32,14 +33,14 @@
 
 <header>
   <div class="flex h-header items-center gap-1">
-    <IconButton label="Hide the bar" key="[" onclick={oncollapse}><PanelLeftClose /></IconButton>
+    <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><PanelLeftClose /></IconButton>
     {#if home}
-      <IconButton label="Rooms" href="/"><House /></IconButton>
+      <IconButton label={t().common.rooms} href="/"><House /></IconButton>
     {/if}
     <span class="flex-1"></span>
     <!-- They open over the room, which carries on under them: its shares, watching and sound. -->
     {#if gear}
-      <IconButton label="Owner page" href="/owner"><Settings /></IconButton>
+      <IconButton label={t().common.ownerPage} href="/owner"><Settings /></IconButton>
     {/if}
     <YouMenu name={me} owner={gear} />
   </div>

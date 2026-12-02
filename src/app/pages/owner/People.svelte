@@ -30,6 +30,7 @@
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
@@ -46,8 +47,8 @@
   let picked = $state<string | null>(null);
   const person = $derived(people.find((entry) => entry.id === picked) ?? null);
 
-  /** What was last done that the list no longer shows, said once beneath it. */
-  let note = $state<string | null>(null);
+  /** The display name of the member just removed, so the note stays reactive across language switches. */
+  let removedName = $state<string | null>(null);
 
   // Last visits are shown in whole minutes at best. Who is present changes meanwhile, so
   // the list is asked for again on the same beat while the page is in view.
@@ -76,14 +77,14 @@
   }
 
   function lastVisit(entry: MemberEntry): string {
-    if (entry.present.length > 0) return "Here now";
-    if (entry.lastVisit === null) return "No device";
+    if (entry.present.length > 0) return t().owner.people.hereNow;
+    if (entry.lastVisit === null) return t().owner.people.noDevice;
     return timeAgo(entry.lastVisit, now);
   }
 
   function presentLine(entry: MemberEntry): string {
-    if (entry.present.length === 0) return "Not in any room now";
-    return `Present in ${andList(entry.present.map((address) => roomName(rooms, address)))}`;
+    if (entry.present.length === 0) return t().owner.people.notInAnyRoom;
+    return t().owner.people.presentIn(andList(entry.present.map((address) => roomName(rooms, address))));
   }
 
   // Access. A tick grants at once; an untick asks first and changes nothing until then.
@@ -134,7 +135,7 @@
       if (done !== null && known.state === "loaded") {
         known.data.people = known.data.people.filter((entry) => entry.id !== what.member);
         if (picked === what.member) picked = null;
-        note = `You removed ${name} from graeae. Their devices are forgotten.`;
+        removedName = name;
       } else await refresh();
     }
     removing = false;
@@ -204,7 +205,7 @@
 
   function pick(entry: MemberEntry) {
     picked = entry.id;
-    note = null;
+    removedName = null;
     confirmingThis = false;
     inviteFailed = false;
   }
@@ -225,9 +226,9 @@
 {:else if known.state === "loaded"}
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label="Members">
+    <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
-        <span>{hereNow} here now</span>
+        <span>{t().owner.people.hereNowCount(hereNow)}</span>
         <span class="text-dim tabular-nums">{people.length}</span>
       </h2>
       <ul class="-mx-3 grid gap-0.5">
@@ -246,7 +247,7 @@
             >
               <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
               <span class="min-w-0 flex-1 truncate font-medium">
-                {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· owner</span>{/if}
+                {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
               </span>
               <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
             </button>
@@ -258,23 +259,23 @@
         {#each unconfirmed as cutOff (cutOff.member)}
           <p class="text-warn flex items-center gap-2 text-xs">
             <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />
-            <span>Still trying to stop what {cutOff.name} was sharing and watching.</span>
+            <span>{t().owner.people.stillStopping(cutOff.name)}</span>
           </p>
         {/each}
       </div>
-      {#if note}
-        <p class="text-muted-foreground py-2 text-xs" role="status">{note}</p>
+      {#if removedName}
+        <p class="text-muted-foreground py-2 text-xs" role="status">{t().owner.people.removedNote(removedName)}</p>
       {:else if people.length === 1}
-        <p class="text-dim py-2">Nobody else yet. Someone you invite appears here once they press Join.</p>
+        <p class="text-dim py-2">{t().owner.people.nobodyElse}</p>
       {/if}
     </section>
 
-    <Inspector label={person ? person.name : "Member"}>
+    <Inspector label={person ? person.name : t().common.member}>
       {#if !person}
         <div class="grid gap-1">
-          <p class="font-medium">{people.length === 1 ? "Only you so far" : `${people.length} members, ${hereNow} here now`}</p>
+          <p class="font-medium">{people.length === 1 ? t().owner.people.onlyYouSoFar : t().owner.people.summary(people.length, hereNow)}</p>
           <p class="text-muted-foreground text-xs">
-            Pick someone to change their rooms, see their devices, let them back in or remove them.
+            {t().owner.people.pickHint}
           </p>
         </div>
       {:else}
@@ -283,12 +284,12 @@
           <Avatar name={entry.name} large away={entry.present.length === 0} ring="var(--raised)" />
           <span class="grid min-w-0 gap-0.5">
             <h2 class="truncate text-base font-medium">{entry.name}</h2>
-            <p class="text-muted-foreground truncate text-xs">{entry.owner ? "The owner, with every room" : presentLine(entry)}</p>
+            <p class="text-muted-foreground truncate text-xs">{entry.owner ? t().owner.people.ownerSubtitle : presentLine(entry)}</p>
           </span>
         </header>
 
         <fieldset class="grid gap-1.5">
-          <legend class="text-muted-foreground mb-1.5 text-xs">Rooms</legend>
+          <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
           <ul class="-mx-2 grid gap-0.5">
             {#each rooms as room (room.address)}
               {@const has = entry.owner || entry.rooms.includes(room.address)}
@@ -304,17 +305,17 @@
                     disabled={entry.owner || granting === room.address || removing}
                   />
                   <span class="truncate font-medium">{room.name}</span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">here</span>{/if}
+                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}
           </ul>
         </fieldset>
 
-        <section class="grid gap-1.5" aria-label="Devices">
-          <h3 class="text-muted-foreground text-xs font-normal">Devices</h3>
+        <section class="grid gap-1.5" aria-label={t().owner.people.devicesHeading}>
+          <h3 class="text-muted-foreground text-xs font-normal">{t().owner.people.devicesHeading}</h3>
           {#if entry.devices.length === 0}
-            <p class="text-dim">No device left. "Let back in" makes them a new invite.</p>
+            <p class="text-dim">{t().owner.people.noDeviceLeft}</p>
           {:else}
             <ul class="-mx-2 grid gap-0.5">
               {#each entry.devices as device (device.id)}
@@ -331,16 +332,16 @@
                     <span class="truncate font-medium">{label}</span>
                     <span class="text-muted-foreground truncate text-xs">
                       {#if asking}
-                        This page will then say "Nothing here".
+                        {t().owner.people.forgetOwnWarning}
                       {:else if device.current}
-                        This device
+                        {t().you.devices.thisDevice}
                       {:else}
-                        Last used {timeAgo(device.lastUsed, now)}
+                        {t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                       {/if}
                     </span>
                   </span>
                   {#if asking}
-                    <Button variant="ghost" size="sm" class="hover:bg-raised" onclick={() => (confirmingThis = false)}>Keep</Button>
+                    <Button variant="ghost" size="sm" class="hover:bg-raised" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
                     <Button
                       variant="destructive"
                       size="sm"
@@ -348,7 +349,7 @@
                       disabled={forgetting === device.id}
                       onclick={() => forget(entry, device)}
                     >
-                      Forget
+                      {t().common.forget}
                     </Button>
                   {:else}
                     <Button
@@ -357,7 +358,7 @@
                       disabled={forgetting === device.id}
                       onclick={() => forget(entry, device)}
                     >
-                      Forget
+                      {t().common.forget}
                     </Button>
                   {/if}
                 </li>
@@ -371,22 +372,21 @@
           <div class="border-raised-2 grid gap-4 border-t pt-5">
             {#if invite}
               {@const done = copied?.code === invite.code && copied.done}
-              <section class="grid gap-3" aria-label="Let back in" aria-live="polite">
+              <section class="grid gap-3" aria-label={t().owner.people.letBackIn} aria-live="polite">
                 <div class="grid gap-0.5">
-                  <p class="font-medium">{done ? `${entry.name}'s link is on your clipboard` : `${entry.name}'s link is ready`}</p>
+                  <p class="font-medium">{done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)}</p>
                   <p class="text-muted-foreground text-xs">
-                    Using it forgets their other devices and keeps their name and rooms. It works once and expires
-                    {timeLeft(invite.expiresAt, now)}.
+                    {t().owner.people.letBackInHint(timeLeft(invite.expiresAt, now))}
                   </p>
                 </div>
-                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label="Invite link">
+                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().owner.people.inviteLinkLabel}>
                   {linkTo(invite)}
                 </p>
                 <div class="flex items-center gap-1.5">
                   <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(invite)}>
-                    {#if justCopied}<Check />Copied{:else}<Copy />{done ? "Copy again" : "Copy"}{/if}
+                    {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{done ? t().common.copyAgain : t().common.copy}{/if}
                   </Button>
-                  <IconButton label="Cancel invite" variant="destructive" onclick={() => cancelInvite(entry, invite)}>
+                  <IconButton label={t().owner.people.cancelInvite} variant="destructive" onclick={() => cancelInvite(entry, invite)}>
                     <X />
                   </IconButton>
                 </div>
@@ -396,12 +396,12 @@
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
                 <Button variant="secondary" class="bg-raised-2" disabled={inviting} onclick={() => letBackIn(entry)}>
-                  <KeyRound />Let back in
+                  <KeyRound />{t().owner.people.letBackIn}
                 </Button>
-                <Button variant="destructive" onclick={() => askToRemove(entry)}>Remove from graeae</Button>
+                <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
               {#if inviteFailed}
-                <p class="text-muted-foreground text-xs" role="alert">Couldn't make the invite. Try again.</p>
+                <p class="text-muted-foreground text-xs" role="alert">{t().owner.people.inviteFailed}</p>
               {/if}
             </div>
           </div>

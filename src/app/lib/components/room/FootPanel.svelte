@@ -12,6 +12,7 @@
   // keyboard's focus, so Enter goes on; Escape and Cancel close it.
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
 
   let {
     id,
@@ -64,8 +65,8 @@
     <h2 {id} class="text-fg text-sm font-medium">{title}</h2>
     <p class="text-soft text-sm text-pretty">{@render children()}</p>
   </div>
-  <div class="flex items-center justify-end gap-1.5">
-    <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={oncancel}>Cancel</Button>
+  <div class="flex flex-wrap items-center justify-end gap-1.5">
+    <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={oncancel}>{t().common.cancel}</Button>
     <Button bind:ref={go} variant="secondary" size="sm" class="bg-raised-2 text-fg" onclick={oncontinue}>
       {action}
     </Button>

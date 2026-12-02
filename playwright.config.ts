@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    // Existing journeys assert English copy; language-specific tests override this per context.
+    locale: "en-US",
     // shell.nix provides a Chromium; elsewhere, `pnpm exec playwright install chromium`.
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
     trace: "retain-on-failure",

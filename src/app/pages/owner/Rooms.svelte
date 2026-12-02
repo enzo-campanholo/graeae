@@ -29,6 +29,7 @@
   import { getJson, load, patchJson, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
   import { removalFromRoom } from "./removal.js";
@@ -217,9 +218,9 @@
   <div class="grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label="Every room">
+    <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
-        <span>Every room</span>
+        <span>{t().owner.rooms.everyRoom}</span>
         <span class="text-dim tabular-nums">{rooms.length}</span>
       </h2>
       <button
@@ -231,7 +232,7 @@
         aria-current={chosen ? undefined : "true"}
         onclick={() => pick("new")}
       >
-        <Plus />New room
+        <Plus />{t().owner.rooms.newRoom}
       </button>
       <ul class="-mx-3 grid gap-0.5">
         {#each rooms as room (room.address)}
@@ -249,7 +250,7 @@
             >
               <span class="min-w-0 flex-1 truncate font-medium">{room.name}</span>
               <span class={["text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
-                {count > 0 ? `${count} here` : "No one here"}
+                {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
               </span>
             </button>
           </li>
@@ -257,16 +258,16 @@
       </ul>
     </section>
 
-    <Inspector label={chosen ? chosen.name : "New room"}>
+    <Inspector label={chosen ? chosen.name : t().owner.rooms.newRoom}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label="New room">
-          <h2 class="text-base font-medium">New room</h2>
+        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.rooms.newRoom}>
+          <h2 class="text-base font-medium">{t().owner.rooms.newRoom}</h2>
           <label class="grid gap-1.5">
-            <span class="text-muted-foreground text-xs">Room name</span>
+            <span class="text-muted-foreground text-xs">{t().owner.rooms.roomName}</span>
             <Input
               bind:value={name}
               maxlength={NAME_MAX}
-              placeholder="What everyone will call it"
+              placeholder={t().owner.rooms.namePlaceholder}
               autocomplete="off"
               spellcheck={false}
               class="bg-raised-2"
@@ -274,11 +275,11 @@
             />
           </label>
           <div class="grid gap-2">
-            <Button type="submit" class="w-fit" disabled={!ready}>Create room</Button>
+            <Button type="submit" class="w-fit" disabled={!ready}>{t().owner.rooms.createRoom}</Button>
             {#if createFailed}
-              <p class="text-muted-foreground text-xs" role="alert">Couldn't make the room. Check its name, then try again.</p>
+              <p class="text-muted-foreground text-xs" role="alert">{t().owner.rooms.createFailed}</p>
             {:else}
-              <p class="text-dim text-xs">Only you have access to a new room at first.</p>
+              <p class="text-dim text-xs">{t().owner.rooms.onlyYouAccess}</p>
             {/if}
           </div>
         </form>
@@ -286,13 +287,13 @@
         {@const room = chosen}
         {@const present = here(room)}
         {#if renaming?.address === room.address}
-          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label="Rename {room.name}">
+          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)}>
             <div class="flex items-center gap-1.5">
               <Input
                 bind:ref={renameInput}
                 bind:value={renaming.name}
                 maxlength={NAME_MAX}
-                aria-label="Room name"
+                aria-label={t().owner.rooms.roomName}
                 autocomplete="off"
                 spellcheck={false}
                 class="bg-raised-2 flex-1"
@@ -305,36 +306,36 @@
                 class="bg-raised-2"
                 disabled={renaming.name.trim() === "" || renaming.saving}
               >
-                Save
+                {t().common.save}
               </Button>
-              <Button variant="ghost" class="hover:bg-raised-2" onclick={() => (renaming = null)}>Cancel</Button>
+              <Button variant="ghost" class="hover:bg-raised-2" onclick={() => (renaming = null)}>{t().common.cancel}</Button>
             </div>
             {#if renaming.failed}
-              <p class="text-muted-foreground text-xs" role="alert">Couldn't rename the room. Check the name, then try again.</p>
+              <p class="text-muted-foreground text-xs" role="alert">{t().owner.rooms.renameFailed}</p>
             {:else}
-              <p class="text-dim truncate text-xs">The address stays {shown(room)}</p>
+              <p class="text-dim truncate text-xs">{t().owner.rooms.addressStays(shown(room))}</p>
             {/if}
           </form>
         {:else}
           <header class="flex items-start gap-1">
             <span class="grid min-w-0 flex-1 gap-0.5">
               <h2 class="truncate text-base font-medium">{room.name}</h2>
-              <p class="text-muted-foreground truncate text-xs" aria-label="Address">{shown(room)}</p>
+              <p class="text-muted-foreground truncate text-xs" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
             </span>
             <IconButton
-              label={justCopied === room.address ? "Copied" : "Copy link"}
+              label={justCopied === room.address ? t().common.copied : t().common.copyLink}
               class="hover:bg-raised-2"
               onclick={() => copyLink(room)}
             >
               {#if justCopied === room.address}<Check />{:else}<Copy />{/if}
             </IconButton>
-            <IconButton label="Rename" class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
+            <IconButton label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
           </header>
         {/if}
 
         <fieldset class="grid gap-1.5">
           <legend class="text-muted-foreground mb-1.5 text-xs">
-            Access{#if present.length > 0}<span class="text-dim"> · {present.length} here now</span>{/if}
+            {t().owner.rooms.access}{#if present.length > 0}<span class="text-dim"> · {t().owner.people.hereNowCount(present.length)}</span>{/if}
           </legend>
           <ul class="-mx-2 grid gap-0.5">
             {#each everyone as entry (entry.id)}
@@ -351,7 +352,7 @@
                     disabled={entry.owner || granting === entry.id || removing}
                   />
                   <span class="truncate font-medium">{entry.name}</span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">here</span>{/if}
+                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}

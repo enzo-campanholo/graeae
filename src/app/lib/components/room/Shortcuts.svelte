@@ -9,23 +9,24 @@
   import Eye from "@lucide/svelte/icons/eye";
   import Video from "@lucide/svelte/icons/video";
   import type { Component } from "svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { Shortcut } from "$lib/room-client.svelte.js";
   import IconButton from "../IconButton.svelte";
 
   let { picked = null, onpick }: { picked?: Shortcut | null; onpick?: (what: Shortcut) => void } = $props();
 
-  const shortcuts: { what: Shortcut; label: string; icon: Component }[] = [
-    { what: "webcams", label: "Watch every webcam", icon: Video },
-    { what: "everything", label: "Watch everything", icon: Eye },
-    { what: "nothing", label: "Watch nothing", icon: EyeClosed },
+  const shortcuts: { what: Shortcut; icon: Component }[] = [
+    { what: "webcams", icon: Video },
+    { what: "everything", icon: Eye },
+    { what: "nothing", icon: EyeClosed },
   ];
 </script>
 
-<div class="flex items-center gap-0.5" role="group" aria-label="Watch">
+<div class="flex items-center gap-0.5" role="group" aria-label={t().room.shortcuts.groupLabel}>
   {#each shortcuts as shortcut (shortcut.what)}
     {@const lit = shortcut.what === picked}
     <IconButton
-      label={shortcut.label}
+      label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
       pressed={lit}
       class={lit ? "bg-raised-2 text-fg hover:bg-raised-2" : "text-faint"}

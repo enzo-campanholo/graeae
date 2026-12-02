@@ -5,6 +5,7 @@
   import { sample } from "$sample";
   import PlainPage from "$lib/components/plain/PlainPage.svelte";
   import { ListClient } from "$lib/list-client.svelte.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { andList } from "$lib/words.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
@@ -43,7 +44,7 @@
 {#if refused}
   <NothingHere />
 {:else}
-  <PlainPage title="Rooms" {gear} me={sample?.you.name ?? list?.you.name ?? null}>
+  <PlainPage title={t().rooms.title} {gear} me={sample?.you.name ?? list?.you.name ?? null}>
     <ul class="-mx-3 grid gap-0.5">
       {#if rooms === null}
         {#each [0, 1, 2] as i (i)}
@@ -62,12 +63,12 @@
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{room.name}</span>
                 <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]}>
-                  {room.present.length ? andList(room.present) : "No one here"}
+                  {room.present.length ? andList(room.present) : t().rooms.noOneHere}
                 </span>
               </span>
               {#if room.live > 0}
                 <span class="text-muted-foreground shrink-0 text-xs tabular-nums">
-                  {room.live} {room.live === 1 ? "share" : "shares"} live
+                  {t().rooms.sharesLive(room.live)}
                 </span>
               {/if}
             </a>
