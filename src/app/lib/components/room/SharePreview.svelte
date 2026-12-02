@@ -6,6 +6,7 @@
   // share's kind, faintly, on the letterbox.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
 
   let { kind, stream }: { kind: ShareKind; stream: MediaStream | null } = $props();
@@ -24,10 +25,10 @@
     autoplay
     muted
     playsinline
-    aria-label="Your {kind}"
+    aria-label={t().room.ownShare.previewLabel(kind, true)}
   ></video>
 {:else}
-  <div class="text-faint grid size-full place-items-center" role="img" aria-label="Your {kind}, with no picture">
+  <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.ownShare.previewLabel(kind, false)}>
     {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}

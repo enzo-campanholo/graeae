@@ -1,0 +1,186 @@
+import { describe, expect, it } from "vitest";
+import { catalogs } from "../src/app/lib/i18n/catalogs.ts";
+import { isLanguageChoice, isLocale, LOCALES, resolveLocale } from "../src/app/lib/i18n/locale.ts";
+
+describe("locale resolution", () => {
+  it("picks Brazilian Portuguese for Portuguese tags", () => {
+    expect(resolveLocale(["pt-BR"])).toBe("pt-BR");
+    expect(resolveLocale(["pt-br"])).toBe("pt-BR");
+    expect(resolveLocale(["pt_BR"])).toBe("pt-BR");
+    expect(resolveLocale(["pt"])).toBe("pt-BR");
+    expect(resolveLocale(["pt-PT"])).toBe("pt-BR");
+  });
+
+  it("picks the first supported language in preference order", () => {
+    expect(resolveLocale(["en-US", "pt-BR"])).toBe("en");
+    expect(resolveLocale(["pt-BR", "en-US"])).toBe("pt-BR");
+    expect(resolveLocale(["fr-FR", "pt-BR", "en-US"])).toBe("pt-BR");
+    expect(resolveLocale(["es-ES", "en-GB"])).toBe("en");
+  });
+
+  it("falls back to English when nothing matches or the list is empty", () => {
+    expect(resolveLocale([])).toBe("en");
+    expect(resolveLocale([undefined, null, "", "  "])).toBe("en");
+    expect(resolveLocale(["ja-JP", "de-DE"])).toBe("en");
+  });
+
+  it("validates stored locale and choice values", () => {
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("pt-BR")).toBe(true);
+    expect(isLocale("system")).toBe(false);
+    expect(isLocale("fr")).toBe(false);
+
+    expect(isLanguageChoice("system")).toBe(true);
+    expect(isLanguageChoice("en")).toBe(true);
+    expect(isLanguageChoice("pt-BR")).toBe(true);
+    expect(isLanguageChoice("pt")).toBe(false);
+  });
+});
+
+describe("message catalogs", () => {
+  const en = catalogs.en;
+  const pt = catalogs["pt-BR"];
+
+  it("formats watchersLine in English and Brazilian Portuguese", () => {
+    const textOf = (parts: readonly { text: string; name: boolean }[]) => parts.map((p) => p.text).join("");
+
+    expect(textOf(en.words.watchersLine([]))).toBe("No one watching");
+    expect(textOf(en.words.watchersLine(["Bia"]))).toBe("Bia watching");
+    expect(textOf(en.words.watchersLine(["Bia", "Caio"]))).toBe("Bia and Caio watching");
+    expect(textOf(en.words.watchersLine(["Bia", "Caio", "Duda"]))).toBe("Bia, Caio and Duda watching");
+    expect(textOf(en.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio and 2 others watching");
+
+    expect(textOf(pt.words.watchersLine([]))).toBe("Ninguém assistindo");
+    expect(textOf(pt.words.watchersLine(["Bia"]))).toBe("Bia assistindo");
+    expect(textOf(pt.words.watchersLine(["Bia", "Caio"]))).toBe("Bia e Caio assistindo");
+    expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda"]))).toBe("Bia, Caio e Duda assistindo");
+    expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio e mais 2 assistindo");
+    expect(pt.words.watchersLine(["Bia", "Caio"]).filter((p) => p.name).map((p) => p.text)).toEqual(["Bia", "Caio"]);
+  });
+
+  it("formats relative times and device labels per locale", () => {
+    const now = Date.UTC(2026, 11, 2, 12, 0, 0);
+    const min = 60_000;
+    const hour = 60 * min;
+    const day = 24 * hour;
+
+    expect(en.words.timeLeft(now + 7 * day, now)).toBe("in 7 days");
+    expect(en.words.timeRemaining(now + 10 * min, now)).toBe("10 minutes left");
+    expect(en.words.timeRemaining(now + 30_000, now)).toBe("a minute left");
+    expect(en.words.timeAgo(now - 5_000, now)).toBe("just now");
+    expect(en.words.timeAgo(now - min, now)).toBe("a minute ago");
+    expect(en.words.timeAgo(now - 3 * hour, now)).toBe("3 hours ago");
+    expect(en.words.timeAgo(now - 21 * day, now)).toBe("3 weeks ago");
+    expect(en.words.timeAgo(now - 90 * day, now)).toBe("3 months ago");
+
+    expect(pt.words.timeLeft(now + 7 * day, now)).toBe("em 7 dias");
+    expect(pt.words.timeLeft(now + 30_000, now)).toBe("em um minuto");
+    expect(pt.words.timeRemaining(now + 10 * min, now)).toBe("10 minutos restantes");
+    expect(pt.words.timeRemaining(now + 30_000, now)).toBe("1 minuto restante");
+    expect(pt.words.timeAgo(now - 5_000, now)).toBe("agora mesmo");
+    expect(pt.words.timeAgo(now - min, now)).toBe("há um minuto");
+    expect(pt.words.timeAgo(now - 3 * hour, now)).toBe("há 3 horas");
+    expect(pt.words.timeAgo(now - 21 * day, now)).toBe("há 3 semanas");
+    expect(pt.words.timeAgo(now - 90 * day, now)).toBe("há 3 meses");
+
+    expect(en.words.deviceLabel("Chrome", "Windows")).toBe("Chrome on Windows");
+    expect(en.words.deviceLabel("Unknown", "Linux")).toBe("A browser on Linux");
+    expect(en.words.deviceLabel("", "Unknown")).toBe("A browser");
+
+    expect(pt.words.deviceLabel("Chrome", "Windows")).toBe("Chrome no Windows");
+    expect(pt.words.deviceLabel("Unknown", "Linux")).toBe("Um navegador no Linux");
+    expect(pt.words.deviceLabel("", "Unknown")).toBe("Um navegador");
+  });
+
+  it("formats gigabytes, whole numbers, lists, USD amounts, and UTC days per locale", () => {
+    const dec15 = Date.UTC(2026, 11, 15, 0, 0, 0);
+
+    expect(en.words.gigabytes(1000)).toBe("1,000 GB");
+    expect(en.words.gigabytes(0.4)).toBe("0.4 GB");
+    expect(en.words.wholeNumber(1000)).toBe("1,000");
+    expect(en.words.andList([])).toBe("");
+    expect(en.words.andList(["Den"])).toBe("Den");
+    expect(en.words.andList(["Den", "Late"])).toBe("Den and Late");
+    expect(en.words.andList(["A", "B", "C"])).toBe("A, B and C");
+    expect(en.words.dollars(50)).toBe("$50.00");
+    expect(en.words.day(dec15)).toBe("15 December");
+
+    expect(pt.words.gigabytes(1000)).toBe("1.000 GB");
+    expect(pt.words.gigabytes(0.4)).toBe("0,4 GB");
+    expect(pt.words.wholeNumber(1000)).toBe("1.000");
+    expect(pt.words.andList([])).toBe("");
+    expect(pt.words.andList(["Sala 1"])).toBe("Sala 1");
+    expect(pt.words.andList(["Sala 1", "Sala 2"])).toBe("Sala 1 e Sala 2");
+    expect(pt.words.andList(["A", "B", "C"])).toBe("A, B e C");
+    expect(pt.words.dollars(50)).toMatch(/^US\$\s?50,00$/);
+    expect(pt.words.day(dec15)).toBe("15 de dezembro");
+  });
+
+  it("formats removal share summaries with grammatical agreement", () => {
+    expect(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen"] }], true)).toBe(
+      "Their screen share there ends for everyone watching.",
+    );
+    expect(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen", "webcam"] }], true)).toBe(
+      "Their screen and webcam shares there end for everyone watching.",
+    );
+    expect(
+      en.removal.sharingEnds(
+        [
+          { roomName: "Den", kinds: ["screen"] },
+          { roomName: "Late", kinds: ["webcam"] },
+        ],
+        false,
+      ),
+    ).toBe("Their screen share in Den and webcam share in Late end for everyone watching.");
+
+    expect(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen"] }], true)).toBe(
+      "O compartilhamento de tela lá será encerrado para quem estiver assistindo.",
+    );
+    expect(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen", "webcam"] }], true)).toBe(
+      "Os compartilhamentos de tela e webcam lá serão encerrados para quem estiver assistindo.",
+    );
+    expect(
+      pt.removal.sharingEnds(
+        [
+          { roomName: "Sala 1", kinds: ["screen"] },
+          { roomName: "Sala 2", kinds: ["webcam"] },
+        ],
+        false,
+      ),
+    ).toBe(
+      "O compartilhamento de tela em Sala 1 e o compartilhamento de webcam em Sala 2 serão encerrados para quem estiver assistindo.",
+    );
+  });
+
+  it("formats watch toggle labels across own/other and screen/webcam", () => {
+    expect(
+      en.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }),
+    ).toBe("Watch Bia's screen");
+    expect(
+      en.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
+    ).toBe("Stop watching your webcam, reconnecting");
+
+    expect(
+      pt.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }),
+    ).toBe("Assistir à tela de Bia");
+    expect(
+      pt.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
+    ).toBe("Parar de assistir à sua webcam, reconectando");
+  });
+
+  it("keeps static strings free of exclamation marks across every locale", () => {
+    const collectStrings = (value: unknown): string[] => {
+      if (typeof value === "string") return [value];
+      if (value && typeof value === "object") return Object.values(value).flatMap(collectStrings);
+      return [];
+    };
+
+    for (const locale of LOCALES) {
+      const strings = collectStrings(catalogs[locale]);
+      expect(strings.length).toBeGreaterThan(50);
+      for (const text of strings) {
+        expect(text, `${locale}: ${text}`).not.toContain("!");
+      }
+    }
+  });
+});

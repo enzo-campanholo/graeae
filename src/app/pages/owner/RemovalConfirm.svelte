@@ -2,6 +2,7 @@
   // The removal confirm: every removal, from one room or from the instance, asks here
   // first. It states the consequences and has Cancel and Remove, with no countdown and no
   // undo. Cancel holds the focus when it opens, so Enter alone never removes anyone.
+  import { t } from "$lib/i18n/index.svelte.js";
   import ConfirmDialog from "./ConfirmDialog.svelte";
 
   let {
@@ -21,6 +22,6 @@
   } = $props();
 </script>
 
-<ConfirmDialog bind:open {title} action="Remove" destructive busy={removing} {onconfirm}>
+<ConfirmDialog bind:open {title} action={t().common.remove} destructive busy={removing} {onconfirm}>
   {#each lines as line (line)}<span class="block">{line}</span>{/each}
 </ConfirmDialog>

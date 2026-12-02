@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import { AlertDialog } from "bits-ui";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
 
   let {
     open = $bindable(false),
@@ -44,7 +45,7 @@
       <div class="flex justify-end gap-1.5">
         <AlertDialog.Cancel>
           {#snippet child({ props })}
-            <Button {...props} variant="ghost" disabled={busy}>Cancel</Button>
+            <Button {...props} variant="ghost" disabled={busy}>{t().common.cancel}</Button>
           {/snippet}
         </AlertDialog.Cancel>
         {#if destructive}

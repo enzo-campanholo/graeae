@@ -16,6 +16,7 @@
   import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import Avatar from "../Avatar.svelte";
   import IconButton from "../IconButton.svelte";
 
@@ -34,9 +35,9 @@
   } = $props();
 </script>
 
-<aside class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label="People">
+<aside class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
   <div class="grid h-header place-items-center">
-    <IconButton label="Show the bar" key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
+    <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
   </div>
   <ul class="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3">
     {#each people as person (person.id)}
@@ -51,7 +52,7 @@
                   "grid size-control-lg place-items-center rounded-md transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   person.followed ? "bg-raised" : "hover:bg-raised",
                 ]}
-                aria-label={person.reconnecting ? `Follow ${person.name}, reconnecting` : `Follow ${person.name}`}
+                aria-label={t().room.bar.follow(person.name, person.reconnecting)}
                 aria-pressed={person.followed}
                 onclick={() => onfollow?.(person.id)}
               >
@@ -67,7 +68,7 @@
             {/snippet}
           </Tooltip.Trigger>
           <Tooltip.Content side="right">
-            {person.name}{#if person.reconnecting}<span class="text-muted-foreground"> · reconnecting</span>{/if}
+            {person.name}{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
           </Tooltip.Content>
         </Tooltip.Root>
       </li>

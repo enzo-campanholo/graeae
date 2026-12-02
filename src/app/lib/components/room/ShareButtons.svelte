@@ -9,6 +9,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
 
@@ -34,8 +35,8 @@
 
   const labels = $derived(shareLabels({ screenLive, screenStarting, webcamLive, webcamStarting }));
   // An icon alone says which share is starting.
-  const screenLabel = $derived(screenStarting ? "Starting screen share" : labels.screen);
-  const webcamLabel = $derived(webcamStarting ? "Starting webcam share" : labels.webcam);
+  const screenLabel = $derived(screenStarting ? t().room.shareButtons.startingScreen : labels.screen);
+  const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
   const keyed = $derived(labels.keyed);
 </script>
 
@@ -66,7 +67,8 @@
     </IconButton>
   </div>
 {:else}
-  <div class="grid grid-cols-2 gap-1.5">
+  <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows in longer locales. -->
+  <div class="flex flex-wrap gap-1.5">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
     <Tooltip.Root>
@@ -75,7 +77,7 @@
           <Button
             {...props}
             variant={screenLive ? "secondary" : "default"}
-            class={screenLive ? "disabled:text-muted-foreground disabled:opacity-100" : undefined}
+            class={["flex-1", screenLive && "disabled:text-muted-foreground disabled:opacity-100"].filter(Boolean).join(" ")}
             disabled={screenLive || screenStarting}
             aria-keyshortcuts={keyed ? "S" : undefined}
             onclick={onscreen}
@@ -84,11 +86,11 @@
           </Button>
         {/snippet}
       </Tooltip.Trigger>
-      {#if keyed}<Tooltip.Content side="top">Share screen <Kbd>S</Kbd></Tooltip.Content>{/if}
+      {#if keyed}<Tooltip.Content side="top">{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
     </Tooltip.Root>
     <Button
       variant="secondary"
-      class="disabled:text-muted-foreground disabled:opacity-100"
+      class="flex-1 disabled:text-muted-foreground disabled:opacity-100"
       disabled={webcamLive || webcamStarting}
       onclick={onwebcam}
     >

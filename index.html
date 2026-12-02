@@ -17,6 +17,29 @@
           (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches);
         if (light) document.documentElement.classList.remove("dark");
       } catch {}
+      // Match the browser's language unless pinned on the "You" page, before first paint.
+      {
+        let lang = "";
+        try {
+          const choice = localStorage.getItem("graeae:language");
+          if (choice === "en" || choice === "pt-BR") lang = choice;
+        } catch {}
+        if (!lang) {
+          const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+          for (const raw of prefs) {
+            const base = (raw || "").trim().toLowerCase().replaceAll("_", "-").split("-")[0];
+            if (base === "pt") {
+              lang = "pt-BR";
+              break;
+            }
+            if (base === "en") {
+              lang = "en";
+              break;
+            }
+          }
+        }
+        document.documentElement.lang = lang || "en";
+      }
     </script>
   </head>
   <body>

@@ -16,6 +16,7 @@
   import { load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
   import { holdUntil } from "$lib/swap.svelte.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { andList, timeLeft, timeRemaining } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
 
@@ -112,9 +113,9 @@
 {:else if known.state === "loaded"}
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label="Pending invites">
+    <section class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
-        <span>Not used yet</span>
+        <span>{t().owner.invites.notUsedYet}</span>
         <span class="text-dim tabular-nums">{invites.length}</span>
       </h2>
       <button
@@ -126,10 +127,10 @@
         aria-current={chosen ? undefined : "true"}
         onclick={() => (picked = "new")}
       >
-        <Plus />New invite
+        <Plus />{t().owner.invites.newInvite}
       </button>
       {#if invites.length === 0}
-        <p class="text-dim py-2">No unused invites. Someone you invite appears in People once they press Join.</p>
+        <p class="text-dim py-2">{t().owner.invites.empty}</p>
       {:else}
         <ul class="-mx-3 grid gap-0.5">
           {#each invites as invite (invite.code)}
@@ -156,16 +157,16 @@
       {/if}
     </section>
 
-    <Inspector label={chosen ? chosen.name : "New invite"}>
+    <Inspector label={chosen ? chosen.name : t().owner.invites.newInvite}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label="New invite">
-          <h2 class="text-base font-medium">New invite</h2>
+        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.invites.newInvite}>
+          <h2 class="text-base font-medium">{t().owner.invites.newInvite}</h2>
           <label class="grid gap-1.5">
-            <span class="text-muted-foreground text-xs">Display name</span>
+            <span class="text-muted-foreground text-xs">{t().you.displayName.title}</span>
             <Input
               bind:value={name}
               maxlength={NAME_MAX}
-              placeholder="The name everyone will see"
+              placeholder={t().owner.invites.namePlaceholder}
               autocomplete="off"
               spellcheck={false}
               class="bg-raised-2"
@@ -174,7 +175,7 @@
           </label>
 
           <fieldset class="grid gap-1.5">
-            <legend class="text-muted-foreground mb-1.5 text-xs">Rooms</legend>
+            <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
             <ul class="-mx-2 grid gap-0.5">
               {#each rooms as room (room.address)}
                 <li>
@@ -191,10 +192,10 @@
           </fieldset>
 
           <div class="grid gap-2">
-            <Button type="submit" class="w-fit" disabled={!ready}><Copy />Create and copy link</Button>
+            <Button type="submit" class="w-fit" disabled={!ready}><Copy />{t().owner.invites.createAndCopy}</Button>
             {#if failed}
               <p class="text-muted-foreground text-xs" role="alert">
-                Couldn't make the invite. Check the name and rooms, then try again.
+                {t().owner.invites.createFailed}
               </p>
             {/if}
           </div>
@@ -202,32 +203,32 @@
       {:else}
         {@const fresh = made?.invite.code === chosen.code}
         {@const copied = fresh && !!made?.copied}
+        {@const expires = timeLeft(chosen.expiresAt, now)}
         <header class="grid gap-0.5" aria-live="polite">
           <h2 class="text-base font-medium">{chosen.name}</h2>
           <p class="text-muted-foreground text-xs">
             {#if copied}
-              {chosen.name}'s link is on your clipboard. Send it to them.
+              {t().owner.invites.copiedStatus(chosen.name, expires)}
             {:else if fresh}
-              {chosen.name}'s link is ready. Copy it and send it to them.
+              {t().owner.invites.readyStatus(chosen.name, expires)}
             {:else}
-              Nobody has used this invite yet.
+              {t().owner.invites.unusedStatus(expires)}
             {/if}
-            It works once and expires {timeLeft(chosen.expiresAt, now)}.
           </p>
         </header>
         <!-- The whole link, wrapped, so the owner can see it is the one they sent. -->
-        <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label="Invite link">
+        <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().owner.people.inviteLinkLabel}>
           {linkTo(chosen)}
         </p>
         <div class="grid gap-1.5">
-          <span class="text-muted-foreground text-xs">Rooms</span>
+          <span class="text-muted-foreground text-xs">{t().common.rooms}</span>
           <p class="font-medium">{andList(chosen.rooms.map((room) => room.name))}</p>
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
           <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(chosen)}>
-            {#if justCopied === chosen.code}<Check />Copied{:else}<Copy />{copied ? "Copy again" : "Copy link"}{/if}
+            {#if justCopied === chosen.code}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
           </Button>
-          <Button variant="destructive" onclick={() => cancel(chosen)}>Cancel invite</Button>
+          <Button variant="destructive" onclick={() => cancel(chosen)}>{t().owner.people.cancelInvite}</Button>
         </div>
       {/if}
     </Inspector>

@@ -4,6 +4,7 @@
   // only how far the month has gone and what happens at the limit. It holds no control
   // but the owner's link, and nothing in the room changes because of it.
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
+  import { t } from "$lib/i18n/index.svelte.js";
   import type { BudgetLevel } from "../../../../shared/socket/index.ts";
 
   let { level, owner = false }: { level: Exclude<BudgetLevel, "used up">; owner?: boolean } = $props();
@@ -12,8 +13,8 @@
 <div class="strip bg-warn/8 flex h-control shrink-0 items-center gap-2 rounded-lg pr-1 pl-3 text-xs">
   <CircleAlert class="text-warn size-icon-sm shrink-0" aria-hidden="true" />
   <p class="text-soft min-w-0 flex-1 truncate">
-    Usage is past {level} of this month's usage budget.
-    {#if level === "95%"}<span class="text-muted-foreground">Watching stops for everyone when it runs out.</span>{/if}
+    {t().room.stage.budgetStrip.past(level)}
+    {#if level === "95%"}<span class="text-muted-foreground">{t().room.stage.budgetStrip.stopsWhenOut}</span>{/if}
   </p>
   {#if owner}
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
@@ -21,7 +22,7 @@
       href="/owner/usage"
       class="text-muted-foreground hover:bg-raised hover:text-fg focus-visible:ring-ring inline-flex h-control-xs shrink-0 items-center rounded-md px-1.5 font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
     >
-      Usage
+      {t().room.stage.budgetStrip.usageLink}
     </a>
   {/if}
 </div>

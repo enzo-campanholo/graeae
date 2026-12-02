@@ -12,6 +12,7 @@
   import type { ShareKind } from "$lib/share.js";
   import type { SharerNotes } from "$lib/media/sending.js";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { watchersLine } from "$lib/words.js";
   import IconButton from "../IconButton.svelte";
   import SharerNote from "./SharerNote.svelte";
@@ -66,7 +67,7 @@
       <span class="flex shrink-0 items-center gap-1">
         {#if audio}
           <IconButton
-            label={audio === "on" ? `Turn your ${kind} audio off` : `Turn your ${kind} audio on`}
+            label={t().room.ownShare.audioToggle(kind, audio === "on")}
             size="icon-xs"
             side="top"
             disabled={stopping}
@@ -76,27 +77,27 @@
             {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
           </IconButton>
         {/if}
-        <Button variant="destructive" size="xs" class="bg-raised px-2" aria-label="Stop sharing your {kind}" disabled={stopping} onclick={onstop}>
-          Stop
+        <Button variant="destructive" size="xs" class="bg-raised px-2" aria-label={t().room.ownShare.stopLabel(kind)} disabled={stopping} onclick={onstop}>
+          {t().room.ownShare.stop}
         </Button>
       </span>
     </div>
     <div class="grid" aria-live="polite">
       {#if notes?.at48 && !dismissed.at48}
-        <SharerNote label="Dismiss the note on 48 fps" ondismiss={() => (dismissed.at48 = true)}>
-          Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps.
+        <SharerNote label={t().room.ownShare.note48Dismiss} ondismiss={() => (dismissed.at48 = true)}>
+          {t().room.ownShare.note48}
         </SharerNote>
       {/if}
       {#if notes?.upload && !dismissed.upload}
-        <SharerNote label="Dismiss the note on your upload" ondismiss={() => (dismissed.upload = true)}>
-          Your upload is too slow for 1080p, so this share is at {notes.upload === "720p30" ? "720p and 30 fps" : "720p"}.
+        <SharerNote label={t().room.ownShare.noteUploadDismiss} ondismiss={() => (dismissed.upload = true)}>
+          {t().room.ownShare.noteUpload(notes.upload)}
         </SharerNote>
       {/if}
       {#if kind === "screen" && audio === null}
-        <SharerNote>Video only. No one hears this share.</SharerNote>
+        <SharerNote>{t().room.ownShare.noteVideoOnly}</SharerNote>
       {/if}
       {#if notes?.software}
-        <SharerNote>Encoded in software, which uses more CPU and can slow your game.</SharerNote>
+        <SharerNote>{t().room.ownShare.noteSoftware}</SharerNote>
       {/if}
     </div>
   </figcaption>

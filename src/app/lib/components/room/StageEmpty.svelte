@@ -23,6 +23,7 @@
   import Video from "@lucide/svelte/icons/video";
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import StageChoice from "./StageChoice.svelte";
 
@@ -65,33 +66,31 @@
 {#if usedUp}
   <div class="grid justify-items-center gap-3 text-center">
     <div class="grid max-w-[46ch] gap-1">
-      <p class="text-soft font-medium text-balance">This month's usage budget is used up.</p>
+      <p class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
       <p class="text-muted-foreground text-balance">
         {#if owner}
-          Watching stops until the month resets or you raise it. Shares stay live.
+          {t().room.stage.empty.budgetUsedUpOwner}
         {:else}
-          Watching stops until the month resets or the owner raises it. Shares stay live.
+          {t().room.stage.empty.budgetUsedUpMember}
         {/if}
       </p>
     </div>
     <!-- Over the room, which carries on under it with its shares. -->
-    {#if owner}<Button variant="secondary" href="/owner/usage">Raise it in Usage</Button>{/if}
+    {#if owner}<Button variant="secondary" href="/owner/usage">{t().room.stage.empty.raiseInUsage}</Button>{/if}
   </div>
 {:else if following}
   <div class="grid gap-1 text-center">
-    <p class="text-soft font-medium">{following} isn't sharing anything now.</p>
-    <p class="text-muted-foreground">What they share next appears here.</p>
+    <p class="text-soft font-medium">{t().room.stage.empty.followingIdle(following)}</p>
+    <p class="text-muted-foreground">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}
   <div class="grid justify-items-center gap-6 text-center">
     <div class="grid gap-1">
       <h2 class="text-fg text-base font-medium text-balance">
-        {shares.length ? "You're not watching anything yet." : yoursLive ? "Only you are sharing." : "No one is sharing yet."}
+        {shares.length ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
       </h2>
       <p class="text-muted-foreground text-balance">
-        {shares.length
-          ? "Pick a share to watch it, or watch everything."
-          : "Share your screen or webcam, and whoever is here can watch it."}
+        {shares.length ? t().room.stage.empty.pickShareHint : t().room.stage.empty.startSharingHint}
       </p>
     </div>
     {#if shares.length}
@@ -103,12 +102,12 @@
             kind={share.kind}
             who={share.name}
             icon={share.kind === "screen" ? Monitor : Video}
-            name={`Watch ${share.name}'s ${share.kind}`}
+            name={t().room.stage.empty.watchShareLabel(share.name, share.kind)}
             onclick={() => onwatch?.(share)}
           />
         {/each}
       </div>
-      <Button variant="secondary" size="lg" onclick={oneverything}><Eye />Watch everything</Button>
+      <Button variant="secondary" size="lg" onclick={oneverything}><Eye />{t().room.stage.empty.watchEverything}</Button>
     {:else}
       <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. -->
       <div class="relative flex gap-3">

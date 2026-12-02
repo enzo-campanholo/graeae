@@ -23,6 +23,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     headless: true,
+    locale: "en-US",
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
   },
   webServer: {

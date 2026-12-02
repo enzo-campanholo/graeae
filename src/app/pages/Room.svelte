@@ -26,6 +26,7 @@
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import { Hearing } from "$lib/hearing.js";
+  import { language, t } from "$lib/i18n/index.svelte.js";
   import { isShortcut } from "$lib/keys.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
   import { readStored, writeStored } from "$lib/stored.js";
@@ -60,7 +61,7 @@
 
   // The bar's people: those present first, then, dimmed, those with access who are not.
   // Each group is in alphabetical order, and your own row closes the present ones.
-  const byName = (a: Person, b: Person) => a.name.localeCompare(b.name);
+  const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, language.locale);
   const people = $derived.by(() => {
     if (!view) return null;
     const present = new Set(view.presence.present);
@@ -287,7 +288,7 @@
       : (view?.shares.live ?? [])
           .filter((share) => share.member !== view?.people.you.id)
           .map((share) => ({ member: share.member, name: nameOf(share.member), kind: share.kind }))
-    ).toSorted((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind)),
+    ).toSorted((a, b) => a.name.localeCompare(b.name, language.locale) || a.kind.localeCompare(b.kind)),
   );
   // A share of yours is live, from this tab or another.
   const yoursLive = $derived(
@@ -302,7 +303,7 @@
   const askOnStage = $derived(pressedOn === "stage" && stageOffers);
 </script>
 
-{#if !refused}<PageTitle title={name ? `${name} · graeae` : "graeae"} />{/if}
+{#if !refused}<PageTitle title={name ? t().common.pageTitle(name) : "graeae"} />{/if}
 
 <svelte:window {onkeydown} />
 
@@ -349,8 +350,8 @@
         {/snippet}
 
         {#if people}
-          <section aria-label="Here">
-            <PeopleHeading label="Here" count={people.here.length + 1} actions={shortcuts} />
+          <section aria-label={t().room.bar.here}>
+            <PeopleHeading label={t().room.bar.here} count={people.here.length + 1} actions={shortcuts} />
             {#each people.here as person (person.id)}
               <PersonRow
                 name={person.name}
@@ -371,16 +372,16 @@
             />
           </section>
           {#if people.away.length}
-            <section class="mt-4" aria-label="Not here">
-              <PeopleHeading label="Not here" count={people.away.length} />
+            <section class="mt-4" aria-label={t().room.bar.notHere}>
+              <PeopleHeading label={t().room.bar.notHere} count={people.away.length} />
               {#each people.away as person (person.id)}
                 <PersonRow name={person.name} away />
               {/each}
             </section>
           {/if}
         {:else if room}
-          <section aria-label="Here">
-            <PeopleHeading label="Here" count={room.people.length + 1} actions={shortcuts} />
+          <section aria-label={t().room.bar.here}>
+            <PeopleHeading label={t().room.bar.here} count={room.people.length + 1} actions={shortcuts} />
             {#each room.people as person (person.id)}
               <PersonRow
                 name={person.name}
@@ -393,8 +394,8 @@
             <PersonRow name={room.me} you />
           </section>
           {#if room.away.length}
-            <section class="mt-4" aria-label="Not here">
-              <PeopleHeading label="Not here" count={room.away.length} />
+            <section class="mt-4" aria-label={t().room.bar.notHere}>
+              <PeopleHeading label={t().room.bar.notHere} count={room.away.length} />
               {#each room.away as name (name)}
                 <PersonRow {name} away />
               {/each}
@@ -424,12 +425,12 @@
           {/each}
           {#if client?.handedOver.length}
             <div aria-live="polite">
-              <SharerNote label="Dismiss" ondismiss={() => client?.dismissHandedOver()}>Now sharing from your other device.</SharerNote>
+              <SharerNote label={t().common.dismiss} ondismiss={() => client?.dismissHandedOver()}>{t().room.ownShare.handedOver}</SharerNote>
             </div>
           {/if}
           {#if client?.failed}
             <p class="text-muted-foreground px-0.5 pb-2 text-xs" role="status">
-              Your {client.failed === "screen" ? "screen share" : "webcam share"} didn't start. Try again.
+              {t().room.ownShare.failed(client.failed)}
             </p>
           {/if}
           {#if !askOnStage}{@render askFirst("foot")}{/if}

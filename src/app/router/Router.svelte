@@ -49,8 +49,8 @@
 </Swap>
 
 {#if over?.overlay}
-  {#key over.overlay.name}
-    <Overlay name={over.overlay.name} size={over.overlay.size} onclose={closeOverlay}>
+  {#key over.overlay.id}
+    <Overlay name={over.overlay.name()} size={over.overlay.size} onclose={closeOverlay}>
       {#snippet children(onshow)}
         <Swap key={over.view} value={over} {onshow}>
           {#snippet children({ Page, params })}

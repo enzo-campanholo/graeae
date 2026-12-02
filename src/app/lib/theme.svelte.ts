@@ -32,9 +32,5 @@ function apply() {
 
 systemLight.addEventListener("change", apply);
 
-/** The choices, as the "You" page and the avatar menu offer them. */
-export const themes: readonly { value: Theme; label: string }[] = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
-  { value: "system", label: "Match system" },
-];
+/** The theme values, as the "You" page and the avatar menu offer them. Labels come from `t().you.appearance.options`. */
+export const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];

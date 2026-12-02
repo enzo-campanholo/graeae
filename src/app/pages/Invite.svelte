@@ -7,6 +7,7 @@
   import PageTitle from "$lib/components/PageTitle.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { load, postJson, type Load } from "$lib/api.js";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import type { InviteAnswer, JoinAnswer } from "../../shared/api.ts";
   import { navigate, type Params } from "../router/router.svelte.ts";
@@ -53,8 +54,8 @@
       {:else}
         <Mark size="lg" />
         <div class="grid justify-items-center gap-3">
-          <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>Join as {known.data.name}</Button>
-          <p class="text-muted-foreground max-w-72 text-xs">graeae will remember this browser as yours.</p>
+          <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>{t().invite.joinAs(known.data.name)}</Button>
+          <p class="text-muted-foreground max-w-72 text-xs">{t().invite.remember}</p>
         </div>
       {/if}
     </div>

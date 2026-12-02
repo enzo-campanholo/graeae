@@ -1,7 +1,7 @@
 <script lang="ts">
   // The "You" page, the same for every member and the owner: your display name, your
-  // devices with Forget, and Add a device. Dark or light is chosen here too. It opens in a
-  // panel over the page it was opened from, its heading on the close button's line.
+  // devices with Forget, and Add a device. Appearance and language are chosen here too.
+  // It opens in a panel over the page it was opened from, its heading on the close button's line.
   import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
@@ -17,7 +17,8 @@
   import { copy } from "$lib/clipboard.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
-  import { theme, themes } from "$lib/theme.svelte.js";
+  import { language, LANGUAGE_CHOICES, LOCALE_NAMES, t } from "$lib/i18n/index.svelte.js";
+  import { theme, THEME_VALUES } from "$lib/theme.svelte.js";
   import { deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import type { DeviceInvite, DeviceInviteAnswer, DeviceSummary, Me, MeAnswer } from "../../shared/api.ts";
   import NothingHere from "./NothingHere.svelte";
@@ -148,6 +149,25 @@
   function onvisibilitychange() {
     if (document.visibilityState === "visible") void refresh();
   }
+
+  // WAI-ARIA radio group navigation for the segmented controls (Appearance and Language).
+  function onRadioKeydown<T>(
+    event: KeyboardEvent,
+    values: readonly T[],
+    current: T,
+    select: (value: T) => void,
+  ) {
+    const at = values.indexOf(current);
+    let next = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (at + 1) % values.length;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (at - 1 + values.length) % values.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = values.length - 1;
+    if (next === -1) return;
+    event.preventDefault();
+    select(values[next]!);
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>("[role=radio]")[next]?.focus();
+  }
 </script>
 
 <svelte:window onfocus={refresh} />
@@ -156,20 +176,20 @@
 {#if known.state === "refused"}
   <NothingHere />
 {:else}
-  <PageTitle title="You · graeae" />
+  <PageTitle title={t().common.pageTitle(t().you.title)} />
   <div class="grid gap-8 px-8 pt-6 pb-8">
     <div class="-mr-4 flex items-center justify-between">
-      <h1 class="text-xl font-medium">You</h1>
-      <IconButton label="Close" key="Esc" onclick={close}><X /></IconButton>
+      <h1 class="text-xl font-medium">{t().you.title}</h1>
+      <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
     </div>
 
-    <Section title="Display name" description="The name everyone in your rooms sees.">
+    <Section title={t().you.displayName.title} description={t().you.displayName.description}>
       <form class="grid gap-2" onsubmit={saveName}>
         <div class="flex gap-1.5">
           <Input
             class="max-w-72"
             bind:value={name}
-            aria-label="Display name"
+            aria-label={t().you.displayName.title}
             aria-invalid={nameFailed || undefined}
             maxlength={NAME_MAX}
             autocomplete="off"
@@ -178,19 +198,19 @@
             oninput={() => (nameFailed = false)}
           />
           <Button type="submit" variant="secondary" class="min-w-24" disabled={!nameChanged || saving}>
-            {#if saved && !nameChanged}<Check />Saved{:else}Save{/if}
+            {#if saved && !nameChanged}<Check />{t().common.saved}{:else}{t().common.save}{/if}
           </Button>
         </div>
         {#if nameFailed}
           <p class="text-muted-foreground text-xs" role="alert">
-            Couldn't save that name. A name is 1 to {NAME_MAX} characters.
+            {t().you.displayName.failed(NAME_MAX)}
           </p>
         {/if}
       </form>
     </Section>
 
-    <Section title="Devices" description="The browsers graeae remembers as yours.">
-      <ul class="-mx-3 grid gap-0.5" aria-label="Your devices">
+    <Section title={t().you.devices.title} description={t().you.devices.description}>
+      <ul class="-mx-3 grid gap-0.5" aria-label={t().you.devices.listLabel}>
         {#if !you}
           {#each [0, 1] as i (i)}
             <li class="flex h-item-row flex-col justify-center gap-2 px-3" aria-hidden="true" {@attach heldBack}>
@@ -213,16 +233,16 @@
                 <span class="truncate font-medium">{label}</span>
                 <span class="text-muted-foreground truncate text-xs">
                   {#if asking}
-                    Coming back on this browser takes a new invite.
+                    {t().you.devices.confirmThis}
                   {:else if device.current}
-                    This device
+                    {t().you.devices.thisDevice}
                   {:else}
-                    Last used {timeAgo(device.lastUsed, now)}
+                    {t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                   {/if}
                 </span>
               </span>
               {#if asking}
-                <Button variant="ghost" size="sm" onclick={() => (confirmingThis = false)}>Keep</Button>
+                <Button variant="ghost" size="sm" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
                 <Button
                   variant="destructive"
                   size="sm"
@@ -230,7 +250,7 @@
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >
-                  Forget this device
+                  {t().you.devices.forgetThis}
                 </Button>
               {:else}
                 <Button
@@ -239,7 +259,7 @@
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >
-                  Forget
+                  {t().common.forget}
                 </Button>
               {/if}
             </li>
@@ -249,34 +269,34 @@
 
       <div class="grid gap-3">
         <div class="flex items-center gap-3">
-          <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Plus />Add a device</Button>
+          <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
           {#if addFailed}
-            <p class="text-muted-foreground text-xs" role="alert">Couldn't make the link. Try again.</p>
+            <p class="text-muted-foreground text-xs" role="alert">{t().you.devices.addFailed}</p>
           {/if}
         </div>
 
         {#if made}
           {@const { invite, copied } = made}
-          <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label="Link for another browser" aria-live="polite">
+          <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel} aria-live="polite">
             {#if expired}
               <div class="grid gap-0.5">
-                <p class="font-medium">That link has expired</p>
-                <p class="text-muted-foreground text-xs">Press Add a device for a new one.</p>
+                <p class="font-medium">{t().you.devices.expiredHeading}</p>
+                <p class="text-muted-foreground text-xs">{t().you.devices.expiredBody}</p>
               </div>
             {:else}
+              {@const expires = timeLeft(invite.expiresAt, now)}
               <div class="grid gap-0.5">
-                <p class="font-medium">{copied ? "The link is on your clipboard" : "Your link is ready"}</p>
+                <p class="font-medium">{copied ? t().you.devices.copiedHeading : t().you.devices.readyHeading}</p>
                 <p class="text-muted-foreground text-xs">
-                  {copied ? "Open it in your other browser." : "Copy it and open it in your other browser."}
-                  It works once and expires {timeLeft(invite.expiresAt, now)}.
+                  {copied ? t().you.devices.copiedBody(expires) : t().you.devices.readyBody(expires)}
                 </p>
               </div>
               <!-- The whole link, wrapped, so it can be checked against the one pasted. -->
-              <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label="Device link">
+              <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().you.devices.linkLabel}>
                 {linkTo(invite)}
               </p>
               <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2 w-fit min-w-28" onclick={copyAgain}>
-                {#if justCopied}<Check />Copied{:else}<Copy />{copied ? "Copy again" : "Copy"}{/if}
+                {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copy}{/if}
               </Button>
             {/if}
           </section>
@@ -284,20 +304,56 @@
       </div>
     </Section>
 
-    <Section title="Appearance">
-      <div class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5" role="radiogroup" aria-label="Appearance">
-        {#each themes as option (option.value)}
+    <Section title={t().you.appearance.title}>
+      <div
+        class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
+        role="radiogroup"
+        aria-label={t().you.appearance.title}
+        tabindex="-1"
+        onkeydown={(event) => onRadioKeydown(event, THEME_VALUES, theme.current, (value) => theme.set(value))}
+      >
+        {#each THEME_VALUES as value (value)}
+          {@const checked = theme.current === value}
           <button
             type="button"
             role="radio"
-            aria-checked={theme.current === option.value}
+            aria-checked={checked}
+            tabindex={checked ? 0 : -1}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              theme.current === option.value ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
             ]}
-            onclick={() => theme.set(option.value)}
+            onclick={() => theme.set(value)}
           >
-            {option.label}
+            {t().you.appearance.options[value]}
+          </button>
+        {/each}
+      </div>
+    </Section>
+
+    <Section title={t().you.language.title}>
+      <div
+        class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
+        role="radiogroup"
+        aria-label={t().you.language.title}
+        tabindex="-1"
+        onkeydown={(event) => onRadioKeydown(event, LANGUAGE_CHOICES, language.choice, (value) => language.set(value))}
+      >
+        {#each LANGUAGE_CHOICES as value (value)}
+          {@const checked = language.choice === value}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabindex={checked ? 0 : -1}
+            lang={value === "system" ? undefined : value}
+            class={[
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
+            ]}
+            onclick={() => language.set(value)}
+          >
+            {value === "system" ? t().you.language.matchBrowser : LOCALE_NAMES[value]}
           </button>
         {/each}
       </div>

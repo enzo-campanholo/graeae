@@ -24,6 +24,7 @@
   import { holdUntil } from "$lib/swap.svelte.js";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import Swap from "$lib/components/Swap.svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import { OwnerUsage } from "$lib/owner-usage.svelte.js";
   import type { MeAnswer } from "../../shared/api.ts";
   import NothingHere from "./NothingHere.svelte";
@@ -36,27 +37,11 @@
 
   const close = overlayClose();
 
-  const sections: Record<OwnerSection, { label: string; icon: Component; description: string }> = {
-    people: {
-      label: "People",
-      icon: Users,
-      description: "Everyone you have let in, with their rooms, devices and last visit.",
-    },
-    invites: {
-      label: "Invites",
-      icon: Link,
-      description: "Invite someone by name, and see the invites nobody has used yet.",
-    },
-    rooms: {
-      label: "Rooms",
-      icon: DoorOpen,
-      description: "Rename a room or make a new one. A room's address never changes.",
-    },
-    usage: {
-      label: "Usage",
-      icon: Gauge,
-      description: "What members have watched this month, against your usage budget.",
-    },
+  const sectionIcons: Record<OwnerSection, Component> = {
+    people: Users,
+    invites: Link,
+    rooms: DoorOpen,
+    usage: Gauge,
   };
 
   // The section on screen. A move to another one keeps this one, the navigation's mark
@@ -83,7 +68,7 @@
   holdUntil(() => me.state !== "loading" && (!owner || !!meter));
 </script>
 
-{#if owner}<PageTitle title="{sections[shown].label} · Owner · graeae" />{/if}
+{#if owner}<PageTitle title={t().common.ownerSectionTitle(t().owner.sections[shown].label)} />{/if}
 
 {#if me.state === "loading"}
   <div class="grid h-full place-items-center p-6"><Loading /></div>
@@ -97,11 +82,11 @@
            section's own name is the page's heading. -->
       <header>
         <div class="h-header"></div>
-        <p class="px-2 text-xl font-medium">Owner</p>
+        <p class="px-2 text-xl font-medium">{t().common.owner}</p>
       </header>
-      <nav class="grid gap-0.5 pt-3" aria-label="Owner page">
-        {#each Object.entries(sections) as [key, item] (key)}
-          {@const Icon = item.icon}
+      <nav class="grid gap-0.5 pt-3" aria-label={t().owner.navLabel}>
+        {#each OWNER_SECTIONS as key (key)}
+          {@const Icon = sectionIcons[key]}
           <a
             href="/owner/{key}"
             aria-current={key === shown ? "page" : undefined}
@@ -110,7 +95,7 @@
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
-            <Icon />{item.label}
+            <Icon />{t().owner.sections[key].label}
           </a>
         {/each}
       </nav>
@@ -131,15 +116,15 @@
 
     <main class="bg-stage min-w-0 flex-1 overflow-y-auto rounded-xl">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
-        <div class="pt-2.5 pr-2.5"><IconButton label="Close" key="Esc" onclick={close}><X /></IconButton></div>
+        <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
       <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
         <Swap key={section} value={section} onshow={(key) => (shown = key)}>
           {#snippet children(key)}
             <div class="grid gap-8">
               <div class="grid gap-1">
-                <h1 class="text-xl font-medium">{sections[key].label}</h1>
-                <p class="text-muted-foreground">{sections[key].description}</p>
+                <h1 class="text-xl font-medium">{t().owner.sections[key].label}</h1>
+                <p class="text-muted-foreground">{t().owner.sections[key].description}</p>
               </div>
               {#if key === "people" && !sample}<People />{/if}
               {#if key === "invites" && !sample}<Invites />{/if}

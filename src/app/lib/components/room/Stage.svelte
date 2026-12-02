@@ -11,6 +11,7 @@
   // While the room's connection is lost the stage keeps playing what it shows, and after
   // about 3 seconds a small "Reconnecting…" sits at its top, over the pictures.
   import type { Snippet } from "svelte";
+  import { t } from "$lib/i18n/index.svelte.js";
   import Mark from "../Mark.svelte";
 
   let {
@@ -40,7 +41,7 @@
   const rows = $derived(Math.ceil(count / columns));
 </script>
 
-<main class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label="Stage">
+<main class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
   <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
   <!-- Always in the page, so a screen reader hears the note appear. Under a warning it sits
@@ -51,7 +52,7 @@
   >
     {#if reconnecting}
       <p class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
-        <Mark size="sm" loading />Reconnecting…
+        <Mark size="sm" loading />{t().room.stage.reconnecting}
       </p>
     {/if}
   </div>
@@ -65,7 +66,7 @@
         </div>
         {#if strip && count > 1}
           <!-- Overflowing, the strip scrolls under a soft fade at each end, as the bar's people do. -->
-          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto px-4" aria-label="Other shares">
+          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto px-4" aria-label={t().room.stage.otherShares}>
             {@render strip()}
           </ul>
         {/if}
