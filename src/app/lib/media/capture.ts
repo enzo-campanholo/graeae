@@ -1,8 +1,9 @@
 // A screen share's capture, as pure rules (spec, Screen audio): what graeae asks the
 // browser for, taking the browser family, which both media clients use (the real one
-// hands it to `getDisplayMedia`, the fake records it); which audio the picker gives is
-// screen audio, which the real client keeps and drops by; and the description that
-// sends that audio in stereo.
+// hands it to `getDisplayMedia`, the fake records it); how `getDisplayMedia` is called,
+// guarding browsers without it and turning a closed picker into null; which audio the
+// picker gives is screen audio, which the real client keeps and drops by; and the
+// description that sends that audio in stereo.
 //
 // The app never checks the operating system and never blocks a browser. Every browser
 // that is not Firefox is asked as Chromium is, and takes what it understands of the
@@ -68,6 +69,32 @@ export function screenCapture(browser: BrowserFamily): ScreenCaptureRequest {
     windowAudio: "window",
     selfBrowserSurface: "exclude",
   };
+}
+
+/** The part of `navigator.mediaDevices` a screen capture needs. */
+export interface DisplayDevices<Stream> {
+  getDisplayMedia?: (options: ScreenCaptureRequest) => Promise<Stream>;
+}
+
+/**
+ * Opens the browser's picker for a screen share, asking for `screenCapture(browser)`.
+ * Returns null when the member closed the picker without picking (`NotAllowedError`), and
+ * throws `NotSupportedError` when this browser has no `getDisplayMedia` (such as iOS Safari).
+ */
+export async function pickDisplay<Stream>(
+  mediaDevices: DisplayDevices<Stream> | undefined,
+  browser: BrowserFamily,
+): Promise<Stream | null> {
+  if (typeof mediaDevices?.getDisplayMedia !== "function") {
+    throw new DOMException("Screen sharing is not supported in this browser", "NotSupportedError");
+  }
+  try {
+    return await mediaDevices.getDisplayMedia(screenCapture(browser));
+  } catch (error) {
+    // The member closed the picker without picking, or said no: nothing to share.
+    if (error instanceof DOMException && error.name === "NotAllowedError") return null;
+    throw error;
+  }
 }
 
 /**

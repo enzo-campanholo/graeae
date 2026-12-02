@@ -18,7 +18,7 @@
 import { encodingPlan, type Codec, type Degradation, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
-import { browserFamily, isScreenAudio, screenCapture, stereoOpus, type BrowserFamily } from "./capture.ts";
+import { browserFamily, isScreenAudio, pickDisplay, stereoOpus, type BrowserFamily, type DisplayDevices } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
 import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
@@ -84,18 +84,12 @@ export class BrowserMediaClient implements MediaClient {
   }
 
   async captureScreen(): Promise<Capture | null> {
-    let stream: MediaStream;
-    try {
-      // Chromium's picker hints are not in the DOM's types yet.
-      stream = await navigator.mediaDevices.getDisplayMedia(screenCapture(this.browser) as DisplayMediaStreamOptions);
-    } catch (error) {
-      // The member closed the picker without picking, or said no: nothing to share.
-      if (error instanceof DOMException && error.name === "NotAllowedError") {
-        tabLog.info("capture.refused", { kind: "screen", error });
-        return null;
-      }
-      throw error;
-    }
+    // Chromium's picker hints are not in the DOM's types yet.
+    const stream = await pickDisplay(
+      navigator.mediaDevices as DisplayDevices<MediaStream> | undefined,
+      this.browser,
+    );
+    if (!stream) return null;
     watchTracks("screen", stream);
     // A game moves: the encoder treats the picture as motion rather than a still document.
     // What it gives up first on a short upload is the plan's `degradation`, set with the

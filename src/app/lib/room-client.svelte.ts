@@ -76,6 +76,7 @@ import {
 import { renewal } from "./media/renewal.ts";
 import type { SharerNotes } from "./media/sending.ts";
 import { UsageReports } from "./usage-reports.ts";
+import { WatchTimings } from "./watch-timing.ts";
 
 /** The wait between a restart of a failed sending connection that found no path and the next. */
 const RESTART_AGAIN_MS = 2_000;
@@ -206,9 +207,8 @@ export class RoomClient {
    * reached the tab, or one chosen again while it was leaving.
    */
   private rewatch = $state.raw<LiveShare[]>([]);
-  /** When each share being asked for was asked for, by its key, to time its arrival (`timed`). */
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
-  private readonly askedAt = new Map<string, number>();
+  /** Times each watch's arrival in the page's log and the browser's performance timeline. */
+  private readonly timings = new WatchTimings((name, options) => performance.measure(name, options));
   /** The qualities a stage rebuilt after the grace period was watched at: each is chosen again once its share is watched. */
   private restoring: { share: LiveShare; quality: QualityChoice }[] = [];
   /** How to stop listening for the quality each watched share arrives at, by its key. Nothing renders from it. */
@@ -440,13 +440,11 @@ export class RoomClient {
 
   /**
    * The page has shown the first frame of `share`'s picture: the end of its arrival, for
-   * the timings a watch leaves in the browser's performance timeline (`timed`).
+   * the timings a watch leaves in the page's log and the browser's performance timeline.
    */
   shown(share: LiveShare) {
-    const asked = this.askedAt.get(keyOf(share));
-    tabLog.info("watch.shown", { share, ...(asked === undefined ? {} : { ms: Math.round(performance.now() - asked) }) });
-    this.timed(share, "first frame");
-    this.askedAt.delete(keyOf(share));
+    const ms = this.timings.shown(keyOf(share));
+    tabLog.info("watch.shown", { share, ...(ms === undefined ? {} : { ms }) });
   }
 
   /**
@@ -525,16 +523,16 @@ export class RoomClient {
     share = { member: share.member, kind: share.kind };
     tabLog.info("watch.asked", { share });
     this.asking = [...this.asking, share];
-    this.askedAt.set(keyOf(share), performance.now());
+    const timing = this.timings.start(keyOf(share));
     let lost = false;
     try {
       if (!(await this.connected("receiving"))) {
         tabLog.warn("watch.failed", { share, why: "no receiving connection" });
         return;
       }
-      this.timed(share, "media connection");
+      timing.step("media connection");
       await this.negotiate("receiving", async () => {
-        this.timed(share, "turn");
+        timing.step("turn");
         // Let go of while this waited its turn, behind a replacement that carried nothing
         // or had nothing to replace: a new one first.
         if (!this.sides.receiving.made && !(await this.connected("receiving"))) {
@@ -564,15 +562,15 @@ export class RoomClient {
           }
           pulled = await ask();
         }
-        this.timed(share, "pull");
+        timing.step("pull");
         if (pulled.type !== "pulled") {
           tabLog.warn("watch.refused", { share });
           return;
         }
         tabLog.info("watch.pulled", { share, offer: pulled.offer, video: pulled.video, ...(pulled.audio ? { audio: pulled.audio } : {}) });
         const answer = await this.takePull(share, pulled);
-        this.timed(share, "answer");
-        tabLog.info("watch.confirmed", { share, answer, ms: Math.round(performance.now() - (this.askedAt.get(keyOf(share)) ?? 0)) });
+        const ms = timing.step("answer");
+        tabLog.info("watch.confirmed", { share, answer, ms });
       });
     } catch (error) {
       // The connection was lost on the way: the stage comes back with the room's state.
@@ -584,7 +582,7 @@ export class RoomClient {
       // state on the next socket says whether the instance pulled it all the same.
       const unwanted = this.unwanted.some((candidate) => sameShare(candidate, share));
       this.asking = this.asking.filter((asked) => !sameShare(asked, share));
-      if (!this.pictures.some((picture) => sameShare(picture.share, share))) this.askedAt.delete(keyOf(share));
+      if (!this.pictures.some((picture) => sameShare(picture.share, share))) this.timings.clear(keyOf(share));
       if (!lost || !unwanted) {
         this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
         if (unwanted) this.drop(share);
@@ -896,7 +894,7 @@ export class RoomClient {
   private dropPicture(share: LiveShare) {
     const picture = this.pictures.find((candidate) => sameShare(candidate.share, share));
     if (!picture) return;
-    this.askedAt.delete(keyOf(share));
+    this.timings.clear(keyOf(share));
     this.listening.get(keyOf(share))?.();
     this.listening.delete(keyOf(share));
     this.media.drop(picture.video);
@@ -960,20 +958,6 @@ export class RoomClient {
       );
     });
     this.listening.set(keyOf(share), stop);
-  }
-
-  /**
-   * Leaves in the browser's performance timeline how long `share` took to reach `step` of
-   * its arrival since it was asked for, as "graeae watch: <step>": "media connection" once
-   * the tab has one, "turn" once its earlier negotiations are done, "pull" once the
-   * instance has pulled it, "answer" once the media server has the tab's answer, and
-   * "first frame". Nothing reads them: they are for measuring a watch on real media, with
-   * `performance.getEntriesByType("measure")`.
-   */
-  private timed(share: LiveShare, step: WatchStep) {
-    const start = this.askedAt.get(keyOf(share));
-    if (start === undefined) return;
-    performance.measure(`graeae watch: ${step}`, { start, end: performance.now(), detail: keyOf(share) });
   }
 
   /** Runs `negotiation` on the `connection` once every earlier one on it is done. */
@@ -1234,9 +1218,6 @@ function startRequest(kind: ShareKind, offer: Offer, media: MediaClient, handOve
  * cut the last replacement short, or a watch found it blocked.
  */
 type ReplaceWhy = "failed" | "renewed" | "again" | "blocked";
-
-/** A step of a watch's arrival, as `RoomClient.timed` measures it. */
-type WatchStep = "media connection" | "turn" | "pull" | "answer" | "first frame";
 
 /** A share's key: its member and its kind. */
 function keyOf(share: LiveShare): string {
