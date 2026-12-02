@@ -56,7 +56,8 @@
 // The sweep asks the media server which tracks a media connection really has, closes
 // any its records do not account for, and drops any record whose track is gone. It runs
 // at each cut-off, over the connections the cut-off touched, and after a restart, over
-// every connection on record. There is no timed sweep.
+// every connection on record, forgetting each whose tab is gone once nothing is left on
+// it. There is no timed sweep.
 
 import type { IceServer, MediaPurpose } from "../shared/socket/media.ts";
 import type { EncodingPlan } from "../shared/encoding.ts";
@@ -1181,7 +1182,8 @@ export class Shares {
     ]);
     touched.delete("");
     const ended = await this.end(shares, where, subject);
-    ended.push(...(await this.sweep([...touched])));
+    // It forgets the connections it touched itself, below: the usage budget stop none.
+    ended.push(...(await this.sweep(() => true, [...touched])));
     if (!stop) for (const connection of touched) this.forgetIfEmpty(connection);
     return ended;
   }
@@ -1342,23 +1344,31 @@ export class Shares {
    * closed: a live share ends for its watchers too. A record left half-made by a call that
    * never returned (a restart in the middle of it) is dropped, its track closed if the
    * media server made one. Records whose call is still under way are left alone. A
-   * connection the media server cannot be asked about now is left as it is. Returns the
-   * shares that ended.
+   * connection the media server cannot be asked about now is left as it is. A connection
+   * of a tab that is gone (`present` says whether it is still open or in its grace
+   * period), once the sweep has closed everything on it no record accounts for, is
+   * forgotten if nothing is left on it: otherwise it would be asked about after every
+   * restart, for ever. Returns the shares that ended.
    */
-  async sweep(connectionIds?: readonly string[]): Promise<Ended[]> {
+  async sweep(present: (tabId: string) => boolean, connectionIds?: readonly string[]): Promise<Ended[]> {
     const rows = this.sql
       .exec<ConnectionRow>("SELECT id, tab_id, purpose, role, media_id FROM media_connection")
       .toArray()
       .filter((row) => connectionIds === undefined || connectionIds.includes(row.id));
     const ended: Ended[] = [];
     for (const row of rows) {
-      if (typeof row.media_id === "string") ended.push(...(await this.sweepConnection(row.tab_id, row.id, row.media_id)));
+      if (typeof row.media_id === "string") ended.push(...(await this.sweepConnection(row.tab_id, row.id, row.media_id, present)));
       else this.forgetIfEmpty(row.id);
     }
     return ended;
   }
 
-  private async sweepConnection(tabId: string, connectionId: string, mediaId: string): Promise<Ended[]> {
+  private async sweepConnection(
+    tabId: string,
+    connectionId: string,
+    mediaId: string,
+    present: (tabId: string) => boolean,
+  ): Promise<Ended[]> {
     // What the records held before the question: a record made while it was being
     // answered cannot be judged by the answer.
     const before = new Set([
@@ -1419,17 +1429,34 @@ export class Shares {
       }
     }
     for (const track of open) if (!accounted.has(track.name)) await this.closeStray(tabId, mediaId, track);
+    // Asked after the closes, since the tab may have come back while they were under way.
+    if (!present(tabId)) this.forgetIfGone(connectionId);
     return ended;
+  }
+
+  /**
+   * Forgets the connection `id`, whose tab is gone, if nothing is left on it: no share or
+   * watch, and no track no record names whose close waits to be tried again, which a sweep
+   * after a restart is still to find gone if the tries never succeed. True when it was forgotten.
+   */
+  private forgetIfGone(id: string): boolean {
+    const mediaId = this.connectionById(id)?.media_id;
+    if (typeof mediaId === "string" && this.retries.closing(mediaId)) return false;
+    return this.forgetIfEmpty(id);
   }
 
   /** Force-closes `track` on `tabId`'s connection `mediaId`, which no record accounts for; tried again if the close fails. */
   private async closeStray(tabId: string, mediaId: string, track: Track) {
     log.warn("sweep.closed", { tab: tabId, connection: mediaId, track });
+    const id = `${mediaId} ${track.mid}`;
     try {
       await this.media.close(mediaId, [track]);
     } catch {
-      this.retries.failed({ kind: "track", id: `${mediaId} ${track.mid}`, connection: mediaId, track });
+      this.retries.failed({ kind: "track", id, connection: mediaId, track });
+      return;
     }
+    // A try of an earlier sweep's close that failed is needed no more.
+    this.retries.confirmed(id);
   }
 
   /**
@@ -1447,7 +1474,12 @@ export class Shares {
           this.retries.confirmed(due.id);
         } catch {
           this.retries.failed(due);
+          continue;
         }
+        const connection = this.sql
+          .exec<{ id: string; tab_id: string }>("SELECT id, tab_id FROM media_connection WHERE media_id = ?", due.connection!)
+          .toArray()[0];
+        if (connection) touched.set(connection.id, connection.tab_id);
         continue;
       }
       if (due.kind === "share") {
@@ -1469,7 +1501,7 @@ export class Shares {
       touched.set(watch.connection, watch.tab);
       await this.closeWatch(watch, { subject: due.subject });
     }
-    for (const [connection, tab] of touched) if (!present(tab)) this.forgetIfEmpty(connection);
+    for (const [connection, tab] of touched) if (!present(tab)) this.forgetIfGone(connection);
   }
 
   /** When the next failed close is due to be tried again, or null when none is. */

@@ -170,7 +170,9 @@ export class Instance extends DurableObject<Env> {
       log.error("error", error, { during });
       return [];
     };
-    const ended: Ended[] = await this.shares.sweep().catch(failed("the sweep after a restart"));
+    const ended: Ended[] = await this.shares
+      .sweep((tab) => this.signaling.holds(tab))
+      .catch(failed("the sweep after a restart"));
     // A hand-over the restart cut short after its new share went live ends its old one, and
     // a share whose end had begun is closed again.
     ended.push(...(await this.shares.finishEnds().catch(failed("finishing ends after a restart"))));

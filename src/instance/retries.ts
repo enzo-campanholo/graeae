@@ -75,6 +75,11 @@ export class Retries {
     this.save(retries.filter((other) => other.id !== id));
   }
 
+  /** Whether the close of a track no record names, on the media connection `connection`, waits to be tried again. */
+  closing(connection: string): boolean {
+    return this.all().some((retry) => retry.kind === "track" && retry.connection === connection);
+  }
+
   /** The retries whose time has come. */
   due(): Retry[] {
     const now = Date.now();

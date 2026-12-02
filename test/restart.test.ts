@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { LiveShare } from "../src/shared/socket/index.ts";
-import { startInstance, type TestInstance } from "./harness.ts";
+import { startInstance, type TestBrowser, type TestInstance } from "./harness.ts";
 import { addMember, connectMedia, setUpOwner, shareWebcam, startScreen, startWatching, startWebcam, watch } from "./steps.ts";
 import { openRoom, type Tab } from "./sockets.ts";
 
@@ -228,6 +228,154 @@ describe("an empty media connection", () => {
     await vi.waitFor(() => expect(instance.media.calls("tracks")).toBe(2));
     await owner.fetch("/api/me");
     expect(instance.media.calls("tracks")).toBe(2);
+  });
+});
+
+/**
+ * The owner removes `member` while the cut-off's sweep waits on the media server for the
+ * member's media connection, and the instance restarts before the cut-off forgets it:
+ * the member's tab, whose device is gone, is never back.
+ */
+async function removedAsTheInstanceRestarts(instance: TestInstance, owner: TestBrowser, member: string) {
+  const sweeping = instance.media.hold("tracks");
+  const removed = await owner.fetch(`/api/owner/people/${member}`, { method: "DELETE" });
+  expect(removed.status).toBe(204);
+  await sweeping.reached;
+  await instance.restart();
+}
+
+/** Wakes the restarted instance with a request of `browser`'s, and waits for its sweep after the restart to finish. */
+async function sweptAfterRestart(instance: TestInstance, browser: TestBrowser) {
+  const swept = () => instance.logs().filter((line) => line.event === "restart.swept").length;
+  const before = swept();
+  expect((await browser.fetch("/api/me")).status).toBe(200);
+  await vi.waitFor(() => expect(swept()).toBe(before + 1));
+}
+
+/**
+ * The owner sharing a webcam and a screen, and Bia watching the screen on her receiving
+ * connection, which also carries a pull of the webcam the media server made although it
+ * reported the pull failed: a track no record accounts for.
+ */
+async function biaWithAStrayPull() {
+  const instance = await startInstance();
+  const owner = instance.browser();
+  const room = await setUpOwner(owner);
+  const { browser: bia } = await addMember(instance, owner, "Bia");
+  const { tab: ownerTab, state: ownerState } = await openRoom(owner, room);
+  const { tab: biaTab, state: biaState } = await openRoom(bia, room);
+  await ownerTab.next(); // Bia arrived
+  await shareWebcam(ownerTab);
+  await biaTab.next(); // the owner's webcam went live
+  startScreen(ownerTab, { audio: null, video: "2" });
+  expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "published" } });
+  expect(await ownerTab.next()).toMatchObject({ type: "shares", change: { type: "started" } });
+  expect(await biaTab.next()).toMatchObject({ type: "shares", change: { type: "started" } });
+  const ownersWebcam: LiveShare = { member: ownerState.people.you.id, kind: "webcam" };
+  await connectMedia(biaTab, "receiving");
+  await watch(biaTab, { member: ownersWebcam.member, kind: "screen" });
+  instance.media.fail("pull", { done: true });
+  startWatching(biaTab, ownersWebcam);
+  expect(await biaTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: ownersWebcam } });
+  expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 2]);
+  return { instance, owner, biaId: biaState.people.you.id };
+}
+
+describe("a media connection no tab is left to use", () => {
+  it("is swept once after a restart, then forgotten", async () => {
+    const { instance, owner, biasWebcam } = await ownerAndBia();
+    await removedAsTheInstanceRestarts(instance, owner, biasWebcam.member);
+
+    await sweptAfterRestart(instance, owner);
+    // The cut-off's, then the owner's and Bia's.
+    expect(instance.media.calls("tracks")).toBe(3);
+
+    // The next restart asks about the owner's alone, whose tab is in its grace period.
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(4);
+  });
+
+  it("is kept when the media server cannot be asked about it, and asked about after the next restart", async () => {
+    const { instance, owner, biasWebcam } = await ownerAndBia();
+    await removedAsTheInstanceRestarts(instance, owner, biasWebcam.member);
+    instance.media.fail("tracks");
+    instance.media.fail("tracks");
+
+    await sweptAfterRestart(instance, owner);
+    expect(instance.logs().filter((line) => line.event === "sweep.skipped")).toHaveLength(2);
+
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    // The owner's and Bia's, asked again.
+    expect(instance.media.calls("tracks")).toBe(5);
+
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(6);
+  });
+
+  it("is forgotten once the sweep has closed the track on it no record accounts for", async () => {
+    const { instance, owner, biaId } = await biaWithAStrayPull();
+    await removedAsTheInstanceRestarts(instance, owner, biaId);
+
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 0]);
+    expect(instance.media.calls("tracks")).toBe(3);
+
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(4);
+  });
+
+  it("is kept while the close of such a track fails, and forgotten once a try closes it", async () => {
+    const { instance, owner, biaId } = await biaWithAStrayPull();
+    await removedAsTheInstanceRestarts(instance, owner, biaId);
+    instance.media.fail("close");
+    instance.media.fail("close");
+
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 1]);
+    // Still on record: the next restart asks about it again, and its close fails again.
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(5);
+    expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 1]);
+
+    // The close is tried again, and succeeds.
+    await instance.clock.advance(5 * SECOND);
+    expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 0]);
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(6);
+  });
+});
+
+describe("a media connection of a tab in its grace period after a restart", () => {
+  it("is kept by the sweep, for the tab to share on when it is back", async () => {
+    const { instance, bia, room, biaTab } = await ownerAndBia();
+
+    await instance.restart();
+    const { tab: back } = await openRoom(bia, room, { tab: biaTab.id });
+    await vi.waitFor(() => expect(instance.logs().filter((line) => line.event === "restart.swept")).toHaveLength(2));
+
+    startWebcam(back);
+    expect(await back.next()).toMatchObject({ type: "media", change: { type: "published" } });
+  });
+
+  it("is kept when the tab is back before the sweep has finished with it", async () => {
+    const { instance, owner, bia, room, biaTab } = await ownerAndBia();
+    const sweeping = instance.media.hold("tracks");
+
+    await instance.restart();
+    expect((await owner.fetch("/api/me")).status).toBe(200);
+    await sweeping.reached;
+    const { tab: back } = await openRoom(bia, room, { tab: biaTab.id });
+    sweeping.release();
+    await vi.waitFor(() => expect(instance.logs().filter((line) => line.event === "restart.swept")).toHaveLength(2));
+
+    startWebcam(back);
+    expect(await back.next()).toMatchObject({ type: "media", change: { type: "published" } });
   });
 });
 
