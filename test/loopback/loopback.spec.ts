@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { SOUND_AFTER_MS, SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { StatsAcrossSeen, StatsLineSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
+import type { StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -185,4 +185,16 @@ test("a stopped share and an ended watch have no stats lines, and a later share 
   const measured = seen.lines.again.filter(({ bitrate }) => bitrate !== undefined);
   expect(streams(measured)).toEqual(streams(seen.lines.again));
   for (const { bitrate } of measured) expect(bitrate).toBeGreaterThan(0);
+});
+
+// While the receiving connection is replaced, the room client still holds the old one's
+// pictures until each share is pulled again onto the new one, whose sections may have
+// the same mids (the stand-in's do): a watch on the old connection that ends then is let
+// go of there, never on the new one.
+
+test("a watch that ends while the receiving connection is replaced leaves the stats lines of a watch on the new one with its mid", async ({ page }) => {
+  const seen = await scenario<StatsReplacedSeen>(page, "statsAcrossAReplacement()");
+
+  expect(seen.mids.after).toBe(seen.mids.before);
+  expect([...new Set(seen.lines.map(({ direction, mid }) => `${direction} ${mid}`))]).toEqual([`in ${seen.mids.after}`]);
 });

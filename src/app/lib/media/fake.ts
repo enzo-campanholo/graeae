@@ -19,7 +19,7 @@ import { encodingPlan, TWO_QUALITIES, type EncodingPlan, type QualityName } from
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
 import { screenCapture, type BrowserFamily } from "./capture.ts";
-import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
+import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
 import type { FakeMediaControl } from "./fake-control.ts";
 import type { TransportTotals } from "./transport.ts";
 import { follow, NotesBoard, readingOf, STEP_DOWN, type SharerNotes } from "./sending.ts";
@@ -232,7 +232,7 @@ export class FakeMediaClient implements MediaClient {
     this.pulled.add(video);
     if (audio !== undefined) this.pulled.add(audio);
     const sections = Math.max(...[...this.pulled].map(Number)) + 1;
-    return { answer: this.standIn("a stand-in answer", sections), stream: null };
+    return { answer: this.standIn("a stand-in answer", sections), stream: null, pulled: { video } };
   }
 
   received(video: string, heard: (quality: QualityName | null) => void): () => void {
@@ -250,8 +250,8 @@ export class FakeMediaClient implements MediaClient {
     return control().reportEvery;
   }
 
-  drop(video: string) {
-    void video;
+  drop(pulled: Pulled) {
+    void pulled;
   }
 
   setAudio(capture: Capture, on: boolean) {

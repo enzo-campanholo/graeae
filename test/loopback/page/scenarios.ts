@@ -4,7 +4,7 @@
 // what it saw for `loopback.spec.ts` to check.
 
 import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
-import type { Capture } from "../../../src/app/lib/media/client.ts";
+import type { Capture, Pulled } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
 import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
@@ -14,6 +14,7 @@ import type { LogRequest, TabEvent } from "../../../src/shared/socket/log.ts";
 import type {
   StatsAcrossSeen,
   StatsLineSeen,
+  StatsReplacedSeen,
   WatchesSeen,
   RunSeen,
   ShareSeen,
@@ -57,6 +58,12 @@ function tone(): MediaStreamTrack {
 class Run {
   readonly client: BrowserMediaClient;
   readonly server = new StandInMediaServer();
+  /** The media server's end of the tab's receiving connection now: `server`'s, or a replacement's. */
+  private receivingEnd = this.server;
+  /** The ends of the receiving connections replaced, closed with the run. */
+  private readonly replaced: StandInMediaServer[] = [];
+  /** Each watch's pull, and the end it was pulled on. */
+  private readonly pulls = new Map<Watched, { pulled: Pulled; end: StandInMediaServer }>();
   /** The tone of each watch with a sound, as its sharer sends it, and whether its sharer has turned it off. */
   private readonly tones: MediaStreamTrack[] = [];
   private silent = false;
@@ -132,9 +139,10 @@ class Run {
     const sounds = sound ? [tone()] : [];
     for (const track of sounds) track.enabled = !this.silent;
     this.tones.push(...sounds);
-    const { offer, mids } = await this.server.pull(picture, ...sounds);
+    const end = this.receivingEnd;
+    const { offer, mids } = await end.pull(picture, ...sounds);
     const [mid, audio] = mids as [string, string | undefined];
-    const { answer, stream } = await this.client.pull(offer, kind, mid, audio);
+    const { answer, stream, pulled } = await this.client.pull(offer, kind, mid, audio);
     // Played, as the stage plays it: Chromium takes a sound out of its jitter buffer only
     // as something plays it. With its sound on, which needs no gesture under the config's
     // autoplay policy: Chromium reads a muted sound's level as 0, a silent second, which the
@@ -142,7 +150,7 @@ class Run {
     const element = document.createElement("video");
     element.srcObject = stream;
     void element.play().catch(() => undefined);
-    await this.server.pulled(this.note(answer, "receiving"));
+    await end.pulled(this.note(answer, "receiving"));
     const targets = { video: this.receiver(mid).jitterBufferTarget, ...(audio ? { audio: this.receiver(audio).jitterBufferTarget } : {}) };
     const quality = await new Promise<string | null>((resolve) => {
       const stop = this.client.received(mid, (heard) => {
@@ -156,7 +164,9 @@ class Run {
         resolve(null);
       }, 5000);
     });
-    return { mid, ...(audio ? { audio } : {}), answered: directionOf(answer, mid), quality, targets };
+    const watched: Watched = { mid, ...(audio ? { audio } : {}), answered: directionOf(answer, mid), quality, targets };
+    this.pulls.set(watched, { pulled, end });
+    return watched;
   }
 
   /**
@@ -241,15 +251,36 @@ class Run {
     return steered;
   }
 
-  /** Stops watching the share on `mid`, as the room client does: no negotiation until the next. */
-  async unwatch(mid: string) {
-    await this.server.unpull(mid);
-    this.client.drop(mid);
+  /**
+   * Stops watching `watched`, as the room client does once the instance has closed its
+   * pull: no negotiation until the next.
+   */
+  async unwatch(watched: Watched) {
+    const { pulled, end } = this.pulls.get(watched)!;
+    for (const mid of [watched.mid, ...(watched.audio === undefined ? [] : [watched.audio])]) await end.unpull(mid);
+    this.client.drop(pulled);
+  }
+
+  /**
+   * Replaces the receiving connection, as on a renewed relay credential: the watches on
+   * the old one go on until `retire`, and the next is pulled onto the new one, whose
+   * sections the stand-in numbers from the start again.
+   */
+  replace() {
+    this.client.replace([], () => undefined);
+    this.replaced.push(this.receivingEnd);
+    this.receivingEnd = new StandInMediaServer();
+  }
+
+  /** Closes the receiving connection the last `replace` replaced. */
+  retire() {
+    this.client.retire();
   }
 
   close() {
     this.client.close();
     this.server.close();
+    for (const end of [this.receivingEnd, ...this.replaced]) if (end !== this.server) end.close();
   }
 }
 
@@ -296,7 +327,7 @@ export async function watchOnAnEndedWatchsSection(): Promise<WatchSeen> {
   await run.share();
   await run.share();
   const first = await run.watch();
-  await run.unwatch(first.mid);
+  await run.unwatch(first);
   await run.share();
   await run.answeredRestart();
   const watch = await run.watch();
@@ -364,8 +395,7 @@ export async function webcamShare(): Promise<WatchesSeen> {
 export async function webcamOnAScreenSharesSection(): Promise<WatchesSeen> {
   const run = new Run();
   const screen = await run.watch("screen", true);
-  await run.unwatch(screen.mid);
-  await run.unwatch(screen.audio!);
+  await run.unwatch(screen);
   const webcam = await run.watch("webcam");
   run.close();
   return { watches: [screen, webcam], received: [] };
@@ -424,7 +454,7 @@ export async function statsAcross(): Promise<StatsAcrossSeen> {
   const live = await taken();
 
   first.stop();
-  await run.unwatch(watched.mid);
+  await run.unwatch(watched);
   await taken();
   await ticks();
   const ended = await taken();
@@ -442,4 +472,27 @@ export async function statsAcross(): Promise<StatsAcrossSeen> {
     ],
     lines,
   };
+}
+
+/**
+ * A watch on the receiving connection; the connection replaced, and a second watch pulled
+ * onto the new one, which the stand-in puts on the same mid; then the first watch's share
+ * ends before the replacement is through, as the room client hears it, and the lines of a
+ * few of the client's `stats` ticks after.
+ */
+export async function statsAcrossAReplacement(): Promise<StatsReplacedSeen> {
+  const run = new Run(STATS_TICK_MS);
+  const taken = statsLines();
+  const ticks = () => new Promise((resolve) => setTimeout(resolve, STATS_TICK_MS * 4));
+
+  const before = await run.watch();
+  run.replace();
+  const after = await run.watch();
+  await run.unwatch(before);
+  await taken();
+  await ticks();
+  const lines = await taken();
+  run.retire();
+  run.close();
+  return { mids: { before: before.mid, after: after.mid }, lines };
 }

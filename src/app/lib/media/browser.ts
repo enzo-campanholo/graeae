@@ -19,7 +19,7 @@ import { encodingPlan, type Codec, type Degradation, type EncodingPlan, type Qua
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
 import { browserFamily, isScreenAudio, screenCapture, stereoOpus, type BrowserFamily } from "./capture.ts";
-import type { Capture, MediaClient, MediaHealth, Offer } from "./client.ts";
+import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
 import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
@@ -54,10 +54,8 @@ interface Peer {
   watching: Map<string, Pulled>;
 }
 
-/** One watch's pull on the receiving connection, by its picture's mid. */
-interface Pulled {
-  video: string;
-}
+/** What a live stream carries, for its `stats` lines: a share's capture on the sending connection, a watch's pull on the receiving one. */
+type Carrying = Capture | Pulled;
 
 export class BrowserMediaClient implements MediaClient {
   readonly browser: BrowserFamily = browserFamily(navigator.userAgent);
@@ -77,8 +75,8 @@ export class BrowserMediaClient implements MediaClient {
   private readonly following = new Map<Capture, () => void>();
   /** The notes on each live share, for its sharer. */
   private readonly board = new NotesBoard<Capture>();
-  /** Each watched screen share's sound steered to just after its picture, by the sound's mid on the receiving connection. */
-  private readonly steering = new Map<string, { picture: string; stop: () => void }>();
+  /** Each watched screen share's sound steered to just after its picture, by the sound's mid on the receiving connection, with its pull. */
+  private readonly steering = new Map<string, { picture: string; pulled: Pulled; stop: () => void }>();
   /** How often each connection's `stats` lines go in the page's log. */
   private readonly statsEvery: number;
 
@@ -194,11 +192,11 @@ export class BrowserMediaClient implements MediaClient {
     // browser goes on reporting a stopped share's or ended watch's stream, its counters
     // frozen, whatever its transceiver's direction says by then: only what `sharing` and
     // `watching` hold counts, and with nothing live the connection is not read at all.
-    const counted: Counted = new Map();
+    const counted: Counted<Carrying> = new Map();
     const watching = new Map<string, Pulled>();
     const stopStats = every(this.statsEvery, () => {
       if (!current()) return;
-      const live = purpose === "sending" ? this.sharing() : watching;
+      const live: ReadonlyMap<string, Carrying> = purpose === "sending" ? this.sharing() : watching;
       if (live.size === 0) {
         counted.clear();
         return;
@@ -402,40 +400,46 @@ export class BrowserMediaClient implements MediaClient {
     const answer = await connection.createAnswer();
     await connection.setLocalDescription({ type: "answer", sdp: stereoOpus(answer.sdp ?? "") });
     if (!connection.localDescription) throw new Error("The browser made no answer");
-    if (kind === "screen" && audio !== undefined) this.steer(connection, audio, video);
-    this.watch(video, audio);
-    return { answer: connection.localDescription.sdp, stream: new MediaStream(tracks) };
+    const pulled = this.watch(video, audio);
+    if (kind === "screen" && audio !== undefined) this.steer(connection, audio, pulled);
+    return { answer: connection.localDescription.sdp, stream: new MediaStream(tracks), pulled };
   }
 
   /**
-   * Counts the watch whose picture is on `video` and sound on `audio` as live, for the
-   * `stats` lines: a new pull, so measured from its own counters, never an earlier
-   * watch's on the same sections. An earlier watch on either section is over.
+   * The pull of the watch whose picture is on `video` and sound on `audio`, counted as
+   * live for the `stats` lines: a new pull, so measured from its own counters, never an
+   * earlier watch's on the same sections. An earlier watch on either section is over.
    */
-  private watch(video: string, audio: string | undefined) {
+  private watch(video: string, audio: string | undefined): Pulled {
+    const pulled: Pulled = { video };
     const watching = this.peers.receiving?.watching;
-    if (!watching) return;
+    if (!watching) return pulled;
     const mids = audio === undefined ? [video] : [video, audio];
     for (const mid of mids) {
       const earlier = watching.get(mid);
-      if (earlier) this.unwatch(earlier.video);
+      if (earlier) this.unwatch(earlier);
     }
-    const pulled: Pulled = { video };
     for (const mid of mids) watching.set(mid, pulled);
+    return pulled;
   }
 
-  /** The watch whose picture is on `video` is over: its streams have no more `stats` lines. */
-  private unwatch(video: string) {
+  /**
+   * The watch `pulled` is over: its streams have no more `stats` lines. One on a receiving
+   * connection since replaced has none already, and the new one's watches on its mids are
+   * left alone.
+   */
+  private unwatch(pulled: Pulled) {
     const watching = this.peers.receiving?.watching;
-    for (const [mid, pulled] of watching ?? []) if (pulled.video === video) watching?.delete(mid);
+    for (const [mid, live] of watching ?? []) if (live === pulled) watching?.delete(mid);
   }
 
   /**
    * Each second, sets the delay of the sound on `sound` from how much longer it took than
-   * the picture on `picture` over the second before (`soundAfterPicture`, `soundDelay`).
+   * the picture of `pulled` over the second before (`soundAfterPicture`, `soundDelay`).
    * The picture's delay is never moved.
    */
-  private steer(connection: RTCPeerConnection, sound: string, picture: string) {
+  private steer(connection: RTCPeerConnection, sound: string, pulled: Pulled) {
+    const picture = pulled.video;
     const soundReceiver = this.transceiver(sound)?.receiver;
     const pictureReceiver = this.transceiver(picture)?.receiver;
     if (!soundReceiver || !pictureReceiver || !("jitterBufferTarget" in soundReceiver)) return;
@@ -457,7 +461,7 @@ export class BrowserMediaClient implements MediaClient {
         })
         .catch(() => undefined);
     });
-    this.steering.set(sound, { picture, stop });
+    this.steering.set(sound, { picture, pulled, stop });
   }
 
   /** Stops steering the sound on `sound`, which keeps the delay it has. */
@@ -492,12 +496,13 @@ export class BrowserMediaClient implements MediaClient {
     return stats ? transportTotals(stats.values() as Iterable<StatsEntry>) : null;
   }
 
-  drop(video: string) {
+  drop(pulled: Pulled) {
     // The media server has closed the pull, so nothing arrives on it. Its transceivers
     // stay on the receiving connection until the media server's next offer settles them,
     // and the browser goes on reporting their streams: they have no more `stats` lines.
-    for (const [sound, { picture }] of this.steering) if (picture === video) this.unsteer(sound);
-    this.unwatch(video);
+    // Only this pull's: a share pulled onto a replacement of the connection may be on the same mids.
+    for (const [sound, steered] of this.steering) if (steered.pulled === pulled) this.unsteer(sound);
+    this.unwatch(pulled);
   }
 
   setAudio(capture: Capture, on: boolean) {

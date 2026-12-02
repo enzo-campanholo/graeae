@@ -72,6 +72,7 @@ import {
   type MediaClient,
   type MediaHealth,
   type Offer,
+  type Pulled,
 } from "./media/index.ts";
 import { renewal } from "./media/renewal.ts";
 import type { SharerNotes } from "./media/sending.ts";
@@ -131,6 +132,8 @@ export interface Picture {
   video: string;
   /** The share's picture; null when there is none to show (the fake media client). */
   stream: MediaStream | null;
+  /** Its pull, for the media client to let go of once the instance closes it. */
+  pulled: Pulled;
   /** The quality it arrives at, from the frames received; null before the first. */
   received: QualityName | null;
 }
@@ -899,7 +902,7 @@ export class RoomClient {
     this.askedAt.delete(keyOf(share));
     this.listening.get(keyOf(share))?.();
     this.listening.delete(keyOf(share));
-    this.media.drop(picture.video);
+    this.media.drop(picture.pulled);
     this.pictures = this.pictures.filter((candidate) => candidate !== picture);
   }
 
@@ -944,8 +947,8 @@ export class RoomClient {
    * this gives, once it settles.
    */
   private async takePull(share: LiveShare, { offer, video, audio }: { offer: string; video: string; audio?: string }): Promise<string> {
-    const { answer, stream } = await this.media.pull(offer, share.kind, video, audio);
-    this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, received: null }];
+    const { answer, stream, pulled } = await this.media.pull(offer, share.kind, video, audio);
+    this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, pulled, received: null }];
     this.listen(share, video);
     await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
     return answer;

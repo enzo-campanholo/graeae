@@ -82,3 +82,13 @@ export interface StatsAcrossSeen {
   /** The lines of each step: both live, both ended, the second two live. */
   lines: { live: StatsLineSeen[]; ended: StatsLineSeen[]; again: StatsLineSeen[] };
 }
+
+/**
+ * A watch, then a second on a replacement of the receiving connection, with the first
+ * ended before the replacement is through, and the `stats` lines the tab logged after.
+ */
+export interface StatsReplacedSeen {
+  /** The mid each watch arrived on: the first's on the replaced connection, the second's on its replacement. */
+  mids: { before: string; after: string };
+  lines: StatsLineSeen[];
+}

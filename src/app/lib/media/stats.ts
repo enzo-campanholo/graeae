@@ -107,10 +107,11 @@ export interface PairSummary {
 /**
  * Each stream's entry at the last summary, by its stats id: its counters only ever grow,
  * so the change since then gives the bitrate and the means over this reading alone. With
- * it, what the stream carried then (`live`'s), so a later share or watch on its mid is
+ * it, what the stream carried then (`live`'s: in `browser.ts`, a share's capture or a
+ * watch's pull, told apart by identity alone), so a later share or watch on its mid is
  * never measured against an earlier one's counters.
  */
-export type Counted = Map<string, { entry: StatsEntry; carrying?: object }>;
+export type Counted<Carrying = unknown> = Map<string, { entry: StatsEntry; carrying?: Carrying }>;
 
 /**
  * The summary of every stream in `entries`, updating `counted` for the next one's
@@ -123,11 +124,11 @@ export type Counted = Map<string, { entry: StatsEntry; carrying?: object }>;
  * as a new one, with no bitrate or means until its next reading. Without `live`, every
  * stream is summarised.
  */
-export function streamSummaries(
+export function streamSummaries<Carrying>(
   entries: Iterable<StatsEntry>,
-  counted: Counted,
+  counted: Counted<Carrying>,
   captures: ReadonlyMap<string, CaptureNow> = new Map(),
-  live?: ReadonlyMap<string, object>,
+  live?: ReadonlyMap<string, Carrying>,
 ): StreamSummary[] {
   const all = [...entries];
   const pair = pairInUse(all);
@@ -139,14 +140,18 @@ export function streamSummaries(
   for (const entry of all) {
     const out = entry.type === "outbound-rtp";
     if (!out && entry.type !== "inbound-rtp") continue;
+    // Every browser graeae supports gives these entries a `mid`: Chromium from 105, Firefox
+    // from 135, which the README's current stable (161) and the 153 ESR are both past
+    // (MDN's browser-compat-data 8.1.11, `RTCStatsReport` `type_inbound-rtp.mid` and
+    // `type_outbound-rtp.mid`) [source]. An older Firefox would log no stream at all.
     const carrying = live?.get(String(entry.mid));
-    if (live && !carrying) {
+    if (live && carrying === undefined) {
       counted.delete(entry.id);
       continue;
     }
     const last = counted.get(entry.id);
     const before = last?.carrying === carrying ? last?.entry : undefined;
-    counted.set(entry.id, carrying ? { entry, carrying } : { entry });
+    counted.set(entry.id, carrying === undefined ? { entry } : { entry, carrying });
     const elapsed = change(entry, before, "timestamp");
     const bytes = change(entry, before, out ? "bytesSent" : "bytesReceived");
     const bitrate = elapsed && elapsed > 0 && bytes !== undefined ? Math.round((bytes * 8 * 1000) / elapsed) : undefined;

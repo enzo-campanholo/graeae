@@ -297,7 +297,8 @@ describe("the media connection's statistics, told which streams are live", () =>
     ]);
   });
 
-  // The media server puts a later watch on an ended watch's section, and the browser may
+  // The media server gives a later watch a new section (`docs/media-server.md`, ticket 61),
+  // but the stand-in puts it on an ended watch's, the harder case, and the browser may
   // report it under the same stats id, its counters starting again.
   it("give a watch on an ended watch's mid no bitrate against the ended watch's counters, then its own", () => {
     const counted: Counted = new Map();

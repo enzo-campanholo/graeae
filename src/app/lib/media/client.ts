@@ -46,6 +46,17 @@ export interface Capture {
  */
 export type MediaHealth = "fine" | "faltering" | "failed";
 
+/**
+ * One watch's pull onto the receiving connection, as `pull` made it: what `drop` lets go
+ * of. Not its mid alone: while the receiving connection is replaced, the old one's watches
+ * go on as the new one's are pulled, and the new one's sections may have the old one's
+ * mids.
+ */
+export interface Pulled {
+  /** The mid its picture arrives on. */
+  readonly video: string;
+}
+
 /** An offer to send a capture over the sending connection, for the instance to answer. */
 export interface Offer {
   /** The browser's SDP offer. */
@@ -135,9 +146,14 @@ export interface MediaClient {
    * and makes the answer to send back. `stream` is the share's picture and sound; null
    * when there is none. A share of `kind` "screen" plays its picture `WATCH_DELAY_MS`
    * behind and its sound just after the picture; a webcam share as soon as it can
-   * (`watch-delay.ts`).
+   * (`watch-delay.ts`). `pulled` is what `drop` lets go of once the pull is closed.
    */
-  pull(offer: string, kind: ShareKind, video: string, audio?: string): Promise<{ answer: string; stream: MediaStream | null }>;
+  pull(
+    offer: string,
+    kind: ShareKind,
+    video: string,
+    audio?: string,
+  ): Promise<{ answer: string; stream: MediaStream | null; pulled: Pulled }>;
   /**
    * Reports the quality the watched share on `video` arrives at, now and whenever it
    * changes, to `heard`: 720p or 1080p, from the frames received, or null before the
@@ -154,8 +170,8 @@ export interface MediaClient {
    * The fake's can be set shorter, so a journey need not wait a minute for a report.
    */
   readonly reportEvery: number;
-  /** Lets go of the watched share on `video`, whose pull the instance has closed. */
-  drop(video: string): void;
+  /** Lets go of the watched share `pull` made `pulled` for, whose pull the instance has closed. */
+  drop(pulled: Pulled): void;
   /** Turns a live capture's sound on or off, without stopping the share. */
   setAudio(capture: Capture, on: boolean): void;
   /** Stops sending `capture` and stops capturing it. Safe to call more than once. */
