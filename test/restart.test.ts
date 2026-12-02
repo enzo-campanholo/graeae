@@ -349,6 +349,28 @@ describe("a media connection no tab is left to use", () => {
     await sweptAfterRestart(instance, owner);
     expect(instance.media.calls("tracks")).toBe(6);
   });
+
+  it("is forgotten once a sweep finds gone a track whose close waits to be tried again", async () => {
+    const { instance, owner, biaId } = await biaWithAStrayPull();
+    await removedAsTheInstanceRestarts(instance, owner, biaId);
+    // The media server closes the track but its answer is lost: the close waits to be tried again.
+    instance.media.fail("close", { done: true });
+
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([2, 0]);
+    expect(instance.media.calls("tracks")).toBe(3);
+    const closes = instance.media.calls("close");
+
+    // The next sweep finds nothing left on it, though the close was never tried again.
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(5);
+    expect(instance.media.calls("close")).toBe(closes);
+
+    await instance.restart();
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.calls("tracks")).toBe(6);
+  });
 });
 
 describe("a media connection of a tab in its grace period after a restart", () => {
@@ -356,8 +378,8 @@ describe("a media connection of a tab in its grace period after a restart", () =
     const { instance, bia, room, biaTab } = await ownerAndBia();
 
     await instance.restart();
+    await sweptAfterRestart(instance, bia);
     const { tab: back } = await openRoom(bia, room, { tab: biaTab.id });
-    await vi.waitFor(() => expect(instance.logs().filter((line) => line.event === "restart.swept")).toHaveLength(2));
 
     startWebcam(back);
     expect(await back.next()).toMatchObject({ type: "media", change: { type: "published" } });
@@ -368,11 +390,11 @@ describe("a media connection of a tab in its grace period after a restart", () =
     const sweeping = instance.media.hold("tracks");
 
     await instance.restart();
-    expect((await owner.fetch("/api/me")).status).toBe(200);
+    const swept = sweptAfterRestart(instance, owner);
     await sweeping.reached;
     const { tab: back } = await openRoom(bia, room, { tab: biaTab.id });
     sweeping.release();
-    await vi.waitFor(() => expect(instance.logs().filter((line) => line.event === "restart.swept")).toHaveLength(2));
+    await swept;
 
     startWebcam(back);
     expect(await back.next()).toMatchObject({ type: "media", change: { type: "published" } });

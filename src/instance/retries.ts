@@ -27,20 +27,25 @@ export interface Subject {
   at: number;
 }
 
+/** What a forced close that failed closes: a share or watch record, by its id, or a track no record names. */
+export type Closing =
+  | { kind: "share" | "watch"; id: string }
+  | {
+      kind: "track";
+      /** Its media connection and mid. */
+      id: string;
+      /** Where it is and what it is. */
+      connection: string;
+      track: Track;
+    };
+
 /** A forced close that failed, and when it is tried next. */
-export interface Retry {
-  /** The share or watch record whose close failed, or a track no record names. */
-  kind: "share" | "watch" | "track";
-  /** The record's id; for a track, its media connection and mid. */
-  id: string;
-  /** For a track: where it is and what it is. */
-  connection?: string;
-  track?: Track;
+export type Retry = Closing & {
   /** How many tries have failed so far. */
   tries: number;
   next: number;
   subject?: Subject;
-}
+};
 
 export class Retries {
   /** `schedule` is called whenever the next try (`next`) may have changed, so the instance can set its alarm. */
@@ -50,14 +55,14 @@ export class Retries {
   ) {}
 
   /** A close failed: tries it again after the next wait of the backoff. */
-  failed(what: Pick<Retry, "kind" | "id" | "connection" | "track">, subject?: Subject) {
+  failed(what: Closing, subject?: Subject) {
     const retries = this.all();
     const before = retries.find((retry) => retry.id === what.id);
     const tries = (before?.tries ?? 0) + 1;
+    const closing: Closing =
+      what.kind === "track" ? { kind: what.kind, id: what.id, connection: what.connection, track: what.track } : { kind: what.kind, id: what.id };
     const retry: Retry = {
-      kind: what.kind,
-      id: what.id,
-      ...(what.connection ? { connection: what.connection, track: what.track } : {}),
+      ...closing,
       tries,
       next: Date.now() + retryDelay(tries),
       ...((before?.subject ?? subject) ? { subject: before?.subject ?? subject } : {}),
@@ -75,9 +80,9 @@ export class Retries {
     this.save(retries.filter((other) => other.id !== id));
   }
 
-  /** Whether the close of a track no record names, on the media connection `connection`, waits to be tried again. */
-  closing(connection: string): boolean {
-    return this.all().some((retry) => retry.kind === "track" && retry.connection === connection);
+  /** The closes of tracks no record names, on the media connection `connection`, that wait to be tried again. */
+  strayCloseWaits(connection: string): Extract<Retry, { kind: "track" }>[] {
+    return this.all().filter((retry): retry is Extract<Retry, { kind: "track" }> => retry.kind === "track" && retry.connection === connection);
   }
 
   /** The retries whose time has come. */

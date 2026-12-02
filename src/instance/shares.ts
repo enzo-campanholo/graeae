@@ -1429,6 +1429,10 @@ export class Shares {
       }
     }
     for (const track of open) if (!accounted.has(track.name)) await this.closeStray(tabId, mediaId, track);
+    // A track an earlier close failed on that is gone now needs no more tries, whether that
+    // close went through after all or the media server closed it itself: otherwise a close
+    // that kept failing would keep the connection on record for ever.
+    for (const waiting of this.retries.strayCloseWaits(mediaId)) if (!openTrack(waiting.track.name)) this.retries.confirmed(waiting.id);
     // Asked after the closes, since the tab may have come back while they were under way.
     if (!present(tabId)) this.forgetIfGone(connectionId);
     return ended;
@@ -1441,7 +1445,7 @@ export class Shares {
    */
   private forgetIfGone(id: string): boolean {
     const mediaId = this.connectionById(id)?.media_id;
-    if (typeof mediaId === "string" && this.retries.closing(mediaId)) return false;
+    if (typeof mediaId === "string" && this.retries.strayCloseWaits(mediaId).length > 0) return false;
     return this.forgetIfEmpty(id);
   }
 
@@ -1470,15 +1474,13 @@ export class Shares {
     for (const due of this.retries.due()) {
       if (due.kind === "track") {
         try {
-          await this.media.close(due.connection!, [due.track!]);
+          await this.media.close(due.connection, [due.track]);
           this.retries.confirmed(due.id);
         } catch {
           this.retries.failed(due);
           continue;
         }
-        const connection = this.sql
-          .exec<{ id: string; tab_id: string }>("SELECT id, tab_id FROM media_connection WHERE media_id = ?", due.connection!)
-          .toArray()[0];
+        const connection = this.connectionByMediaId(due.connection);
         if (connection) touched.set(connection.id, connection.tab_id);
         continue;
       }
@@ -1723,6 +1725,13 @@ export class Shares {
   private connectionById(id: string): ConnectionRow | undefined {
     return this.sql
       .exec<ConnectionRow>("SELECT id, tab_id, purpose, role, media_id FROM media_connection WHERE id = ?", id)
+      .toArray()[0];
+  }
+
+  /** The connection the media server knows as `mediaId`. */
+  private connectionByMediaId(mediaId: string): ConnectionRow | undefined {
+    return this.sql
+      .exec<ConnectionRow>("SELECT id, tab_id, purpose, role, media_id FROM media_connection WHERE media_id = ?", mediaId)
       .toArray()[0];
   }
 
