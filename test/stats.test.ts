@@ -267,3 +267,60 @@ describe("the media connection's statistics", () => {
     expect(streamSummaries(entries, new Map())[0]).not.toHaveProperty("capture");
   });
 });
+
+// Ticket 71: a tab keeps its media connections across shares and watches, so a stopped
+// share's or ended watch's stream stays in `getStats()`, its counters frozen. Only the
+// streams live now are summarised, by their mids, each with what it carries now.
+describe("the media connection's statistics, told which streams are live", () => {
+  const share = { share: "webcam" };
+  const watch = { watch: "first" };
+
+  it("leave out a stream whose share stopped or whose watch ended", () => {
+    const summaries = streamSummaries(reading(1_000, 0, 0), new Map(), new Map(), new Map([["2", watch]]));
+
+    expect(summaries.map(({ direction, mid }) => ({ direction, mid }))).toEqual([{ direction: "in", mid: "2" }]);
+  });
+
+  it("summarise a live stream that stalls at 0 bps, so a broken share or watch still shows", () => {
+    const counted: Counted = new Map();
+    const live = new Map<string, object>([
+      ["0", share],
+      ["2", watch],
+    ]);
+    streamSummaries(reading(1_000, 5_000_000, 2_500_000), counted, new Map(), live);
+
+    const summaries = streamSummaries(reading(16_000, 5_000_000, 2_500_000), counted, new Map(), live);
+
+    expect(summaries.map(({ mid, bitrate }) => ({ mid, bitrate }))).toEqual([
+      { mid: "0", bitrate: 0 },
+      { mid: "2", bitrate: 0 },
+    ]);
+  });
+
+  // The media server puts a later watch on an ended watch's section, and the browser may
+  // report it under the same stats id, its counters starting again.
+  it("give a watch on an ended watch's mid no bitrate against the ended watch's counters, then its own", () => {
+    const counted: Counted = new Map();
+    const later = { watch: "later" };
+    streamSummaries(reading(1_000, 0, 30_000_000), counted, new Map(), new Map([["2", watch]]));
+    streamSummaries(reading(16_000, 0, 30_000_000), counted, new Map(), new Map());
+
+    const [first] = streamSummaries(reading(31_000, 0, 375_000), counted, new Map(), new Map([["2", later]]));
+    const [next] = streamSummaries(reading(46_000, 0, 4_125_000), counted, new Map(), new Map([["2", later]]));
+
+    expect(first).not.toHaveProperty("bitrate");
+    expect(next?.bitrate).toBe(2_000_000);
+  });
+
+  it("give a watch on a mid whose watch ended since the last reading no bitrate against the ended watch's counters", () => {
+    const counted: Counted = new Map();
+    const later = { watch: "later" };
+    streamSummaries(reading(1_000, 0, 30_000_000), counted, new Map(), new Map([["2", watch]]));
+
+    const [first] = streamSummaries(reading(16_000, 0, 375_000), counted, new Map(), new Map([["2", later]]));
+    const [next] = streamSummaries(reading(31_000, 0, 4_125_000), counted, new Map(), new Map([["2", later]]));
+
+    expect(first).not.toHaveProperty("bitrate");
+    expect(next?.bitrate).toBe(2_000_000);
+  });
+});

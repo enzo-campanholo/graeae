@@ -63,3 +63,22 @@ export interface WatchesSeen {
   watches: Watched[];
   received: StreamSummary[];
 }
+
+/** One `stats` line the tab logged, by its stream. */
+export interface StatsLineSeen {
+  direction: "out" | "in";
+  kind: string;
+  mid?: string;
+  bitrate?: number;
+}
+
+/**
+ * A share watched alongside a watch, both ended, then a second of each, on the same two
+ * connections, with the `stats` lines the tab logged over a few of its ticks in each step.
+ */
+export interface StatsAcrossSeen {
+  /** The mid each step's share went out on, and its watch arrived on. */
+  mids: Array<{ share: string; watch: string }>;
+  /** The lines of each step: both live, both ended, the second two live. */
+  lines: { live: StatsLineSeen[]; ended: StatsLineSeen[]; again: StatsLineSeen[] };
+}

@@ -103,7 +103,9 @@
 //   failed, renewed, again or blocked), `media.replaced`, `media.replace-failed`, each
 //   with its `connection`;
 //   `pc.*` lines too
-// - `stats`: every 15 seconds while sharing or watching, one line per stream:
+// - `stats`: every 15 seconds while sharing or watching, one line per live share's or
+//   watch's stream, even one stalled at 0 bps; never a stopped share's or ended watch's,
+//   which the browser goes on reporting while the tab keeps its connection (ticket 71):
 //   `direction`, `kind`, `mid`, `rid`, `bitrate`, `fps`, `width`, `height`,
 //   `packetsLost`, `jitter`, `rtt`, `layer` (the quality received), `limitedBy` (the
 //   encoder's `qualityLimitationReason`), `framesDropped`, `freezes`; a picture sent
@@ -123,7 +125,7 @@
 // The daily allowance. Estimated for 6 people for 5 hours, each sharing a webcam and
 // watching 3 shares, with one screen share at two qualities: the usage reports (every 5
 // seconds per tab with media, logged by both ends) are about 43,000 lines; `stats`
-// (about 5 streams per tab every 15 seconds, some 600 bytes each, a sound's
+// (about 5 live streams per tab every 15 seconds, some 600 bytes each, a sound's
 // `jitterBufferMs` adding some 20 bytes to its line) about 36,000; everything else a few
 // thousand. About 85,000 lines in all, under half of the free plan's 200,000 a day, and
 // some 45 MB, far under the 0.5 GB a day it allows from 1 December 2026. It takes both of

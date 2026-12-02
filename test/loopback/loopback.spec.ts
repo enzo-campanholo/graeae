@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { SOUND_AFTER_MS, SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
+import type { StatsAcrossSeen, StatsLineSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -164,4 +164,25 @@ test("a webcam share on a section a screen share's picture left gets the browser
   expect(webcam!.mid).toBe(screen!.mid);
   expect(screen!.targets.video).toBe(WATCH_DELAY_MS);
   expect(webcam!.targets).toEqual({ video: null });
+});
+
+// Ticket 71: the tab keeps its media connections across shares and watches, and the
+// browser goes on reporting a stopped share's or ended watch's stream, its counters
+// frozen. Only a live share's or watch's stream has `stats` lines.
+
+test("a stopped share and an ended watch have no stats lines, and a later share and watch on the same connections have theirs", async ({ page }) => {
+  const seen = await scenario<StatsAcrossSeen>(page, "statsAcross()");
+  const [first, second] = seen.mids;
+  const streams = (lines: StatsLineSeen[]) => [...new Set(lines.map(({ direction, mid }) => `${direction} ${mid}`))].sort();
+
+  expect(streams(seen.lines.live)).toEqual([`in ${first!.watch}`, `out ${first!.share}`].sort());
+  expect(seen.lines.ended).toEqual([]);
+  // The stand-in puts the second watch on the first's section.
+  expect(second!.watch).toBe(first!.watch);
+  expect(streams(seen.lines.again)).toEqual([`in ${second!.watch}`, `out ${second!.share}`].sort());
+  // Measured against its own counters, never the first share's or watch's: a moving
+  // picture, so every bitrate after a stream's first reading is above 0.
+  const measured = seen.lines.again.filter(({ bitrate }) => bitrate !== undefined);
+  expect(streams(measured)).toEqual(streams(seen.lines.again));
+  for (const { bitrate } of measured) expect(bitrate).toBeGreaterThan(0);
 });

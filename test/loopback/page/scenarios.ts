@@ -8,8 +8,20 @@ import type { Capture } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
 import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
+import { tabLog } from "../../../src/app/lib/log.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
-import type { WatchesSeen, RunSeen, ShareSeen, SoundPlayed, SteeredSeen, Watched, WatchSeen } from "../observations.ts";
+import type { LogRequest, TabEvent } from "../../../src/shared/socket/log.ts";
+import type {
+  StatsAcrossSeen,
+  StatsLineSeen,
+  WatchesSeen,
+  RunSeen,
+  ShareSeen,
+  SoundPlayed,
+  SteeredSeen,
+  Watched,
+  WatchSeen,
+} from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
 
 /** A moving 720p picture, as a webcam share's capture. */
@@ -43,14 +55,16 @@ function tone(): MediaStreamTrack {
 
 /** A tab with both its media connections made, the stand-in, and what the run has seen. */
 class Run {
-  readonly client = new BrowserMediaClient();
+  readonly client: BrowserMediaClient;
   readonly server = new StandInMediaServer();
   /** The tone of each watch with a sound, as its sharer sends it, and whether its sharer has turned it off. */
   private readonly tones: MediaStreamTrack[] = [];
   private silent = false;
   readonly seen: RunSeen = { shares: [], ufrags: { sending: [], receiving: [] } };
 
-  constructor() {
+  /** With `statsEvery`, the client's `stats` lines come that often rather than every 15 seconds. */
+  constructor(statsEvery?: number) {
+    this.client = new BrowserMediaClient(statsEvery === undefined ? {} : { statsEvery });
     this.client.connect("sending", [], () => undefined);
     this.client.connect("receiving", [], () => undefined);
   }
@@ -60,6 +74,15 @@ class Run {
     const ufrag = ufragOf(sdp);
     if (ufrag) this.seen.ufrags[connection].push(ufrag);
     return sdp;
+  }
+
+  /** A share that goes live and stays live, and how to stop it. */
+  async liveShare(): Promise<{ mid: string; stop: () => void }> {
+    const shared = capture();
+    const offer = await this.client.offer(shared);
+    await this.client.accept(await this.server.answer(offer.sdp));
+    if (!(await this.server.decodes(offer.video))) throw new Error("the share never arrived");
+    return { mid: offer.video, stop: () => this.client.stop(shared) };
   }
 
   /** A share that goes live and is then stopped. */
@@ -346,4 +369,77 @@ export async function webcamOnAScreenSharesSection(): Promise<WatchesSeen> {
   const webcam = await run.watch("webcam");
   run.close();
   return { watches: [screen, webcam], received: [] };
+}
+
+/** How often the client logs its `stats` lines in `statsAcross`, so a step need not wait 15 seconds for one. */
+const STATS_TICK_MS = 500;
+
+/**
+ * The `stats` lines the page's log took since the last call, through the socket a page's
+ * batches go out on. A reading under way as the step changed lands first, so it is waited
+ * for, and every batch is taken, however many.
+ */
+function statsLines(): () => Promise<StatsLineSeen[]> {
+  const lines: StatsLineSeen[] = [];
+  let sent = 0;
+  const socket = {
+    sendLog(request: LogRequest) {
+      sent++;
+      for (const { event, direction, kind, mid, bitrate } of request.events as Array<TabEvent & StatsLineSeen>) {
+        if (event === "stats") lines.push({ direction, kind, ...(mid === undefined ? {} : { mid }), ...(bitrate === undefined ? {} : { bitrate }) });
+      }
+      return true;
+    },
+  };
+  const drain = () => {
+    for (let before = -1; before !== sent; ) {
+      before = sent;
+      tabLog.beat(socket);
+    }
+  };
+  tabLog.attach(socket);
+  drain();
+  lines.length = 0;
+  return async () => {
+    await new Promise((resolve) => setTimeout(resolve, STATS_TICK_MS / 2));
+    drain();
+    return lines.splice(0);
+  };
+}
+
+/**
+ * A share and a watch, live over a few of the client's `stats` ticks; both ended, over a
+ * few more, the connections kept; then a second share and a second watch, which the
+ * stand-in puts on the ended watch's section.
+ */
+export async function statsAcross(): Promise<StatsAcrossSeen> {
+  const run = new Run(STATS_TICK_MS);
+  const taken = statsLines();
+  const ticks = () => new Promise((resolve) => setTimeout(resolve, STATS_TICK_MS * 4));
+
+  const first = await run.liveShare();
+  const watched = await run.watch();
+  await taken();
+  await ticks();
+  const live = await taken();
+
+  first.stop();
+  await run.unwatch(watched.mid);
+  await taken();
+  await ticks();
+  const ended = await taken();
+
+  const second = await run.liveShare();
+  const again = await run.watch();
+  await taken();
+  await ticks();
+  const lines = { live, ended, again: await taken() };
+  run.close();
+  return {
+    mids: [
+      { share: first.mid, watch: watched.mid },
+      { share: second.mid, watch: again.mid },
+    ],
+    lines,
+  };
 }

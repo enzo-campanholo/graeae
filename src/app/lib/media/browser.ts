@@ -46,6 +46,17 @@ const RESTART_WAIT_MS = 15_000;
 interface Peer {
   connection: RTCPeerConnection;
   stopStats: () => void;
+  /**
+   * On the receiving connection, each watch's pull, by the mid of each of its streams, from
+   * `pull` until `drop` or a later pull on one of its sections: the streams whose `stats`
+   * lines go in the page's log (ticket 71).
+   */
+  watching: Map<string, Pulled>;
+}
+
+/** One watch's pull on the receiving connection, by its picture's mid. */
+interface Pulled {
+  video: string;
 }
 
 export class BrowserMediaClient implements MediaClient {
@@ -68,6 +79,13 @@ export class BrowserMediaClient implements MediaClient {
   private readonly board = new NotesBoard<Capture>();
   /** Each watched screen share's sound steered to just after its picture, by the sound's mid on the receiving connection. */
   private readonly steering = new Map<string, { picture: string; stop: () => void }>();
+  /** How often each connection's `stats` lines go in the page's log. */
+  private readonly statsEvery: number;
+
+  /** `statsEvery` is `STATS_EVERY_MS` but in the loopback, which need not wait 15 seconds for a line. */
+  constructor({ statsEvery = STATS_EVERY_MS }: { statsEvery?: number } = {}) {
+    this.statsEvery = statsEvery;
+  }
 
   plan(kind: Capture["kind"]): EncodingPlan {
     return encodingPlan(this.browser, kind);
@@ -171,20 +189,39 @@ export class BrowserMediaClient implements MediaClient {
     connection.addEventListener("signalingstatechange", () =>
       tabLog.info("pc.signaling", { connection: purpose, state: connection.signalingState }),
     );
-    // A summary of every stream every 15 seconds, while there is any.
+    // A summary of every live share's or watch's stream every 15 seconds, even one stalled
+    // at 0 bps. The connection is kept across shares and watches (ADR 0005), and the
+    // browser goes on reporting a stopped share's or ended watch's stream, its counters
+    // frozen, whatever its transceiver's direction says by then: only what `sharing` and
+    // `watching` hold counts, and with nothing live the connection is not read at all.
     const counted: Counted = new Map();
-    const stopStats = every(STATS_EVERY_MS, () => {
+    const watching = new Map<string, Pulled>();
+    const stopStats = every(this.statsEvery, () => {
       if (!current()) return;
+      const live = purpose === "sending" ? this.sharing() : watching;
+      if (live.size === 0) {
+        counted.clear();
+        return;
+      }
       void connection
         .getStats()
         .then((stats) => {
-          const summaries = streamSummaries(stats.values() as Iterable<StatsEntry>, counted, this.capturesNow());
+          const summaries = streamSummaries(stats.values() as Iterable<StatsEntry>, counted, this.capturesNow(), live);
           for (const summary of summaries) tabLog.info("stats", { ...summary });
           return logPair();
         })
         .catch(() => undefined);
     });
-    return { connection, stopStats };
+    return { connection, stopStats, watching };
+  }
+
+  /** Each live share's capture, by the mid of each of its streams on the sending connection. */
+  private sharing(): Map<string, Capture> {
+    const live = new Map<string, Capture>();
+    for (const [capture, transceivers] of this.sending) {
+      for (const { mid } of transceivers) if (mid !== null) live.set(mid, capture);
+    }
+    return live;
   }
 
   /**
@@ -366,7 +403,31 @@ export class BrowserMediaClient implements MediaClient {
     await connection.setLocalDescription({ type: "answer", sdp: stereoOpus(answer.sdp ?? "") });
     if (!connection.localDescription) throw new Error("The browser made no answer");
     if (kind === "screen" && audio !== undefined) this.steer(connection, audio, video);
+    this.watch(video, audio);
     return { answer: connection.localDescription.sdp, stream: new MediaStream(tracks) };
+  }
+
+  /**
+   * Counts the watch whose picture is on `video` and sound on `audio` as live, for the
+   * `stats` lines: a new pull, so measured from its own counters, never an earlier
+   * watch's on the same sections. An earlier watch on either section is over.
+   */
+  private watch(video: string, audio: string | undefined) {
+    const watching = this.peers.receiving?.watching;
+    if (!watching) return;
+    const mids = audio === undefined ? [video] : [video, audio];
+    for (const mid of mids) {
+      const earlier = watching.get(mid);
+      if (earlier) this.unwatch(earlier.video);
+    }
+    const pulled: Pulled = { video };
+    for (const mid of mids) watching.set(mid, pulled);
+  }
+
+  /** The watch whose picture is on `video` is over: its streams have no more `stats` lines. */
+  private unwatch(video: string) {
+    const watching = this.peers.receiving?.watching;
+    for (const [mid, pulled] of watching ?? []) if (pulled.video === video) watching?.delete(mid);
   }
 
   /**
@@ -433,8 +494,10 @@ export class BrowserMediaClient implements MediaClient {
 
   drop(video: string) {
     // The media server has closed the pull, so nothing arrives on it. Its transceivers
-    // stay on the receiving connection until the media server's next offer settles them.
+    // stay on the receiving connection until the media server's next offer settles them,
+    // and the browser goes on reporting their streams: they have no more `stats` lines.
     for (const [sound, { picture }] of this.steering) if (picture === video) this.unsteer(sound);
+    this.unwatch(video);
   }
 
   setAudio(capture: Capture, on: boolean) {

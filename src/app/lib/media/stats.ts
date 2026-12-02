@@ -106,18 +106,28 @@ export interface PairSummary {
 
 /**
  * Each stream's entry at the last summary, by its stats id: its counters only ever grow,
- * so the change since then gives the bitrate and the means over this reading alone.
+ * so the change since then gives the bitrate and the means over this reading alone. With
+ * it, what the stream carried then (`live`'s), so a later share or watch on its mid is
+ * never measured against an earlier one's counters.
  */
-export type Counted = Map<string, StatsEntry>;
+export type Counted = Map<string, { entry: StatsEntry; carrying?: object }>;
 
 /**
  * The summary of every stream in `entries`, updating `counted` for the next one's
  * bitrates and means. `captures` holds each captured picture's track at this reading, by its id.
+ *
+ * `live` holds what each share or watch on the connection now carries (its capture, or its
+ * pull), by its stream's mid: a stream on any other mid is a stopped share's or an ended
+ * watch's, which the browser goes on reporting with its counters frozen (ticket 71), and is
+ * left out and forgotten. A stream on a mid that now carries something else is summarised
+ * as a new one, with no bitrate or means until its next reading. Without `live`, every
+ * stream is summarised.
  */
 export function streamSummaries(
   entries: Iterable<StatsEntry>,
   counted: Counted,
   captures: ReadonlyMap<string, CaptureNow> = new Map(),
+  live?: ReadonlyMap<string, object>,
 ): StreamSummary[] {
   const all = [...entries];
   const pair = pairInUse(all);
@@ -129,8 +139,14 @@ export function streamSummaries(
   for (const entry of all) {
     const out = entry.type === "outbound-rtp";
     if (!out && entry.type !== "inbound-rtp") continue;
-    const before = counted.get(entry.id);
-    counted.set(entry.id, entry);
+    const carrying = live?.get(String(entry.mid));
+    if (live && !carrying) {
+      counted.delete(entry.id);
+      continue;
+    }
+    const last = counted.get(entry.id);
+    const before = last?.carrying === carrying ? last?.entry : undefined;
+    counted.set(entry.id, carrying ? { entry, carrying } : { entry });
     const elapsed = change(entry, before, "timestamp");
     const bytes = change(entry, before, out ? "bytesSent" : "bytesReceived");
     const bitrate = elapsed && elapsed > 0 && bytes !== undefined ? Math.round((bytes * 8 * 1000) / elapsed) : undefined;
