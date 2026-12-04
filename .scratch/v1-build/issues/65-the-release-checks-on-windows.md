@@ -15,7 +15,7 @@ Not here, because only the owner can: the look on a physical panel (the light pi
 
 ## Prompt for MONSTRAO
 
-> You are on MONSTRAO, my Windows desktop. In the graeae repo, run `git fetch origin` and check out `origin/v1-build`, then `pnpm install`. You take readings for the v0.1 release on `https://graeae-test.cloudflare-item736.workers.dev`. You decide nothing and change nothing in graeae's code.
+> You are on MONSTRAO, my Windows desktop. In the graeae repo, run `git fetch origin` and check out `origin/v1-build`, then `pnpm install`. You take readings for the v0.1 release on `https://graeae-test.<subdomain>.workers.dev`. You decide nothing and change nothing in graeae's code.
 >
 > **Read first.** In `.scratch/share-reliability/issues/09-windows-evidence-run.md`, read the section "Instructions for the MONSTRAO agent": the Rules and the Tools. Then read the same section in `.scratch/v1-build/issues/55-the-final-windows-check.md`, and 57's comments. Their rules hold unchanged: every browser gets its own user-data-dir, no invite goes into a file you push, ask before sharing the entire screen, tones stay quiet and are read from statistics, and no `fixes.js` options. `scripts/real-media/member.ts` (`pnpm real-media`) drives each Chromium member, with `GRAEAE_CHROMIUM=<exe>`. For Zen, use `member.ts --browser firefox` with `GRAEAE_FIREFOX=<zen.exe>` to watch, and your own Puppeteer script over WebDriver BiDi to share. The instance runs build `063611c` (Cloudflare version `f3f2f775`), and its page loads the bundle `index-BeBV-JHN.js`: record the bundle name each browser loads, and every browser's exact version. Sample with `sample 1000` around each check, and save each sharer's `statslines`.
 >

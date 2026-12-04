@@ -10,7 +10,7 @@
 // late one arrive before it is due. Build ticket 69 sets it
 // (`.scratch/v1-build/issues/69-a-screen-share-plays-a-little-behind.md`): the smallest
 // value under 500 ms that removed the freezes in a CS2 match, of 0, 250, 350, 450 and 500
-// (`docs/evidence/windows-2026-11-29.md` on `evidence/windows-2026-11-29`). Take it out
+// (`docs/evidence/windows-2026-11-29.md`). Take it out
 // once Chrome fixes the drafted bug, which ticket 17 links.
 //
 // Why the sound is steered: with the same delay on both, and with none, the sound came

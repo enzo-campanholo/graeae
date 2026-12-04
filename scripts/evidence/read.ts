@@ -19,7 +19,9 @@
 //                                                       over 150 KB, and the estimate around each
 //   pnpm evidence estimate <event log>                  the estimate's events, one JSON a line
 //
-// Evidence lives on a pushed branch: `git archive origin/<branch> docs/evidence/<run> | tar -x -C <scratch>`.
+// A run pushes its evidence on a branch: `git archive origin/<branch> docs/evidence/<run> | tar -x -C <scratch>`.
+// Once it is read, its report goes to `main` as `docs/evidence/<run>.md` with no raw files and a
+// line saying the branch is gone, and the branch is deleted. Check the report for personal details first.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";

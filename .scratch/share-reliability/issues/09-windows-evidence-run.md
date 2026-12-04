@@ -32,7 +32,7 @@ The owner pastes this short message, with the six invite links the session here 
 
 You gather Windows facts for decisions made on another machine, which has no GPU and cannot reach this one. You decide nothing and change nothing in graeae's code. Read first: this file's Question and Comments, then the answers of tickets 01, 03, 04, 11 and 02 in this folder, and the four research docs they name, with `git show research/<name>:docs/research/<file>.md` (the branches are on origin). Those docs say in detail what to measure; this section says how, here.
 
-**The instance.** `https://graeae-test.cloudflare-item736.workers.dev`, on build `74cb885` (every change since is outside `src/`). The invites put each member in the room "Windows evidence", which nobody else is in. Shares there cost the owner's usage: keep each run as long as its check needs and no longer.
+**The instance.** `https://graeae-test.<subdomain>.workers.dev`, on build `74cb885` (every change since is outside `src/`). The invites put each member in the room "Windows evidence", which nobody else is in. Shares there cost the owner's usage: keep each run as long as its check needs and no longer.
 
 **Rules.**
 - Never touch the owner's own browser profiles. Every browser you start gets its own user-data-dir; `member.ts` keeps them in `~/.cache/graeae-real-media/<label>`. Delete those you made at the end.

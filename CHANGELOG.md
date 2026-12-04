@@ -6,7 +6,7 @@ A release that needs something done by hand, beyond checking out its tag and run
 
 Changes to stored data are applied by the instance itself and need no manual step. Going back to an older release is not supported.
 
-## v0.1.0 (not yet released)
+## v0.1.0 (2026-12-04)
 
 The first release.
 
@@ -14,6 +14,7 @@ The first release.
 - Permanent rooms, single-use invites, and devices remembered for 400 days from their last visit.
 - Screen shares at 1080p60 in hardware H.264 with screen audio, and webcam shares at 720p30, through Cloudflare's media server with the relay offered.
 - The owner page: people and their access, invites, rooms, and usage with the usage budget, its warnings and its stop.
+- English and Brazilian Portuguese, following the browser's language, with a choice on the You page.
 - 3 days of logs in the owner's Workers Logs, from the instance and from every page, for debugging.
 
 No manual step: this is a first deploy, so follow [Deploying](README.md#deploying).

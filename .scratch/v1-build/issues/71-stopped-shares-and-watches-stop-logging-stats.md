@@ -6,8 +6,8 @@ Blocked by: none
 
 **What was seen:** `graeae-test` logs from `2026-12-01T21:00Z` to `2026-12-02T12:00Z` (`.logs/graeae-test-1796158800000-1796212800000.jsonl`, build `f8a8169`). During a 2h14m session with 3 members:
 - **12,727 of 14,751** `stats` events (**86.3%**, or **69%** of all 18,424 log lines for the entire evening) had `bitrate: 0` from already-stopped shares and watches [measured].
-- Enzo's `mid=0` share ran for 3 minutes (`01:00:36`–`01:03:47Z`) and emitted **516** dead `bitrate: 0` lines over the next 2 hours [measured].
-- Guilherme toggled watching Enzo's screen 8 times in 34 seconds (`02:16:34`–`02:17:08Z`), creating mids `6`–`21`, which then emitted **~3,000** dead `bitrate: 0` lines over the remaining 45 minutes [measured].
+- The owner's `mid=0` share ran for 3 minutes (`01:00:36`–`01:03:47Z`) and emitted **516** dead `bitrate: 0` lines over the next 2 hours [measured].
+- A member toggled watching the owner's screen 8 times in 34 seconds (`02:16:34`–`02:17:08Z`), creating mids `6`–`21`, which then emitted **~3,000** dead `bitrate: 0` lines over the remaining 45 minutes [measured].
 
 **Why:** A tab keeps its sending and receiving `RTCPeerConnection`s open across shares and watches (ADR 0005). When a share stops or a watch ends, its transceiver stays on the connection (as `inactive` or idle until reused), and `RTCPeerConnection.getStats()` keeps returning an `outbound-rtp` or `inbound-rtp` report for it with frozen byte counters. In `src/app/lib/media/browser.ts` (`made`, lines 176–186), the 15-second timer calls `streamSummaries(stats.values(), counted, this.capturesNow())` and logs every RTP report unconditionally [source].
 

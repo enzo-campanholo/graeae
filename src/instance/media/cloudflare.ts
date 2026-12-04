@@ -5,8 +5,8 @@
 //
 // No test reaches this file: nothing automated talks to Cloudflare. It is kept thin, one
 // HTTPS call per operation, so it can be read against the spec and the API it was
-// ported from (`prototype/quality-proof`, `docs/research/media-server-access.md` on the
-// branch `research/media-server-access`). Ticket 13 proves it on a deployed instance.
+// ported from (the quality-proof prototype, `git show 89d4aa3:prototype/quality-proof/<path>`,
+// and `docs/research/media-server-access.md`). Ticket 13 proves it on a deployed instance.
 //
 // The calls, all under https://rtc.live.cloudflare.com/v1/apps/{SFU_APP_ID}:
 //

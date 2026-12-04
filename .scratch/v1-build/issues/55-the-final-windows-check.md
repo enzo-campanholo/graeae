@@ -43,7 +43,7 @@ You check that four changes behave on Windows as they were built to. You decide 
 - 52, 53, 54 and 56 in this folder;
 - the earlier run, `.scratch/share-reliability/issues/09-windows-evidence-run.md`. Its "Instructions for the MONSTRAO agent" set out the tools, and its rules hold here unchanged: own user-data-dirs, no invite in a pushed file, ask before sharing the entire screen, quiet tones read from statistics.
 
-**What is different this time.** No `fixes.js` override: no `--codec`, `--degradation`, `--start-bitrate` or `--max-bitrate`. graeae's own code is what is checked. The instance is `https://graeae-test.cloudflare-item736.workers.dev`. Record the build shown in its footer.
+**What is different this time.** No `fixes.js` override: no `--codec`, `--degradation`, `--start-bitrate` or `--max-bitrate`. graeae's own code is what is checked. The instance is `https://graeae-test.<subdomain>.workers.dev`. Record the build shown in its footer.
 
 **The members.**
 - Win Chrome shares in the installed Chrome. Win Watcher watches in Chrome.

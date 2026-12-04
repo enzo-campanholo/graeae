@@ -31,7 +31,7 @@ If the proof fails, reopen the transport decision with what was learned.
 
 **2026-11-16, prototype built, not yet run on real machines.**
 
-- The prototype is on the branch `prototype/quality-proof` (worktree `~/.t3/worktrees/graeae/prototype-quality-proof`), in `prototype/quality-proof/`. `./run.sh` deploys it as a Worker named `graeae-quality-proof` and prints a link with an access key; `./run.sh delete` removes it.
+- The prototype was on the branch `prototype/quality-proof`, in `prototype/quality-proof/`. The branch is gone; its files are in `main`'s history at `89d4aa3` (`git show 89d4aa3:prototype/quality-proof/<path>`). `./run.sh` deploys it as a Worker named `graeae-quality-proof` and prints a link with an access key; `./run.sh delete` removes it.
 - It is one page: share a screen with a chosen codec and bitrate, watch any live share, and read the browser's statistics every 2 seconds. Every browser's statistics are logged centrally and "Download log" returns them as JSON. The page carries the test plan, one step per item in the question.
 - The backend routes were checked on a local dev server. Publishing and watching through the media server have not been exercised: that needs the application secret and real browsers.
 - The relay tests need a TURN key, which does not exist yet (dashboard, Realtime, TURN Server). Without one the relay controls stay disabled and those two items stay open.

@@ -5,7 +5,7 @@ Researched 2026-11-29 for `share-reliability/17`, from graeae `e5886bd`. The sou
 the head of webrtc `refs/branch-heads/8154`), libwebrtc `refs/branch-heads/8127` (Chrome 158, for the
 receiver, which is the same apart from threading in `rtp_streams_synchronizer2.cc`), libvpx
 `6f89cfbcc99f` (from DEPS), DirectX-Headers `07b94cba474b`, Gerrit, and the measured run
-`docs/evidence/windows-2026-11-28-3.md` on `origin/evidence/windows-2026-11-28-3` (`54dee72`).
+[`docs/evidence/windows-2026-11-28-3.md`](../evidence/windows-2026-11-28-3.md).
 It builds on [`hardware-encoder-frame-spiral.md`](hardware-encoder-frame-spiral.md) and corrects one of its lines (below).
 
 Link prefixes:
@@ -103,12 +103,22 @@ lower bitrate.
 - **Not found**: no bug or CL about scene-change spikes, `MAX_FRAME_SIZE`, or re-encoding on
   overshoot (Gerrit queries). The issue tracker's search does not answer without sign-in, so
   whether a bug is filed is [unverified].
-- **Fixable in Chrome, by any one of these** [inferred]:
-  - Re-encode a frame that overshoots, at a higher QP. This costs one more GPU encode, only on cuts.
-  - Use the driver's CBR with `MaxFrameBitSize` where the driver supports it.
-  - Run a cheap scene-change test before choosing QP.
+- **Fixable in Chrome, with very different scopes and acceptance odds** [source + inferred, updated 2026-12-03]:
+  - **Single post-encode re-encode on overshoot (D3D12 H.264 only, ~80–150 LOC + tests; local addition, not an architecture change):** `D3D12VideoEncoderWrapper::Encode()` currently completes synchronously before `D3D12VideoEncodeH264Delegate::EncodeImpl()` commits the DPB (`reference_frame_manager_.ProcessMemoryManagementControlOperation`, line 589) or `svc_layers_->PostEncode(0)`. Checking `EncodedBitstreamWrittenBytesCount` right after encode and re-encoding once at a higher QP (computed in `H264RateController`, gated behind a `BASE_FEATURE` flag for `require_low_delay`) is a small addition. Trade-offs: adds one extra GPU encode on cuts (~5 ms on RTX 5070 Ti, higher on integrated GPUs), needs cross-vendor driver verification, and conflicts with future async-wait pipelining (WIP CL 7209735) and async `MFVEA`.
+  - **Pre-encode scene-change detection into `H264RateController` (~300–800 LOC + GPU pass; moderate architecture change):** `H264RateController` never sees pixels and inputs live in GPU textures, so a lightweight GPU luma-diff / histogram pass plus plumbing into `H264RateController` is needed to work across `D3D12`, `MFVEA`, and `VA-API`.
+  - **Hardware CBR/VBR with `MaxFrameBitSize` (~150–300 LOC plumbing; major behavioral change):** switching off CQP abandons `H264RateController` (temporal layers, desktop QP cap, `ReportsAverageQp()`, cross-vendor consistency) and depends on driver support, so upstream is very unlikely to adopt it.
 
   None of these is something a page can do.
+
+### Follow-up check (2026-12-03, against Chromium `main` and Gerrit)
+
+- **Content type correction (`kCamera`, not `kDisplay`)** [source + measured]: graeae sets `track.contentHint = "motion"` (`src/app/lib/media/browser.ts:113`), which Blink maps to `ContentHint::kFluid` (`media_stream_video_webrtc_sink.cc:57–58`) → WebRTC forces `options.is_screencast = false` (`pc/rtp_sender.cc:1659–1661`) → `VideoEncoderConfig::ContentType::kRealtimeVideo` (`webrtc_video_engine.cc:2404`) → `RTCVideoEncoder` passes **`ContentType::kCamera`** (max QP **51**, not 35) to D3D12 (`rtc_video_encoder.cc:2901–2907`). The `01-n`/`03-n`/`05-n` and `07-b`/`08-b` `sharer-samples.jsonl` confirm this: interval mean QP reached 44.7–48.6 in High and 51.0 in Baseline. The scene-cut spike itself happens in both `kCamera` and `kDisplay` (both share min QP 16, CQP, and no per-frame cap).
+- **Emergent across Chromium's hardware SW-BRC stack, not D3D12 alone** [source]: `MFVEA` (`media_foundation_video_encode_accelerator_win.cc`) and `VA-API` (`h264_vaapi_video_encoder_delegate.cc`) use the same `H264RateController` over CQP, and `D3D12VideoEncodeAV1Delegate` / `MFVEA` VP9 & AV1 use `AV1RateControlRTC` / `VP9RateControlRTC` over CQP. None of Chromium's hardware SW-BRC encoders perform pre-encode pixel scene-cut detection or post-encode re-encoding — the libvpx overshoot recode cited above is in libvpx's full *software* VP8/VP9 encoders, not in its external `VP9RateControlRTC` wrapper.
+- **Upstream status on 2026-12-03** [source + doc]:
+  - `media/gpu/windows/d3d12_software_rate_controller.cc` on `main` is byte-for-byte identical to M159 (`8154`); no commits have landed since `6c5ba76982` (2026-11-11).
+  - [CL 8870320](https://chromium-review.googlesource.com/c/chromium/src/+/8870320) ([crbug 583357778](https://issues.chromium.org/issues/583357778), component `Internals>Media>Video`) is still `NEW` with no review updates since 2026-11-29. Its patch confirms it drops pre-encode when `buffer_left == 0` (`kCamera`) or `pred_inter_frame_size > buffer_left` (`kDisplay`, with 3× HRD buffer), so it will not cap scene-cut spikes after calm stretches.
+  - No other open CLs in Chromium (`media/gpu`, `media/gpu/windows`) or WebRTC target `MaxFrameBitSize`, overshoot recode, or scene-cut handling for `H264RateController` / D3D12.
+- **Filing and acceptance outlook** [inferred]: the bug itself is valid, especially if framed around the broader WebRTC impact (at 2–4 Mbps, a 200–400 KB spike stalls the pacer for 0.5–1.5+ s), and belongs under `Internals>Media>Video`. On its own it is unlikely to be prioritized quickly by Chromium's team unless it visibly hits Cast, Meet, or Teams; a flag-gated single-recode CL (`require_low_delay`, QP logic in `H264RateController`) has a realistic path to landing if OWNERS sign off on the approach in the bug first.
 
 ## Pacing [source, W159]
 

@@ -20,7 +20,7 @@ A short set of build tickets in `.scratch/v1-build/issues/`, one per decided fix
 
 **Windows.** This server (MONSTRINHO) has no GPU and cannot reach the owner's Windows desktop (MONSTRAO). Windows-only work is a ticket holding a prompt the owner pastes into an agent on MONSTRAO, `ready-for-human` until the owner says the desktop is free. That agent pulls `v1-build` from origin, drives Chrome and Helium itself on the real GPU against `graeae-test`, and pushes its findings to a branch that agents here read.
 
-**Against 0.1.** The open 0.1 work is Owner's verification and Remaining browser checks (in `.scratch/v1/`) and ticket 32's real-media checks, all gathered into `scripts/owner-checks.sh`, which the owner has not run. Nothing here changes those checks. This map's final Windows check is a MONSTRAO agent's run first, then two small edits to that wizard, which the owner runs once after these fixes are on `graeae-test` (see [The final Windows check](issues/16-the-final-windows-check.md)). Tickets 29 (two qualities) and 30 (step-down) stay after 0.1.
+**Against 0.1.** Owner's verification and Remaining browser checks (in `.scratch/v1/`) and ticket 32's real-media checks, gathered into `scripts/owner-checks.sh`, were run by the owner and resolved on 2026-11-30. Nothing here changed those checks. This map's final Windows check is a MONSTRAO agent's run first, then two small edits to that wizard, which the owner runs once after these fixes are on `graeae-test` (see [The final Windows check](issues/16-the-final-windows-check.md)). Tickets 29 (two qualities) and 30 (step-down) stay after 0.1.
 
 **No bloat.** Reliable, but no overengineering: the smallest change that removes a failure wins, and a warning is the last resort, not the first.
 

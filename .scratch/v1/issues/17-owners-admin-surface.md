@@ -2,7 +2,7 @@
 
 Type: prototype
 Status: resolved
-Branch: prototype/owners-admin-surface, deleted. Its last commit, `6dbf27d`, is in `v1-build`'s history with none of its files: read them with `git show 6dbf27d:prototype/owners-admin-surface/<path>`, or check the commit out to run `./dev.sh`. Published privately at https://claude.ai/artifact/K36bdwK6wDn1G9MYtkfWcD.
+Branch: prototype/owners-admin-surface, deleted. Its last commit, `6dbf27d`, is in `v1-build`'s history with none of its files: read them with `git show 6dbf27d:prototype/owners-admin-surface/<path>`, or check the commit out to run `./dev.sh`. Published privately as a claude.ai artifact (the link is not kept in the public repo).
 Blocked by: 12
 Map: ../map.md
 
@@ -25,7 +25,7 @@ From [Usage budget](14-usage-budget.md): the owner's surface also holds a usage 
 
 ## Answer
 
-Settled with the user on 2026-11-16 by reacting to a clickable prototype built on the room from [Room experience](12-room-experience.md). The prototype was on the throwaway branch `prototype/owners-admin-surface`, now deleted (commit `6dbf27d`, in `v1-build`'s history with none of its files, in `prototype/owners-admin-surface/`, run with `./dev.sh`) and published privately at https://claude.ai/artifact/K36bdwK6wDn1G9MYtkfWcD. The winner is its variant B, "Owner page". Variant A (row menus and popovers hanging off the bar) was the least liked: it scatters information everywhere. Variant C (a panel beside the stage) lost to B as well.
+Settled with the user on 2026-11-16 by reacting to a clickable prototype built on the room from [Room experience](12-room-experience.md). The prototype was on the throwaway branch `prototype/owners-admin-surface`, now deleted (commit `6dbf27d`, in `v1-build`'s history with none of its files, in `prototype/owners-admin-surface/`, run with `./dev.sh`) and published privately as a claude.ai artifact (the link is not kept in the public repo). The winner is its variant B, "Owner page". Variant A (row menus and popovers hanging off the bar) was the least liked: it scatters information everywhere. Variant C (a panel beside the stage) lost to B as well.
 
 **Where it lives**
 
