@@ -23,3 +23,6 @@ playwright-report/
 
 # The owner's device cookie for each deployed instance, kept by `pnpm as-owner` (scripts/owner.ts).
 .owner/
+
+# Persona 4 Golden reference screenshots: copyrighted game images, local only (.scratch/persona4-theme, ticket 01).
+.references/
