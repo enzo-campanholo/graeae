@@ -49,7 +49,7 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
 
   // Dark, as ever: the glossary's words and no stamps.
   const bar = tais.getByRole("complementary", { name: "People" });
-  await expect(bar.getByRole("region", { name: "Here" })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible();
   await expectNoStamps(tais);
@@ -57,7 +57,7 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   // Persona 4 from the avatar menu: the room rewords at once, and the stage is a TV.
   await bar.getByRole("button", { name: "You", exact: true }).click();
   await tais.getByRole("menu").getByRole("menuitemradio", { name: "Persona 4" }).click();
-  await expect(bar.getByRole("region", { name: "Party" })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Party", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Broadcast screen" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Broadcast webcam" })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "No signal yet.", exact: true })).toBeVisible();
@@ -74,7 +74,7 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   await you.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "Português (Brasil)" }).click();
   await expect(tais.locator("html")).toHaveAttribute("lang", "pt-BR");
   const barPt = tais.getByRole("complementary", { name: "Pessoas" });
-  await expect(barPt.getByRole("region", { name: "Equipe" })).toBeVisible();
+  await expect(barPt.getByRole("region", { name: "Equipe", exact: true })).toBeVisible();
   await expect(barPt.getByRole("button", { name: "Transmitir tela" })).toBeVisible();
   await expect(barPt.getByRole("button", { name: "Transmitir webcam" })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "Sem sinal ainda.", exact: true })).toBeVisible();
@@ -85,19 +85,19 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   // Escuro: the Portuguese glossary's words, and every stamp gone.
   await youPt.getByRole("radiogroup", { name: "Aparência" }).getByRole("radio", { name: "Escuro" }).click();
   await expect(tais.locator("html")).not.toHaveAttribute("data-theme");
-  await expect(barPt.getByRole("region", { name: "Aqui" })).toBeVisible();
+  await expect(barPt.getByRole("region", { name: "Aqui", exact: true })).toBeVisible();
   await expect(barPt.getByRole("button", { name: "Compartilhar tela" })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "Ninguém está compartilhando ainda." })).toBeVisible();
   await expectNoStamps(tais);
 
   // Persona 4 again in Portuguese, then back to English and Light: each in one step.
   await youPt.getByRole("radiogroup", { name: "Aparência" }).getByRole("radio", { name: "Persona 4" }).click();
-  await expect(barPt.getByRole("region", { name: "Equipe" })).toBeVisible();
+  await expect(barPt.getByRole("region", { name: "Equipe", exact: true })).toBeVisible();
   await youPt.getByRole("radiogroup", { name: "Idioma" }).getByRole("radio", { name: "English" }).click();
-  await expect(bar.getByRole("region", { name: "Party" })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Party", exact: true })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "No signal yet.", exact: true })).toBeVisible();
   await you.getByRole("radiogroup", { name: "Appearance" }).getByRole("radio", { name: "Light" }).click();
-  await expect(bar.getByRole("region", { name: "Here" })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible();
   await expectNoStamps(tais);
