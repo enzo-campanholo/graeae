@@ -117,3 +117,4 @@ How it was checked:
 
 - `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 596 Vitest tests and 88 Playwright tests.
 - The screenshots are in `~/.t3/persona4-work/04/round-3/`: the same 12 as round 2, plus `index.html`. I zoomed into every skill tile, the eye-closed card, `copy` at 16px, the ink marks, the stage loader, the palette row and the room roster.
+- **Merged `feat/persona4-theme` at 173c483** (ticket 05's copy and stamps). Four files conflicted, each between ticket 05's stamp comments and lines and this ticket's `<Icon>` imports: `OwnShare.svelte`, `StageEmpty.svelte`, `You.svelte` and the theme's `index.css`. Both sides are kept in each. Ticket 05 renames "Share screen" to "Broadcast screen" under Persona 4, so the favicon journey's check after the reload now uses that name. After the merge, `pnpm typecheck` and `pnpm lint` are clean, and `pnpm test` passes 603 Vitest tests and 89 Playwright tests.

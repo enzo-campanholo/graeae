@@ -247,7 +247,7 @@ test("under Persona 4 the browser tab shows the TV mark, from the first load on,
   // Reloaded, it is the TV mark before the app has run.
   await nina.reload();
   expect(await nina.evaluate(`globalThis.firstIcon`)).toBe(tv);
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Broadcast screen" })).toBeVisible();
   expect(await tabIcon()).toBe(tv);
 
   // Back to Dark: the three sisters, as before.
