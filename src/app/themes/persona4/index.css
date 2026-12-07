@@ -30,6 +30,18 @@
  *   to this layer's rules for the same property.
  * - In Svelte, `theme.persona4` (src/app/lib/theme.svelte.ts) says whether it is on, for
  *   markup that differs (icons, marks, stamps); styles belong here.
+ * - Icons: `<Icon name="…" />` (src/app/lib/components/Icon.svelte; the names are
+ *   `IconName` in src/app/lib/icons.ts) is Lucide elsewhere and Persona 4's glyph here,
+ *   `svg.p4-icon[data-icon]` in `currentColor`: colour the control, not the icon. A new
+ *   icon needs both its Lucide import and a glyph in ./icons.ts. `data-signal="reconnecting"`
+ *   on a control blinks its glyph red (./icons.css).
+ * - Marks: `data-slot="mark"` (`data-size`, `data-loading`), the TV set and its static
+ *   (./marks.css). The tab icon is ./favicon.svg, swapped in by index.html and theme.svelte.ts.
+ * - Avatars: `data-slot="avatar"` with `data-party` (one of `PARTY` in
+ *   src/app/lib/party.ts, picked by `partyAccent(member id)`), which sets `--party` for
+ *   any rule that wants the member's colour; `data-followed`, `data-sharing`,
+ *   `data-reconnecting`, `data-away`, `data-size="lg"` (./avatars.css). Pass Avatar the
+ *   member's `id`, or the colour falls back to one keyed by the name.
  * - Never transform, filter or contain a video's box or an ancestor of a portal or fixed
  *   layer: slants go on pseudo-elements or clip-path (§1, §9).
  */

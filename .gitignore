@@ -26,3 +26,6 @@ playwright-report/
 
 # Persona 4 Golden reference screenshots: copyrighted game images, local only (.scratch/persona4-theme, ticket 01).
 .references/
+
+# Screenshots from `pnpm capture`: local review material, never committed.
+.impeccable/review/captures/
