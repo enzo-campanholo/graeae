@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graeae · Persona 4 prototype</title>
+<!-- SIL OFL fonts. The app self-hosts these; the prototype may load them from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Chakra+Petch:wght@500;600;700&family=M+PLUS+1p:wght@500;700;800&family=M+PLUS+Rounded+1c:wght@800;900&display=swap">
+<link rel="stylesheet" href="p4.css">
+</head>
+<body>
+
+<!-- ===== Icon set: 30 custom glyphs, 24px grid, currentColor (briefs in design-bible.md) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="m-eye-off"><rect width="24" height="24" fill="#fff"/><path d="M2.5 1.5L22.5 21.5" stroke="#000" stroke-width="6"/></mask>
+  </defs>
+  <symbol id="check" viewBox="0 0 24 24"><polygon points="2.5,12.5 5.5,9.5 9.5,13.5 18.5,4.5 21.5,7.5 9.5,19.5"/></symbol>
+  <symbol id="circle-alert" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20Z M10.2 5.5h3.6l-.7 8.2h-2.2Z M12 15.3a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M2.5 2.5h12.5v3.3H5.8v9.2H2.5z"/><path fill-rule="evenodd" d="M8 8h13.5v13.5H8z M11.2 11.2h7.1v7.1h-7.1z"/></symbol>
+  <symbol id="door-open" viewBox="0 0 24 24"><path d="M3.5 2.5h10.5v3H6.5V20h-3z"/><path fill-rule="evenodd" d="M13 2.5l8 2.6v16.4l-8-2.2z M15.6 11a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0-2.6Z"/><path d="M1.5 20h8.5v2.5H1.5z"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1 12C4 6.5 8 4.5 12 4.5S20 6.5 23 12C20 17.5 16 19.5 12 19.5S4 17.5 1 12Z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4Z"/></symbol>
+  <symbol id="eye-closed" viewBox="0 0 24 24"><path d="M1.5 8.5C4.8 13.6 8.3 15.6 12 15.6S19.2 13.6 22.5 8.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M10.4 15h3.2v5.5h-3.2z"/><path d="M4.2 12.3l2.8 1.6l-2.5 4.4l-2.8-1.6z"/><path d="M19.8 12.3l-2.8 1.6l2.5 4.4l2.8-1.6z"/></symbol>
+  <symbol id="eye-off" viewBox="0 0 24 24"><path mask="url(#m-eye-off)" fill-rule="evenodd" d="M1 12C4 6.5 8 4.5 12 4.5S20 6.5 23 12C20 17.5 16 19.5 12 19.5S4 17.5 1 12Z M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4Z"/><path d="M4.2 1.8L22.2 19.8L20 22L2 4z"/></symbol>
+  <symbol id="gauge" viewBox="0 0 24 24"><path d="M3 17.5a9 9 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M10.6 16.2L17.4 8.2L13.4 18z"/><circle cx="12" cy="17.2" r="2.6"/><path d="M1.2 20h21.6v2.5H1.2z"/></symbol>
+  <symbol id="headphones" viewBox="0 0 24 24"><path d="M4 14.5V12a8 8 0 0 1 16 0v2.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M2 13.5h6v8.5H2z M16 13.5h6v8.5h-6z"/></symbol>
+  <symbol id="house" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2L1.2 11.5h3.3V22H10v-6h4v6h5.5V11.5h3.3Z"/></symbol>
+  <symbol id="key-round" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12Z M8 5.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4Z"/><path d="M10.6 13.4l2.6-2.6l9.3 9.3l-2.6 2.6z"/><path d="M15.4 15.6l2.5-2.5l2.2 2.2l-2.5 2.5z"/><path d="M18.2 18.4l2.3-2.3l1.8 1.8l-2.3 2.3z"/></symbol>
+  <symbol id="layout-grid" viewBox="0 0 24 24"><path d="M2.5 2.5h8.5v8.5H2.5z M13 2.5h8.5v8.5H13z M2.5 13h8.5v8.5H2.5z M13 13h8.5v8.5H13z"/></symbol>
+  <symbol id="layout-panel-top" viewBox="0 0 24 24"><path d="M2.5 2.5h19v11.5h-19z M2.5 16h8.8v5.5H2.5z M12.7 16h8.8v5.5h-8.8z"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="3.2"><path d="M10.2 13.8L13.8 10.2"/><path d="M8.6 9.2L10.8 7a4.2 4.2 0 0 1 6 0l.2.2a4.2 4.2 0 0 1 0 6l-2.2 2.2"/><path d="M15.4 14.8L13.2 17a4.2 4.2 0 0 1-6 0l-.2-.2a4.2 4.2 0 0 1 0-6l2.2-2.2"/></g></symbol>
+  <symbol id="maximize" viewBox="0 0 24 24"><path d="M2.5 2.5h7.5v3.3H5.8v4.2H2.5z M14 2.5h7.5V10h-3.3V5.8H14z M2.5 14h3.3v4.2H10v3.3H2.5z M18.2 14h3.3v7.5H14v-3.3h4.2z"/></symbol>
+  <symbol id="minimize" viewBox="0 0 24 24"><path d="M6.7 2.5H10V10H2.5V6.7h4.2z M14 2.5h3.3v4.2h4.2V10H14z M2.5 14H10v7.5H6.7v-4.2H2.5z M14 14h7.5v3.3h-4.2v4.2H14z"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1.5 2.5h21v15h-21z M4.8 5.8h14.4v8.4H4.8z"/><path d="M8.8 18.5h6.4l1.3 3.5h-9z"/></symbol>
+  <symbol id="panel-left-close" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1.5 3h21v18h-21z M10.5 6h9v12h-9z"/><path d="M17.5 8v8l-5-4z"/></symbol>
+  <symbol id="panel-left-open" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M1.5 3h21v18h-21z M10.5 6h9v12h-9z"/><path d="M12.5 8v8l5-4z"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M15.5 2.2L21.8 8.5L8.8 21.5H2.5V15.2Z M13.1 7.4l1.5-1.5l3.5 3.5l-1.5 1.5z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M10 2.5h4v7.5h7.5v4H14v7.5h-4V14H2.5v-4H10z"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.54 3.97L10.09 1.17L13.91 1.17L14.46 3.97L15.94 4.58L18.31 2.99L21.01 5.69L19.42 8.06L20.03 9.54L22.83 10.09L22.83 13.91L20.03 14.46L19.42 15.94L21.01 18.31L18.31 21.01L15.94 19.42L14.46 20.03L13.91 22.83L10.09 22.83L9.54 20.03L8.06 19.42L5.69 21.01L2.99 18.31L4.58 15.94L3.97 14.46L1.17 13.91L1.17 10.09L3.97 9.54L4.58 8.06L2.99 5.69L5.69 2.99L8.06 4.58Z M12 8.2a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6Z"/></symbol>
+  <symbol id="user-round" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="5.3"/><path d="M2.5 22.5c0-5.4 4.2-8.7 9.5-8.7s9.5 3.3 9.5 8.7z"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="8.8" cy="8" r="4.4"/><path d="M1 21.5c0-4.6 3.4-7.4 7.8-7.4s7.8 2.8 7.8 7.4z"/><circle cx="16.8" cy="6.6" r="3.6"/><path d="M14.8 12.9c.6-.1 1.3-.2 2-.2c3.9 0 6.7 2.5 6.7 6.6h-4.8c-.5-2.6-1.8-4.8-3.9-6.4z"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><path d="M1.5 5.5h14v13h-14z"/><path d="M16.8 10l5.7-3.6v11.2L16.8 14z"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M1.5 8.5h4.8L12 3.2v17.6l-5.7-5.3H1.5z"/></symbol>
+  <symbol id="volume-1" viewBox="0 0 24 24"><path d="M1.5 8.5h4.8L12 3.2v17.6l-5.7-5.3H1.5z"/><path d="M15 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="volume-2" viewBox="0 0 24 24"><path d="M1.5 8.5h4.8L12 3.2v17.6l-5.7-5.3H1.5z"/><path d="M15 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 5.2a9.2 9.2 0 0 1 0 13.6" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="volume-off" viewBox="0 0 24 24"><path d="M1.5 8.5h4.8L12 3.2v17.6l-5.7-5.3H1.5z"/><path d="M14.4 9.9l2.1-2.1l2.1 2.1l2.1-2.1l2.1 2.1l-2.1 2.1l2.1 2.1l-2.1 2.1l-2.1-2.1l-2.1 2.1l-2.1-2.1l2.1-2.1z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><polygon points="4,6.5 6.5,4 12,9.5 17.5,4 20,6.5 14.5,12 20,17.5 17.5,20 12,14.5 6.5,20 4,17.5 9.5,12"/></symbol>
+</svg>
+
+<!-- ===================== ROOM ===================== -->
+<div class="app" id="room">
+  <aside class="bar" aria-labelledby="room-name">
+    <header class="bar-head">
+      <button class="ib" id="hide-bar" aria-label="Hide the bar" data-tip="Hide the bar" data-t-label="hide" data-key="["><svg class="i"><use href="#panel-left-close"/></svg></button>
+      <a class="ib" href="#" aria-label="Rooms" data-tip="Rooms" data-t-label="rooms"><svg class="i"><use href="#house"/></svg></a>
+      <span class="sp"></span>
+      <a class="ib" href="?view=owner" id="to-owner" aria-label="Owner page" data-tip="Owner page" data-t-label="ownerPage"><svg class="i"><use href="#settings"/></svg></a>
+      <button class="avatar-btn" id="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Bea, Owner"><span class="av" data-c="silver" aria-hidden="true">B</span></button>
+    </header>
+
+    <div class="ribbon">
+      <span class="stamp" aria-hidden="true">CH-01</span>
+      <h1 id="room-name">Movie night</h1>
+    </div>
+
+    <div class="people">
+      <div class="ph">
+        <h2 data-t="party">Party</h2><span class="count">4</span>
+        <div class="actions" role="group" aria-label="Watch" data-t-label="watch">
+          <button class="chip" aria-pressed="false" aria-label="Watch every webcam" data-tip="Watch every webcam" data-t-label="webcams"><svg class="i s"><use href="#video"/></svg></button>
+          <button class="chip" aria-pressed="false" aria-label="Watch everything" data-tip="Watch everything" data-t-label="everything"><svg class="i s"><use href="#eye"/></svg></button>
+          <button class="chip" aria-pressed="false" aria-label="Watch nothing" data-tip="Watch nothing" data-t-label="nothing"><svg class="i s"><use href="#eye-closed"/></svg></button>
+        </div>
+      </div>
+      <ul>
+        <li class="row" id="row-bea"><span class="av" data-c="silver">B</span><span class="name">Bea</span><span class="tag" data-t="you">you</span>
+          <span class="shares"><button class="sg" aria-pressed="false" aria-label="Your webcam"><svg class="i s"><use href="#video"/></svg></button></span></li>
+        <li class="row followed" id="row-cal"><span class="av" data-c="orange">C</span><span class="name">Cal</span>
+          <span class="shares"><button class="sg" aria-pressed="true" aria-label="Cal's screen, watching"><svg class="i s"><use href="#monitor"/></svg></button></span></li>
+        <li class="row" id="row-dee"><span class="av" data-c="rose">D</span><span class="name">Dee</span>
+          <span class="shares"><button class="sg" aria-pressed="true" aria-label="Dee's webcam, watching"><svg class="i s"><use href="#video"/></svg></button></span></li>
+        <li class="row" id="row-eli"><span class="av" data-c="sky">E</span><span class="name">Eli</span><span class="tag warn recon-tag" data-t="reconnecting" hidden>reconnecting</span>
+          <span class="shares"><button class="sg" id="eli-share" aria-pressed="false" aria-label="Eli's screen"><svg class="i s"><use href="#monitor"/></svg></button><button class="sg" aria-pressed="false" aria-label="Eli's webcam"><svg class="i s"><use href="#video"/></svg></button></span></li>
+      </ul>
+      <div class="ph absent"><h2 data-t="notHere">Not here</h2><span class="count">2</span></div>
+      <ul>
+        <li class="row absent"><span class="av" data-c="green">F</span><span class="name">Fen</span></li>
+        <li class="row absent"><span class="av" data-c="violet">G</span><span class="name">Gus Albuquerque</span></li>
+      </ul>
+    </div>
+
+    <footer class="foot">
+      <div class="own on-ink">
+        <div class="own-head">
+          <span class="onair" data-t="onAir">On air</span><span class="kind" data-t="webcam">Webcam</span><span class="sp"></span>
+          <button class="mini" aria-label="Hide preview" data-tip="Hide preview" data-t-label="hidePreview"><svg class="i s"><use href="#eye-off"/></svg></button>
+          <button class="stop" id="stop"><svg class="i s"><use href="#x"/></svg><span data-t="stop">Stop</span></button>
+        </div>
+        <div class="preview"><div class="scene cm b"><div class="sh"></div><div class="lp"></div><div class="bd"></div><div class="hd"></div><div class="hr"></div></div></div>
+        <p class="watchers"><b>Cal</b> <span data-t="and">and</span> <b>Dee</b> <span data-t="watching">watching</span></p>
+      </div>
+      <div class="share-row">
+        <button class="btn primary" id="share-screen" data-tip="Broadcast screen" data-t-label="shareScreen" data-key="S"><svg class="i s"><use href="#monitor"/></svg><span data-t="shareScreen">Broadcast screen</span><span class="kbd" aria-hidden="true">S</span></button>
+      </div>
+    </footer>
+  </aside>
+
+  <main class="stage" aria-label="Stage">
+    <div class="alerts" id="alerts"></div>
+    <div class="tiles" id="tiles">
+      <figure class="tile followed" id="tile-cal" style="margin:0">
+        <div class="bezel">
+          <div class="picture"><div class="scene rc"><div class="mt"></div><div class="rd"></div><div class="ln"></div><div class="car"></div><div class="ps">P2/8</div><div class="spd">214<small>KM/H</small></div></div></div>
+          <div class="hc on-ink">
+            <button class="mini" aria-label="Volume" data-tip="Volume"><svg class="i s"><use href="#volume-2"/></svg></button>
+            <button class="mini" aria-label="Hear only this" data-tip="Hear only this"><svg class="i s"><use href="#headphones"/></svg></button>
+            <button class="mini q" aria-label="Quality" data-tip="Quality">AUTO</button>
+            <button class="mini" aria-label="Focus" data-tip="Focus"><svg class="i s"><use href="#layout-panel-top"/></svg></button>
+            <button class="mini" aria-label="Fullscreen" data-tip="Fullscreen"><svg class="i s"><use href="#maximize"/></svg></button>
+            <button class="mini" aria-label="Stop watching" data-tip="Stop watching"><svg class="i s"><use href="#x"/></svg></button>
+          </div>
+        </div>
+        <figcaption class="caption"><span class="np">Cal</span><span class="kchip"><svg class="i s"><use href="#monitor"/></svg><span data-t="screen">Screen</span></span><span class="ttag">1080p</span></figcaption>
+      </figure>
+      <figure class="tile" id="tile-dee" style="margin:0">
+        <div class="bezel">
+          <div class="picture"><div class="scene cm"><div class="sh"></div><div class="lp"></div><div class="bd"></div><div class="hd"></div><div class="hr"></div></div></div>
+          <div class="hc on-ink">
+            <button class="mini" aria-label="Volume" data-tip="Volume"><svg class="i s"><use href="#volume-off"/></svg></button>
+            <button class="mini" aria-label="Focus" data-tip="Focus"><svg class="i s"><use href="#layout-panel-top"/></svg></button>
+            <button class="mini" aria-label="Fullscreen" data-tip="Fullscreen"><svg class="i s"><use href="#maximize"/></svg></button>
+            <button class="mini" aria-label="Stop watching" data-tip="Stop watching"><svg class="i s"><use href="#x"/></svg></button>
+          </div>
+        </div>
+        <figcaption class="caption"><span class="np">Dee</span><span class="kchip"><svg class="i s"><use href="#video"/></svg><span data-t="webcam">Webcam</span></span><span class="ttag" data-t="muted">muted</span><span class="ttag low">720p</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="standby" id="standby" hidden>
+      <div class="tv">
+        <div class="bezel"><div class="picture">
+          <div class="smpte" aria-hidden="true">
+            <div class="top"><i style="background:var(--smpte-grey)"></i><i style="background:var(--smpte-yellow)"></i><i style="background:var(--smpte-cyan)"></i><i style="background:var(--smpte-green)"></i><i style="background:var(--smpte-magenta)"></i><i style="background:var(--smpte-red)"></i><i style="background:var(--smpte-blue)"></i></div>
+            <div class="mid"><i style="background:var(--smpte-blue)"></i><i style="background:var(--smpte-black)"></i><i style="background:var(--smpte-magenta)"></i><i style="background:var(--smpte-black)"></i><i style="background:var(--smpte-cyan)"></i><i style="background:var(--smpte-black)"></i><i style="background:var(--smpte-grey)"></i></div>
+            <div class="low"><i style="background:var(--smpte-minus-i)"></i><i style="background:#fff"></i><i style="background:var(--smpte-plus-q)"></i><i style="background:var(--smpte-black)"></i><i style="background:var(--smpte-sub)"></i><i style="background:var(--smpte-black)"></i><i style="background:var(--smpte-super)"></i><i style="background:var(--smpte-black)"></i></div>
+          </div>
+        </div></div>
+        <div class="standby-copy">
+          <h2 data-t="noSignal">No signal yet.</h2>
+          <p data-t="pickHint">Pick a share to watch it, or watch everything.</p>
+        </div>
+        <div class="choices">
+          <button class="choice"><small data-t="screen">Screen</small><b>Cal</b></button>
+          <button class="choice"><small data-t="webcam">Webcam</small><b>Dee</b></button>
+          <button class="choice"><small>3</small><b data-t="everything">Watch everything</b></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================== OWNER: the pause menu ===================== -->
+<div class="ov" id="ov-owner" role="dialog" aria-modal="true" aria-label="Owner page">
+  <div class="owner panel-in">
+    <div class="band">
+      <nav aria-label="Owner page" id="owner-nav">
+        <button class="navlabel" aria-current="page" data-sec="people"><span class="out" data-t="people">People</span></button>
+        <p class="navdesc" id="navdesc" data-t="peopleDesc">Everyone you have let in, with their rooms, devices and last visit.</p>
+        <button class="navlabel" data-sec="invites"><span class="out" data-t="invites">Invites</span></button>
+        <button class="navlabel" data-sec="rooms"><span class="out" data-t="rooms">Rooms</span></button>
+        <button class="navlabel" data-sec="usage"><span class="out" data-t="usage">Usage</span></button>
+      </nav>
+      <div class="usage-hud" role="meter" aria-label="Usage this month" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100">
+        <div class="lbl"><span class="u-l" style="font:inherit;color:inherit" data-t="usage">Usage</span><span>62 / 100 GB</span></div>
+        <div class="hpbar" style="--v:62%"><i></i></div>
+      </div>
+    </div>
+
+    <section class="sheet" aria-labelledby="sheet-title">
+      <h2 class="sheet-title" id="sheet-title"><span class="out" data-t="people">People</span></h2>
+      <div class="sec" data-sec="people">
+      <div class="sheet-head"><p class="hint" data-t="pickPerson">Pick someone to change their rooms, see their devices, let them back in or remove them.</p></div>
+      <div class="list" role="listbox" aria-label="Members">
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="silver">B</span><span class="who"><b>Bea</b><span data-t="ownerSub">The owner, with every room</span></span><span class="meta"><span class="tag">owner</span></span></button>
+        <button class="orow" role="option" aria-selected="true" id="orow-cal"><span class="av lg" data-c="orange">C</span><span class="who"><b>Cal</b><span>Movie night, Racing · 2 devices</span></span><span class="meta"><i class="here-dot"></i><span data-t="hereTag">here</span></span></button>
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="rose">D</span><span class="who"><b>Dee</b><span>Movie night · 1 device</span></span><span class="meta"><i class="here-dot"></i><span data-t="hereTag">here</span></span></button>
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="sky">E</span><span class="who"><b>Eli</b><span>Movie night, Racing · 3 devices</span></span><span class="meta"><i class="here-dot"></i><span data-t="hereTag">here</span></span></button>
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="green">F</span><span class="who"><b>Fen</b><span>Racing · 1 device · 3 days ago</span></span><span class="meta"></span></button>
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="violet">G</span><span class="who"><b>Gus Albuquerque</b><span>Movie night · 1 device · 2 weeks ago</span></span><span class="meta"></span></button>
+        <button class="orow" role="option" aria-selected="false"><span class="av lg" data-c="blue">H</span><span class="who"><b>Hal</b><span>No device · 2 months ago</span></span><span class="meta"></span></button>
+      </div>
+      </div>
+
+      <div class="sec" data-sec="invites" hidden>
+        <div class="sheet-head"><p class="hint" data-t="invitesDesc">Invite someone by name, and see the invites nobody has used yet.</p></div>
+        <div class="list">
+          <div class="orow static"><span class="av lg" data-c="green">I</span><span class="who"><b>Ivy</b><span>Movie night · <span data-t="notUsedYet">Not used yet</span> · 6 days left</span></span><span class="meta"><button class="tbtn"><svg class="i s"><use href="#copy"/></svg><span data-t="copyLink">Copy link</span></button><button class="tbtn danger" aria-label="Cancel invite"><svg class="i s"><use href="#x"/></svg></button></span></div>
+          <div class="orow static"><span class="av lg" data-c="orchid">J</span><span class="who"><b>Jo</b><span>Movie night, Racing · <span data-t="notUsedYet">Not used yet</span> · 2 days left</span></span><span class="meta"><button class="tbtn"><svg class="i s"><use href="#copy"/></svg><span data-t="copyLink">Copy link</span></button><button class="tbtn danger" aria-label="Cancel invite"><svg class="i s"><use href="#x"/></svg></button></span></div>
+        </div>
+      </div>
+
+      <div class="sec" data-sec="rooms" hidden>
+        <div class="sheet-head"><p class="hint" data-t="roomsDesc">Rename a room or make a new one. A room's address never changes.</p></div>
+        <div class="list" role="listbox" aria-label="Rooms">
+          <button class="orow" role="option" aria-selected="true"><span class="chan">01</span><span class="who"><b>Movie night</b><span>/r/k3v9 · Bea, Cal, Dee, Eli</span></span><span class="meta"><span class="tag onair-tag">On air</span>2</span></button>
+          <button class="orow" role="option" aria-selected="false"><span class="chan">02</span><span class="who"><b>Racing</b><span>/r/p7qa · <span data-t="noOneHere">No one here</span></span></span><span class="meta"></span></button>
+          <button class="orow" role="option" aria-selected="false"><span class="chan">03</span><span class="who"><b>Book club</b><span>/r/x2mf · <span data-t="noOneHere">No one here</span></span></span><span class="meta"></span></button>
+        </div>
+      </div>
+
+      <div class="sec" data-sec="usage" hidden>
+        <div class="statement">
+          <div class="big-hud">
+            <div class="lbl"><b data-t="thisMonth">This month</b><span>62 / 100 GB</span></div>
+            <div class="hpbar xl" style="--v:62%; --p:91%"><i></i><s></s><u style="--t:58%"></u></div>
+            <div class="scale"><span>0</span><span>80%</span><span>95%</span><span>100 GB</span></div>
+          </div>
+          <dl class="srows">
+            <div><dt data-t="usedSoFar">Used so far</dt><dd>62 GB</dd></div>
+            <div><dt data-t="projected">Projected by the month's end</dt><dd>91 GB</dd></div>
+            <div><dt data-t="usageBudget">Usage budget</dt><dd>100 GB</dd></div>
+            <div><dt data-t="included">Included by Cloudflare</dt><dd>1,000 GB</dd></div>
+            <div><dt data-t="costSoFar">Cost so far</dt><dd>$0.00</dd></div>
+            <div><dt data-t="nextReset">Next reset</dt><dd data-t="resetDate">1 January</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <div class="insp-wrap">
+      <aside class="insp sec" data-sec="people" aria-label="Cal">
+        <div class="insp-head"><span class="av lg" data-c="orange">C</span><div><span class="np">Cal</span><p class="sub">Movie night, Racing</p></div></div>
+        <section>
+          <h3 data-t="rooms">Rooms</h3>
+          <div role="group" aria-label="Rooms">
+            <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Movie night</div>
+            <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Racing</div>
+            <div class="check" role="checkbox" aria-checked="false" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Book club</div>
+          </div>
+        </section>
+        <section>
+          <h3 data-t="devices">Devices</h3>
+          <div class="dev"><svg class="i"><use href="#monitor"/></svg><div class="d"><b>Chrome on Windows</b><span data-t="hereNow">Here now</span></div><button class="tbtn" data-t="forget">Forget</button></div>
+          <div class="dev"><svg class="i"><use href="#monitor"/></svg><div class="d"><b>Firefox on Linux</b><span>3 days ago</span></div><button class="tbtn" data-t="forget">Forget</button></div>
+        </section>
+        <div class="actions">
+          <button class="tbtn danger" id="remove-cal"><svg class="i s"><use href="#door-open"/></svg><span data-t="removeFrom">Remove from graeae</span></button>
+        </div>
+      </aside>
+      <aside class="insp sec" data-sec="invites" aria-label="New invite" hidden>
+        <div class="insp-head"><span class="np" data-t="newInvite">New invite</span></div>
+        <section>
+          <h3 data-t="nameH">Name</h3>
+          <input class="field" placeholder="The name everyone will see" aria-label="Name" data-t-ph="namePh">
+        </section>
+        <section>
+          <h3 data-t="rooms">Rooms</h3>
+          <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Movie night</div>
+          <div class="check" role="checkbox" aria-checked="false" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Racing</div>
+          <div class="check" role="checkbox" aria-checked="false" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Book club</div>
+        </section>
+        <div class="actions"><button class="btn primary"><svg class="i s"><use href="#link"/></svg><span data-t="createCopy">Create and copy link</span></button></div>
+      </aside>
+      <aside class="insp sec" data-sec="rooms" aria-label="Movie night" hidden>
+        <div class="insp-head"><span class="chan">01</span><span class="np">Movie night</span></div>
+        <section>
+          <h3 data-t="roomName">Room name</h3>
+          <div class="inline"><input class="field" value="Movie night" aria-label="Room name"><button class="tbtn"><svg class="i s"><use href="#pencil"/></svg><span data-t="rename">Rename</span></button></div>
+        </section>
+        <section>
+          <h3 data-t="address">Address</h3>
+          <div class="inline"><code class="addr">graeae.example/r/k3v9</code><button class="tbtn" aria-label="Copy"><svg class="i s"><use href="#copy"/></svg></button></div>
+        </section>
+        <section>
+          <h3 data-t="access">Access</h3>
+          <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Cal</div>
+          <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Dee</div>
+          <div class="check" role="checkbox" aria-checked="true" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Eli</div>
+          <div class="check" role="checkbox" aria-checked="false" tabindex="0"><span class="box"><svg class="i"><use href="#check"/></svg></span>Fen</div>
+        </section>
+      </aside>
+      <aside class="insp sec" data-sec="usage" aria-label="Usage settings" hidden>
+        <div class="insp-head"><span class="np" data-t="usageSettings">Usage settings</span></div>
+        <section>
+          <h3 data-t="usageBudget">Usage budget</h3>
+          <div class="inline"><input class="field num" value="100" aria-label="GB a month"><span class="unit" data-t="gbMonth">GB a month</span><button class="tbtn" data-t="save">Save</button></div>
+          <p class="note" data-t="addsNote">This can add up to $5.00 a month to your Cloudflare bill.</p>
+        </section>
+        <section>
+          <h3 data-t="resetDay">Reset day</h3>
+          <div class="inline"><input class="field num" value="1" aria-label="Day of the month"><span class="unit" data-t="dayOfMonth">Day of the month</span><button class="tbtn" data-t="save">Save</button></div>
+          <p class="note" data-t="resetHint">Match it to your Cloudflare billing date. A month without that day resets on its last day.</p>
+        </section>
+      </aside>
+    </div>
+
+    <button class="prompt" data-close><span class="kbd round">Esc</span><span class="out" data-t="close">Close</span></button>
+  </div>
+</div>
+
+<!-- ===================== YOU: the config menu ===================== -->
+<div class="ov" id="ov-you" role="dialog" aria-modal="true" aria-labelledby="you-title">
+  <div class="you panel-in">
+    <div class="you-top">
+      <h2 id="you-title"><span class="out out-violet" data-t="youTitle">You</span></h2>
+      <button class="prompt" data-close><span class="kbd round">Esc</span><span class="out" data-t="back">Back</span></button>
+    </div>
+    <nav class="tabs on-ink" aria-label="Sections">
+      <a class="tab" href="#c-name" aria-current="true" data-t="tabName">Name</a>
+      <a class="tab" href="#c-devices" data-t="devices">Devices</a>
+      <a class="tab" href="#c-appearance" data-t="appearance">Appearance</a>
+      <a class="tab" href="#c-language" data-t="language">Language</a>
+    </nav>
+    <div class="cfg">
+      <div class="crow" id="c-name">
+        <div class="lbl"><b data-t="displayName">Display name</b><span data-t="displayNameDesc">The name everyone in your rooms sees.</span></div>
+        <div class="val"><div class="inline"><input class="field" id="name-field" value="Bea" aria-label="Display name"><button class="tbtn" data-t="save">Save</button></div></div>
+      </div>
+      <div class="crow" id="c-devices">
+        <div class="lbl"><b data-t="devices">Devices</b><span data-t="devicesDesc">The browsers graeae remembers as yours.</span></div>
+        <div class="val">
+          <div class="devrow"><svg class="i"><use href="#monitor"/></svg><div class="d"><b>Chrome on Windows</b><span data-t="thisDevice">This device</span></div><button class="tbtn" data-t="forget">Forget</button></div>
+          <div class="devrow"><svg class="i"><use href="#monitor"/></svg><div class="d"><b>Firefox on Linux</b><span>3 days ago</span></div><button class="tbtn" data-t="forget">Forget</button></div>
+          <div><button class="tbtn"><svg class="i s"><use href="#plus"/></svg><span data-t="addDevice">Add a device</span></button></div>
+        </div>
+      </div>
+      <div class="crow sel" id="c-appearance">
+        <div class="lbl"><b data-t="appearance">Appearance</b></div>
+        <div class="val"><div class="seg" role="radiogroup" aria-label="Appearance">
+          <button role="radio" aria-checked="false" data-t="dark">Dark</button>
+          <button role="radio" aria-checked="false" data-t="light">Light</button>
+          <button role="radio" aria-checked="false" data-t="system">Match system</button>
+          <button role="radio" aria-checked="true" tabindex="0">Persona 4</button>
+        </div></div>
+      </div>
+      <div class="crow" id="c-language">
+        <div class="lbl"><b data-t="language">Language</b></div>
+        <div class="val"><div class="seg" role="radiogroup" aria-label="Language">
+          <button role="radio" aria-checked="true" data-t="matchBrowser">Match browser</button>
+          <button role="radio" aria-checked="false">English</button>
+          <button role="radio" aria-checked="false">Português (Brasil)</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CONFIRM: dialogue box + choice bar ===================== -->
+<div class="ov confirm" id="ov-confirm" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-body">
+  <div class="dlg panel-in">
+    <h2 class="np" id="dlg-title" data-t="removeTitle">Remove Cal from graeae?</h2>
+    <div class="dlg-body" id="dlg-body">
+      <p data-t="removeP1">Cal is in Movie night now. Within about 2 seconds, every page of theirs will say “Nothing here”.</p>
+      <p data-t="removeP2">They lose Movie night and Racing. Their 2 devices are forgotten. Coming back takes a new invite.</p>
+      <p data-t="removeP3">Their screen share ends for everyone watching.</p>
+      <span class="ring" aria-hidden="true"></span>
+    </div>
+    <div class="choicebar">
+      <button class="opt" id="opt-cancel" data-t="cancel">Cancel</button>
+      <button class="opt danger" id="opt-remove" data-t="remove">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== AVATAR MENU ===================== -->
+<div class="menu" id="menu" role="menu" aria-label="Bea">
+  <div class="who"><span class="av lg" data-c="silver">B</span><div><b>Bea</b><span data-t="owner">Owner</span></div></div>
+  <button class="mi" role="menuitem"><svg class="i s"><use href="#user-round"/></svg><span data-t="youTitle">You</span></button>
+  <div class="msep" role="separator"></div>
+  <div class="mlabel" data-t="appearance">Appearance</div>
+  <div role="group" aria-label="Appearance">
+    <button class="mi" role="menuitemradio" aria-checked="false"><span data-t="dark">Dark</span><i class="dia"></i></button>
+    <button class="mi" role="menuitemradio" aria-checked="false"><span data-t="light">Light</span><i class="dia"></i></button>
+    <button class="mi" role="menuitemradio" aria-checked="false"><span data-t="system">Match system</span><i class="dia"></i></button>
+    <button class="mi" role="menuitemradio" aria-checked="true" data-highlighted><span>Persona 4</span><i class="dia"></i></button>
+  </div>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="wipe" id="wipe" aria-hidden="true"><div class="static"></div><div class="bars"></div></div>
+
+<!-- Icon sheet (?view=icons): every glyph in base, hover, watching, destructive and disabled -->
+<div class="iconsheet" id="iconsheet"><h2><span class="out">Icons</span></h2><div class="igrid" id="igrid"></div></div>
+
+<script src="prototype.js"></script>
+</body>
+</html>

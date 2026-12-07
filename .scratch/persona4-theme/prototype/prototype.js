@@ -1,0 +1,262 @@
+// graeae, Persona 4 theme: prototype behaviour.
+// Query parameters pick a state for review:
+//   view=room|owner|you|confirm|icons   which surface is open (room is always underneath)
+//   menu=avatar                          the avatar menu open
+//   stage=empty                          the empty stage (SMPTE standby with choice cards)
+//   reconnecting=1  budget=1             stage alerts and the reconnecting share
+//   wipe=mid                             freeze the CRT channel-switch wipe at its midpoint
+//   lang=pt                              Brazilian Portuguese strings (label fit)
+//   motion=0                             no entrance animations (for stills)
+const q = new URLSearchParams(location.search);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// ---------- strings (Persona 4 copy overrides marked P4) ----------
+const pt = {
+  party: "Equipe", /* P4 */ notHere: "Ausentes", you: "você", reconnecting: "reconectando",
+  onAir: "No ar" /* P4 */, webcam: "Webcam", screen: "Tela", stop: "Parar", and: "e", watching: "assistindo",
+  shareScreen: "Transmitir tela" /* P4 */, muted: "sem som", noSignal: "Sem sinal ainda." /* P4 */,
+  pickHint: "Escolha uma transmissão para assistir, ou assista a tudo.", everything: "Assistir a tudo",
+  people: "Pessoas", invites: "Convites", rooms: "Salas", usage: "Uso",
+  peopleDesc: "Todo mundo que você deixou entrar, com suas salas, dispositivos e última visita.",
+  invitesDesc: "Convide alguém pelo nome e veja os convites que ninguém usou ainda.",
+  roomsDesc: "Renomeie uma sala ou crie uma nova. O endereço de uma sala nunca muda.",
+  usageDesc: "O que os membros assistiram neste mês, em relação ao seu orçamento de uso.",
+  pickPerson: "Escolha alguém para mudar as salas, ver os dispositivos, deixar entrar de novo ou remover.",
+  ownerSub: "O dono, com acesso a todas as salas", hereTag: "aqui", devices: "Dispositivos", hereNow: "Aqui agora",
+  forget: "Esquecer", removeFrom: "Remover do graeae", close: "Fechar", back: "Voltar", youTitle: "Você",
+  tabName: "Nome", appearance: "Aparência", language: "Idioma", displayName: "Nome de exibição",
+  displayNameDesc: "O nome que todo mundo vê nas suas salas.", save: "Salvar",
+  devicesDesc: "Os navegadores que o graeae lembra como seus.", thisDevice: "Este dispositivo",
+  addDevice: "Adicionar dispositivo", dark: "Escuro", light: "Claro", system: "Seguir sistema",
+  matchBrowser: "Seguir navegador", owner: "Dono", cancel: "Cancelar", remove: "Remover",
+  removeTitle: "Remover Cal do graeae?",
+  removeP1: "Cal está em Movie night agora. Em cerca de 2 segundos, todas as páginas dessa pessoa vão dizer “Nada por aqui”.",
+  removeP2: "Perde acesso a Movie night e Racing. Os 2 dispositivos dessa pessoa são esquecidos. Voltar exige um novo convite.",
+  removeP3: "A transmissão de tela termina para todo mundo que está assistindo.",
+  hide: "Ocultar a barra", ownerPage: "Página do dono", watch: "Assistir", webcams: "Assistir a todas as webcams",
+  nothing: "Não assistir a nada", hidePreview: "Ocultar prévia",
+  notUsedYet: "Ainda não usado", copyLink: "Copiar link", noOneHere: "Ninguém aqui", thisMonth: "Este mês",
+  usedSoFar: "Usado até agora", projected: "Previsto até o fim do mês", usageBudget: "Orçamento de uso",
+  included: "Incluído pela Cloudflare", costSoFar: "Custo até agora", nextReset: "Próxima renovação",
+  newInvite: "Novo convite", nameH: "Nome", namePh: "O nome que todo mundo vai ver", createCopy: "Criar e copiar link",
+  roomName: "Nome da sala", rename: "Renomear", address: "Endereço", access: "Acesso", usageSettings: "Configurações de uso",
+  gbMonth: "GB por mês", addsNote: "Isso pode somar até US$ 5,00 por mês na sua fatura da Cloudflare.", resetDay: "Dia de renovação",
+  resetDate: "1 de janeiro", dayOfMonth: "Dia do mês", resetHint: "Use a mesma data da sua fatura da Cloudflare. Um mês sem esse dia renova no último dia.",
+};
+const en = {
+  peopleDesc: "Everyone you have let in, with their rooms, devices and last visit.",
+  invitesDesc: "Invite someone by name, and see the invites nobody has used yet.",
+  roomsDesc: "Rename a room or make a new one. A room's address never changes.",
+  usageDesc: "What members have watched this month, against your usage budget.",
+};
+const lang = q.get("lang") === "pt" ? "pt" : "en";
+const T = (k) => (lang === "pt" ? pt[k] : en[k]);
+if (lang === "pt") {
+  document.documentElement.lang = "pt-BR";
+  for (const el of $$("[data-t]")) if (pt[el.dataset.t]) el.textContent = pt[el.dataset.t];
+  for (const el of $$("[data-t-label]")) {
+    const v = pt[el.dataset.tLabel];
+    if (!v) continue;
+    el.setAttribute("aria-label", v);
+    if (el.dataset.tip) el.dataset.tip = v;
+  }
+}
+for (const el of $$("[data-t]")) if (!en[el.dataset.t]) en[el.dataset.t] = el.textContent;
+if (lang === "pt") for (const el of $$("[data-t-ph]")) el.placeholder = pt[el.dataset.tPh];
+
+if (q.get("motion") === "0") document.documentElement.style.setProperty("--t-wipe", "0ms");
+
+// ---------- CRT channel-switch wipe ----------
+const wipe = $("#wipe");
+function runWipe() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "0" || q.get("wipe") === "mid") return;
+  wipe.classList.remove("run", "mid");
+  void wipe.offsetWidth;
+  wipe.classList.add("run");
+  setTimeout(() => wipe.classList.remove("run"), 260);
+}
+if (q.get("wipe") === "mid") wipe.classList.add("run", "mid");
+
+// ---------- overlays ----------
+let returnFocus = null;
+function open(id, focusSel) {
+  returnFocus = document.activeElement;
+  const ov = $(id);
+  ov.classList.add("open");
+  if (q.get("motion") === "0") $$(".panel-in", ov).forEach((p) => (p.style.animation = "none"));
+  runWipe();
+  const f = focusSel && $(focusSel, ov);
+  if (f) f.focus();
+}
+function close(ov) {
+  ov.classList.remove("open");
+  if (returnFocus && returnFocus.focus) returnFocus.focus();
+}
+for (const b of $$("[data-close]")) b.addEventListener("click", () => close(b.closest(".ov")));
+for (const ov of $$(".ov")) ov.addEventListener("click", (e) => { if (e.target === ov) close(ov); });
+
+// owner sections: the selected label pops forward and the description follows it
+const nav = $("#owner-nav");
+function showSection(sec) {
+  const b = $(`.navlabel[data-sec="${sec}"]`, nav);
+  for (const n of $$(".navlabel", nav)) n.removeAttribute("aria-current");
+  b.setAttribute("aria-current", "page");
+  b.after($("#navdesc"));
+  $("#navdesc").textContent = T(sec + "Desc");
+  $("#sheet-title .out").textContent = $(".out", b).textContent;
+  for (const s of $$("#ov-owner .sec")) s.hidden = s.dataset.sec !== sec;
+}
+nav.addEventListener("click", (e) => {
+  const b = e.target.closest(".navlabel");
+  if (!b || b.getAttribute("aria-current") === "page") return;
+  showSection(b.dataset.sec);
+  runWipe();
+});
+if (q.get("sec")) showSection(q.get("sec"));
+
+$("#to-owner").addEventListener("click", (e) => { e.preventDefault(); open("#ov-owner", ".navlabel[aria-current]"); });
+$("#remove-cal").addEventListener("click", () => open("#ov-confirm", "#opt-cancel"));
+$("#opt-cancel").addEventListener("click", () => close($("#ov-confirm")));
+$(".choicebar").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  (document.activeElement === $("#opt-cancel") ? $("#opt-remove") : $("#opt-cancel")).focus();
+});
+
+// ---------- avatar menu ----------
+const menu = $("#menu");
+const avatarBtn = $("#avatar-btn");
+function placeMenu() {
+  const r = avatarBtn.getBoundingClientRect();
+  menu.style.top = `${r.bottom + 8}px`;
+  menu.style.left = `${Math.max(8, r.right - 260)}px`;
+}
+function openMenu() {
+  placeMenu();
+  menu.classList.add("open");
+  avatarBtn.setAttribute("aria-expanded", "true");
+}
+function closeMenu() {
+  menu.classList.remove("open");
+  avatarBtn.setAttribute("aria-expanded", "false");
+}
+avatarBtn.addEventListener("click", () => (menu.classList.contains("open") ? closeMenu() : openMenu()));
+menu.addEventListener("mousemove", (e) => {
+  const mi = e.target.closest(".mi");
+  if (!mi) return;
+  for (const m of $$(".mi", menu)) m.removeAttribute("data-highlighted");
+  mi.setAttribute("data-highlighted", "");
+});
+menu.addEventListener("keydown", (e) => {
+  const items = $$(".mi", menu);
+  const i = items.findIndex((m) => m.hasAttribute("data-highlighted"));
+  const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+  if (!d) return;
+  e.preventDefault();
+  for (const m of items) m.removeAttribute("data-highlighted");
+  const n = items[(i + d + items.length) % items.length];
+  n.setAttribute("data-highlighted", "");
+  n.focus();
+});
+for (const mi of $$('.mi[role="menuitemradio"]', menu)) {
+  mi.addEventListener("click", () => {
+    for (const m of $$('.mi[role="menuitemradio"]', menu)) m.setAttribute("aria-checked", String(m === mi));
+  });
+}
+$('.mi[role="menuitem"]', menu).addEventListener("click", () => { closeMenu(); open("#ov-you", ".seg [aria-checked=true]"); });
+document.addEventListener("click", (e) => {
+  if (menu.classList.contains("open") && !menu.contains(e.target) && !avatarBtn.contains(e.target)) closeMenu();
+});
+
+// ---------- keyboard ----------
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (menu.classList.contains("open")) { closeMenu(); avatarBtn.focus(); return; }
+  const top = $$(".ov.open").pop();
+  if (top) close(top);
+});
+
+// segmented controls and checkboxes behave
+for (const seg of $$(".seg")) {
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    for (const x of $$("button", seg)) x.setAttribute("aria-checked", String(x === b));
+  });
+}
+for (const c of $$(".check")) c.addEventListener("click", () => c.setAttribute("aria-checked", String(c.getAttribute("aria-checked") !== "true")));
+for (const c of $$(".chip, .sg")) c.addEventListener("click", () => c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true")));
+
+// ---------- tooltips: ink chip, yellow key ----------
+const tip = $("#tip");
+function showTip(el) {
+  if (!el.dataset.tip) return;
+  tip.textContent = el.dataset.tip;
+  if (el.dataset.key) {
+    const k = document.createElement("span");
+    k.className = "kbd";
+    k.textContent = el.dataset.key;
+    tip.append(k);
+  }
+  tip.classList.add("open");
+  const r = el.getBoundingClientRect();
+  const t = tip.getBoundingClientRect();
+  let x = r.left + r.width / 2 - t.width / 2;
+  let y = r.bottom + 8;
+  if (y + t.height > innerHeight - 8) y = r.top - t.height - 8;
+  x = Math.min(Math.max(8, x), innerWidth - t.width - 8);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+}
+const hideTip = () => tip.classList.remove("open");
+for (const el of $$("[data-tip]")) {
+  el.addEventListener("mouseenter", () => showTip(el));
+  el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("focus", () => { if (el.matches(":focus-visible")) showTip(el); });
+  el.addEventListener("blur", hideTip);
+}
+
+// ---------- stage states ----------
+if (q.get("stage") === "empty") {
+  $("#tiles").hidden = true;
+  $("#standby").hidden = false;
+  for (const s of $$(".row .sg")) s.setAttribute("aria-pressed", "false");
+  $("#row-cal").classList.remove("followed");
+}
+if (q.get("reconnecting") === "1") {
+  const a = document.createElement("div");
+  a.className = "alert recon";
+  a.setAttribute("role", "status");
+  a.innerHTML = `<i class="spin"></i><span>${lang === "pt" ? "Reconectando…" : "Reconnecting…"}</span>`;
+  $("#alerts").append(a);
+  $(".recon-tag").hidden = false;
+  $("#eli-share").classList.add("recon");
+}
+if (q.get("budget") === "1") {
+  const a = document.createElement("div");
+  a.className = "alert";
+  a.innerHTML = `<span class="stampin">OFF AIR</span><span>${lang === "pt" ? "O orçamento de uso deste mês acabou." : "This month's usage budget is used up."}</span><a href="?view=owner">${lang === "pt" ? "Aumentar em Uso" : "Raise it in Usage"}</a>`;
+  $("#alerts").append(a);
+}
+
+// ---------- icon sheet ----------
+if (q.get("view") === "icons") {
+  const grid = $("#igrid");
+  for (const sym of $$("svg symbol")) {
+    const cell = document.createElement("div");
+    cell.className = "icell";
+    const st = ["base", "hover", "watch", "danger", "off"]
+      .map((s) => `<span class="st ${s}"><svg class="i l"><use href="#${sym.id}"/></svg></span>`).join("");
+    cell.innerHTML = `<svg class="i xl"><use href="#${sym.id}"/></svg><div class="states">${st}</div><div class="states"><span class="st base"><svg class="i s"><use href="#${sym.id}"/></svg></span><span class="st base"><svg class="i"><use href="#${sym.id}"/></svg></span></div><code>${sym.id}</code>`;
+    grid.append(cell);
+  }
+  $("#iconsheet").classList.add("open");
+}
+
+// ---------- initial view ----------
+const view = q.get("view");
+if (view === "owner") open("#ov-owner");
+if (view === "you") open("#ov-you");
+if (view === "confirm") { $("#ov-owner").classList.add("open"); open("#ov-confirm", "#opt-cancel"); }
+if (q.get("menu") === "avatar") openMenu();
+if (q.get("wipe") === "mid") wipe.classList.add("run", "mid");
