@@ -41,7 +41,7 @@
   }
 </script>
 
-<div bind:this={group} class="flex gap-0.5" role="radiogroup" aria-label={t().room.stage.quality.groupLabel(name, kind)} tabindex="-1" {onkeydown}>
+<div bind:this={group} data-slot="quality-choice" class="flex gap-0.5" role="radiogroup" aria-label={t().room.stage.quality.groupLabel(name, kind)} tabindex="-1" {onkeydown}>
   {#each options as option (option)}
     {@const checked = option === value}
     <button

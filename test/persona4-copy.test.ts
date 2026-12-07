@@ -41,6 +41,18 @@ describe("Persona 4 copy", () => {
     expect(pt.rooms.sharesLive(3)).toBe("3 transmissões no ar");
   });
 
+  it("counts what Watch everything brings, one and many, in both languages and outside Persona 4", () => {
+    const en = catalogFor("en", { persona4: true });
+    const pt = catalogFor("pt-BR", { persona4: true });
+    expect(en.room.stage.empty.everythingCount(1)).toBe("1 share");
+    expect(en.room.stage.empty.everythingCount(3)).toBe("3 shares");
+    expect(pt.room.stage.empty.everythingCount(1)).toBe("1 transmissão");
+    expect(pt.room.stage.empty.everythingCount(3)).toBe("3 transmissões");
+    expect(catalogs.en.room.stage.empty.everythingCount(2)).toBe("2 shares");
+    expect(catalogs["pt-BR"].room.stage.empty.everythingCount(1)).toBe("1 compartilhamento");
+    expect(catalogs["pt-BR"].room.stage.empty.everythingCount(2)).toBe("2 compartilhamentos");
+  });
+
   it("fills names and share kinds into its sentences in both languages", () => {
     const en = catalogFor("en", { persona4: true });
     const pt = catalogFor("pt-BR", { persona4: true });

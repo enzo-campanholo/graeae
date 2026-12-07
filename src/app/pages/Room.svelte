@@ -3,7 +3,7 @@
   // and what is live come over the tab's socket; your own shares sit at the bar's foot.
   // A share's icon on its sharer's row puts it on this tab's stage or takes it off.
   import { sample, SampleScene } from "$sample";
-  import type { Scene } from "../sample/types.ts";
+  import type { SampleShare, Scene } from "../sample/types.ts";
   import BarHeader from "$lib/components/room/BarHeader.svelte";
   import BudgetStrip from "$lib/components/room/BudgetStrip.svelte";
   import Bar from "$lib/components/room/Bar.svelte";
@@ -22,6 +22,7 @@
   import type { PanelPlace } from "$lib/components/room/FootPanel.svelte";
   import StageTile from "$lib/components/room/StageTile.svelte";
   import WatchedPicture from "$lib/components/room/WatchedPicture.svelte";
+  import ClickForSound from "$lib/components/room/ClickForSound.svelte";
   import YouMenu from "$lib/components/YouMenu.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -197,10 +198,22 @@
     share?: LiveShare;
     stream?: MediaStream | null;
     scene?: Scene;
+    /** Under `?sample`, the made-up share it stands for. */
+    sample?: SampleShare;
   }
   const tiles: Tile[] = $derived(
     room
-      ? room.stage.map((share) => ({ key: share.id, name: share.name, kind: share.kind, scene: share.scene }))
+      ? room.stage.map((share) => ({
+          key: share.id,
+          name: share.name,
+          kind: share.kind,
+          scene: share.scene,
+          videoOnly: share.videoOnly,
+          sound: !!share.sound,
+          twoQualities: share.twoQualities,
+          lower: share.lower,
+          sample: share,
+        }))
       : (client?.staged ?? [])
           .filter((share) => isLive(share.member, share.kind))
           .map((share) => {
@@ -245,7 +258,9 @@
           onmute: (muted: boolean) => hearing.setMuted(tile.key, muted),
           ononly: () => hearing.hearOnly(tile.key, sounding),
         }
-      : null;
+      : tile.sample?.sound
+        ? { volume: 70, muted: tile.sample.sound.muted, only: false, onvolume: () => {}, onmute: () => {}, ononly: () => {} }
+        : null;
 
   // The names of the members watching one of your own shares, for its preview.
   const watchersOf = (share: LiveShare) =>
@@ -514,15 +529,19 @@
     audio={audioOf(tile)}
     quality={tile.twoQualities && tile.share && client?.watches(tile.share)
       ? { value: client.quality(tile.share), onchoose: (quality) => tile.share && client?.chooseQuality(tile.share, quality) }
-      : null}
+      : tile.sample?.twoQualities
+        ? { value: "auto", onchoose: () => {} }
+        : null}
     lower={tile.lower}
     {place}
-    onstop={tile.share ? () => tile.share && client?.unwatch(tile.share) : undefined}
+    followed={tile.share ? tile.share.member === client?.following : !!room?.people.some((person) => person.followed && person.name === tile.name)}
+    onstop={tile.share ? () => tile.share && client?.unwatch(tile.share) : tile.sample?.stoppable ? () => {} : undefined}
     onfocus={() => (focusedKey = tile.key)}
     onunfocus={() => (focusedKey = null)}
   >
     {#if tile.scene}
       <SampleScene scene={tile.scene} />
+      {#if tile.sample?.refused}<ClickForSound name={tile.name} kind={tile.kind} small={place === "strip"} />{/if}
     {:else}
       <WatchedPicture
         name={tile.name}

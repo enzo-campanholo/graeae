@@ -30,6 +30,24 @@ test("the room, with pictures", async ({ page }) => {
   await page.mouse.move(0, 0);
   await shoot(page, "room--sample-focus");
 
+  // Four screens with everything a caption and the controls carry: sound refused until a
+  // click, a muted one, two qualities, one at 720p, one video only, Caio followed.
+  await open(page, "/r/den", "tags");
+  const tagged = stageOf(page);
+  await expect(tagged.getByRole("figure")).toHaveCount(4);
+  await page.mouse.move(0, 0);
+  await shoot(page, "room--sample-tags");
+  const bia = tagged.getByRole("figure").first();
+  await shoot(page, "room--sample-tags-hover", { redo: () => bia.hover() });
+  // Bia's focused: the other three in the strip, with their tags, one hovered.
+  await bia.hover();
+  await bia.getByRole("button", { name: /^Focus / }).click();
+  await expect(tagged.getByRole("button", { name: "Back to the grid" })).toBeAttached();
+  await page.mouse.move(0, 0);
+  await shoot(page, "room--sample-tags-focus");
+  const inStrip = tagged.getByRole("list").getByRole("figure").nth(1);
+  await shoot(page, "room--sample-tags-strip-hover", { redo: () => inStrip.hover() });
+
   await open(page, "/r/den");
   await expect(stageOf(page).getByRole("figure")).toHaveCount(3);
   await shoot(page, "room--sample-three");

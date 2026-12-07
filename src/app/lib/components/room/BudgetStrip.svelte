@@ -10,7 +10,7 @@
   let { level, owner = false }: { level: Exclude<BudgetLevel, "used up">; owner?: boolean } = $props();
 </script>
 
-<div data-slot="budget-strip" class="strip bg-warn/8 flex h-control shrink-0 items-center gap-2 rounded-lg pr-1 pl-3 text-xs">
+<div data-slot="budget-strip" data-level={level} class="strip bg-warn/8 flex h-control shrink-0 items-center gap-2 rounded-lg pr-1 pl-3 text-xs">
   <Icon name="circle-alert" class="text-warn size-icon-sm shrink-0" aria-hidden="true" />
   <p class="text-soft min-w-0 flex-1 truncate">
     {t().room.stage.budgetStrip.past(level)}

@@ -16,6 +16,7 @@
   import Icon from "$lib/components/Icon.svelte";
   import { untrack } from "svelte";
   import Mark from "../Mark.svelte";
+  import ClickForSound from "./ClickForSound.svelte";
   import { gain } from "$lib/hearing.js";
   import { heldBack } from "$lib/hold-back.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -106,18 +107,7 @@
     onloadeddata={firstFrame}
   ></video>
   {#if refused}
-    <button
-      type="button"
-      class={[
-        "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 left-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
-        small ? "w-control-sm justify-center" : "px-2.5",
-      ]}
-      aria-label={small ? t().room.stage.tile.clickForSoundLabel(name, kind) : undefined}
-      onclick={retry}
-    >
-      <Icon name="volume-off" class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
-      {#if !small}{t().room.stage.tile.clickForSound}{/if}
-    </button>
+    <ClickForSound {name} {kind} {small} onclick={retry} />
   {/if}
 {:else if arriving}
   <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
@@ -132,23 +122,3 @@
     <span class="grid" {@attach heldBack}><Mark loading /></span>
   </div>
 {/if}
-
-<style>
-  /* Arrives as the screen notice does: 180ms, rising 4px. */
-  .sound {
-    box-shadow: var(--lift);
-    animation: arrive 180ms var(--ease-out);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .sound {
-      animation: none;
-      transition: none;
-    }
-  }
-</style>

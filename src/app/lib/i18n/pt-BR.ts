@@ -206,6 +206,7 @@ export const ptBR: Messages = {
         startSharingHint: "Compartilhe sua tela ou webcam, e quem estiver aqui pode assistir.",
         watchShareLabel: (name, kind) => `Assistir ${shareTo(name, kind)}`,
         watchEverything: "Assistir a tudo",
+        everythingCount: (count) => `${count} ${count === 1 ? "compartilhamento" : "compartilhamentos"}`,
       },
       budgetStrip: {
         past: (level) => `O uso passou de ${level} do orçamento de uso deste mês.`,

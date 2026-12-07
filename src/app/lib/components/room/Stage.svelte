@@ -47,26 +47,27 @@
   <!-- Always in the page, so a screen reader hears the note appear. Under a warning it sits
        below the budget strip: the stage's padding, the strip (`h-control`) and the gap. -->
   <div
+    data-slot="stage-notes"
     class={["pointer-events-none absolute inset-x-0 z-10 flex justify-center", warning ? "top-[calc(var(--control)+1.5rem)]" : "top-3"]}
     role="status"
   >
     {#if reconnecting}
-      <p class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
+      <p data-slot="stage-reconnecting" class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
         <Mark size="sm" loading />{t().room.stage.reconnecting}
       </p>
     {/if}
   </div>
   <div class="min-h-0 flex-1">
     {#if count === 0}
-      <div class="grid h-full place-items-center">{@render empty?.()}</div>
+      <div data-slot="stage-empty" class="grid h-full place-items-center">{@render empty?.()}</div>
     {:else if focused}
-      <div class="flex h-full flex-col gap-3">
+      <div data-slot="stage-focus" class="flex h-full flex-col gap-3">
         <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>
           <div class="grid h-full place-content-center">{@render focused()}</div>
         </div>
         {#if strip && count > 1}
           <!-- Overflowing, the strip scrolls under a soft fade at each end, as the bar's people do. -->
-          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto px-4" aria-label={t().room.stage.otherShares}>
+          <ul data-slot="stage-strip" class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto px-4" aria-label={t().room.stage.otherShares}>
             {@render strip()}
           </ul>
         {/if}
@@ -74,7 +75,7 @@
     {:else}
       <div class="area h-full" style:--cols={columns} style:--rows={rows}>
         <!-- Rows of `columns` tiles, the last one centred under the others when it is short. -->
-        <div class="tiles mx-auto flex h-full flex-wrap content-center items-start justify-center gap-3">
+        <div data-slot="stage-tiles" class="tiles mx-auto flex h-full flex-wrap content-center items-start justify-center gap-3">
           {@render children?.()}
         </div>
       </div>
@@ -94,10 +95,10 @@
     max-width: calc(
       var(--cols) *
         min(
-          (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-          ((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9
+          (100cqw - (var(--cols) - 1) * var(--tile-gap, 12px)) / var(--cols),
+          ((100cqh - (var(--rows) - 1) * var(--tile-gap, 12px)) / var(--rows) - var(--caption)) * 16 / 9
         ) +
-        (var(--cols) - 1) * 12px + 1px
+        (var(--cols) - 1) * var(--tile-gap, 12px) + 1px
     );
   }
   .strip {

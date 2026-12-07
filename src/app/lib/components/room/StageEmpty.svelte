@@ -17,15 +17,17 @@
   // the click was. With shares live it offers each of them by name, and to watch them
   // all. Following a member who shares nothing, it says their shares will show here.
   // Once the month's usage budget is used up it says that, and that the owner can raise
-  // it; the owner gets the way to Usage. Under Persona 4 a TV stamp tops the heading,
-  // and an OFF AIR one the used-up budget.
+  // it; the owner gets the way to Usage. Under Persona 4 each state stands under a
+  // standby television (Standby.svelte), the heading counts the shares on air, and
+  // Watch everything is a card beside theirs, saying how many it brings: the same shares.
   import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
-  import Stamp from "../Stamp.svelte";
+  import { theme } from "$lib/theme.svelte.js";
   import StageChoice from "./StageChoice.svelte";
+  import Standby from "./Standby.svelte";
 
   let {
     shares,
@@ -64,10 +66,10 @@
 </script>
 
 {#if usedUp}
-  <div class="grid justify-items-center gap-3 text-center">
-    <Stamp text="OFF AIR" tone="off-air" />
+  <div data-slot="standby" class="grid justify-items-center gap-3 text-center">
+    <Standby signal="off-air" />
     <div class="grid max-w-[46ch] gap-1">
-      <p class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
+      <p data-slot="standby-title" class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
       <p class="text-muted-foreground text-balance">
         {#if owner}
           {t().room.stage.empty.budgetUsedUpOwner}
@@ -80,16 +82,21 @@
     {#if owner}<Button variant="secondary" href="/owner/usage">{t().room.stage.empty.raiseInUsage}</Button>{/if}
   </div>
 {:else if following}
-  <div class="grid gap-1 text-center">
-    <p class="text-soft font-medium">{t().room.stage.empty.followingIdle(following)}</p>
+  <div data-slot="standby" class="grid gap-1 text-center">
+    <Standby signal="static" />
+    <p data-slot="standby-title" class="text-soft font-medium">{t().room.stage.empty.followingIdle(following)}</p>
     <p class="text-muted-foreground">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}
-  <div class="grid justify-items-center gap-6 text-center">
+  <div data-slot="standby" class="grid justify-items-center gap-6 text-center" style:--rows={Math.ceil((shares.length + 1) / 4)}>
+    <Standby signal="bars" />
     <div class="grid gap-1">
-      <Stamp text="TV" class="mb-2" />
-      <h2 class="text-fg text-base font-medium text-balance">
-        {shares.length ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
+      <h2 data-slot="standby-title" class="text-fg text-base font-medium text-balance">
+        {#if shares.length}
+          {theme.persona4 ? t().rooms.sharesLive(shares.length) : t().room.stage.empty.notWatching}
+        {:else}
+          {yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
+        {/if}
       </h2>
       <p class="text-muted-foreground text-balance">
         {shares.length ? t().room.stage.empty.pickShareHint : t().room.stage.empty.startSharingHint}
@@ -97,7 +104,7 @@
     </div>
     {#if shares.length}
       <!-- Up to four to a row, a short last row centred under the others. -->
-      <div class="flex max-w-[calc(4*var(--choice)+3*12px)] flex-wrap justify-center gap-3">
+      <div data-slot="stage-choices" class="flex max-w-[calc(4*var(--choice)+3*12px)] flex-wrap justify-center gap-3">
         {#each shares as share (`${share.member}:${share.kind}`)}
           <StageChoice
             label={share.name}
@@ -109,11 +116,22 @@
             onclick={() => onwatch?.(share)}
           />
         {/each}
+        {#if theme.persona4}
+          <StageChoice
+            label={t().room.stage.empty.watchEverything}
+            icon="eye"
+            detail={t().room.stage.empty.everythingCount(shares.length)}
+            name={t().room.stage.empty.watchEverything}
+            onclick={oneverything}
+          />
+        {/if}
       </div>
-      <Button variant="secondary" size="lg" onclick={oneverything}><Icon name="eye" />{t().room.stage.empty.watchEverything}</Button>
+      {#if !theme.persona4}
+        <Button variant="secondary" size="lg" onclick={oneverything}><Icon name="eye" />{t().room.stage.empty.watchEverything}</Button>
+      {/if}
     {:else}
       <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. -->
-      <div class="relative flex gap-3">
+      <div data-slot="stage-choices" class="relative flex gap-3">
         <StageChoice
           label={labels.screen}
           icon="monitor"

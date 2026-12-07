@@ -28,8 +28,28 @@ const busy: SampleShare[] = [
   { id: "duda-screen", name: "Duda", kind: "screen", scene: "game" },
 ];
 
+// `?sample=tags` watches four screens with everything a caption and the controls can
+// carry: sound (one refused until a click, one muted), two qualities, one arriving at
+// 720p, one video only, and Caio followed. Edu and Duda are here, as in `busy`.
+const isTags = variant === "tags";
+const tags: SampleShare[] = [
+  { id: "bia-screen", name: "Bia", kind: "screen", scene: "game", sound: { muted: false }, refused: true, twoQualities: true, stoppable: true },
+  { id: "caio-screen", name: "Caio", kind: "screen", scene: "race", twoQualities: true, lower: true, stoppable: true },
+  { id: "edu-screen", name: "Edu", kind: "screen", scene: "race", videoOnly: true, stoppable: true },
+  { id: "duda-screen", name: "Duda", kind: "screen", scene: "game", sound: { muted: true }, stoppable: true },
+];
+
 function build(): Sample {
-  const onStage = variant === "one" ? stage.filter((share) => share.id === "caio-screen") : variant === "none" ? [] : isBusy ? busy : stage;
+  const onStage =
+    variant === "one"
+      ? stage.filter((share) => share.id === "caio-screen")
+      : variant === "none"
+        ? []
+        : isBusy
+          ? busy
+          : isTags
+            ? tags
+            : stage;
   const watched = (id: string) => onStage.some((share) => share.id === id);
   return {
     room: {
@@ -48,7 +68,7 @@ function build(): Sample {
         {
           id: "caio",
           name: "Caio",
-          followed: variant === "one",
+          followed: variant === "one" || isTags,
           screen: { watched: watched("caio-screen") },
           webcam: isBusy ? { watched: watched("caio-webcam") } : null,
         },
@@ -57,12 +77,12 @@ function build(): Sample {
           name: "Duda",
           followed: false,
           reconnecting: true,
-          screen: isBusy ? { watched: watched("duda-screen"), reconnecting: true } : null,
+          screen: isBusy || isTags ? { watched: watched("duda-screen"), reconnecting: true } : null,
           webcam: { watched: watched("duda-webcam"), reconnecting: true },
         },
-        ...(isBusy ? [{ id: "edu", name: "Edu", followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
+        ...(isBusy || isTags ? [{ id: "edu", name: "Edu", followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
       ],
-      away: isBusy ? ["Fê"] : ["Edu", "Fê"],
+      away: isBusy || isTags ? ["Fê"] : ["Edu", "Fê"],
       mine: [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
       stage: onStage,
       picked: variant === "none" ? "nothing" : isBusy ? "everything" : null,

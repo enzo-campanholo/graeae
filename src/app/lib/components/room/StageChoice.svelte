@@ -3,6 +3,7 @@
   // for a live share, the sharer's avatar and the share's icon over the name and kind. A
   // keyed choice names its key in its tooltip, as the bar's buttons do, never inside.
   import { t } from "$lib/i18n/index.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -16,6 +17,7 @@
     who,
     whoId,
     kind,
+    detail,
     key,
     name,
     disabled = false,
@@ -30,6 +32,8 @@
     whoId?: string;
     /** A live share's kind, in dim under the name. */
     kind?: ShareKind;
+    /** A small line in place of the kind, as how many shares Watch everything brings. */
+    detail?: string;
     /** The keyboard shortcut, shown in the tooltip and announced. */
     key?: string;
     /** The accessible name, where the label alone does not say what it does. */
@@ -40,8 +44,25 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown> = {})}
-  <button {...props} type="button" data-slot="stage-choice" class="choice" {disabled} aria-label={name} aria-keyshortcuts={key} {onclick}>
-    {#if who}
+  <!-- Under Persona 4 a slanted yellow card (src/app/themes/persona4/stage.css): a skill tile
+       and the kind on top, the name large beneath; none of the raised card's own styles. -->
+  <button
+    {...props}
+    type="button"
+    data-slot="stage-choice"
+    class={theme.persona4 ? undefined : "choice"}
+    {disabled}
+    aria-label={name}
+    aria-keyshortcuts={key}
+    {onclick}
+  >
+    {#if theme.persona4}
+      <span data-slot="stage-choice-head">
+        <span data-slot="stage-choice-tile"><Icon name={icon} /></span>
+        {#if kind || detail}<span data-slot="stage-choice-kind">{kind ? t().room.shareKind(kind) : detail}</span>{/if}
+      </span>
+      <span data-slot="stage-choice-label">{label}</span>
+    {:else if who}
       <span class="flex items-center gap-2"><Avatar name={who} id={whoId} ring="var(--raised)" /><Icon name={icon} class="size-icon" /></span>
     {:else}
       <Icon name={icon} class="size-7" />

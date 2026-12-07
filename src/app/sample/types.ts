@@ -13,6 +13,18 @@ export interface SampleShare {
   name: string;
   kind: ShareKind;
   scene: Scene;
+  /** A screen share with no screen audio: its caption says "video only". */
+  videoOnly?: boolean;
+  /** A screen share with screen audio, and whether this tab has it muted. */
+  sound?: { muted: boolean };
+  /** The browser refused its sound: "Click for sound" sits on it. */
+  refused?: boolean;
+  /** A share at two qualities, which offers the choice among its controls. */
+  twoQualities?: boolean;
+  /** It arrives at the lower of its two qualities: its caption carries "720p". */
+  lower?: boolean;
+  /** It offers Stop watching among its controls, as a real share does. */
+  stoppable?: boolean;
 }
 
 export interface SamplePerson {

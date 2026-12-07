@@ -171,6 +171,8 @@ export interface Messages {
         startSharingHint: string;
         watchShareLabel: (name: string, kind: ShareKind) => string;
         watchEverything: string;
+        /** How many shares Watch everything brings, as a count under it. */
+        everythingCount: (count: number) => string;
       };
       budgetStrip: {
         past: (level: "80%" | "95%") => string;

@@ -30,6 +30,7 @@ export const persona4PtBR: Rewording<Messages> = {
       empty: {
         followingIdle: (name) => `${name} está fora do ar agora.`,
         noOneSharing: "Sem sinal ainda.",
+        everythingCount: (count) => `${count} ${count === 1 ? "transmissão" : "transmissões"}`,
       },
     },
   },

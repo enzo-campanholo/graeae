@@ -97,6 +97,12 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(stageNotice).toBeVisible();
   await shoot(owner, "room--stage-notice");
   await stageNotice.getByRole("button", { name: "Cancel" }).click();
+  // Sharing alone: the stage says only you are, then the webcam stops again.
+  await shareWebcam(owner);
+  await expect(stageOf(owner).getByRole("heading", { name: "Only you are sharing." })).toBeVisible();
+  await shoot(owner, "room--only-you");
+  await inBar(owner).getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(inBar(owner).getByRole("button", { name: "Share webcam" })).toBeVisible();
 
   /** A member joins from their own browser. `gated` routes their socket through a switch that can go dead. */
   async function join(name: string, gated?: { online: boolean }): Promise<Page> {
@@ -134,6 +140,14 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   // The empty stage offers each live share.
   await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toBeVisible();
   await shoot(owner, "room--choices");
+  // Following Eli, who shares nothing, then not.
+  const followEli = hereOf(owner).getByRole("button", { name: "Eli", exact: true });
+  await followEli.click();
+  await expect(followEli).toHaveAttribute("aria-pressed", "true");
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toHaveCount(0);
+  await shoot(owner, "room--following-idle");
+  await followEli.click();
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toBeVisible();
 
   // The owner's first screen share asks first.
   await inBar(owner).getByRole("button", { name: "Share screen" }).click();

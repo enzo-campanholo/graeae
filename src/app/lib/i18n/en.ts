@@ -184,6 +184,7 @@ export const en: Messages = {
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
         watchShareLabel: (name, kind) => `Watch ${sharePhrase(name, kind)}`,
         watchEverything: "Watch everything",
+        everythingCount: (count) => `${count} ${count === 1 ? "share" : "shares"}`,
       },
       budgetStrip: {
         past: (level) => `Usage is past ${level} of this month's usage budget.`,
