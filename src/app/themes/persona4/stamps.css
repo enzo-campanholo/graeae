@@ -1,0 +1,40 @@
+/*
+ * Broadcast stamps (src/app/lib/components/Stamp.svelte): small slanted plates in the
+ * broadcast face, set beside a heading or a state and hidden from assistive technology.
+ * They slant by clip-path, not rotation, so a screen keeps its one rotated plate (§9),
+ * and they never sit over a picture.
+ */
+
+@layer persona4 {
+  [data-theme="persona4"] [data-slot="stamp"] {
+    display: inline-block;
+    flex: none;
+    align-self: center;
+    justify-self: center;
+    width: fit-content;
+    padding: 4px 9px 3px;
+    background: var(--p4-white);
+    color: var(--p4-ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  [data-theme="persona4"] [data-slot="stamp"][data-tone="on-air"] {
+    background: var(--p4-red);
+    color: var(--p4-white);
+  }
+
+  [data-theme="persona4"] [data-slot="stamp"][data-tone="off-air"] {
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+  }
+}
