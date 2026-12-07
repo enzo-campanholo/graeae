@@ -8,7 +8,7 @@ import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/s
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot } from "./shoot.ts";
+import { shoot, SIZES } from "./shoot.ts";
 
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
@@ -66,7 +66,7 @@ function sent({ fps = 60, software = false } = {}): StatsEntry[] {
 }
 
 test("every state of the room and the owner page the samples lack", async ({ browser, baseURL }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
 
   // A stranger: every address is "nothing here", a refused setup secret included.
   const stranger = await (await newBrowser(browser, baseURL)).newPage();
@@ -320,10 +320,28 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     owner.evaluate((bytes) => ((globalThis as unknown as Fake).graeaeFakeMedia.bytes = bytes), Math.ceil(budget * share * GIGABYTE - before));
   const strip = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "usage budget" });
 
+  // Each strip in Brazilian Portuguese too, the longer copy: the same tab, its browser's
+  // language turned to Portuguese and back, so the state shot is the same one. A second
+  // tab of the same member would take the room from the first.
+  const speak = (page: Page, locale: string) =>
+    page.evaluate(`{
+      Object.defineProperty(navigator, "languages", { get: () => [${JSON.stringify(locale)}], configurable: true });
+      window.dispatchEvent(new Event("languagechange"));
+    }`);
+  const inPortuguese = async (page: Page, name: string, past: RegExp) => {
+    await speak(page, "pt-BR");
+    await expect(page.getByRole("main", { name: "Palco" }).getByRole("status").filter({ hasText: "orçamento de uso" })).toHaveText(past);
+    await page.mouse.move(0, 0);
+    await shoot(page, name);
+    await speak(page, "en");
+    await expect(stageOf(page)).toBeVisible();
+  };
+
   await reach(0.82);
   await expect(strip(owner)).toHaveText(/past 80%/, { timeout: 15_000 });
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--budget-80-owner");
+  await inPortuguese(owner, "room--budget-80-owner-ptbr", /passou de 80%/);
   // The Usage section asks for its figures every so often; a reload asks at once.
   await admin.reload();
   await expect(admin.getByRole("region", { name: "This month" }).getByLabel("Used")).not.toHaveText("0 GB");
@@ -331,21 +349,31 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await reach(0.96);
   await expect(strip(caio)).toHaveText(/past 95%/, { timeout: 15_000 });
   await shoot(caio, "room--budget-95-member");
+  await inPortuguese(caio, "room--budget-95-member-ptbr", /passou de 95%/);
+  await expect(strip(owner)).toHaveText(/past 95%/, { timeout: 15_000 });
+  await inPortuguese(owner, "room--budget-95-owner-ptbr", /passou de 95%/);
   // Both lanes at once: Duda's line goes dead under the 95% warning, on her empty stage, then
-  // again while she watches everything.
+  // again while she watches everything. Over the grid, a cut for each size, each shot
+  // checked to still hold the grid: the state does not last through every shot.
   await expect(strip(duda)).toHaveText(/past 95%/, { timeout: 15_000 });
-  const cut = async (name: string) => {
+  const dudaStage = stageOf(duda);
+  const cut = async (name: string, { grid = false, sizes = SIZES }: { grid?: boolean; sizes?: readonly (typeof SIZES)[number][] } = {}) => {
+    if (grid) {
+      if ((await dudaStage.getByRole("figure").count()) === 0) await dudaStage.getByRole("button", { name: "Watch everything" }).click({ timeout: 20_000 });
+      await expect(dudaStage.getByRole("figure")).not.toHaveCount(0);
+    }
     dudaLine.online = false;
     await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
     await duda.mouse.move(0, 0);
-    await shoot(duda, name);
+    await shoot(duda, name, {
+      sizes,
+      redo: grid ? () => expect(dudaStage.getByRole("figure"), `${name}: the grid went`).not.toHaveCount(0, { timeout: 1_000 }) : undefined,
+    });
     dudaLine.online = true;
     await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 20_000 });
   };
   await cut("room--reconnecting-budget");
-  await stageOf(duda).getByRole("button", { name: "Watch everything" }).click();
-  await expect(stageOf(duda).getByRole("figure")).not.toHaveCount(0);
-  await cut("room--reconnecting-budget-grid");
+  for (const size of SIZES) await cut("room--reconnecting-budget-grid", { grid: true, sizes: [size] });
   await reach(1.02);
   await expect(stageOf(owner).getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
   await shoot(owner, "room--budget-used-up-owner");

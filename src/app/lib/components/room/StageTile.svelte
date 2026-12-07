@@ -113,7 +113,7 @@
   {/if}
   <!-- Too small to choose from in the strip: focus the share to choose. -->
   {#if quality && place !== "strip"}
-    <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
+    <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} fold={inCaption} onchoose={quality.onchoose} /></div>
   {/if}
   {#if place === "grid" && onfocus}
     <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" onclick={onfocus}><Icon name="layout-panel-top" /></IconButton>

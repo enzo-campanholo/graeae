@@ -219,6 +219,7 @@ export const en: Messages = {
       },
       quality: {
         groupLabel: (name, kind) => `Quality of ${sharePhrase(name, kind)}`,
+        chip: (name, kind, quality) => `Quality of ${sharePhrase(name, kind)}: ${quality}`,
         auto: "Auto",
       },
     },

@@ -49,6 +49,13 @@ export async function applyTheme(page: Page, theme: Theme) {
 export interface ShootOptions {
   /** Puts back a state that resizing loses, such as the pointer over a tile. */
   redo?: (page: Page) => Promise<void>;
+  /**
+   * Only these sizes: for a state that does not last through every shot, taken once per
+   * size. Such a state is not put back afterwards.
+   */
+  sizes?: readonly (typeof SIZES)[number][];
+  /** Only these of the themes being shot: for a state one theme alone has, not put back afterwards. */
+  themes?: readonly Theme[];
 }
 
 /**
@@ -56,11 +63,11 @@ export interface ShootOptions {
  * leaves it at the first size, in the first theme. `name` is `<surface>--<state>`, as the
  * contact sheet groups by surface.
  */
-export async function shoot(page: Page, name: string, { redo }: ShootOptions = {}) {
+export async function shoot(page: Page, name: string, { redo, sizes, themes }: ShootOptions = {}) {
   mkdirSync(DIR, { recursive: true });
-  for (const size of SIZES) {
+  for (const size of sizes ?? SIZES) {
     await page.setViewportSize(size);
-    for (const theme of THEMES) {
+    for (const theme of THEMES.filter((theme) => !themes || themes.includes(theme))) {
       await applyTheme(page, theme);
       if (redo) await redo(page);
       await page.evaluate("document.fonts.ready");
@@ -75,5 +82,5 @@ export async function shoot(page: Page, name: string, { redo }: ShootOptions = {
   }
   await page.setViewportSize(SIZES[0]);
   await applyTheme(page, THEMES[0]!);
-  if (redo) await redo(page);
+  if (redo && !sizes && !themes) await redo(page);
 }

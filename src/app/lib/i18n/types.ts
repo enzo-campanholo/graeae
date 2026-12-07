@@ -202,6 +202,8 @@ export interface Messages {
       };
       quality: {
         groupLabel: (name: string, kind: ShareKind) => string;
+        /** The folded chip's name: the group's, then the quality it shows ("Auto", "720p"). */
+        chip: (name: string, kind: ShareKind, quality: string) => string;
         auto: string;
       };
     };

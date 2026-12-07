@@ -241,6 +241,7 @@ export const ptBR: Messages = {
       },
       quality: {
         groupLabel: (name, kind) => `Qualidade ${shareOf(name, kind)}`,
+        chip: (name, kind, quality) => `Qualidade ${shareOf(name, kind)}: ${quality}`,
         auto: "Auto",
       },
     },

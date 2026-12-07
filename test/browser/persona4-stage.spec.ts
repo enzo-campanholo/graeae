@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { inBar, SETUP_SECRET } from "./app.ts";
 
 // The stage under Persona 4: the same watching as every appearance, on a broadcast wall.
@@ -33,12 +34,17 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined, viewpo
   await expect(owner.locator("html")).toHaveAttribute("data-theme", "persona4");
   const room = owner.url();
 
-  /** A member joins from their own browser and shares what they are told to. */
-  async function join(name: string, shares: { webcam?: boolean; screen?: boolean } = { webcam: true }): Promise<Page> {
+  /** A member joins from their own browser and shares what they are told to; `twoQualities`, a screen at two qualities. */
+  async function join(name: string, shares: { webcam?: boolean; screen?: boolean; twoQualities?: boolean } = { webcam: true }): Promise<Page> {
     const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
     expect(made.status(), "the invite was refused").toBe(200);
     const { invite } = (await made.json()) as CreateInviteAnswer;
-    const page = await (await newBrowser(browser, baseURL)).newPage();
+    const context = await newBrowser(browser, baseURL);
+    if (shares.twoQualities)
+      await context.addInitScript(() => {
+        (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { twoQualities: true };
+      });
+    const page = await context.newPage();
     await page.goto(`/invite/${invite.code}`);
     await page.getByRole("button", { name: `Join as ${name}` }).click();
     await expect(page).toHaveURL(room);
@@ -215,6 +221,20 @@ test("under Persona 4 a watched picture keeps its 16:9 size and shape, nothing s
   // Two columns up to four shares, three up to six, four beyond, each picture 16:9.
   await watch("Mila's webcam", "Mila's screen");
   await expect.poll(columns).toBe(2);
+  await settled(owner);
+  // Limited by its height, a grid still leaves the follow ring (17px out of a tile) whole,
+  // 8px or more under the window's top; and the captions in a row stand level, a screen with
+  // sound (whose controls hold a volume) beside a webcam without.
+  const huds = await Promise.all(
+    (await stage.getByRole("figure").all()).map(async (tile) => ({
+      tile: (await tile.boundingBox())!,
+      hud: (await tile.locator('[data-slot="tile-hud"]').boundingBox())!,
+    })),
+  );
+  for (const { tile } of huds) expect(tile.y, "the follow ring clears the window's top").toBeGreaterThanOrEqual(17 + 8);
+  for (const a of huds)
+    for (const b of huds)
+      if (Math.abs(a.tile.y - b.tile.y) < 1) expect(Math.abs(a.hud.y - b.hud.y), "captions in a row stand level").toBeLessThan(0.5);
   await watch("Kira's webcam", "Kira's screen");
   await expect.poll(columns).toBe(3);
   await watch("Lena's webcam", "Lena's screen");
@@ -274,7 +294,9 @@ test("under Persona 4 on a laptop the tiles clear the bar and the window, and a 
   test.setTimeout(120_000);
   const { owner, join } = await ownerInRoom(browser, baseURL, { width: 1366, height: 768 });
   await join("Remy");
-  for (const name of ["Mila", "Kira", "Lena"]) await join(name, { webcam: true, screen: true });
+  // Mila's screen goes out at two qualities: its tile offers the choice too.
+  await join("Mila", { webcam: true, screen: true, twoQualities: true });
+  for (const name of ["Kira", "Lena"]) await join(name, { webcam: true, screen: true });
   const stage = stageOf(owner);
   await stage.getByRole("button", { name: "Watch everything" }).click();
   await expect(stage.getByRole("figure")).toHaveCount(7);
@@ -301,9 +323,26 @@ test("under Persona 4 on a laptop the tiles clear the bar and the window, and a 
     return { text, controls, whole };
   }
 
-  // Four columns: the hovered tile offers mute and stop watching, beside its caption, not on it.
+  // At rest, every caption in the top row is as tall as the next, Mila's with its choice of
+  // quality too: no tile reserves a taller row for its controls.
+  await owner.mouse.move(0, 0);
+  const rest = await Promise.all(
+    (await stage.getByRole("figure").all()).map(async (tile) => ({
+      tile: (await tile.boundingBox())!,
+      caption: (await tile.locator('[data-slot="tile-caption"]').boundingBox())!,
+    })),
+  );
+  const top = Math.min(...rest.map(({ tile }) => tile.y));
+  const heights = rest.filter(({ tile }) => Math.abs(tile.y - top) < 1).map(({ caption }) => caption.height);
+  expect(Math.max(...heights) - Math.min(...heights), "the top row's captions are one height").toBeLessThan(0.5);
+
+  // Four columns: the hovered tile offers mute, its quality and stop watching, beside its
+  // caption, not on it, on one line.
   const mila = stage.getByRole("figure").filter({ has: owner.getByRole("img", { name: "Mila's screen, with no picture" }) });
   await mila.hover();
+  const chip = mila.getByRole("button", { name: "Quality of Mila's screen: Auto" });
+  await expect(chip).toBeVisible();
+  await expect(mila.getByRole("radiogroup")).toHaveCount(0);
   await expect(mila.getByRole("button", { name: "Mute Mila's screen" })).toBeVisible();
   await expect(mila.getByRole("button", { name: "Stop watching Mila's screen" })).toBeVisible();
   const picture = (await mila.getByRole("img").boundingBox())!;
@@ -317,6 +356,16 @@ test("under Persona 4 on a laptop the tiles clear the bar and the window, and a 
     expect(control.x + control.width, "a control runs out of the window").toBeLessThanOrEqual(1366);
     for (const part of grid.text) expect(overlaps(control, part), "a control covers the caption").toBe(false);
   }
+
+  // The quality, folded into one chip, opens its three values and takes the one chosen.
+  await chip.click();
+  const menu = owner.getByRole("menu");
+  await expect(menu.getByRole("menuitemradio")).toHaveText(["Auto", "1080p", "720p"]);
+  await expect(menu.getByRole("menuitemradio", { name: "Auto" })).toBeChecked();
+  await menu.getByRole("menuitemradio", { name: "720p" }).click();
+  await expect(menu).toHaveCount(0);
+  await mila.hover();
+  await expect(mila.getByRole("button", { name: "Quality of Mila's screen: 720p" })).toBeVisible();
 
   // Focused: each tile in the strip keeps its kind's icon and its tags at 12px or more, and its
   // controls cover none of it.

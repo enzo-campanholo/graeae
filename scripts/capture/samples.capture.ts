@@ -38,6 +38,17 @@ test("the room, with pictures", async ({ page }) => {
   // The hover pill on a picture.
   const tile = stage.getByRole("figure").first();
   await shoot(page, "room--sample-hover", { redo: () => tile.hover() });
+  // Its quality, folded into a chip on a narrow tile, opened: Persona 4 alone, as Dark and
+  // Light keep the segments, with no chip to open.
+  await shoot(page, "room--sample-hover-quality-menu", {
+    themes: ["persona4"],
+    redo: async () => {
+      await page.keyboard.press("Escape");
+      await tile.hover();
+      await tile.getByRole("button", { name: /^Quality of / }).click();
+    },
+  });
+  await page.keyboard.press("Escape");
 
   // One share focused, the rest in the strip beneath it.
   await tile.hover();
