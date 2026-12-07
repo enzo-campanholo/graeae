@@ -220,6 +220,14 @@ test("under Persona 4 a watched picture keeps its 16:9 size and shape, nothing s
   await watch("Lena's webcam", "Lena's screen");
   await expect.poll(columns).toBe(4);
   await settled(owner);
+  // Only a single share's gutter gives way: a grid's sets keep 40px of stage from the bar and
+  // the window's edge (each bezel 8px out of its tile).
+  const bar = (await inBar(owner).boundingBox())!;
+  for (const tile of await stage.getByRole("figure").all()) {
+    const box = (await tile.boundingBox())!;
+    expect(box.x - (bar.x + bar.width), "the set is 40px clear of the bar").toBeGreaterThanOrEqual(48 - 0.5);
+    expect(1920 - (box.x + box.width), "the set is 40px clear of the window's edge").toBeGreaterThanOrEqual(48 - 0.5);
+  }
   for (const share of ["Remy's webcam", "Mila's screen", "Kira's webcam", "Lena's screen"]) {
     const { box, bent } = await shape(share);
     expect(bent).toEqual([]);

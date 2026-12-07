@@ -22,6 +22,8 @@
   import IconButton from "../IconButton.svelte";
   import QualityChoice from "./QualityChoice.svelte";
   import ShareAudio from "./ShareAudio.svelte";
+  import ClickForSound from "./ClickForSound.svelte";
+  import { setSoundPrompt } from "./sound-prompt.ts";
 
   let {
     name,
@@ -76,6 +78,18 @@
   let fullscreen = $state(false);
   /** Under Persona 4 the controls sit in the caption's row, off the picture, but for fullscreen. */
   const inCaption = $derived(theme.persona4 && !fullscreen);
+
+  /** A "Click for sound" on the picture, with what its click does: the caption offers it too. */
+  let soundPrompt = $state<{ onclick: (() => void) | undefined } | null>(null);
+  setSoundPrompt({
+    show(onclick) {
+      const shown = { onclick };
+      soundPrompt = shown;
+      return () => {
+        if (soundPrompt === shown) soundPrompt = null;
+      };
+    },
+  });
 
   function onfullscreenchange() {
     fullscreen = !!picture && document.fullscreenElement === picture;
@@ -174,6 +188,11 @@
         >
       {/if}
     </span>
+    <!-- Under Persona 4 a narrow tile in the grid shows "Click for sound" here, off the
+         picture, and a wider one on the picture: stage.css shows one of the two. -->
+    {#if inCaption && place === "grid" && soundPrompt}
+      <ClickForSound {name} {kind} where="caption" onclick={soundPrompt.onclick} />
+    {/if}
     {#if inCaption}
       <div data-slot="tile-controls" data-place={place}>{@render controls()}</div>
     {/if}

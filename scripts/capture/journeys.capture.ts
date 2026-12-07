@@ -66,7 +66,7 @@ function sent({ fps = 60, software = false } = {}): StatsEntry[] {
 }
 
 test("every state of the room and the owner page the samples lack", async ({ browser, baseURL }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(600_000);
 
   // A stranger: every address is "nothing here", a refused setup secret included.
   const stranger = await (await newBrowser(browser, baseURL)).newPage();
@@ -331,6 +331,21 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await reach(0.96);
   await expect(strip(caio)).toHaveText(/past 95%/, { timeout: 15_000 });
   await shoot(caio, "room--budget-95-member");
+  // Both lanes at once: Duda's line goes dead under the 95% warning, on her empty stage, then
+  // again while she watches everything.
+  await expect(strip(duda)).toHaveText(/past 95%/, { timeout: 15_000 });
+  const cut = async (name: string) => {
+    dudaLine.online = false;
+    await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
+    await duda.mouse.move(0, 0);
+    await shoot(duda, name);
+    dudaLine.online = true;
+    await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 20_000 });
+  };
+  await cut("room--reconnecting-budget");
+  await stageOf(duda).getByRole("button", { name: "Watch everything" }).click();
+  await expect(stageOf(duda).getByRole("figure")).not.toHaveCount(0);
+  await cut("room--reconnecting-budget-grid");
   await reach(1.02);
   await expect(stageOf(owner).getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
   await shoot(owner, "room--budget-used-up-owner");

@@ -36,18 +36,15 @@
 
   [data-theme="persona4"] [data-slot="stage"] {
     --tile-gap: 28px;
-    /* How much wider the stage is than a single share limited by its height: a share as
-       tall as the stage less its padding and caption, at 16:9. */
-    --p4-spare: calc(100vw - var(--bar) - (100dvh - 40px - var(--caption)) * 16 / 9);
     /* 48px a side puts each set (8px of bezel out of its tile) 40px clear of the bar and the
-       window's edge. Where the stage is only a little wider than that share (1920x953),
-       the gutter shrinks to what is spare, down to 18px, so the share keeps its size;
-       where it is narrower anyway, the share is limited by width, and the gutter is 48px. */
-    --p4-gutter: max(clamp(18px, var(--p4-spare) / 2, 48px), min(48px, (36px - var(--p4-spare)) * 1000));
+       window's edge. */
+    --p4-gutter: 48px;
+    /* Between the budget strip and what is under it. */
+    --p4-lane-gap: 20px;
     /* Out to the window's top, bottom and right. */
     margin: -8px -8px -8px 0;
     padding: 20px var(--p4-gutter);
-    row-gap: 20px;
+    row-gap: var(--p4-lane-gap);
     border-radius: 0;
     isolation: isolate;
     /* Sized by the room: the budget strip measures the grid from it. */
@@ -55,6 +52,21 @@
     background:
       repeating-linear-gradient(0deg, rgb(255 255 255 / 0.028) 0 1px, transparent 1px 3px),
       radial-gradient(120% 90% at 50% 40%, #17171c 0%, var(--p4-stage) 60%, #070709 100%);
+  }
+  /* A single share in the grid, the one the 1080p promise is about: where the stage is only a
+     little wider than that share limited by its height (1920x953), the gutter shrinks to
+     what is spare, down to 18px, so the share keeps its size; where it is narrower anyway,
+     the share is limited by width, and the gutter stays 48px. A grid of more never narrows. */
+  [data-theme="persona4"] [data-slot="stage"]:has([data-slot="stage-tiles"] > [data-slot="stage-tile"]:only-child) {
+    /* How much wider the stage is than that share: as tall as the stage less its padding and
+       caption, at 16:9. */
+    --p4-spare: calc(100vw - var(--bar) - (100dvh - 40px - var(--caption)) * 16 / 9);
+    --p4-gutter: max(clamp(18px, var(--p4-spare) / 2, 48px), min(48px, (36px - var(--p4-spare)) * 1000));
+  }
+  /* Over sets, 20px of stage between the strip's face and their keyline: each set stands 11px
+     (bezel and keyline) out of its tile. */
+  [data-theme="persona4"] [data-slot="stage"]:has([data-slot="stage-tiles"], [data-slot="stage-focus"]) {
+    --p4-lane-gap: 31px;
   }
   [data-theme="persona4"] [data-slot="stage-tiles"] {
     gap: var(--tile-gap);
@@ -94,12 +106,23 @@
       0 12px 0 -4px rgb(0 0 0 / 0.6);
     pointer-events: none;
   }
-  /* The member you follow: their set is ringed in yellow. */
+  /* The member you follow: their set is ringed in yellow, 4px of it outside the set's keyline,
+     then 2px of ink. */
   [data-theme="persona4"] [data-slot="stage-tile"][data-followed]::before {
     box-shadow:
       var(--p4-set-edge),
       0 0 0 7px var(--p4-yellow),
       0 0 0 9px #000;
+  }
+  /* A single share's gutter can give way (above), so its set is followed on its own frame,
+     never outside it: the bezel's outer 4px turn yellow inside the keyline, over an ink line,
+     so the share keeps its size and the ring never runs against the bar's yellow. */
+  [data-theme="persona4"] [data-slot="stage-tiles"] > [data-slot="stage-tile"]:only-child[data-followed]::before {
+    box-shadow:
+      0 0 0 3px #000,
+      inset 0 0 0 4px var(--p4-yellow),
+      inset 0 0 0 5px #000,
+      0 12px 0 -4px rgb(0 0 0 / 0.6);
   }
   [data-theme="persona4"] [data-slot="tile-picture"] {
     border-radius: 3px;
@@ -117,36 +140,47 @@
   }
 
   /* In the strip: a slimmer set, a little taller than the grey thumbnails so a whole caption
-     fits under it; the pointer lights it white, the keyboard rings it yellow. It scrolls,
-     so it clips: its top leaves room for a set's ring (5px of set, 7px of ring). */
+     fits under it. Three marks, each its own shape and colour, so any two read apart:
+     - followed: the grid's ring, 4px of yellow hugging the keyline, then 2px of ink;
+     - under the pointer: 2px of white hugging the set (or its follow ring), lighter;
+     - the keyboard's cursor: 3px of white standing 3px off the set (or its follow ring), the
+       ground showing between. Yellow on a set means followed, so the cursor is never yellow.
+     It scrolls, so it clips: its top leaves room for a set with all three (5px of set, 9px of
+     follow ring, 3px of ground, 3px of cursor), and its gap for two neighbours' rings. */
   [data-theme="persona4"] [data-slot="stage-strip"] {
-    gap: 22px;
-    padding: 13px 52px 4px;
+    gap: 32px;
+    padding: 21px 52px 4px;
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"] {
     --p4-bezel: 5px;
+    /* How far out of the set its outermost ring reaches: its keyline, or its follow ring. */
+    --p4-out: 3px;
     /* The tile's own rule is unscoped from this layer. */
     width: calc(104px * var(--aspect)) !important;
   }
+  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"][data-followed] {
+    --p4-out: 9px;
+  }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]::before {
     border-radius: 12px 12px 8px 8px;
-  }
-  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"][data-followed]::before {
-    box-shadow:
-      var(--p4-set-edge),
-      0 0 0 5px var(--p4-yellow),
-      0 0 0 7px #000;
+    outline: 0 solid transparent;
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]:hover::before {
     box-shadow:
       var(--p4-set-edge),
+      0 0 0 3px #000,
       0 0 0 5px var(--p4-white);
   }
-  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]:has([data-slot="tile-focus-area"]:focus-visible)::before {
+  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"][data-followed]:hover::before {
     box-shadow:
       var(--p4-set-edge),
-      0 0 0 5px var(--ring),
-      0 0 0 7px #000;
+      0 0 0 7px var(--p4-yellow),
+      0 0 0 9px #000,
+      0 0 0 11px var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]:has([data-slot="tile-focus-area"]:focus-visible)::before {
+    outline: 3px solid var(--p4-white);
+    outline-offset: calc(var(--p4-out) + 3px);
   }
   /* The strip's click target covers the picture, so it paints nothing on it. */
   [data-theme="persona4"] [data-slot="tile-focus-area"] {
@@ -178,8 +212,9 @@
     height: auto;
     min-height: var(--caption);
     padding: 1px 6px 0 14px;
-    /* The controls in it fit themselves to the tile's width, as on the picture (ShareAudio). */
-    container-type: inline-size;
+    /* The controls in it fit themselves to the tile's width, as on the picture (ShareAudio),
+       and a narrow tile's "Click for sound" sits in it. */
+    container: p4-caption / inline-size;
   }
   /* One ribbon: ink, slanted at its end, over a hard orange offset. The offset is a
      drop-shadow on the ribbon, which `::before` draws, so the slant never cuts it. */
@@ -306,11 +341,18 @@
   /* ----- The controls: an ink strip in the caption's flow ----- */
 
   /* At the caption's right end, on the ribbon's line or under it; always laid out, so
-     showing them moves nothing. */
+     showing them moves nothing. A plate in the set's own grey, so it stands off the stage:
+     a 1px hairline as the bezel's, a yellow foot, slanted at its left, over a hard
+     orange-deep offset. The plates are its pseudo-elements, each cut by the same slant, so
+     the foot ends where the slant does and the cut never clips the offset (a drop-shadow on
+     the strip). */
   [data-theme="persona4"] [data-slot="tile-controls"] {
     --fg: var(--p4-white);
     --soft: var(--p4-yellow); /* the volume's fill */
-    --raised-2: #4a4a52; /* the volume's track */
+    --raised-2: #5c5c66; /* the volume's track */
+    --p4-cut: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -320,12 +362,29 @@
     max-width: 100%;
     min-height: 30px;
     margin-left: auto;
-    padding: 0 2px 0 14px;
-    background: var(--p4-ink);
-    box-shadow: inset 0 -3px 0 var(--p4-yellow);
-    clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+    padding: 0 2px 3px 14px;
+    filter: drop-shadow(3px 3px 0 var(--p4-orange-deep));
     opacity: 0;
     transition: opacity 140ms linear;
+  }
+  /* The hairline, with the foot at its bottom. */
+  [data-theme="persona4"] [data-slot="tile-controls"]::before,
+  [data-theme="persona4"] [data-slot="tile-controls"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: var(--p4-cut);
+  }
+  [data-theme="persona4"] [data-slot="tile-controls"]::before {
+    inset: 0;
+    background: linear-gradient(to top, var(--p4-yellow) 3px, #8a8a96 3px);
+  }
+  /* The face: the bezel's grey, inside the hairline, down to the foot. */
+  [data-theme="persona4"] [data-slot="tile-controls"]::after {
+    inset: 1px 1px 3px 1px;
+    background: #2c2c33;
+    clip-path: polygon(9.6px 0, 100% 0, 100% 100%, 1px 100%);
   }
   [data-theme="persona4"] [data-slot="stage-tile"]:is(:hover, :focus-within) [data-slot="tile-controls"] {
     opacity: 1;
@@ -337,7 +396,7 @@
   }
   [data-theme="persona4"] [data-slot="tile-controls"][data-place="strip"] {
     min-height: 26px;
-    padding: 0 1px 0 12px;
+    padding: 0 1px 3px 12px;
   }
   /* Its buttons touch: rectangles that turn yellow under the pointer, the ring inside each. */
   [data-theme="persona4"] [data-slot="tile-controls"] [data-slot="button"] {
@@ -385,7 +444,7 @@
   }
   @media (max-width: 1600px) {
     [data-theme="persona4"] [data-slot="tile-controls"] {
-      padding: 0 2px 0 13px;
+      padding: 0 2px 3px 13px;
     }
     [data-theme="persona4"] [data-slot="tile-controls"] [data-slot="button"] {
       width: 27px;
@@ -445,42 +504,97 @@
     }
   }
 
-  /* ----- "Click for sound": an ink plate, low on the picture's left ----- */
+  /* ----- "Click for sound": an ink slab, low on the picture's left or in the caption ----- */
 
+  /* A slab as the stage's other plates: a white keyline with a yellow foot (`::before`), the
+     ink face inside it (`::after`), both cut 5px at the right, over a hard orange-deep offset
+     (a drop-shadow, which the cut cannot clip). */
   [data-theme="persona4"] [data-slot="click-for-sound"] {
+    --p4-slant: 5px;
+    isolation: isolate;
     bottom: 14px;
     left: 14px;
     gap: 8px;
     height: 34px;
-    padding: 0 18px 0 14px;
+    padding: 0 calc(16px + var(--p4-slant)) 3px 14px;
     border-radius: 0;
-    background: var(--p4-ink);
+    background: none;
     /* The button's own lift is unscoped from this layer. */
-    box-shadow:
-      inset 0 0 0 2px var(--p4-white),
-      inset 0 -5px 0 var(--p4-yellow),
-      4px 4px 0 var(--p4-orange-deep) !important;
+    box-shadow: none !important;
+    filter: drop-shadow(4px 4px 0 var(--p4-orange-deep));
     color: var(--p4-white);
     font: 700 16px/1 var(--p4-cond);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+  [data-theme="persona4"] [data-slot="click-for-sound"]::before,
+  [data-theme="persona4"] [data-slot="click-for-sound"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  [data-theme="persona4"] [data-slot="click-for-sound"]::before {
+    inset: 0;
+    background: linear-gradient(to top, var(--p4-yellow) 5px, var(--p4-white) 5px);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--p4-slant)) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="click-for-sound"]::after {
+    inset: 2px 2.5px 5px 2px;
+    background: var(--p4-ink);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--p4-slant) + 1px) 100%, 0 100%);
+  }
   [data-theme="persona4"] [data-slot="click-for-sound"] svg {
     color: var(--p4-yellow);
   }
   [data-theme="persona4"] [data-slot="click-for-sound"]:hover {
-    background: var(--p4-yellow);
     color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="click-for-sound"]:hover::after {
+    background: var(--p4-yellow);
   }
   [data-theme="persona4"] [data-slot="click-for-sound"]:hover svg {
     color: var(--p4-ink);
   }
+  [data-theme="persona4"] [data-slot="click-for-sound"]:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
   [data-theme="persona4"] [data-slot="click-for-sound"][data-small] {
+    --p4-slant: 4px;
     bottom: 6px;
     left: 6px;
-    width: 30px;
+    width: 32px;
     height: 26px;
-    padding: 0;
+    padding: 0 var(--p4-slant) 3px 0;
+  }
+  /* In the caption: in its flow, after the ribbon, at the ribbon's height; on the ribbon's line
+     where both fit, else on a line of its own, the controls' line under it. */
+  [data-theme="persona4"] [data-slot="click-for-sound"][data-where="caption"] {
+    position: relative;
+    inset: auto;
+    flex: none;
+    order: 1;
+    height: 30px;
+    margin-left: auto;
+    padding-left: 12px;
+    font-size: 15px;
+  }
+  /* Which of the two shows: on a narrow tile in the grid (under 600px: two columns at
+     1366, four at 1920), the caption's, so the prompt never covers the scene's own HUD; on a
+     wider one, focused or in the strip, the picture's. */
+  [data-theme="persona4"] [data-slot="tile-picture"] {
+    container-name: p4-picture;
+  }
+  @container p4-picture (width < 600px) {
+    [data-theme="persona4"] [data-slot="stage-tile"][data-place="grid"] [data-slot="click-for-sound"][data-where="picture"] {
+      display: none;
+    }
+  }
+  @container p4-caption (width >= 600px) {
+    [data-theme="persona4"] [data-slot="click-for-sound"][data-where="caption"] {
+      display: none;
+    }
   }
 
   /* ----- Alerts ----- */
@@ -622,7 +736,7 @@
       var(--stage-cols) *
         min(
           (100cqw - (var(--stage-cols) - 1) * var(--tile-gap)) / var(--stage-cols),
-          ((100cqh - 40px - 20px - (var(--stage-rows) - 1) * var(--tile-gap)) / var(--stage-rows) - var(--caption)) * 16 / 9
+          ((100cqh - 40px - var(--p4-lane-gap) - (var(--stage-rows) - 1) * var(--tile-gap)) / var(--stage-rows) - var(--caption)) * 16 / 9
         ) +
         (var(--stage-cols) - 1) * var(--tile-gap) + 16px
     );
@@ -909,6 +1023,30 @@
   }
   [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover::before {
     background: var(--p4-yellow);
+  }
+  /* The keyboard rings it as any card, 5px off, and keeps its yellow key: the plate is the
+     ring's band, the ground showing, then the key (three nested cuts, even-odd). */
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:focus-visible::after {
+    inset: -8px;
+    background: var(--ring);
+    clip-path: polygon(
+      evenodd,
+      16px 0,
+      100% 0,
+      calc(100% - 16px) 100%,
+      0 100%,
+      16px 0,
+      19px 3px,
+      3px calc(100% - 3px),
+      calc(100% - 19px) calc(100% - 3px),
+      calc(100% - 3px) 3px,
+      19px 3px,
+      20px 5px,
+      calc(100% - 5px) 5px,
+      calc(100% - 20px) calc(100% - 5px),
+      5px calc(100% - 5px),
+      20px 5px
+    );
   }
   [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover {
     color: var(--p4-ink);

@@ -21,10 +21,10 @@ const stage: SampleShare[] = [
 ];
 
 // `?sample=busy` watches them as real shares are: each can be stopped, and Bia's screen has
-// sound, so a narrow tile's controls carry everything a real one does.
+// sound and two qualities, so a narrow tile's controls carry everything a real one can.
 const busy: SampleShare[] = (
   [
-    { id: "bia-screen", name: "Bia", kind: "screen", scene: "game", sound: { muted: false } },
+    { id: "bia-screen", name: "Bia", kind: "screen", scene: "game", sound: { muted: false }, twoQualities: true },
     ...stage.slice(1),
     { id: "duda-webcam", name: "Duda", kind: "webcam", scene: "webcam-2" },
     { id: "edu-screen", name: "Edu", kind: "screen", scene: "race" },

@@ -1,7 +1,7 @@
 // The room and the plain pages with the made-up data of `?sample`, whose shares draw
 // pictures, under `vite dev --mode fake-media`. See capture.config.ts.
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { shoot } from "./shoot.ts";
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
@@ -10,6 +10,22 @@ const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 async function open(page: Page, path: string, variant = "") {
   await page.goto(`${path}?sample${variant ? `=${variant}` : ""}`);
   await page.waitForLoadState("networkidle");
+}
+
+/**
+ * Puts the keyboard's focus on `target` as a Tab would: back one stop and forward again, so
+ * it shows its `:focus-visible` ring, with the pointer off the page's controls.
+ */
+async function tabTo(page: Page, target: Locator) {
+  await page.mouse.move(0, 0);
+  await target.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+}
+
+/** Scrolls the focused share's strip to its end, as a viewer would to reach its last tile. */
+async function stripToEnd(page: Page) {
+  await page.locator('[data-slot="stage-strip"]').evaluate((strip) => strip.scrollTo({ left: strip.scrollWidth, behavior: "instant" }));
 }
 
 test("the room, with pictures", async ({ page }) => {
@@ -29,6 +45,16 @@ test("the room, with pictures", async ({ page }) => {
   await expect(stage.getByRole("button", { name: "Back to the grid" })).toBeAttached();
   await page.mouse.move(0, 0);
   await shoot(page, "room--sample-focus");
+  // The strip scrolled to its end, the last tile under the keyboard: the left fade shows, the
+  // right one goes.
+  const last = stage.getByRole("list").getByRole("button", { name: /^Focus / }).last();
+  await shoot(page, "room--sample-focus-end", {
+    redo: async () => {
+      await tabTo(page, last);
+      await stripToEnd(page);
+    },
+  });
+  await page.evaluate("document.activeElement?.blur()");
 
   // Four screens with everything a caption and the controls carry: sound refused until a
   // click, a muted one, two qualities, one at 720p, one video only, Caio followed.
@@ -39,6 +65,9 @@ test("the room, with pictures", async ({ page }) => {
   await shoot(page, "room--sample-tags");
   const bia = tagged.getByRole("figure").first();
   await shoot(page, "room--sample-tags-hover", { redo: () => bia.hover() });
+  // A tile's control under the keyboard: its controls show, the ring on that one.
+  await shoot(page, "room--sample-tags-keyboard", { redo: () => tabTo(page, bia.getByRole("button", { name: /^Focus / })) });
+  await page.evaluate("document.activeElement?.blur()");
   // Bia's focused: the other three in the strip, with their tags, one hovered.
   await bia.hover();
   await bia.getByRole("button", { name: /^Focus / }).click();
@@ -47,6 +76,12 @@ test("the room, with pictures", async ({ page }) => {
   await shoot(page, "room--sample-tags-focus");
   const inStrip = tagged.getByRole("list").getByRole("figure").nth(1);
   await shoot(page, "room--sample-tags-strip-hover", { redo: () => inStrip.hover() });
+  // The keyboard on Edu's thumbnail, beside Caio's, which is followed: two marks, two looks.
+  // Then on Caio's: followed and under the keyboard at once.
+  const thumb = (name: string) => tagged.getByRole("list").getByRole("button", { name: `Focus ${name}'s screen` });
+  await shoot(page, "room--sample-tags-strip-keyboard", { redo: () => tabTo(page, thumb("Edu")) });
+  await shoot(page, "room--sample-tags-strip-keyboard-followed", { redo: () => tabTo(page, thumb("Caio")) });
+  await page.evaluate("document.activeElement?.blur()");
 
   await open(page, "/r/den");
   await expect(stageOf(page).getByRole("figure")).toHaveCount(3);
@@ -58,6 +93,13 @@ test("the room, with pictures", async ({ page }) => {
 
   await open(page, "/r/den", "none");
   await shoot(page, "room--sample-none");
+  // The keyboard on a pick, then on Watch everything.
+  const empty = stageOf(page);
+  await shoot(page, "room--sample-none-keyboard", { redo: () => tabTo(page, empty.getByRole("button", { name: /^Watch \w+'s/ }).first()) });
+  await shoot(page, "room--sample-none-keyboard-everything", {
+    redo: () => tabTo(page, empty.getByRole("button", { name: "Watch everything" })),
+  });
+  await page.evaluate("document.activeElement?.blur()");
 
   // The rail: the bar folded.
   await open(page, "/r/den");
@@ -65,6 +107,41 @@ test("the room, with pictures", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
   await shoot(page, "room--sample-rail");
   await page.getByRole("button", { name: "Show the bar" }).click();
+});
+
+test.describe("in Brazilian Portuguese", () => {
+  test.use({ locale: "pt-BR" });
+
+  // The stage's longest words: the heading that counts the shares on air, the picks and
+  // Watch everything, the captions' tags in the grid and in the strip.
+  test("the stage, with pictures", async ({ page }) => {
+    const stage = page.getByRole("main", { name: "Palco" });
+    await open(page, "/r/den", "none");
+    await expect(stage.getByRole("button", { name: "Assistir a tudo" })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await shoot(page, "room--sample-none-ptbr");
+
+    await open(page, "/r/den", "tags");
+    await expect(stage.getByRole("figure")).toHaveCount(4);
+    await page.mouse.move(0, 0);
+    await shoot(page, "room--sample-tags-ptbr");
+    const bia = stage.getByRole("figure").first();
+    await shoot(page, "room--sample-tags-hover-ptbr", { redo: () => bia.hover() });
+    await bia.hover();
+    await bia.getByRole("button", { name: /^Focar / }).click();
+    await expect(stage.getByRole("button", { name: "Voltar para a grade" })).toBeAttached();
+    await page.mouse.move(0, 0);
+    await shoot(page, "room--sample-tags-focus-ptbr");
+
+    await open(page, "/r/den", "busy");
+    await expect(stage.getByRole("figure")).toHaveCount(7);
+    const first = stage.getByRole("figure").first();
+    await shoot(page, "room--sample-hover-ptbr", { redo: () => first.hover() });
+    await first.hover();
+    await first.getByRole("button", { name: /^Focar / }).click();
+    await page.mouse.move(0, 0);
+    await shoot(page, "room--sample-focus-ptbr");
+  });
 });
 
 test("the plain pages, with made-up data", async ({ page }) => {

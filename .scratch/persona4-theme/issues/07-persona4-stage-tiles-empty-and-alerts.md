@@ -79,3 +79,23 @@ Carried from ticket 01's gate (GPT-6.2 Sol, round 5): the prototype's empty stag
 - **Watch everything** (`StageChoice`'s new `primary`) is an ink card keyed in yellow. It sits in the picks' row: five to a row at 1920, four at 768 high. Once the picks fill that row, it becomes a compact slab on its own line under them, 35px above the bottom edge under a 95% warning at 1366. `StageEmpty.svelte` passes the row counts the standby set is sized from.
 - **Minor.** The chosen quality (`AUTO`) is chartreuse with ink. The owner-alone "white card" was the pointer left over a card by the capture, which now moves it away before that shot.
 - **Checks.** A new journey in `test/browser/persona4-stage.spec.ts` runs at 1366x768 under Persona 4 with seven shares. Every set must be 40px clear of the bar and inside the window. A hovered four-column tile must offer mute and stop watching on one line, with nothing over the picture or the caption text, and the kind whole. Every strip tile must show its kind's icon and 12px tags, and a hovered strip tile's controls must cover none of its caption. `settled()` now ignores scroll-driven animations. Captures: run with `GRAEAE_CAPTURE_THEMES=dark,persona4`, since `shoot()` leaves the page in the first theme and the journeys look for Dark's "Share screen". Dark's shots of the no-picture tiles are unchanged.
+
+**Handoff (ticket 07, fix round 2 of the dual-judge gate).** Each round-2 finding is fixed. The new screenshots are in `~/.t3/persona4-work/07/round-3/`: `index.html` shows every state at both sizes, and `zoom/` holds a close-up of each fixed region. The gate itself was not run, by request. The Design Bible's §2.2, §4 (the bezel) and §7 Stage rows say what the rules are now.
+
+- **Gutters.** The stage keeps its 48px gutter (40px from the bar to the bezel) for any grid of two or more. Only a single share in the grid narrows it, at 1920x953, so the 1080p promise keeps its size. Over the sets, the row gap is 31px, which leaves the 80% and 95% ribbons 20px above the sets' keylines. A new assertion in `persona4-stage.spec.ts` checks that a four-column grid at 1920 has each set 47.5px or more inside the bar and the window.
+- **Click for sound.** The plate keeps its 5px slant on the right (4px on the small plate) and has a yellow foot and an orange offset. On a grid tile under 600px wide it moves off the picture and into the caption, after the ribbon (`ClickForSound`'s `where`, and `sound-prompt.ts`, through which the picture's prompt reaches its tile). Wider tiles, the focused tile and fullscreen keep it low on the picture's left.
+- **Follow ring.** It is 4px of yellow and 2px of ink everywhere, and the Bible now says 4px too. While a single share's gutter is narrowed, the follow is drawn inside its set's frame, so nothing reaches the bar, the window's edge or the top.
+- **Hover controls.** They sit on the set's grey (`#2C2C33` within an `#8A8A96` hairline). The plate has a 10px slant, a yellow foot that follows the slant, and a 3px orange offset.
+- **Keyboard and follow.** On a set, the keyboard's mark is a white 3px ring standing 3px off it. The follow hugs the set in yellow, and the pointer's mark is a thinner white ring that touches the set. On a choice card, the focus ring stands outside the card. On Watch everything it stands outside too, and the card keeps its yellow key inside the ring.
+- **New captures.** Keyboard focus on:
+  - a tile control (`room--sample-tags-keyboard`)
+  - a strip thumbnail beside the followed one, and on the followed one (`-tags-strip-keyboard`, `-tags-strip-keyboard-followed`)
+  - a choice card (`room--sample-none-keyboard`)
+  - Watch everything (`-none-keyboard-everything`)
+
+  Also new:
+  - the busy strip scrolled to its end, with its last thumbnail focused (`room--sample-focus-end`)
+  - the stage in pt-BR (`room--sample-*-ptbr`)
+  - reconnecting under a 95% warning, on the empty stage and over the grid (`room--reconnecting-budget`, `-grid`)
+
+  The busy sample's Bia screen now offers two qualities, so the hovered narrow tile carries the quality picker.
