@@ -6,7 +6,7 @@ Spec: [Appearance selection and persistence](../spec.md#appearance-selection-and
 
 Blocked by: 01
 
-Status: ready-for-agent
+Status: resolved
 
 - [x] "Persona 4" appears as the fourth option under Appearance on both the "You" page segmented control and the avatar dropdown menu, with labels in both English and Brazilian Portuguese
 - [x] Selecting "Persona 4" updates the document root immediately, persists on this device, and applies before first paint on reload with no flash of Dark or Light
@@ -15,7 +15,7 @@ Status: ready-for-agent
 - [x] Self-hosted SIL OFL Persona 4 fonts from the Design Bible are bundled and active under Persona 4 only
 - [x] Core shadcn-svelte and Bits UI primitives (buttons across all variants/sizes, inputs, checkboxes, tooltips, keyboard hints) are skinned in authentic Persona 4 styling via semantic slot selectors without breaking focus rings, disabled states, or portal rendering
 - [x] Seam 2 browser journey tests verify selecting Persona 4 from both the avatar menu and "You", reload persistence, and clean restoration to Dark/Light/Match system; all existing tests, typecheck, and lint pass
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the themed primitives and Appearance controls alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+- [x] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the themed primitives and Appearance controls alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
 
 ## Comments
 
@@ -88,3 +88,54 @@ Left over:
 - **Segment hover.** A hovered block lifts 2px over an ink step and shows a 4px orange foot above its keyline, so hover reads on the paper panel.
 - **Capture.** The tooltip shot drops the focus the avatar menu hands back on Escape, so the frame shows a single indicator.
 - **Checks.** Dark and Light are unchanged against `p4-03-before`: of the 40 shared shots, only the 4 `you--sample` ones differ (the new choice), and they are byte-identical to round 2's. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass.
+
+**Dual-judge gate: passed in round 3.** Both judges reviewed every shot at 1920×953 and 1366×768, in en and pt-BR.
+
+| Round | GPT 6.2 Sol (authenticity / craft) | Opus 5.5 (authenticity / craft) | Fixes | Shots |
+|---|---|---|---|---|
+| 1 | 8.5 / 8 | 8.5 / 8 | e0c122b | `persona4-work/03/round-1/` |
+| 2 | 9 / 8.5 | 9 / 8.5 | 8a731cf | `persona4-work/03/round-2/` |
+| 3 | 9 / 9 | 9 / 9 | this commit (non-blocking notes) | `persona4-work/03/round-3/` |
+
+Each round's folder holds its contact sheet (`index.html`). The round-3 verdicts are `round-3/judge-gpt.md` and `round-3/judge-opus.md`.
+
+Round 3's non-blocking notes, and what was done with each:
+
+- **xs slab lettering** (Opus thought it was about 11px). Chromium computes xs at 14px and sm at 15px, so both are above the Bible's 12px floor (§3). The size is unchanged. A comment in `primitives.css` records the floor.
+- **Disabled input on ink.** It now has olive lettering and an olive keyline on the ink, with no wash, matching the disabled buttons' lettering (5.3:1). This is `--p4-off-input` in `tokens.css`. The yellow field and paper are unchanged.
+- **Disabled link.** It loses its underline, so its state is not carried by colour alone.
+- **Avatar menu offset over "Not here".** Carried to ticket 08's comments.
+- **Specimen focus rings nearly touching between rows.** Not changed. This happens only because the specimen focuses every row at once.
+
+The design Bible now records every rule the judge rounds changed:
+
+- the slanted outer focus ring, and the inside ring that keeps its offset (§2.2);
+- the slab variants and sizes, and the single disabled recipe, on paper and on ink (§4);
+- segment hover;
+- the avatar menu's keyboard cursor, its pointer hover and its diamonds;
+- the tooltip's 2px ink rim;
+- the `S` cap on the bar's Share screen (§7).
+
+**Final checks:**
+
+- **Dark and Light against the integration tip** (`p4-03-before`, still the tip of `feat/persona4-theme`): 36 of the 40 shared shots are byte-identical. The other 4 are `you--sample`, which differ only by the new choice and are byte-identical to round 3's.
+- **Persona 4 shots:** in `persona4-work/03/final/`.
+- **Typecheck, lint and tests:** `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, with 590 Vitest tests and 87 Playwright tests.
+
+**Extension points for tickets 04–09.** The header of `src/app/themes/persona4/index.css` lists these too.
+
+- **One file per surface.** Add a file beside the others (`room.css`, `stage.css`, `overlays.css`, `pages.css`…) and import it in `index.css`, so parallel tracks never edit the same file.
+- **Rules.** Write them as `[data-theme="persona4"] [data-slot="…"]` inside `@layer persona4 { }`. That layer comes after Tailwind's utilities. The primitives' base rules weigh (0,1,0), so a surface rule beats them.
+- **Hooks.** The `data-slot` shells are listed above. The primitives add their own: button (with `data-variant` and `data-size`), input, checkbox, kbd and tooltip-content. Add a slot where a surface needs one.
+- **Tight groups.** `data-ring="inside"` on a group whose slabs are closer than 14px draws a focused slab's ring inside it.
+- **Forget.** `data-action="forget"` makes a destructive button the ink-keyed text slab.
+- **Tooltips out on the stage.** A bar control's tooltip opens there when you spread `outOnStage()` (`src/app/lib/components/room/out-on-stage.ts`) on its `Tooltip.Content`, or pass `onStage` to IconButton.
+- **Grounds.**
+  - Read the semantic tokens (`--fg`, `--raised`, `--primary-fill`, `--ring`…), so a rule holds on both grounds.
+  - To put a slot on ink, add it to the ink list in `tokens.css`.
+  - A slot that paints paper or white goes on the paper list there, which outlines its disabled controls on the paper.
+- **`persona4:`** is a Tailwind variant for a one-off utility. It loses to this layer's rules for the same property.
+- **Markup that differs** (icons, marks, stamps): `theme.persona4` (`src/app/lib/theme.svelte.ts`) says whether Persona 4 is on. Styles belong in the theme folder.
+- **No transforms.** Never transform, filter or contain a video's box, or an ancestor of a portal or a fixed layer. Slants go on pseudo-elements or `clip-path`.
+
+**Deploy:** not done here. The deploy to graeae-test happens once, on the integration branch, when the spec is done.

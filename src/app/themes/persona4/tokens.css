@@ -203,6 +203,9 @@
   --p4-slab-edge: var(--p4-orange-deep);
   --p4-off: color-mix(in srgb, var(--p4-yellow) 55%, var(--p4-ink)); /* 5.3:1 on ink */
   --p4-off-face: color-mix(in srgb, var(--p4-yellow) 10%, var(--p4-ink));
+  /* A disabled field on ink has no wash: olive lettering and keyline on the ink itself, as
+     the disabled buttons' lettering (5.3:1). */
+  --p4-off-input: transparent;
   --p4-on-off: var(--p4-ink);
   --p4-off-solid: var(--p4-off);
   --p4-on-off-solid: var(--p4-on-off);

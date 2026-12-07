@@ -263,7 +263,8 @@
 
   /* Sizes: the control heights stay the grey ones' (the bar's and the stage's budgets hold);
      the type steps with them, and small plates take a shorter run, added to their side
-     padding so the lettering stays inside the slant. */
+     padding so the lettering stays inside the slant. No label goes under the Bible's 12px
+     floor (§3): xs is 14px. */
   [data-theme="persona4"] :where([data-slot="button"][data-size="lg"]) {
     font-size: 18px;
   }
@@ -301,6 +302,10 @@
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"], [data-slot="button"][data-variant="link"]):disabled {
     --p4-edge: transparent;
     --p4-face: transparent;
+  }
+  /* A disabled link loses its underline, so its state is not carried by colour alone. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]):disabled {
+    text-decoration: none;
   }
   [data-theme="persona4"] :where([data-slot="button"]):disabled :where([data-slot="kbd"]) {
     background: var(--p4-off);
@@ -383,9 +388,9 @@
   [data-theme="persona4"] :where([data-slot="input"])[aria-invalid="true"] {
     box-shadow: inset 0 0 0 3px var(--p4-red);
   }
-  /* Disabled: the disabled pair, as a disabled slab. */
+  /* Disabled: the disabled pair, as a disabled slab; on ink, no wash (`--p4-off-input`). */
   [data-theme="persona4"] :where([data-slot="input"]):disabled {
-    background: var(--p4-off-face);
+    background: var(--p4-off-input, var(--p4-off-face));
     color: var(--p4-off);
     box-shadow: inset 0 0 0 2px var(--p4-off);
     opacity: 1;

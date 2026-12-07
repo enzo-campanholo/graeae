@@ -16,3 +16,7 @@ Status: ready-for-agent
 - [ ] Under `prefers-reduced-motion: reduce`, all Persona 4 menu animations, hover wipes, and CRT static transitions reduce cleanly to instant state changes
 - [ ] Escape, backdrop click, close button, browser Back, and focus return continue to work identically across overlays and dialogs
 - [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of Owner (all 4 sections + inspector), "You", avatar menu, confirm dialog, and a multi-frame capture strip of the CRT static wipe (start / mid-wipe / settled) at 1920x953 and 1366x768 alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+
+## Comments
+
+**From ticket 03's visual gate (Opus, round 3, non-blocking).** The avatar menu's orange offset currently runs over the "Not here" / "Ausentes" heading below the party: in `persona4-work/03/round-3/appearance--menu-*` (1366 and 1920), "Not h…" / "Ause…" sits at about y 320–335 under the menu's bottom keyline and offset. The Bible (§7, Avatar menu) says the offset ends clear of that heading. The prototype clears it because its party rows are 42px and its heading is taller, so it may resolve once ticket 06 rebuilds the bar's rows; check it in this ticket's shots either way.
