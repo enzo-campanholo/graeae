@@ -54,11 +54,11 @@
   --p4-chev-maroon: #8e0b3a;
   --p4-chev-cream: #f6efa8;
   --p4-chev-amber: #ffb300;
-  --p4-tile: linear-gradient(180deg, #ffa448 0%, #ff8a2a 13%, #e25400 13%, #d64a00 55%, #c84000 100%);
+  --p4-tile: linear-gradient(180deg, #ffa448 0%, #ff8a2a 13%, #d95c00 13%, #cd5200 55%, #c04900 100%);
   --p4-field: linear-gradient(172deg, var(--p4-yellow-hi) 0%, var(--p4-yellow) 46%, var(--p4-yellow-warm) 100%);
 
   /* Party accents (§2.5): never a state. */
-  --party-silver: #adbde0;
+  --party-silver: #94c7ea;
   --party-orange: #ff8a1f;
   --party-green: #4cc21c;
   --party-rose: #ff8cbc;

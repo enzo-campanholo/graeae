@@ -6,7 +6,7 @@ Spec: [Aesthetic, typography, and icons](../spec.md#aesthetic-typography-and-ico
 
 Blocked by: 01, 03
 
-Status: ready-for-agent
+Status: resolved
 
 - [x] All 30 unique UI icons across the app render through a single typed icon wrapper, preserving existing Lucide icons identically in Dark, Light, and Match system
 - [x] In Persona 4 mode, all 30 icons render custom Persona 4–styled SVG graphics that follow `currentColor` and clearly express hover, pressed, watching, reconnecting, warning, destructive, and disabled states
@@ -14,7 +14,7 @@ Status: ready-for-agent
 - [x] The browser tab favicon updates to reflect the Persona 4 motif while Persona 4 is active and restores cleanly outside Persona 4
 - [x] Member avatars in Persona 4 mode render as Persona 4 party badges with a deterministic accent color from the curated 8-color Investigation Team palette for present members, a clear watching/follow indicator, and desaturated static-grey styling for absent members
 - [x] Vitest unit tests verify deterministic per-member accent assignment across member identifiers/names; typecheck, lint, and existing tests pass
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review a rendered contact sheet of all 30 custom P4 icons, mark/loading states, and present/followed/reconnecting/absent avatars alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+- [x] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review a rendered contact sheet of all 30 custom P4 icons, mark/loading states, and present/followed/reconnecting/absent avatars alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
 
 ## Comments
 
@@ -118,3 +118,54 @@ How it was checked:
 - `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 596 Vitest tests and 88 Playwright tests.
 - The screenshots are in `~/.t3/persona4-work/04/round-3/`: the same 12 as round 2, plus `index.html`. I zoomed into every skill tile, the eye-closed card, `copy` at 16px, the ink marks, the stage loader, the palette row and the room roster.
 - **Merged `feat/persona4-theme` at 173c483** (ticket 05's copy and stamps). Four files conflicted, each between ticket 05's stamp comments and lines and this ticket's `<Icon>` imports: `OwnShare.svelte`, `StageEmpty.svelte`, `You.svelte` and the theme's `index.css`. Both sides are kept in each. Ticket 05 renames "Share screen" to "Broadcast screen" under Persona 4, so the favicon journey's check after the reload now uses that name. After the merge, `pnpm typecheck` and `pnpm lint` are clean, and `pnpm test` passes 603 Vitest tests and 89 Playwright tests.
+
+**Handoff: gate passed, final polish, resolved.**
+
+What was built, in one place:
+
+- **Icons.** One wrapper, `<Icon name="…" />` (`src/app/lib/components/Icon.svelte`), draws all 30 icons. Under Dark, Light and Match system it renders the same Lucide icons as before, with the same props. Under Persona 4 it renders graeae's own filled glyphs on a 24px grid, in `currentColor` (`src/app/themes/persona4/icons.ts`). A control's colour carries its state. `data-signal="reconnecting"` makes the glyph blink red and ink (`icons.css`).
+- **Mark, loading and tab icon.** The tilted TV set (`Mark.svelte`, `marks.css`) shows three frames of teal static and a red flash as the loader. The 300ms hold-back, `role="status"` and the still under reduced motion are unchanged. The tab icon (`themes/persona4/favicon.svg`) swaps in before first paint, and back out when the appearance changes.
+- **Party badges.** `partyAccent(id)` = `PARTY[fnv1a32(utf8(id)) % 8]` (`src/app/lib/party.ts`). `avatars.css` draws the badge for each state: present, followed, live, reconnecting (a broken red ring) and absent (opaque static grey).
+
+Gate history (GPT 6.2 Sol, then Opus 5.5; each pair is Persona 4 Golden authenticity / UI craft):
+
+| Round | GPT | Opus |
+|---|---|---|
+| 1 | 8.5 / 8 | 8 / 7 |
+| 2 | 9 / 8.5 | 9 / 9 |
+| 3 | **9 / 9** | **9 / 9** |
+
+Round 3 passed both axes for both judges. The verdicts are in `~/.t3/persona4-work/04/round-3/judge-gpt.md` and `judge-opus.md`.
+
+Final polish, from the round-3 notes:
+
+- **Absent initial** is now `#555555` (was `#646464`). It measures 6.0:1 on the `#D9D9D9` disc and 4.55:1 on the `#CACACA` scanlines, up from 4.19 and 3.61. The ring, keyline and static are unchanged.
+- **Skill tile** (`--p4-tile`) moves from burnt orange toward R41's tangerine. The body stops are now `#D95C00`, `#CD5200` and `#C04900`, up from about 50° to 52–54° of CIE hue, at the same CIE L\* (54.5 / 50.7 / 46.9). White on them is 3.83 / 4.37 / 5.01:1 (it was 3.82 / 4.34 / 5.01). The rim is unchanged. Every solid white glyph pixel was measured on the final sheets against the solid tile pixel nearest it in the same row, over all 31 skill tiles at both sizes. The worst is 3.86:1 at each size; round 3's sheets measure the same 3.86 by the same method. Every tile is above 3.5:1.
+- **Silver** is now `#94C7EA` (was `#ADBDE0`): C\* 24, up from 19, at L\* 78. Its ΔE00 to blue is 20.8 (was 22.2), so rose and orchid (20.3) stay the closest pair. Its ΔE00 to the absent ring is 22.3 (was 19.6). At row size it reads as a pale steel blue, far lighter than blue's saturated azure and nothing like the scanlined grey. The initial is still ink on the white disc (17:1). Adding chroma at this lightness moves silver toward blue, so this is about as far as it can go without becoming the closest pair.
+- **`eye-closed` at 36px: skipped.** Its 16–20px reading is what round 3 fixed. Reshaping the large silhouette without another judging round risks that. Neither judge counted it as a usability issue.
+- **The marks capture** (`scripts/capture/marks.capture.ts`) waits for the bar's people region as "Here" or "Party". Since ticket 05's copy, Persona 4 calls it "Party", and the room shots had stopped being taken.
+
+How it was checked:
+
+- The final set is in `~/.t3/persona4-work/04/final/`: all 12 shots, both sizes, with `index.html`. It was shot with `GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=… pnpm capture --project marks`. I zoomed into a skill tile row against round 3's, the present and absent rows on the field, the eight accents and the sample room's roster.
+- `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 603 Vitest tests and 89 Playwright tests.
+- **Not deployed per ticket.** As with ticket 05, the deploy to graeae-test happens once, on the integration branch, at the end of the whole spec. That is where the real-browser checks (the tab icon swap and the loader's cadence) happen.
+
+What later tickets need to know:
+
+- **Adding an icon** takes three steps:
+  1. Import the Lucide component in `src/app/lib/icons.ts` and add it to `LUCIDE` under its Lucide name. `IconName` and `ICON_NAMES` follow from that.
+  2. Add a glyph under the same name to `GLYPHS` in `src/app/themes/persona4/icons.ts`. The `Record<IconName, Glyph>` type fails the typecheck until you do.
+  3. Follow §6's rules: gaps of at least 2.4 units, the weight of the set and the top-right chamfer on rectangular bodies. Check the glyph at 16px on the icon sheet (`pnpm capture --project marks`).
+
+  Never import Lucide anywhere else.
+- **The palette is keyed by member id, never by name.** Pass the member's id as Avatar's `id`. The sample room is the one place without ids, and it passes the name. Party colours never mean a state.
+- **`Me` carries the member id on plain pages.** `/api/me`, `/api/rooms`, `/api/rooms/<address>` and the list's `you` now include the member's `id`. Plain pages and the room's header menu use it, so a member has one colour in every view. Ticket 09 (plain pages) should key avatars by it.
+- **The skill tile's rule** (Bible §4): any change to `--p4-tile` keeps the glyph rows at or below their current luminance, so white stays at least 3.5:1 on every solid pixel.
+- **Owned by later tickets:** the present row's orange ring on the avatar and the party plate (06).
+
+Remaining polish notes (not blocking):
+
+- `eye-closed` is slightly emblem-like at 36px (Opus).
+- Silver is still the quietest accent. If a busy roster shows it weak, the next step would be a mid-lightness steel. More chroma at L\* 78 would crowd blue.
+- Stills cannot show the loader's cadence, the hold-back, the reconnecting blink and tick, or the live favicon swap. Ticket 10's capture pass and the end-of-spec deploy cover those.

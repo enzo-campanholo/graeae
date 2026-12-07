@@ -26,7 +26,8 @@ test("Persona 4's icons, marks and avatars", async ({ page }) => {
 
   await page.goto("/r/den?sample=busy");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("region", { name: "Here", exact: true })).toBeVisible();
+  // The bar's people region: "Here", or "Party" under Persona 4's copy.
+  await expect(page.getByRole("region", { name: /^(Here|Party)$/ })).toBeVisible();
   await shoot(page, "persona4-avatars--room");
 
   // Hover on the bar's own yellow: two ghost icon buttons, a watch shortcut and the bar
