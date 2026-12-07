@@ -1,20 +1,28 @@
 /*
  * Party badges (design Bible §2.5): Avatar.svelte under Persona 4 (`data-slot="avatar"`).
- * A white disc, the ink initial in M PLUS Rounded 1c 800, a 3px ring in the member's party
+ * A white disc, the ink initial in M PLUS Rounded 1c 800, a 4px ring in the member's party
  * accent (`data-party`, from $lib/party.ts) inside a 1.5px ink keyline. `--party` holds the
- * accent, for a row or plate that wants to echo it.
+ * accent, for a row or plate that wants to echo it. The accent never changes with a state.
  *
- * States, each with its own role colour, never a party colour:
- * - followed: a 2px ink and 3px yellow outer ring, and an 11px cyan pip (watching);
- * - sharing (the rail): a red "on air" dot at the top right;
- * - reconnecting: the ring blinks red and back, 1.2s in two steps; still red under reduced motion;
- * - away: static grey (desaturated, 60%).
+ * States, each with its own role colour and its own shape, never a party colour:
+ * - followed: rings out from the badge, ink, yellow, ink (the selection pair, keylined so
+ *   it holds on the yellow field), and the cyan pip (watching) on the ring at the bottom right;
+ * - sharing (the rail): the red "on air" dot on the ring at the top right;
+ * - reconnecting: a broken red ring outside the badge, four arcs (`.p4-signal`). It ticks
+ *   round 45° and back, 1.2s in two steps; under reduced motion it holds still, still
+ *   broken. The member's accent stays;
+ * - away: static grey, opaque, so the ground never tints it: a grey disc with scanlines,
+ *   a darker grey ring, the initial in ink at 60% (4.2:1).
  */
 
 @layer persona4 {
   [data-theme="persona4"] [data-slot="avatar"] {
     --party: var(--party-silver);
     --p4-badge-ring: var(--party);
+    /* How far the badge's outer rings reach past the disc: the keyline, or the follow rings. */
+    --p4-badge-out: 1.5px;
+    --p4-pip: 8px;
+    --p4-dot: 7px;
     position: relative;
     flex: none;
     display: grid;
@@ -26,10 +34,12 @@
     color: var(--p4-ink);
     font: 800 12.5px/1 var(--display);
     box-shadow:
-      inset 0 0 0 3px var(--p4-badge-ring),
+      inset 0 0 0 4px var(--p4-badge-ring),
       0 0 0 1.5px var(--p4-ink);
   }
   [data-theme="persona4"] [data-slot="avatar"][data-size="lg"] {
+    --p4-pip: 11px;
+    --p4-dot: 9px;
     width: var(--avatar-lg);
     height: var(--avatar-lg);
     font-size: 15px;
@@ -60,56 +70,75 @@
     --party: var(--party-violet);
   }
 
-  /* Followed: the selection pair's yellow around an ink keyline, and the watching pip. */
+  /* Followed: the selection pair's yellow between two ink keylines, so it reads as
+     yellow-in-ink on the field as on ink, and the watching pip. */
   [data-theme="persona4"] [data-slot="avatar"][data-followed] {
+    --p4-badge-out: 6.5px;
     box-shadow:
-      inset 0 0 0 3px var(--p4-badge-ring),
+      inset 0 0 0 4px var(--p4-badge-ring),
       0 0 0 2px var(--p4-ink),
-      0 0 0 5px var(--p4-yellow);
+      0 0 0 5px var(--p4-yellow),
+      0 0 0 6.5px var(--p4-ink);
   }
+  /* The pips sit on the badge's edge, centred on the ring, clear of the initial. */
   [data-theme="persona4"] [data-slot="avatar"][data-followed]::after {
     content: "";
     position: absolute;
-    right: -4px;
-    bottom: -3px;
-    width: 11px;
-    height: 11px;
+    right: calc(var(--p4-pip) / -2 + 1px);
+    bottom: calc(var(--p4-pip) / -2 + 1px);
+    width: var(--p4-pip);
+    height: var(--p4-pip);
     border-radius: 50%;
     background: var(--p4-cyan);
-    box-shadow: 0 0 0 2px var(--p4-ink);
+    box-shadow: 0 0 0 1.5px var(--p4-ink);
   }
 
   /* A live share, for the rail: red is live. */
   [data-theme="persona4"] [data-slot="avatar"][data-sharing]::before {
     content: "";
     position: absolute;
-    top: -3px;
-    right: -3px;
-    width: 9px;
-    height: 9px;
+    top: calc(var(--p4-dot) / -2 + 1px);
+    right: calc(var(--p4-dot) / -2 + 1px);
+    width: var(--p4-dot);
+    height: var(--p4-dot);
     border-radius: 50%;
     background: var(--p4-red);
-    box-shadow: 0 0 0 2px var(--p4-white);
+    box-shadow:
+      0 0 0 1.5px var(--p4-white),
+      0 0 0 3px var(--p4-ink);
   }
 
-  /* Present, but not heard for about 10 seconds: the ring is the alert red. */
-  [data-theme="persona4"] [data-slot="avatar"][data-reconnecting] {
-    --p4-badge-ring: var(--p4-red);
+  /* Present, but not heard for about 10 seconds: a broken red ring just outside the badge
+     (outside the follow rings when followed), four arcs with gaps between, so it reads in
+     a still frame and to someone who cannot tell red from rose. */
+  [data-theme="persona4"] [data-slot="avatar"] .p4-signal {
+    position: absolute;
+    inset: calc(-1 * (var(--p4-badge-out) + 3px));
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -27deg, var(--p4-red) 0 54deg, transparent 54deg 90deg);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+    pointer-events: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-theme="persona4"] [data-slot="avatar"][data-reconnecting] {
-      animation: p4-badge-reconnecting 1.2s steps(1, end) infinite;
+    [data-theme="persona4"] [data-slot="avatar"] .p4-signal {
+      animation: p4-badge-reconnecting 1.2s steps(2, end) infinite;
     }
   }
   @keyframes p4-badge-reconnecting {
-    50% {
-      --p4-badge-ring: var(--party);
+    to {
+      rotate: 90deg;
     }
   }
 
-  /* Not here: static grey. */
+  /* Not here: static grey, opaque. */
   [data-theme="persona4"] [data-slot="avatar"][data-away] {
-    filter: grayscale(1);
-    opacity: 0.6;
+    --p4-badge-ring: #8d8d8d;
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px),
+      #d9d9d9;
+    color: #646464;
+    box-shadow:
+      inset 0 0 0 4px var(--p4-badge-ring),
+      0 0 0 1.5px var(--p4-ink-3);
   }
 }

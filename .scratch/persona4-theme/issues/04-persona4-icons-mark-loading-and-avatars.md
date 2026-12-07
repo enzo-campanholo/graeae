@@ -58,5 +58,46 @@ How it was checked:
 
 Known limits:
 
-- **Plain pages key the avatar by name.** The "You" page and the other plain pages have no member id: `Me` carries none. On those pages a member's colour can differ from their colour in the room. The fix is to add the id to `Me`, which is a server change and outside this ticket.
 - **Two Bible rules belong to later tickets.** The present row's 4px orange ring on the avatar and the party plate are styled by the room ticket (06), not here.
+
+**Round 2: fixes for the round-1 judges (GPT 8.5/8, Opus 8/7) and the orchestrator's finding.**
+
+What changed:
+
+- **One party colour in every view.** `Me` (`/api/me`, `/api/rooms`, `/api/rooms/<address>`) and the list's `you` now carry the member's `id`. The plain pages, the room's header menu and the sample all key the avatar by that id, so a member has one colour everywhere. Before this, plain pages keyed it by name. `test/list.test.ts` checks that the list, both `/api/rooms` answers and `/api/me` give the same id as the room's `people.you`.
+- **Reconnecting avatar.** It now has a cue that is not hue: a broken red ring 3px outside the badge, four 54° arcs. The member's accent stays. The ring ticks round 90° in two steps every 1.2s; under reduced motion it holds still, still broken. Rose moves to `#FF5C9A`, away from the alert red.
+- **Followed avatar.** The yellow ring sits between ink keylines (2px ink, 3px yellow, 1.5px ink), so it holds on the field. Pips are 8px cyan and 7px red at row size and sit on the ring, clear of the initial.
+- **Other badges.**
+  - The accent ring is now 4px.
+  - Silver is now `#8AA6DA` and violet `#9046FF`.
+  - Absent is an opaque static grey: a `#D9D9D9` disc with scanlines, a `#8D8D8D` ring and a `#646464` initial (4.2:1). It no longer uses a filter or opacity.
+- **Icons at 16px.**
+  - `link` is two blunt U-hooks with a bar between them on the 45° axis. Interlocked rings fused at 16px at this weight.
+  - `maximize`/`minimize` brackets have 3.6-unit arms on 9-unit legs.
+  - `eye-off` is an almond with one hole and a 5.6-unit cut.
+  - `eye-closed` has a lid and three splayed lashes.
+  - `volume-off`'s × clears the speaker.
+  - The arcs of `volume-1`/`volume-2` are 2.4+ apart.
+  - The gauge arc is 4.2.
+  - The `panel-*` panes are wider, with big triangles.
+  - The `door-open` frame is thicker.
+  - Signature trait: a 2.5-unit top-right chamfer on `copy`, `monitor`, `video`, the `panel-*` frames and `layout-panel-top`.
+- **Tile framing on the review sheet.**
+  - The skill tile follows §4's recipe: 6px radius, white inner keyline, ink edge, foot.
+  - Warning and destructive are 3px-rounded tiles with a white inner keyline and an ink edge.
+  - Hover is the ghost's white plate with a 2px ink edge on a 2px ink offset. The ghost button itself got the same edge and lift, in `primitives.css`.
+  - Reconnecting cells are a red tint with a 2px red keyline, so the blink's ink phase never matches hover.
+  - The legend reads "reconnecting · blink phase".
+- **Loading static and the set.**
+  - The static is fine horizontal streaks of varied length in three teal tones, soft over `--p4-static`, with three bright streaks a frame. It has no blocks.
+  - The set has uneven antennae and splayed legs.
+  - md and lg lean 7° off the axis. sm and the tab icon stay upright.
+  - The red flash, the reduced-motion still, the hold-back and `role="status"` are unchanged.
+- **Bible** updated in §2.5 (palette, badge recipe, absent, followed, live and reconnecting), §4 (ghost hover, alert tiles), §5 (the reconnecting badge and loading rows), §6 (16px rules, chamfer, sheet states, briefs) and §7 (Mark, Loading, Favicon, Person row).
+- **Housekeeping.** Round 1 had committed 466 capture PNGs. They are taken out of that (unpushed) commit, and `.impeccable/review/captures/` is now ignored.
+
+How it was checked:
+
+- `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 596 Vitest tests and 88 Playwright tests.
+- Dark and Light are untouched by the CSS: every Persona 4 rule stays under `[data-theme="persona4"]`. The `Me` id is additive.
+- **Screenshots.** The set is in `~/.t3/persona4-work/04/round-2/`, both sizes, with `index.html`. It adds two room shots of hover on the bar's yellow: `persona4-icons--hover-ghost` (a watch shortcut) and `persona4-icons--hover-header` ("Hide the bar"). I zoomed every named region: link, maximize, the legend, the field badge rows, the close-up, the loading frames, the room roster and both hovers.

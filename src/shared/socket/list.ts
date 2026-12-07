@@ -32,8 +32,8 @@ export interface ListedRoom {
 }
 
 export interface ListState {
-  /** The member the list belongs to: their display name, for the avatar in the header. */
-  you: { name: string; owner: boolean };
+  /** The member the list belongs to: their id and display name, for the avatar in the header. */
+  you: { id: string; name: string; owner: boolean };
   /** Every room the member has access to, oldest first. */
   rooms: ListedRoom[];
 }

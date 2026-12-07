@@ -15,8 +15,13 @@ export interface RoomSummary {
   name: string;
 }
 
-/** Who the visiting device belongs to. Also the answer to `POST /api/me/name` with `{ name }`, the member renamed. */
+/**
+ * Who the visiting device belongs to. Also the answer to `POST /api/me/name` with `{ name }`,
+ * the member renamed. `id` is the member's id, as in a room's people (`socket/people.ts`), so
+ * a page outside a room keys the member's party accent the same way a room does.
+ */
 export interface Me {
+  id: string;
   name: string;
   owner: boolean;
 }

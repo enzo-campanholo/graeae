@@ -43,8 +43,9 @@
 </script>
 
 {#if theme.persona4}
-  <!-- Followed adds the yellow ring and the cyan pip; reconnecting blinks the ring red; away
-       is the static grey; sharing (the rail) carries an "on air" dot. -->
+  <!-- Followed adds the yellow ring and the cyan pip; reconnecting adds a broken red ring
+       outside the badge (`.p4-signal`), keeping the accent; away is the static grey; sharing
+       (the rail) carries an "on air" dot. -->
   <span
     data-slot="avatar"
     data-party={partyAccent(id ?? name)}
@@ -57,6 +58,7 @@
     aria-hidden="true"
   >
     {initial}
+    {#if reconnecting}<i class="p4-signal"></i>{/if}
   </span>
 {:else}
   <span

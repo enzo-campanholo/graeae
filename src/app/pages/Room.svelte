@@ -78,6 +78,9 @@
   });
   // Your own name, for the avatar in the header and at the rail's foot.
   const me = $derived(room?.me ?? (people?.you || null));
+  // Your member id, which picks your avatar's party accent under Persona 4: the same id
+  // the list of rooms and "You" are given, so your colour is the same on every page.
+  const meId = $derived(view?.people.you.id ?? sample?.you.id);
 
   // Whether a member has a live share of a kind. Each live share is an icon on its
   // sharer's row, lit while this tab watches it.
@@ -334,7 +337,7 @@
         {#snippet foot()}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
           <ShareButtons compact {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
-          <div class="mt-3"><YouMenu name={me} id={view?.people.you.id} {owner} side="right" large /></div>
+          <div class="mt-3"><YouMenu name={me} id={meId} {owner} side="right" large /></div>
         {/snippet}
       </Rail>
     {:else}
@@ -343,7 +346,7 @@
           <BarHeader
             {name}
             {me}
-            meId={view?.people.you.id}
+            {meId}
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
             oncollapse={() => fold(true)}
@@ -395,7 +398,7 @@
                 webcam={person.webcam}
               />
             {/each}
-            <PersonRow name={room.me} you />
+            <PersonRow id={meId} name={room.me} you />
           </section>
           {#if room.away.length}
             <section class="mt-4" aria-label={t().room.bar.notHere}>

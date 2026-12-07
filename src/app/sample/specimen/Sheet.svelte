@@ -26,7 +26,7 @@
     { key: "pressed", label: "pressed" },
     { key: "watching", label: "watching" },
     { key: "reconnecting", label: "reconnecting" },
-    { key: "reconnecting-b", label: "…blink" },
+    { key: "reconnecting-b", label: "reconnecting · blink phase" },
     { key: "warning", label: "warning" },
     { key: "destructive", label: "destructive" },
     { key: "disabled", label: "disabled" },
@@ -305,25 +305,51 @@
   .close :global(.avatar) {
     zoom: 2;
   }
+  /* The follow rings and pips reach past the badge (zoomed ×2), so the caption clears them. */
+  .close figure {
+    gap: 18px;
+  }
   .close .ground {
     margin-left: auto;
     padding: 16px 22px 10px;
   }
-  /* Each state on its own recipe (§4, §7): a skill tile, the ghost's white plate under the
-     pointer, the selection pair pressed, a watched share's cell, a share in trouble (its
-     glyph blinks red and ink; both phases shown), the level plate's amber, red, olive. */
+  /* Each state on its own recipe (§4, §7): a skill tile (R41), the ghost's white plate
+     under the pointer (ink-edged, lifted on an ink offset), the selection pair pressed, a
+     watched share's cell, a share in trouble (a red-tint cell with a 2px red keyline; its
+     glyph blinks red and ink, both phases shown), the level plate's amber and red as
+     rounded tiles with a white inner keyline, olive. */
   .chip[data-state="base"] {
     color: var(--ink);
   }
   .chip[data-state="skill"] {
+    border-radius: 6px;
     background: var(--p4-tile, #f26200);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow:
+      0 0 0 2px var(--ink),
+      inset 0 0 0 2px #fff,
+      inset 0 -4px 0 2px rgb(120 30 0 / 0.25);
     color: #fff;
   }
   .chip[data-state="hover"] {
-    background: #fff;
-    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+    position: relative;
+    isolation: isolate;
     color: var(--ink);
+    filter: drop-shadow(2px 2px 0 var(--ink));
+  }
+  .chip[data-state="hover"]::before,
+  .chip[data-state="hover"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  .chip[data-state="hover"]::before {
+    inset: 0;
+    background: var(--ink);
+  }
+  .chip[data-state="hover"]::after {
+    inset: 2px 2.5px;
+    background: #fff;
   }
   .chip[data-state="pressed"] {
     background: var(--ink);
@@ -336,19 +362,26 @@
     color: var(--p4-cyan, #31dcfd);
   }
   .chip[data-state^="reconnecting"] {
-    background: #fff;
+    background: #ffe0da;
     box-shadow: inset 0 0 0 2px var(--p4-red, #d40100);
   }
   .chip[data-state="reconnecting-b"] {
     color: var(--ink);
   }
   .chip[data-state="warning"] {
+    border-radius: 3px;
     background: var(--p4-amber, #f7a200);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow:
+      0 0 0 1.5px var(--ink),
+      inset 0 0 0 1.5px rgb(255 255 255 / 0.75);
     color: var(--ink);
   }
   .chip[data-state="destructive"] {
+    border-radius: 3px;
     background: var(--p4-red, #d40100);
+    box-shadow:
+      0 0 0 1.5px var(--ink),
+      inset 0 0 0 1.5px #fff;
     color: #fff;
   }
   .chip[data-state="disabled"] {

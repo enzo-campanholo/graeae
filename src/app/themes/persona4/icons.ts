@@ -4,7 +4,13 @@
 // reconnecting red, destructive white on red…); icons never swap glyphs for a state.
 //
 // `Icon.svelte` draws these under Persona 4 and the matching Lucide icon otherwise. The
-// approved draft is the prototype's sprite (.scratch/persona4-theme/prototype/index.html).
+// approved draft is the prototype's sprite (.scratch/persona4-theme/prototype/index.html);
+// judging round 1 of ticket 04 tuned it for 16px and evened its weight:
+// - every gap that must survive 16px is at least 2.4 units (1.6px there);
+// - bracket arms are 3.6 units on 9-unit legs, the copy's back sheet 4, the gauge's arc
+//   4.2, so the open glyphs weigh what the solid ones do;
+// - one signature trait, the pop slant of P4G's plates: a 2.5-unit chamfer off the top
+//   right corner of every rectangular body (copy, monitor, the panels, video).
 
 import type { IconName } from "$lib/icons.js";
 
@@ -28,11 +34,35 @@ export interface Glyph {
 /** A circle as a path, so every part is one element type. */
 const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
-const EYE = `M1 12C4 6.5 8 4.5 12 4.5S20 6.5 23 12C20 17.5 16 19.5 12 19.5S4 17.5 1 12Z ${circle(12, 12, 4.5)} ${circle(12, 12, 2)}`;
-const SPEAKER = "M1.5 8.5h4.8L12 3.2v17.6l-5.7-5.3H1.5z";
-const NEAR_ARC = "M15 8.4a5 5 0 0 1 0 7.2";
-const FAR_ARC = "M18 5.2a9.2 9.2 0 0 1 0 13.6";
-const PANEL = "M1.5 3h21v18h-21z M10.5 6h9v12h-9z";
+const ALMOND = "M1 12C4 6.5 8 4.5 12 4.5S20 6.5 23 12C20 17.5 16 19.5 12 19.5S4 17.5 1 12Z";
+const EYE = `${ALMOND} ${circle(12, 12, 4.5)} ${circle(12, 12, 2)}`;
+/** The eye under eye-off's slash: the almond and one round hole, so it survives the cut at 16px. */
+const EYE_OFF = `${ALMOND} ${circle(12, 12, 4.6)}`;
+// The speaker stops at x 10.6, so the arcs and the mute cross stand 2.6 units clear of it,
+// and the two arcs 3 units apart.
+const SPEAKER = "M1.5 8.5h4.2l4.9-4.6v16.2l-4.9-4.6H1.5z";
+const NEAR_ARC = "M13.6 8.6a4.83 4.83 0 0 1 0 6.8";
+const FAR_ARC = "M18.4 5.8a8.69 8.69 0 0 1 0 12.4";
+const PANEL = "M1.5 3h18.5l2.5 2.5V21h-21z M9 5.8h10.5v12.4H9z";
+
+/** A blunt ×, one 12-point polygon: centre, half size, and the arm's half width times √2. */
+const cross = (cx: number, cy: number, h: number, a: number) =>
+  `M${cx - h + a} ${cy - h}L${cx} ${cy - a}L${cx + h - a} ${cy - h}L${cx + h} ${cy - h + a}L${cx + a} ${cy}L${cx + h} ${cy + h - a}` +
+  `L${cx + h - a} ${cy + h}L${cx} ${cy + a}L${cx - h + a} ${cy + h}L${cx - h} ${cy + h - a}L${cx - a} ${cy}L${cx - h} ${cy - h + a}Z`;
+
+/**
+ * A point on the link's 45° axis, as grid coordinates: `x` along the axis towards the
+ * top right, `y` across it towards the bottom right, both from the centre. A rotation, so
+ * arcs keep their radius and sweep.
+ */
+const onAxis = (x: number, y: number) => `${round(12 + Math.SQRT1_2 * (x + y))} ${round(12 + Math.SQRT1_2 * (y - x))}`;
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** A chain link's hook: a U of stroke along the axis, its round end `far` out, its arms ending `near` out, opening on the centre. */
+function hook(side: 1 | -1, near: number, far: number, r: number) {
+  const [x1, x2] = [side * near, side * far];
+  return `M${onAxis(x1, -side * r)}L${onAxis(x2, -side * r)}A${r} ${r} 0 0 1 ${onAxis(x2, side * r)}L${onAxis(x1, side * r)}`;
+}
 
 export const GLYPHS: Record<IconName, Glyph> = {
   check: { parts: [{ d: "M2.5 12.5L5.5 9.5L9.5 13.5L18.5 4.5L21.5 7.5L9.5 19.5Z" }] },
@@ -40,34 +70,35 @@ export const GLYPHS: Record<IconName, Glyph> = {
     parts: [{ d: `${circle(12, 12, 10)} M10.2 5.5h3.6l-.7 8.2h-2.2Z ${circle(12, 17.1, 1.8)}`, evenodd: true }],
   },
   copy: {
-    parts: [{ d: "M2.5 2.5h12.5v3.3H5.8v9.2H2.5z" }, { d: "M8 8h13.5v13.5H8z M11.2 11.2h7.1v7.1h-7.1z", evenodd: true }],
+    parts: [{ d: "M2.5 2.5h12.5v4H6.5v8.5h-4z" }, { d: "M8.9 8.9h10.1l2.5 2.5v10.1H8.9z M12.4 12.4h5.6v5.6h-5.6z", evenodd: true }],
   },
   "door-open": {
     parts: [
-      { d: "M3.5 2.5h10.5v3H6.5V20h-3z" },
-      { d: `M13 2.5l8 2.6v16.4l-8-2.2z ${circle(15.6, 12.3, 1.3)}`, evenodd: true },
+      { d: "M3 2.5h11v3.2H6.4V20H3z" },
+      { d: `M13 2.5l8 2.6v16.4l-8-2.2z ${circle(16, 12.3, 1.6)}`, evenodd: true },
       { d: "M1.5 20h8.5v2.5H1.5z" },
     ],
   },
   eye: { parts: [{ d: EYE, evenodd: true }] },
+  // A flatter lid and three straight lashes, splayed and spaced, so it stays a closed eye at 16px.
   "eye-closed": {
     parts: [
-      { d: "M1.5 8.5C4.8 13.6 8.3 15.6 12 15.6S19.2 13.6 22.5 8.5", stroke: 3.2 },
-      { d: "M10.4 15h3.2v5.5h-3.2z" },
-      { d: "M4.2 12.3l2.8 1.6l-2.5 4.4l-2.8-1.6z" },
-      { d: "M19.8 12.3l-2.8 1.6l2.5 4.4l2.8-1.6z" },
+      { d: "M2.5 9.5C5.8 13.4 8.8 15 12 15S18.2 13.4 21.5 9.5", stroke: 3.2 },
+      { d: "M12 14.6v6", stroke: 3 },
+      { d: "M6.3 13.2L4.2 18.4", stroke: 3 },
+      { d: "M17.7 13.2L19.8 18.4", stroke: 3 },
     ],
   },
   "eye-off": {
-    parts: [{ d: EYE, evenodd: true, cut: true }, { d: "M4.2 1.8L22.2 19.8L20 22L2 4z" }],
-    cut: { d: "M2.5 1.5L22.5 21.5", width: 6 },
+    parts: [{ d: EYE_OFF, evenodd: true, cut: true }, { d: "M4.2 1.8L22.2 19.8L20 22L2 4z" }],
+    cut: { d: "M2.5 1.5L22.5 21.5", width: 5.6 },
   },
   gauge: {
     parts: [
-      { d: "M3 17.5a9 9 0 0 1 18 0", stroke: 3.6 },
-      { d: "M10.6 16.2L17.4 8.2L13.4 18z" },
-      { d: circle(12, 17.2, 2.6) },
-      { d: "M1.2 20h21.6v2.5H1.2z" },
+      { d: "M3.6 17.5a8.4 8.4 0 0 1 16.8 0", stroke: 4.2 },
+      { d: "M10.7 16.41L16.21 11.24L17.43 12.26L13.3 18.59Z" },
+      { d: circle(12, 17.5, 2.7) },
+      { d: "M1.5 20h21v2.5h-21z" },
     ],
   },
   headphones: {
@@ -83,23 +114,26 @@ export const GLYPHS: Record<IconName, Glyph> = {
     ],
   },
   "layout-grid": { parts: [{ d: "M2.5 2.5h8.5v8.5H2.5z M13 2.5h8.5v8.5H13z M2.5 13h8.5v8.5H2.5z M13 13h8.5v8.5H13z" }] },
-  "layout-panel-top": { parts: [{ d: "M2.5 2.5h19v11.5h-19z M2.5 16h8.8v5.5H2.5z M12.7 16h8.8v5.5h-8.8z" }] },
+  "layout-panel-top": { parts: [{ d: "M2.5 2.5h16.5l2.5 2.5v9h-19z M2.5 16h8.8v5.5H2.5z M12.7 16h8.8v5.5h-8.8z" }] },
+  // Two chain links on the 45° axis, hooks opening on each other, and the bar that joins
+  // them: two shapes and a bar, 3 units apart, at 16px as at 36.
   link: {
     parts: [
-      { d: "M10.2 13.8L13.8 10.2", stroke: 3.2 },
-      { d: "M8.6 9.2L10.8 7a4.2 4.2 0 0 1 6 0l.2.2a4.2 4.2 0 0 1 0 6l-2.2 2.2", stroke: 3.2 },
-      { d: "M15.4 14.8L13.2 17a4.2 4.2 0 0 1-6 0l-.2-.2a4.2 4.2 0 0 1 0-6l2.2-2.2", stroke: 3.2 },
+      { d: hook(1, 1.5, 6.3, 4.4), stroke: 3.2 },
+      { d: hook(-1, 1.5, 6.3, 4.4), stroke: 3.2 },
+      { d: `M${onAxis(-2.5, 0)}L${onAxis(2.5, 0)}`, stroke: 3.2 },
     ],
   },
   maximize: {
-    parts: [{ d: "M2.5 2.5h7.5v3.3H5.8v4.2H2.5z M14 2.5h7.5V10h-3.3V5.8H14z M2.5 14h3.3v4.2H10v3.3H2.5z M18.2 14h3.3v7.5H14v-3.3h4.2z" }],
+    parts: [{ d: "M1.5 1.5h9v3.6H5.1v5.4H1.5z M13.5 1.5h9v9h-3.6V5.1h-5.4z M1.5 13.5h3.6v5.4h5.4v3.6h-9z M18.9 13.5h3.6v9h-9v-3.6h5.4z" }],
   },
   minimize: {
-    parts: [{ d: "M6.7 2.5H10V10H2.5V6.7h4.2z M14 2.5h3.3v4.2h4.2V10H14z M2.5 14H10v7.5H6.7v-4.2H2.5z M14 14h7.5v3.3h-4.2v4.2H14z" }],
+    parts: [{ d: "M6.9 1.5h3.6v9h-9V6.9h5.4z M13.5 1.5h3.6v5.4h5.4v3.6h-9z M1.5 13.5h9v9H6.9v-5.4H1.5z M13.5 13.5h9v3.6h-5.4v5.4h-3.6z" }],
   },
-  monitor: { parts: [{ d: "M1.5 2.5h21v15h-21z M4.8 5.8h14.4v8.4H4.8z", evenodd: true }, { d: "M8.8 18.5h6.4l1.3 3.5h-9z" }] },
-  "panel-left-close": { parts: [{ d: PANEL, evenodd: true }, { d: "M17.5 8v8l-5-4z" }] },
-  "panel-left-open": { parts: [{ d: PANEL, evenodd: true }, { d: "M12.5 8v8l5-4z" }] },
+  monitor: { parts: [{ d: "M1.5 2.5h18.5l2.5 2.5v12.5h-21z M4.8 5.8h14.4v8.4H4.8z", evenodd: true }, { d: "M8.8 18.5h6.4l1.3 3.5h-9z" }] },
+  // A narrow solid panel and a wide pane the arrow fills, so close and open tell apart at 16px.
+  "panel-left-close": { parts: [{ d: PANEL, evenodd: true }, { d: "M17.8 7.2v9.6l-6.9-4.8z" }] },
+  "panel-left-open": { parts: [{ d: PANEL, evenodd: true }, { d: "M10.7 7.2v9.6l6.9-4.8z" }] },
   pencil: { parts: [{ d: "M15.5 2.2L21.8 8.5L8.8 21.5H2.5V15.2Z M13.1 7.4l1.5-1.5l3.5 3.5l-1.5 1.5z", evenodd: true }] },
   plus: { parts: [{ d: "M10 2.5h4v7.5h7.5v4H14v7.5h-4V14H2.5v-4H10z" }] },
   settings: {
@@ -121,15 +155,10 @@ export const GLYPHS: Record<IconName, Glyph> = {
       { d: "M14.8 12.9c.6-.1 1.3-.2 2-.2c3.9 0 6.7 2.5 6.7 6.6h-4.8c-.5-2.6-1.8-4.8-3.9-6.4z" },
     ],
   },
-  video: { parts: [{ d: "M1.5 5.5h14v13h-14z" }, { d: "M16.8 10l5.7-3.6v11.2L16.8 14z" }] },
+  video: { parts: [{ d: "M1.5 5.5h11.5l2.5 2.5v10.5h-14z" }, { d: "M16.8 10l5.7-3.6v11.2L16.8 14z" }] },
   volume: { parts: [{ d: SPEAKER }] },
   "volume-1": { parts: [{ d: SPEAKER }, { d: NEAR_ARC, stroke: 3 }] },
   "volume-2": { parts: [{ d: SPEAKER }, { d: NEAR_ARC, stroke: 3 }, { d: FAR_ARC, stroke: 3 }] },
-  "volume-off": {
-    parts: [
-      { d: SPEAKER },
-      { d: "M14.4 9.9l2.1-2.1l2.1 2.1l2.1-2.1l2.1 2.1l-2.1 2.1l2.1 2.1l-2.1 2.1l-2.1-2.1l-2.1 2.1l-2.1-2.1l2.1-2.1z" },
-    ],
-  },
+  "volume-off": { parts: [{ d: SPEAKER }, { d: cross(17.6, 12, 4.4, 2.1) }] },
   x: { parts: [{ d: "M4 6.5L6.5 4L12 9.5L17.5 4L20 6.5L14.5 12L20 17.5L17.5 20L12 14.5L6.5 20L4 17.5L9.5 12Z" }] },
 };

@@ -48,7 +48,7 @@
   // The instance refuses the owner page to anyone else, but a page reached inside the
   // app was never fetched, so it asks who this is before showing anything.
   let me = $state<Load<MeAnswer>>(
-    sample ? { state: "loaded", data: { name: "", owner: true, devices: [], home: "/" } } : { state: "loading" },
+    sample ? { state: "loaded", data: { id: "", name: "", owner: true, devices: [], home: "/" } } : { state: "loading" },
   );
   if (!sample) load<MeAnswer>("/api/me", (value) => (me = value));
   const owner = $derived(me.state === "loaded" && me.data.owner);

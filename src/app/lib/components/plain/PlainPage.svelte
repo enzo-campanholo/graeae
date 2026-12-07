@@ -14,6 +14,7 @@
     title,
     gear = false,
     me = null,
+    meId,
     children,
   }: {
     /** The page's heading, also its tab title. */
@@ -21,6 +22,8 @@
     gear?: boolean;
     /** Your display name, for the avatar, or null while it is still loading. */
     me?: string | null;
+    /** Your member id, which picks your avatar's party accent under Persona 4, as in a room. */
+    meId?: string;
     children: Snippet;
   } = $props();
 </script>
@@ -39,7 +42,7 @@
       {#if gear}
         <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
       {/if}
-      <YouMenu name={me} owner={gear} />
+      <YouMenu name={me} id={meId} owner={gear} />
     </nav>
   </header>
   <main class="grid gap-8">

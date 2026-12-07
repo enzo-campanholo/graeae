@@ -56,7 +56,7 @@ describe("an owner's invite", () => {
     ]);
     expect(await (await bia.fetch("/api/rooms")).json()).toEqual({
       rooms: [{ address: room.slice("/r/".length), name: "First room" }],
-      me: { name: "Bia", owner: false },
+      me: { id: expect.any(String), name: "Bia", owner: false },
     });
     const root = await bia.fetch("/");
     expect(root.status).toBe(302);
@@ -64,6 +64,7 @@ describe("an owner's invite", () => {
     await instance.clock.advance(30 * DAY);
     expect((await bia.fetch(room)).status).toBe(200);
     expect(await (await bia.fetch("/api/me")).json()).toEqual({
+      id: expect.any(String),
       name: "Bia",
       owner: false,
       devices: [expect.objectContaining({ browser: "Chrome", os: "Windows", current: true })],

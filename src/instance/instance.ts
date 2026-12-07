@@ -305,7 +305,7 @@ export class Instance extends DurableObject<Env> {
     if (roomPage) {
       return this.people.room(member, roomPage[1]!) ? page(this.env.ASSETS, request) : refuse("no access to the room");
     }
-    const me: Me = { name: member.name, owner: member.owner };
+    const me: Me = { id: member.id, name: member.name, owner: member.owner };
     if (pathname === "/api/rooms") {
       return json({ rooms: this.people.rooms(member), me } satisfies RoomsAnswer);
     }
@@ -348,14 +348,14 @@ export class Instance extends DurableObject<Env> {
         ...device,
         current: device.id === visitor.deviceId,
       }));
-      return json({ name: member.name, owner: member.owner, devices, home: this.landing(member) } satisfies MeAnswer);
+      return json({ id: member.id, name: member.name, owner: member.owner, devices, home: this.landing(member) } satisfies MeAnswer);
     }
     if (pathname === "/api/me/name" && method === "POST") {
       const body = await request.json<{ name?: unknown }>().catch(() => null);
       const renamed = body && this.people.rename(member, body.name);
       if (!renamed) return refuse("not a display name");
       log.info("member.renamed", { member: member.id, device: visitor.deviceId, name: renamed.name });
-      this.signaling.toLists(new Set([renamed.id]), { type: "you", you: { name: renamed.name, owner: renamed.owner } });
+      this.signaling.toLists(new Set([renamed.id]), { type: "you", you: { id: renamed.id, name: renamed.name, owner: renamed.owner } });
       for (const room of this.people.rooms(renamed)) {
         this.signaling.toRoom(room.address, {
           type: "people",
@@ -364,7 +364,7 @@ export class Instance extends DurableObject<Env> {
         // The lists of rooms name the members present, so a line changes only where they are.
         if (this.signaling.present(room.address).has(renamed.id)) this.relist(room.address);
       }
-      return json({ name: renamed.name, owner: renamed.owner } satisfies Me);
+      return json({ id: renamed.id, name: renamed.name, owner: renamed.owner } satisfies Me);
     }
     if (pathname === "/api/me/devices" && method === "POST") {
       log.info("invite.made", { member: member.id, device: visitor.deviceId, kind: "device" });
@@ -853,7 +853,7 @@ export class Instance extends DurableObject<Env> {
   /** The whole list of rooms as `member` sees it: what the list gets on connecting. */
   private list(member: Member): ListState {
     return {
-      you: { name: member.name, owner: member.owner },
+      you: { id: member.id, name: member.name, owner: member.owner },
       rooms: this.people.rooms(member).map((room) => this.listed(room)),
     };
   }

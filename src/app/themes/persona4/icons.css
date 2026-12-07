@@ -2,7 +2,7 @@
  * Persona 4's icons (design Bible §6). Icon.svelte draws them (`svg.p4-icon`, `data-icon`
  * with the name) in `currentColor`, so a control's colour is the icon's state: watching
  * is cyan, warning amber, destructive white on red, disabled olive, the hovered ghost
- * yellow on ink. Icons never swap glyphs for a state.
+ * ink on its white plate. Icons never swap glyphs for a state.
  *
  * One state moves: a share in trouble. Put `data-signal="reconnecting"` on the control
  * and its glyph blinks between red and ink at full strength, 1.2s in two steps; its cell

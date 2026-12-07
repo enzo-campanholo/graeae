@@ -69,6 +69,7 @@ describe("a remembered device", () => {
 
     const me = await laptop.fetch("/api/me");
     expect(await me.json()).toEqual({
+      id: expect.any(String),
       name: "Owner",
       owner: true,
       devices: [

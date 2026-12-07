@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <!-- Persona 4's tab icon: the TV mark (Mark.svelte draws the same set). Drawn for graeae. -->
   <g fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round">
-    <path d="M14 8.5L9.5 2.8M18 8.5L22.5 2.8" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 8.5L10 3.6M18 8.5L23.5 2" stroke-width="5" stroke-linecap="round"/>
     <rect x="2.5" y="8.5" width="27" height="19" rx="4.8"/>
-    <path d="M6 26h4.5v3.5H6zM21.5 26H26v3.5h-4.5z"/>
+    <path d="M6.5 26h4.2L8.8 30H5.2zM21.3 26h4.2l1.5 4h-3.6z"/>
   </g>
   <g fill="#161616">
-    <path d="M14 8.5L9.5 2.8M18 8.5L22.5 2.8" stroke="#161616" stroke-width="2.4" stroke-linecap="round"/>
-    <circle cx="9.5" cy="2.8" r="1.7"/>
-    <circle cx="22.5" cy="2.8" r="1.7"/>
+    <path d="M14 8.5L10 3.6M18 8.5L23.5 2" stroke="#161616" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="10" cy="3.6" r="1.7"/>
+    <circle cx="23.5" cy="2" r="1.7"/>
     <rect x="2.5" y="8.5" width="27" height="19" rx="4.8"/>
-    <path d="M6 26h4.5v3.5H6zM21.5 26H26v3.5h-4.5z"/>
+    <path d="M6.5 26h4.2L8.8 30H5.2zM21.3 26h4.2l1.5 4h-3.6z"/>
   </g>
   <rect x="5" y="11" width="17.5" height="14" rx="2.4" fill="#fdf01c"/>
   <path d="M13.6 11h2.9v14h-2.9z" fill="#31dcfd"/>

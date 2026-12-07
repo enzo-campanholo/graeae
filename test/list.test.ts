@@ -29,19 +29,32 @@ describe("the list of rooms", () => {
 
   it("gives its socket the member's name and each of their rooms, oldest first, with the names of those present", async () => {
     const { owner, bia, first, second } = await twoRooms();
-    await openRoom(owner, `/r/${second}`);
-    await openRoom(bia, `/r/${second}`);
+    const { state: ownerRoom } = await openRoom(owner, `/r/${second}`);
+    const { state: biaRoom } = await openRoom(bia, `/r/${second}`);
 
     const { state } = await openList(bia);
 
     expect(state).toEqual({
-      you: { name: "Bia", owner: false },
+      you: { id: biaRoom.people.you.id, name: "Bia", owner: false },
       rooms: [
         { address: first, name: "First room", present: [], live: 0 },
         { address: second, name: "Late shift", present: ["Bia", "Owner"], live: 0 },
       ],
     });
-    expect((await openList(owner)).state.you).toEqual({ name: "Owner", owner: true });
+    expect((await openList(owner)).state.you).toEqual({ id: ownerRoom.people.you.id, name: "Owner", owner: true });
+  });
+
+  // Under Persona 4 the avatar's party accent comes from the member's id, so the list's
+  // header and the room must name the same one (src/app/lib/party.ts).
+  it("names the member by the same id as their rooms and their own answers do", async () => {
+    const { bia, first } = await twoRooms();
+    const { state: room } = await openRoom(bia, `/r/${first}`);
+    const id = room.people.you.id;
+
+    expect((await openList(bia)).state.you.id).toBe(id);
+    expect(((await (await bia.fetch("/api/rooms")).json()) as { me: { id: string } }).me.id).toBe(id);
+    expect(((await (await bia.fetch(`/api/rooms/${first}`)).json()) as { me: { id: string } }).me.id).toBe(id);
+    expect(((await (await bia.fetch("/api/me")).json()) as { id: string }).id).toBe(id);
   });
 
   it("lists only the rooms the member has access to", async () => {

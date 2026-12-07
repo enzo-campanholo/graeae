@@ -360,11 +360,11 @@ describe("the display name in the list of rooms", () => {
     const owner = instance.browser();
     const first = addressOf(await setUpOwner(owner));
     const { browser: bia } = await addMember(instance, owner, "Bia", [first]);
-    const { tab: list } = await openList(bia);
+    const { tab: list, state } = await openList(bia);
 
     await rename(bia, "Bia S.");
 
-    expect(await list.next()).toEqual({ type: "you", you: { name: "Bia S.", owner: false } });
+    expect(await list.next()).toEqual({ type: "you", you: { id: state.you.id, name: "Bia S.", owner: false } });
     await expect(list.next()).rejects.toThrow(/no message/);
   });
 });

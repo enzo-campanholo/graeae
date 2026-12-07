@@ -58,14 +58,14 @@
   --p4-field: linear-gradient(172deg, var(--p4-yellow-hi) 0%, var(--p4-yellow) 46%, var(--p4-yellow-warm) 100%);
 
   /* Party accents (§2.5): never a state. */
-  --party-silver: #8fa3c8;
+  --party-silver: #8aa6da;
   --party-orange: #ff8a1f;
   --party-green: #3cc23c;
-  --party-rose: #ff4b6e;
+  --party-rose: #ff5c9a;
   --party-blue: #3d6bff;
   --party-orchid: #e05ce8;
   --party-sky: #27c3f5;
-  --party-violet: #7a5cff;
+  --party-violet: #9046ff;
 
   /* SMPTE EG 1-1990 75% bars (§2.4): "no signal" surfaces only. */
   --smpte-grey: #c0c0c0;

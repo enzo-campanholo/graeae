@@ -44,7 +44,7 @@
 {#if refused}
   <NothingHere />
 {:else}
-  <PlainPage title={t().rooms.title} {gear} me={sample?.you.name ?? list?.you.name ?? null}>
+  <PlainPage title={t().rooms.title} {gear} me={sample?.you.name ?? list?.you.name ?? null} meId={sample?.you.id ?? list?.you.id}>
     <ul class="-mx-3 grid gap-0.5">
       {#if rooms === null}
         {#each [0, 1, 2] as i (i)}

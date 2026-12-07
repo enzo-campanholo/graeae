@@ -1,10 +1,11 @@
 /*
  * The TV mark and the loading slot (design Bible §7, "Pages and marks"). Mark.svelte draws
  * the set under Persona 4 (`data-slot="mark"`, `data-size` sm|md|lg, `data-loading`): an
- * ink set with a white outline, two antennae, a yellow screen with three colour bars and
- * a control panel. Loading keeps Loading.svelte's hold-back and `role="status"`; only the
- * screen changes: three frames of static, then a red flash, 120ms each. Reduced motion
- * shows the still set.
+ * ink set with a white outline, two uneven antennae, splayed legs, a yellow screen with
+ * three colour bars and a control panel. md and lg lean 7° off the axis; sm (the tab icon,
+ * a row's loader) stays upright. Loading keeps Loading.svelte's hold-back and
+ * `role="status"`; only the screen changes: three frames of Midnight Channel static (fine
+ * horizontal teal streaks), then a red flash, 120ms each. Reduced motion shows the still set.
  */
 
 @layer persona4 {

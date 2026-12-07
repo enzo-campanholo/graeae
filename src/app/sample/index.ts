@@ -73,6 +73,7 @@ function build(): Sample {
       { address: "quiet", name: "Quiet room", present: [], live: 0 },
     ],
     you: {
+      id: "marta",
       name: "Marta",
       owner: true,
       devices: [

@@ -224,6 +224,21 @@
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):hover {
     color: var(--p4-ink);
   }
+  /* The hovered or pressed plate carries a 2px keyline and a 2px lift in the slab edge's
+     colour (ink on the field, orange on ink), so white on yellow still reads as a plate.
+     Its edge wipes in with the face. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"]) {
+    --p4-ew: 2px;
+    --p4-o: 2px;
+    --p4-edge: var(--p4-slab-edge);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]:not(:focus-visible))::before {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"])::before {
+    transform: scaleX(1);
+  }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:active, [aria-expanded="true"], [aria-pressed="true"]) {
     --p4-face: var(--p4-select);
     color: var(--p4-on-select);
@@ -337,6 +352,12 @@
       transition:
         transform 120ms var(--p4-ease-snap),
         background-color var(--p4-snap) var(--p4-ease-snap);
+    }
+    [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"])::before {
+      transition:
+        transform 120ms var(--p4-ease-snap),
+        inset var(--p4-snap) var(--p4-ease-snap),
+        clip-path var(--p4-snap) var(--p4-ease-snap);
     }
   }
 

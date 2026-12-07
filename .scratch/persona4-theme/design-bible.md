@@ -137,19 +137,23 @@ These colours are inspired by the Investigation Team and named by colour. The to
 
 | Token | Value | Inspired by |
 |---|---|---|
-| `silver` | `#8FA3C8` | Leader |
+| `silver` | `#8AA6DA` | Leader |
 | `orange` | `#FF8A1F` | Yosuke |
 | `green` | `#3CC23C` | Chie |
-| `rose` | `#FF4B6E` | Yukiko |
+| `rose` | `#FF5C9A` | Yukiko |
 | `blue` | `#3D6BFF` | Kanji |
 | `orchid` | `#E05CE8` | Rise |
 | `sky` | `#27C3F5` | Teddie |
-| `violet` | `#7A5CFF` | Naoto |
+| `violet` | `#9046FF` | Naoto |
 
-- **Assignment:** `palette[fnv1a32(memberId) % 8]`, keyed by member id, never by display name, so a rename keeps the colour. The function must be deterministic and pure, with a unit test (spec, Testing).
-- **Avatar ("party badge"):** a white disc, the ink initial in M PLUS Rounded 1c 800, a 3px ring in the accent inside a 1.5px ink keyline.
-- **Absent members:** `filter: grayscale(1); opacity: .6`.
-- **Followed member:** the avatar adds a 2px yellow outer ring and an 11px cyan pip at the bottom right.
+Silver is a clear steel blue, so it never reads as greyed (absent). Rose leans pink, away from the alert red. Violet leans purple, at least 25° of hue from blue at row size.
+
+- **Assignment:** `palette[fnv1a32(memberId) % 8]`, keyed by member id, never by display name, so a rename keeps the colour. The function must be deterministic and pure, with a unit test (spec, Testing). Every view keys it the same way: a room by `people`, and a page outside a room by the member id that `/api/me`, `/api/rooms` and the list's `you` carry.
+- **Avatar ("party badge"):** a white disc, the ink initial in M PLUS Rounded 1c 800, a 4px ring in the accent inside a 1.5px ink keyline. The accent never changes with a state; each state adds its own shape in its own role colour.
+- **Absent members:** static grey, opaque, so the ground never tints it: a `#D9D9D9` disc with faint scanlines, a `#8D8D8D` ring, a `--p4-ink-3` keyline and the initial in `#646464` (4.2:1). No filter and no opacity.
+- **Followed member:** rings out from the badge: 2px ink, 3px yellow, 1.5px ink (the selection pair, keylined so the yellow holds on the field as on ink), and a cyan pip (8px in a row, 11px on the rail) with a 1.5px ink ring, on the badge's edge at the bottom right, clear of the initial.
+- **Live share** (the rail): a red dot (7px, 9px on the rail) ringed white then ink, on the edge at the top right.
+- **Reconnecting member:** a broken red ring 3px outside the badge (outside the follow rings when followed): four arcs of 54° with 36° gaps. It reads in a still frame and without hue, so it never passes for a red or rose accent. It ticks round 90° in two steps every 1.2s (§5); under reduced motion it holds still, still broken.
 
 ## 3. Type
 
@@ -212,7 +216,7 @@ clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 ```
 
 - **Slab (an outlined parallelogram):** `clip-path` cuts borders and inset shadows on the slanted sides. So the outline is an outer plate `::before { background: var(--o) }` under an inner plate `::after { inset: 2px 2.5px; background: var(--f) }`, with `isolation: isolate` on the element. Buttons, chips, Stop and the text buttons use it. Segments do not: they are rounded blocks (§7, You).
-  - **Variants.** Primary is ink with yellow (yellow with ink on ink) over an orange-deep offset. Secondary is white with an ink keyline and an ink offset (orange on ink). Destructive is a red text slab, filled red under the pointer or the keyboard. Forget is the ink-keyed white text slab: red stays for removing someone and for alerts. Ghost is bare at rest; under the pointer a white plate wipes in with ink on it (the skill tile's hover); pressed, or holding its menu open, it is the selection pair (ink with yellow, yellow with ink on ink), as the watch chips are. A link stays body text with a 2px underline that thickens to 4px orange under the pointer; it never becomes a plate.
+  - **Variants.** Primary is ink with yellow (yellow with ink on ink) over an orange-deep offset. Secondary is white with an ink keyline and an ink offset (orange on ink). Destructive is a red text slab, filled red under the pointer or the keyboard. Forget is the ink-keyed white text slab: red stays for removing someone and for alerts. Ghost is bare at rest; under the pointer a white plate wipes in with ink on it (the skill tile's hover), edged in 2px ink and lifted on a 2px ink offset so it separates from the field; pressed, or holding its menu open, it is the selection pair (ink with yellow, yellow with ink on ink), as the watch chips are. A link stays body text with a 2px underline that thickens to 4px orange under the pointer; it never becomes a plate.
   - **Sizes.** Control heights stay the grey ones'. Small plates take a shorter run (sm 5px, xs and icons 4px), added to their side padding so the lettering stays inside the slant. No label goes under the 12px floor (§3): xs is 14px, sm 15px.
   - **Disabled** (one recipe for every control): no offset and no motion, never faded and never grey. The control keeps its shape in olive (`--p4-dim`, on ink a 55% yellow-on-ink mix, 5.3:1) on a pale wash; the filled button is an olive plate with pale lettering. On paper and white panels (You, the confirm dialog, the inspector) the wash is the paper and the filled button is outlined like the rest, so a disabled control is never more colourful than its ground. On ink a disabled field has no wash at all: olive lettering and keyline on the ink, as the disabled buttons' lettering. A disabled link loses its underline, so its state is not carried by colour alone. A button that marks a state rather than a dimmed action ("Webcam live") keeps its own look.
 - **Slash selection** (the followed row and the selected owner row): an ink `::before` plate, ribbon-cut at the right. For the followed member, a 7px yellow slash sits at the left end. The text turns white and secondary text turns `--p4-hp`.
@@ -224,6 +228,7 @@ clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 - **Candy band** (Owner): `background: var(--candy)` running full height from x=0, no frame but a 4px ink rule against the sheet. A `::before` warm centre (16%–74% of the width; the labels start on it, never on the edge stripes) holds a yellow→orange gradient and one curved white accent stroke, so the outlined labels sit on calm colour; `isolation: isolate` keeps it under them.
 - **Equalizer** (R01, R11): wide rounded pills (120×38, `rx` 14) stacked in five columns of 2–5, drawn as one inline SVG in `--p4-pale` at 75%, faded in from the left with a mask, at the bottom right of a sheet. Decorative, `pointer-events: none`.
 - **Skill tile** (R41): a rounded square (`border-radius: 6px`) in `--p4-tile`, a 2px white inner keyline, a 2px ink outer edge and a darker 4px foot; a white glyph. Hover turns it white with an ink glyph; press turns it ink with a yellow glyph. Used for the bar header's commands and as a static backing (`.itile`) on choice cards. The header class is `.ib.skill`, never `.tile`: the stage's `.tile` is a flex column and would push the glyph off centre.
+- **Alert tiles** (warning, destructive, R41's grammar at a smaller scale): a 3px-rounded square in amber or red, a 1.5px white inner keyline and a 1.5px ink edge; an ink glyph on amber, a white one on red.
 - **Party plate** (present rows, R21/R25): a pale plate behind the row that starts under the avatar's centre, white→`--p4-pale-2`, with a 3px orange foot and a parallelogram cut. Hover is white with an orange-deep foot. The avatar carries a 4px orange outer ring. Absent rows stay flat and grey.
 - **Caption HUD** (R21/R25): one ink ribbon hanging off the bezel's chin (`margin-top: -5px`, 14px in from the bezel's sides, above it in z-order) so it reads as part of the set. It holds the nameplate, the kind (white Barlow with its icon) and Chakra tags, with a 2px black inner keyline. Its orange-deep offset is `drop-shadow(4px 4px 0)` on a `.hudw` wrapper, since `clip-path` would cut a box-shadow. The nameplate here is 18px on yellow with only a 7px orange tab and a 3px amber step at its left, so the name holds 8.7:1 or more. Nothing else sits on the caption row except the hover strip (§7), and nothing touches the picture.
 - **Halftone:** `radial-gradient(circle, rgb(249 89 0 / .32) 1.1px, transparent 1.7px) 0 0 / 7px 7px`, masked to fade in towards the bottom of the bar.
@@ -248,6 +253,8 @@ Measured at 10 fps off R28, R29 and R39, and the 1080p60 menu capture:
 | **CRT channel-switch wipe** | **240ms** total | `cubic-bezier(.45,0,.35,1)` | Nested chevrons (R29) pointing the way they travel sweep left→right, from `translateX(-64vw)` to `100vw`. Back to front: a 24vw yellow field, then olive 4vw, maroon 1.6vw, cream 4.4vw and amber 4.4vw strokes (`x` 0, 25, 29, 30.6 and 35vw), each a chevron with a 34vh point. The one gap is the 1vw between the field and the olive, as in R29; olive, maroon, cream and amber butt, so no slice of the old screen shows between them. **No ink.** The entering surface is revealed behind the chevrons by a **chevron-edged** clip on the same timing: `polygon(-100vw 0, X 0, X+34vh 50%, X 100%, -100vw 100%)` with `X` from −58vw to 106vw, which is the yellow field's own trailing profile 6vw inside the field. So the old screen stays visible ahead of the strokes, the new one trails them, and the field's trailing notch always sits over the new screen (a straight reveal edge would leave the old screen showing through the notch). One Midnight Channel static burst (R34: a teal `#2E5359`→`#3D6C73` screen, horizontal streak noise from `feTurbulence` at `baseFrequency .004 .55`, dark scanlines) rides **inside the sweep**, right behind the yellow field: eight nested 2.5vw chevron slices with the same 34vh point, covering the 20vw behind the field, at opacity 1, 0.86, 0.72, 0.58, 0.44, 0.31, 0.18 and 0.07 towards the tail, so its edges follow the chevron and feather with no straight seam. The static's own box starts 20vw behind the sweep's box (`inset: 0 0 0 -20vw`, slices at `--x` 17.5vw down to 0): a slice's `clip-path` can only show its own background, so a box that stopped at the sweep's edge would cut every slice on one vertical line. It plays in 6 steps at opacity 1 at the start, 0.95 at 40%, 0.6 at 70% and 0 from 85%, so the settled screen is clean |
 | Live dot blink | 1.6s | `steps(2)` | Opacity only |
 | Reconnecting share glyph | 1.2s | `steps(2)` | The glyph's colour only (red, then ink), never opacity; the cell does not animate |
+| Reconnecting badge | 1.2s | `steps(2)` | The broken red ring (§2.5) turns 90°, so its gaps tick round; the badge itself never fades. Reduced motion: the ring holds still, still broken |
+| Loading screen | 480ms loop | `steps(1)` | Three frames of static, then the red flash, 120ms each (§7, Pages and marks). Reduced motion: the still mark |
 
 **CRT wipe rules:**
 - It is a single fixed layer at the top of the app with `pointer-events: none`.
@@ -269,49 +276,53 @@ The drawing rules:
 - a 24px grid, filled shapes in `currentColor` (no hairline strokes, with a minimum stroke of 3px);
 - square ends;
 - even-odd cut-outs rather than overlays;
-- 1.5px clearance at the edges.
+- 1.5px clearance at the edges;
+- built for 16px: a gap that must survive 16px is at least 2.4 units, bracket arms are 3.6 units on 9-unit legs, open shapes (the gauge's arc, the copy's back sheet) carry the solid icons' weight (4–4.2 units), and a 16px glyph stays one readable shape, never a smudge or a row of dots;
+- one signature trait: a 2.5-unit chamfer at the top right of a rectangular body (`copy`, `monitor`, `video`, the `panel-*` frames, `layout-panel-top`), the pop cut of P4G's tiles.
 
-The glyphs read like P4G's skill and element tiles (R41): heavy, blunt and slightly pop. They are drawn fresh; none is traced.
+The glyphs read like P4G's skill and element tiles (R41): heavy, blunt and slightly pop. They are drawn fresh; none is traced. `src/app/themes/persona4/icons.ts` holds them.
 
-The prototype's sprite (`index.html`, `<symbol id=…>`) is the working draft. `?view=icons` shows each icon in six states:
+The review sheet (`?sample`, then the icons sheet) shows each icon at 36, 20 and 16px and in nine states:
 - base;
 - skill tile (white on the orange tile, §4);
-- hover (yellow on an ink parallelogram);
+- hover (the ghost's white plate, ink-edged on an ink offset, §4);
+- pressed (the selection pair);
 - watching (cyan on ink with a cyan keyline);
-- destructive (white on red);
-- disabled (38% opacity).
+- reconnecting, both phases (red, then ink, on a red-tint cell with a 2px red keyline);
+- warning (ink on amber) and destructive (white on red), each a 3px-rounded tile with a white inner keyline and an ink edge;
+- disabled (olive on a pale wash, §4).
 
 | Icon | Used for | Brief |
 |---|---|---|
 | `check` | Checkboxes, copied | One thick tick, a short arm and a long arm, square ends |
 | `circle-alert` | Errors, notes | A solid disc with "!" knocked out (a tapered bar and a dot) |
-| `copy` | Copy link / address | A back sheet as an L-bracket, a front sheet as a solid square with a hole |
-| `door-open` | Remove from graeae | A frame with an open leaf in perspective, a knob hole and a floor bar |
+| `copy` | Copy link / address | A back sheet as a 4-unit L-bracket, a front sheet as a chamfered solid square with a square hole |
+| `door-open` | Remove from graeae | A 3.4-unit frame with an open leaf in perspective, a knob hole and a floor bar |
 | `eye` | Watch everything, watching | An almond, an iris ring cut out, a solid pupil |
-| `eye-closed` | Watch nothing | A heavy lid arc and three blunt lashes |
-| `eye-off` | Hide preview | The `eye`, cut by a 6px gap along a diagonal slash |
-| `gauge` | Usage | A thick 180° arc, a needle at about 40°, a hub and a base bar |
+| `eye-closed` | Watch nothing | A heavy lid arc (3.2) and three blunt lashes, the outer two splayed, so it reads as a closed eye at 16px |
+| `eye-off` | Hide preview | An almond with one round hole (no iris ring, which muddies at 16px), cut by a 5.6-unit gap along a diagonal slash |
+| `gauge` | Usage | A 4.2-unit 180° arc, a needle at about 40°, a hub and a base bar |
 | `headphones` | Hear only this | A band arc and two solid rectangular cups |
 | `house` | Rooms | A gabled house with a door cut out of a solid body |
 | `key-round` | Devices, sign-in | A round bow with a hole, a diagonal shaft, two teeth |
 | `layout-grid` | Back to the grid | Four solid squares with a 2px gutter |
-| `layout-panel-top` | Focus | A wide top panel and two small panels below |
-| `link` | Invite link, create link | Two rounded chain links on a 45° axis, 3.2px strokes |
-| `maximize` | Fullscreen | Four outward corner brackets, 3.3px |
-| `minimize` | Leave fullscreen | Four inward corner brackets |
-| `monitor` | Screen share, devices | A solid bezel with a screen hole, a trapezoid stand |
-| `panel-left-close` | Hide the bar `[` | A frame with a solid left panel and a ◀ in the open pane |
-| `panel-left-open` | Show the bar `[` | The same with ▶ |
+| `layout-panel-top` | Focus | A wide chamfered top panel and two small panels below |
+| `link` | Invite link, create link | Two blunt U-hooks facing each other on a 45° axis with a bar between them, 3.2 strokes. Interlocked rings fuse at 16px at this weight, so the links are open hooks |
+| `maximize` | Fullscreen | Four outward corner brackets, 3.6-unit arms on 9-unit legs |
+| `minimize` | Leave fullscreen | Four inward corner brackets, the same arms and legs |
+| `monitor` | Screen share, devices | A chamfered solid bezel with a screen hole, a trapezoid stand |
+| `panel-left-close` | Hide the bar `[` | A chamfered frame with a narrow solid left panel and a wide pane a big ◀ fills |
+| `panel-left-open` | Show the bar `[` | The same with ▶, so the pair tells apart at 16px |
 | `pencil` | Rename | A blunt pencil body with a ferrule slot, flat end |
 | `plus` | New room, add a device, new invite | A heavy plus with a 4px bar |
 | `settings` | Owner page | A 12-tooth gear with square teeth and a 3.8px-radius hub hole |
 | `user-round` | You | A round head and a rounded shoulder plate |
 | `users` | People | Two figures, the back one smaller and offset |
-| `video` | Webcam share | A solid camera body and a trapezoid lens |
+| `video` | Webcam share | A chamfered solid camera body and a trapezoid lens |
 | `volume` | Volume (no level) | A solid speaker |
-| `volume-1` | Volume low | Speaker plus one 3px arc |
-| `volume-2` | Volume high | Speaker plus two arcs |
-| `volume-off` | Muted | Speaker plus a blunt ×, drawn as one polygon |
+| `volume-1` | Volume low | Speaker plus one 3-unit arc |
+| `volume-2` | Volume high | Speaker plus two 3-unit arcs, at least 2.4 units apart |
+| `volume-off` | Muted | Speaker plus a blunt ×, one 12-point polygon, clear of the speaker by 2.4 units |
 | `x` | Close, stop, cancel invite | A blunt ×, one 12-point polygon |
 
 **States are colour only.** Icons never swap glyphs for state. Watching is cyan; reconnecting is red and blinks with `steps(2)`.
@@ -329,7 +340,7 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 | Room name | `BarHeader` h1 | Location ribbon plus a CH-nn stamp (§4). Long names ellipsize inside the ribbon |
 | People heading | `PeopleHeading` | "Party" in outlined M PLUS Rounded 900 at 30px, title case (it is the bar's one display heading). The count is Chakra yellow-on-ink in a slanted pill. "Not here" stays Barlow 800 italic uppercase in `--p4-dim` |
 | Watch shortcuts | `Shortcuts` | Three slab chips (34×28). Pressed is an ink fill with a yellow glyph. They sit 8px apart. The tooltip shows the label and opens **to the right, out on the stage** (24px past the bar's candy edge, level with the chip): above, it would butt against the room ribbon, and below, it would cover the first row's "YOU" tag |
-| Person row | `PersonRow` | 42px. Present members sit on a party plate with an orange-ringed avatar (§4); hover whitens the plate. Followed is the slash selection (§4) with a 5px yellow avatar ring and a cyan pip. Absent rows are flat, grey and desaturated |
+| Person row | `PersonRow` | 42px. Present members sit on a party plate with an orange-ringed avatar (§4); hover whitens the plate. Followed is the slash selection (§4) with the badge's follow rings and cyan pip (§2.5). A reconnecting member's badge carries the broken red ring (§2.5). Absent rows are flat, with the static grey badge |
 | Share toggles on a row | `PersonRow` | A 30×28 cell, always drawn as a button. Live but unwatched: a full-ink glyph on a pale (`--p4-pale-2`) cell with a 1.5px ink keyline (on the followed row's ink bar it adds a 1.5px white outer ring); hover is white with a 3px orange foot. Watched: a cyan glyph on an ink tile with a cyan keyline. On the followed row: an ink glyph on a cyan tile. Reconnecting: a red glyph on white with a 2px red keyline. The cell, keyline and fill stay at full opacity; only the glyph blinks, between red and ink at full strength, so a still in either phase reads as a live share in trouble. A faded glyph (38%, as on the icon sheet's last column) means unavailable and is never used for a live share |
 | Tags | `PersonRow` | Chakra uppercase boxed tags. "reconnecting" is white on red |
 | Own share | `OwnShare`, `SharePreview`, `ShareAudio` | An ink card with an orange offset shadow. Its head holds the "On air" red stamp (the dot blinks), the kind in Chakra, mini icon buttons and Stop (a grey slab, red on hover). The preview is 16:9 and unskewed. The watchers line is white names on grey |
@@ -382,9 +393,9 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 |---|---|---|
 | Rooms list | `Rooms` (plain) | Channel directory: the field ground; rows as slab plates with a channel tile, name, an "On air n" tag and present names; hover is the ink slash with yellow |
 | Plain pages | `PlainPage`, `NothingHere`, `Invite`, `Setup` | Night backdrop (`#2400B8`→`#0E007E`) with a static-tinted scanline layer; a centred yellow card with an ink offset; the title in outlined M PLUS Rounded; a primary slab button. Nothing here shows SMPTE bars in a small bezel above the title |
-| Mark | `Mark` | "TV" mark: a rounded ink TV body, a yellow screen with three SMPTE bars and two short antennae. Never the game's logo |
-| Loading | `Loading` | Same hold-back timing and `role="status"`. The TV mark's screen cycles static (4 steps of 120ms), with a red screen flash on the last step (R36). Reduced motion: a still mark |
-| Favicon | `index.html` | A 32×32 SVG of the TV mark, swapped while Persona 4 is active |
+| Mark | `Mark` | "TV" mark: a rounded ink TV body with a white outline, a yellow screen with three SMPTE bars, a control panel at the right, two uneven antennae and splayed legs. md and lg lean 7° off the axis (R46's stance, not its outline); sm (tab icon, a row's loader) stays upright and simple. Never the game's logo |
+| Loading | `Loading` | Same hold-back timing and `role="status"`. The TV mark's screen cycles three frames of Midnight Channel static (R34: fine horizontal streaks of varied length in three teal tones, soft over `--p4-static`, with a few bright streaks; never blocks), then a red screen flash (R36), 120ms each. Frames are drawn once from a fixed seed. Reduced motion: a still mark |
+| Favicon | `index.html` | A 32×32 SVG of the upright TV mark, swapped while Persona 4 is active |
 | Avatars | `Avatar` | Party badge (§2.5) |
 | Page title / headings | `PageTitle` | Outlined display face from 26px up |
 

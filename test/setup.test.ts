@@ -32,11 +32,11 @@ describe("the setup secret", () => {
     expect(await opened.text()).toContain('<div id="app"></div>');
     expect(await (await browser.fetch(`/api/rooms/${room}`)).json()).toEqual({
       room: { address: room, name: "First room" },
-      me: { name: "Owner", owner: true },
+      me: { id: expect.any(String), name: "Owner", owner: true },
     });
     expect(await (await browser.fetch("/api/rooms")).json()).toEqual({
       rooms: [{ address: room, name: "First room" }],
-      me: { name: "Owner", owner: true },
+      me: { id: expect.any(String), name: "Owner", owner: true },
     });
   });
 
