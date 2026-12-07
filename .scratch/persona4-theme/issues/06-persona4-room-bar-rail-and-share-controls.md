@@ -16,3 +16,7 @@ Status: ready-for-agent
 - [ ] Folded rail preserves party-accent avatars, watching/sharing/reconnecting cues, stacked share buttons, and avatar menu placement
 - [ ] Bar width continues to satisfy the 1080p height-limited single-share sizing promise, and Dark/Light rendering is unchanged
 - [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the room bar (busy, followed, reconnecting, own-share preview, screen notice, `pt-BR` buttons) and folded rail at 1920x953 and 1366x768 alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+
+## Comments
+
+Carried from ticket 01's gate (GPT-6.2 Sol, round 5): an absent member's olive name on the yellow roster measured about 4.39:1. Keep absent-member text at 4.5:1 or more (darker text or a plain pale backing), avatars still desaturated.

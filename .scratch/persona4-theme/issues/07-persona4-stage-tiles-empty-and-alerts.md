@@ -16,3 +16,7 @@ Status: ready-for-agent
 - [ ] All empty-stage states (no one sharing, only you sharing, live shares to pick from, following an idle member, usage budget used up) render as Midnight Channel standby screens with slanted Persona 4 choice cards
 - [ ] Reconnecting pill and 80%/95% usage budget warning strip render as unmistakable Persona 4 broadcast alerts preserving reserved warning/stop color semantics
 - [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the stage (empty, live choices, single share, 4-tile grid, focused with strip, hovered controls, reconnecting pill, budget warning) at 1920x953 and 1366x768 alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+
+## Comments
+
+Carried from ticket 01's gate (GPT-6.2 Sol, round 5): the prototype's empty stage counted three live shares but offered two individual picks. The live-share count, the individual picks and "Watch everything" must all describe the same set of watchable feeds.
