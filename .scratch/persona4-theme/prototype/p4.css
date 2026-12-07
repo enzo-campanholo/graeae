@@ -359,7 +359,11 @@ svg.i.xl { width: 56px; height: 56px; }
 }
 .sg:hover, .sg.is-hover { background: var(--p4-white); box-shadow: inset 0 0 0 1.5px var(--p4-ink), inset 0 -3px 0 var(--p4-orange); }
 .sg[aria-pressed="true"] { color: var(--p4-cyan); background: var(--p4-ink); box-shadow: inset 0 0 0 1.5px var(--p4-cyan); }
-.sg.recon { color: var(--p4-red); background: var(--p4-white); box-shadow: inset 0 0 0 1.5px var(--p4-red); animation: blink 1.2s steps(2, jump-none) infinite; }
+/* Reconnecting: the cell, its red keyline and its white fill stay at full opacity; only the glyph blinks, and by
+   colour (red, then ink, both full strength), never by fading, so a still in either phase reads as a live share in
+   trouble and never as the faded "unavailable" cell */
+.sg.recon { color: var(--p4-red); background: var(--p4-white); box-shadow: inset 0 0 0 2px var(--p4-red); }
+.sg.recon svg { animation: recon-glyph 1.2s steps(2, jump-none) infinite; }
 
 /* the followed member: ink slash bar, yellow outer ring, cyan pip */
 .row.followed { color: var(--p4-white); }
@@ -654,6 +658,7 @@ svg.i.xl { width: 56px; height: 56px; }
 .navlabel .out { display: inline-block; }
 .navlabel:hover, .navlabel.is-hover { transform: translateX(8px); }
 .navlabel[aria-current="page"] { font-size: 66px; transform: translateX(6px); } /* about 1.65x the others, R01's jump */
+:lang(pt) .navlabel[aria-current="page"] { font-size: 62px; } /* "Pessoas" is longer: it stays on the warm centre */
 .navlabel[aria-current="page"]::before { /* cursor: an ink chevron pointing at the label */
   content: ""; position: absolute; left: 34px; top: 50%; width: 24px; height: 30px; margin-top: -15px;
   background: var(--p4-ink); clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%);
@@ -726,9 +731,10 @@ svg.i.xl { width: 56px; height: 56px; }
 .check .box svg { width: 14px; height: 14px; opacity: 0; }
 .check[aria-checked="true"] .box svg { opacity: 1; }
 .check:hover .box, .check.is-hover .box { box-shadow: inset 0 0 0 2px var(--p4-ink), 0 0 0 3px var(--p4-yellow); }
-.dev { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.dev { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.dev .tbtn { padding: 0 9px; flex: none; } /* a tighter slab, so a pt-BR name ("Chrome no Windows") keeps one line beside ESQUECER at 330px */
 .dev .d { flex: 1; min-width: 0; }
-.dev .d b { display: block; font: 700 14px/1.2 var(--f-ui); }
+.dev .d b { display: block; font: 700 14px/1.2 var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dev .d span { font: 500 13px/1.25 var(--f-ui); color: var(--p4-ink-soft); }
 .tbtn { /* text button on paper / yellow */
   height: 30px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
@@ -772,14 +778,19 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
   -webkit-mask: linear-gradient(90deg, #000 35%, transparent 95%);
           mask: linear-gradient(90deg, #000 35%, transparent 95%);
 }
-.tabs { order: 1; flex: none; display: flex; gap: 12px; height: 64px; padding: 10px 40px; align-items: stretch; background: var(--p4-ink-2); box-shadow: inset 0 -3px 0 #464646; }
-/* Tabs (R12–R14): rounded grey blocks in the label face, title case; the current one is orange */
+.tabs { order: 1; flex: none; display: flex; gap: 8px; height: 64px; padding: 4px 40px; align-items: stretch; background: var(--p4-ink-2); box-shadow: inset 0 -3px 0 #464646; }
+/* Tabs (R12–R14): square-cornered grey blocks that fill the strip's height, butted 8px apart, in the label face at
+   about R14's size, title case; the current one is orange */
 .tab {
-  position: relative; display: flex; align-items: center; padding: 0 22px; border-radius: 6px;
-  font: 800 22px/1 var(--f-label); color: #e2e2e2; background: #45454c; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+  position: relative; display: flex; align-items: center; padding: 0 28px; border-radius: 3px;
+  font: 800 30px/1 var(--f-label); color: #e2e2e2; background: #45454c; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
 }
 .tab:hover, .tab.is-hover { color: var(--p4-white); background: #5c5c65; }
 .tab[aria-current="true"] { color: var(--p4-ink); background: var(--p4-orange); box-shadow: inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 var(--p4-orange-deep); }
+/* the tabs fill the strip and sit 8px apart, so the ring is drawn inside the tab, clear of its white keyline: yellow on
+   the grey tabs, ink on the orange current one */
+.tab:focus-visible { outline-offset: -6px; }
+.tab[aria-current="true"]:focus-visible { outline-color: var(--p4-ink); }
 .cfg {
   order: 2; flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin;
   width: min(1180px, calc(100% - 96px)); margin: 0 48px 0 auto; padding: 52px 0 20px;
@@ -834,7 +845,7 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
 
 /* ----- Avatar menu: ink command popup ----- */
 .menu {
-  position: fixed; z-index: 30; width: 260px; padding: 8px 0 10px;
+  position: fixed; z-index: 30; width: 260px; padding: 8px 0 8px; /* it ends clear of the "Not here" heading below the party */
   color: var(--p4-white); background: var(--p4-ink);
   box-shadow: 0 0 0 2px var(--p4-white), 7px 7px 0 2px var(--p4-orange-deep);
   display: none; animation: menu-in 160ms var(--ease-snap) both;
@@ -844,7 +855,7 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
 .menu .who b { display: block; font: 800 16px/1.2 var(--f-ui); }
 .menu .who .role { font: 600 11px/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--p4-yellow); }
 .mi {
-  position: relative; isolation: isolate; width: 100%; height: 36px; display: flex; align-items: center; gap: 10px;
+  position: relative; isolation: isolate; width: 100%; height: 34px; display: flex; align-items: center; gap: 10px;
   padding: 0 18px; font: 600 15px/1 var(--f-ui); text-align: left;
 }
 .mi::before { content: ""; position: absolute; inset: 1px 10px 1px 6px; z-index: -1; background: var(--p4-yellow); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); transform: scaleX(0); transform-origin: left; transition: transform 110ms var(--ease-snap); }
@@ -944,23 +955,30 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
 .chev .c-olive { --x: 25vw; --t: 4vw; background: var(--p4-chev-olive); }
 .chev .c-maroon { --x: 29vw; --t: 1.6vw; background: var(--p4-chev-maroon); }
 .chev .c-cream { --x: 30.6vw; --t: 4.4vw; background: var(--p4-chev-cream); }
-.chev .c-amber { --x: 36.6vw; --t: 4.4vw; background: var(--p4-chev-amber); }
+.chev .c-amber { --x: 35vw; --t: 4.4vw; background: var(--p4-chev-amber); } /* butts the cream: R29 has no seam there */
 /* Midnight Channel static (R34): a teal screen with horizontal streaks and dark scanlines. It is a chevron band
    inside the sweep, right behind the yellow field, with the same 34vh point, so it rides the chevron's profile
-   (no straight edge anywhere). Five nested 4vw slices step its opacity down towards the tail: a feathered
-   chevron edge. It only ever covers screen the chevrons have already passed, which is the new screen. */
-.chev .static { position: absolute; inset: 0; opacity: 0; animation: static var(--t-wipe) steps(6) both; }
+   (no straight edge anywhere). Eight nested 2.5vw slices step its opacity down towards the tail: a feathered
+   chevron edge. It only ever covers screen the chevrons have already passed, which is the new screen.
+   Its box starts 20vw behind the sweep's own box: a slice's clip-path can only show its own background, so a
+   box that stopped at the sweep's edge would cut every slice there on a straight vertical seam. */
+.chev .static { position: absolute; inset: 0 0 0 -20vw; opacity: 0; animation: static var(--t-wipe) steps(6) both; }
 .chev .static i {
   background:
     repeating-linear-gradient(0deg, rgba(4, 18, 22, 0.3) 0 1px, transparent 1px 3px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .55' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .86 0 0 0 0 .86 0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
     linear-gradient(180deg, #3d6c73, var(--p4-static) 50%, #3d6c73);
 }
-.chev .static .s1 { --x: -4vw; --t: 4vw; }
-.chev .static .s2 { --x: -8vw; --t: 4vw; opacity: 0.78; }
-.chev .static .s3 { --x: -12vw; --t: 4vw; opacity: 0.52; }
-.chev .static .s4 { --x: -16vw; --t: 4vw; opacity: 0.3; }
-.chev .static .s5 { --x: -20vw; --t: 4vw; opacity: 0.12; }
+/* x is measured in the static's box, so 20vw here is the yellow field's trailing edge */
+.chev .static i { --t: 2.5vw; }
+.chev .static .s1 { --x: 17.5vw; }
+.chev .static .s2 { --x: 15vw; opacity: 0.86; }
+.chev .static .s3 { --x: 12.5vw; opacity: 0.72; }
+.chev .static .s4 { --x: 10vw; opacity: 0.58; }
+.chev .static .s5 { --x: 7.5vw; opacity: 0.44; }
+.chev .static .s6 { --x: 5vw; opacity: 0.31; }
+.chev .static .s7 { --x: 2.5vw; opacity: 0.18; }
+.chev .static .s8 { --x: 0vw; opacity: 0.07; }
 .wipe.freeze .chev, .wipe.freeze .static { animation-play-state: paused; animation-delay: var(--wipe-at); }
 /* Entering, the new screen (its ground included) is revealed behind the chevrons; ahead of them the old screen
    still shows. Switching an owner section, only the content changes under them. */
@@ -980,6 +998,7 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
 @keyframes menu-in { from { opacity: 0; transform: translate(-6px, -6px); } to { opacity: 1; transform: none; } }
 @keyframes band-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes blink { 50% { opacity: 0.35; } }
+@keyframes recon-glyph { 50% { color: var(--p4-ink); } }
 @keyframes tick { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -998,6 +1017,7 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
   .navlabel { height: 58px; font-size: 32px; padding-left: 56px; }
   .navlabel[aria-current="page"]::before { left: 24px; width: 20px; height: 26px; margin-top: -13px; }
   .navlabel[aria-current="page"] { font-size: 54px; }
+  :lang(pt) .navlabel[aria-current="page"] { font-size: 51px; }
   .navdesc { margin: auto 16px 0 16px; padding: 10px 14px; font-size: 15px; }
   .usage-hud { margin: 12px 16px 0 16px; }
   .sheet { margin: 20px 0; padding-top: 20px; }
@@ -1005,8 +1025,8 @@ body.confirm-open #ov-owner :is(.list, .statement) { opacity: 0; }
   .orow { min-height: 52px; }
   .insp-wrap { padding: 20px 22px 70px 12px; }
   .owner .prompt { right: 26px; bottom: 16px; font-size: 22px; }
-  .tabs { height: 54px; padding: 8px 32px; }
-  .tab { font-size: 18px; padding: 0 18px; }
+  .tabs { height: 54px; padding: 4px 32px; gap: 6px; }
+  .tab { font-size: 24px; padding: 0 22px; }
   .you::before { top: 54px; width: 460px; height: 200px; }
   .cfg { width: min(940px, calc(100% - 64px)); margin-right: 32px; }
   .crow { grid-template-columns: 240px 1fr; gap: 22px; }

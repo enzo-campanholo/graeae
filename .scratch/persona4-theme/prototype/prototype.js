@@ -158,7 +158,7 @@ const menu = $("#menu");
 const avatarBtn = $("#avatar-btn");
 function placeMenu() {
   const r = avatarBtn.getBoundingClientRect();
-  menu.style.top = `${r.bottom + 8}px`;
+  menu.style.top = `${r.bottom + 6}px`;
   menu.style.left = `${Math.max(8, r.right - 260)}px`;
 }
 function openMenu() {
@@ -247,8 +247,9 @@ function showTip(el) {
   let x = r.left + r.width / 2 - t.width / 2;
   let y = r.bottom + 8;
   if (el.dataset.tipSide === "right") {
-    // the watch chips sit between the room ribbon and the first row: their tip opens out onto the stage,
-    // level with the chip, clear of the bar's candy edge, never over the ribbon or the "YOU" tag
+    // the watch chips sit between the room ribbon and the first row, and Broadcast screen sits under the own
+    // share's watchers line: their tips open out onto the stage, level with the trigger, clear of the bar's
+    // candy edge, never over the ribbon, the "YOU" tag or who is watching
     x = el.closest(".bar").getBoundingClientRect().right + 24;
     y = r.top + r.height / 2 - t.height / 2;
   } else if (y + t.height > innerHeight - 8) y = r.top - t.height - 8;
