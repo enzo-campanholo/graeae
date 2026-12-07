@@ -20,6 +20,7 @@
     detail,
     key,
     name,
+    primary = false,
     disabled = false,
     onclick,
   }: {
@@ -38,6 +39,8 @@
     key?: string;
     /** The accessible name, where the label alone does not say what it does. */
     name?: string;
+    /** The stage's main action (Watch everything): under Persona 4 an ink card, apart from the picks. */
+    primary?: boolean;
     disabled?: boolean;
     onclick?: () => void;
   } = $props();
@@ -50,6 +53,7 @@
     {...props}
     type="button"
     data-slot="stage-choice"
+    data-primary={primary || undefined}
     class={theme.persona4 ? undefined : "choice"}
     {disabled}
     aria-label={name}

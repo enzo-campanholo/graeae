@@ -2,7 +2,8 @@
   // The picture of a share you watch, filling its tile: what the media connection
   // receives, with its screen audio at the volume you set, unless you muted it. With no
   // picture to show (the fake media client receives nothing) it shows the share's kind,
-  // faintly, on the letterbox, as your own preview does.
+  // faintly, on the letterbox, as your own preview does; under Persona 4, on the channel's
+  // static, as any surface with no signal yet (src/app/themes/persona4/stage.css).
   //
   // A share chosen a moment ago is still on its way: the tile is there from the click,
   // and until the first frame of its picture the loading mark sits in the middle of the
@@ -21,6 +22,7 @@
   import { heldBack } from "$lib/hold-back.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
+  import { theme } from "$lib/theme.svelte.js";
 
   let {
     name,
@@ -110,11 +112,21 @@
     <ClickForSound {name} {kind} {small} onclick={retry} />
   {/if}
 {:else if arriving}
-  <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
+  <div data-slot="tile-no-signal" class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
 {:else}
-  <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}>
+  <div
+    data-slot="tile-no-signal"
+    class="text-faint grid size-full place-items-center"
+    role="img"
+    aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}
+  >
     {#if kind === "screen"}<Icon name="monitor" class="size-7" aria-hidden="true" />{:else}<Icon name="video" class="size-7" aria-hidden="true" />{/if}
   </div>
+{/if}
+<!-- Under Persona 4 a picture on its way shows the channel's static until its first frame, then
+     the picture alone. -->
+{#if connecting && stream && theme.persona4}
+  <div data-slot="tile-no-signal" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
 {/if}
 <!-- Outside the blocks above, so one fade carries it from the click to the first frame. -->
 {#if connecting}

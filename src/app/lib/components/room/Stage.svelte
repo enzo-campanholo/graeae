@@ -41,7 +41,14 @@
   const rows = $derived(Math.ceil(count / columns));
 </script>
 
-<main data-slot="stage" class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
+<!-- The grid's columns and rows also hang on the stage, so Persona 4 can line the budget strip up with the tiles. -->
+<main
+  data-slot="stage"
+  class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3"
+  aria-label={t().room.stage.label}
+  style:--stage-cols={columns}
+  style:--stage-rows={rows}
+>
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
   <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
   <!-- Always in the page, so a screen reader hears the note appear. Under a warning it sits

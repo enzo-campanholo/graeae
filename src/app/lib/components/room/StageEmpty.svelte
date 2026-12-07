@@ -19,7 +19,8 @@
   // Once the month's usage budget is used up it says that, and that the owner can raise
   // it; the owner gets the way to Usage. Under Persona 4 each state stands under a
   // standby television (Standby.svelte), the heading counts the shares on air, and
-  // Watch everything is a card beside theirs, saying how many it brings: the same shares.
+  // Watch everything is its main action, an ink card in their row (a slab under them once
+  // the row is full), saying how many it brings: the same shares.
   import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -88,7 +89,16 @@
     <p class="text-muted-foreground">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}
-  <div data-slot="standby" class="grid justify-items-center gap-6 text-center" style:--rows={Math.ceil((shares.length + 1) / 4)}>
+  <!-- Persona 4 sizes the set from what stands under it: the rows of picks at five to a row on
+       a monitor and four on a laptop, with and without Watch everything among them. -->
+  <div
+    data-slot="standby"
+    class="grid justify-items-center gap-6 text-center"
+    style:--rows={Math.max(1, Math.ceil((shares.length + 1) / 5))}
+    style:--rows-short={Math.max(1, Math.ceil((shares.length + 1) / 4))}
+    style:--pick-rows={Math.max(1, Math.ceil(shares.length / 5))}
+    style:--pick-rows-short={Math.max(1, Math.ceil(shares.length / 4))}
+  >
     <Standby signal="bars" />
     <div class="grid gap-1">
       <h2 data-slot="standby-title" class="text-fg text-base font-medium text-balance">
@@ -121,6 +131,7 @@
             label={t().room.stage.empty.watchEverything}
             icon="eye"
             detail={t().room.stage.empty.everythingCount(shares.length)}
+            primary
             name={t().room.stage.empty.watchEverything}
             onclick={oneverything}
           />

@@ -4,6 +4,7 @@
   // only how far the month has gone and what happens at the limit. It holds no control
   // but the owner's link, and nothing in the room changes because of it.
   import Icon from "$lib/components/Icon.svelte";
+  import Stamp from "../Stamp.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { BudgetLevel } from "../../../../shared/socket/index.ts";
 
@@ -11,6 +12,8 @@
 </script>
 
 <div data-slot="budget-strip" data-level={level} class="strip bg-warn/8 flex h-control shrink-0 items-center gap-2 rounded-lg pr-1 pl-3 text-xs">
+  <!-- Persona 4 leads with a broadcast stamp: caution at 80%, warning at 95%. -->
+  <Stamp text={level === "80%" ? "CAUTION · 80%" : "WARNING · 95%"} />
   <Icon name="circle-alert" class="text-warn size-icon-sm shrink-0" aria-hidden="true" />
   <p class="text-soft min-w-0 flex-1 truncate">
     {t().room.stage.budgetStrip.past(level)}

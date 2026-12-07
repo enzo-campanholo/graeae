@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { inBar, SETUP_SECRET } from "./app.ts";
 
@@ -93,7 +93,11 @@ test("under Persona 4 the empty stage counts the shares on air, offers each of t
 
 /** Waits for the page's animations, such as a tile's arrival, to finish, so what is measured holds still. */
 async function settled(page: Page) {
-  await page.evaluate("Promise.all(document.getAnimations().map((animation) => animation.finished))");
+  // A cancelled animation rejects, and an endless one never ends, nor does one that follows a
+  // scroll (the strip's fades): none of them holds anything up.
+  await page.evaluate(
+    "Promise.allSettled(document.getAnimations().filter((animation) => animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished))",
+  );
 }
 
 interface Box {
@@ -111,7 +115,7 @@ interface PageNode {
   parentElement: PageNode | null;
 }
 interface PageGlobals {
-  getComputedStyle(node: PageNode): { transform: string; filter: string; rotate: string; scale: string };
+  getComputedStyle(node: PageNode): { transform: string; filter: string; rotate: string; scale: string; fontSize: string };
   document: { elementFromPoint(x: number, y: number): unknown };
 }
 
@@ -250,4 +254,81 @@ test("under Persona 4 a watched picture keeps its 16:9 size and shape, nothing s
   await picture("Kira's webcam").hover();
   await stage.getByRole("button", { name: "Leave fullscreen" }).click();
   await expect.poll(fills).toBe(false);
+});
+
+// What the caption carries, each a box that must stay whole and uncovered.
+const CAPTION_TEXT = '[data-slot="tile-name"], [data-slot="tile-kind"] > svg, [data-slot="tile-kind-word"], [data-slot="tile-tag"]';
+
+test("under Persona 4 on a laptop the tiles clear the bar and the window, and a narrow tile's controls cover none of its caption", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { owner, join } = await ownerInRoom(browser, baseURL, { width: 1366, height: 768 });
+  await join("Remy");
+  for (const name of ["Mila", "Kira", "Lena"]) await join(name, { webcam: true, screen: true });
+  const stage = stageOf(owner);
+  await stage.getByRole("button", { name: "Watch everything" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(7);
+  await expect(stage.getByRole("img", { name: /, with no picture$/ })).toHaveCount(7);
+  await settled(owner);
+
+  // 40px of stage between the bar and each set (its bezel 8px out of the tile), and the
+  // followed ring (9px out of the bezel) inside the window.
+  const bar = (await inBar(owner).boundingBox())!;
+  for (const tile of await stage.getByRole("figure").all()) {
+    const box = (await tile.boundingBox())!;
+    expect(box.x - (bar.x + bar.width), "the set is 40px clear of the bar").toBeGreaterThanOrEqual(48 - 0.5);
+    expect(1366 - (box.x + box.width), "the followed ring stays in the window").toBeGreaterThanOrEqual(17);
+  }
+
+  /** The boxes of a tile's caption text and of its controls, and whether its kind shows whole. */
+  async function caption(tile: Locator) {
+    // What a part hides (the kind's word, in the strip) has no box.
+    const boxes = async (parts: Locator[]) => (await Promise.all(parts.map((part) => part.boundingBox()))).filter((box) => box !== null);
+    const text = await boxes(await tile.locator(CAPTION_TEXT).all());
+    const strip = tile.locator('[data-slot="tile-controls"]');
+    const controls = await boxes([...(await strip.getByRole("button").all()), ...(await strip.getByRole("slider").all())]);
+    const whole = await tile.locator('[data-slot="tile-kind"]').evaluate((kind) => kind.scrollWidth <= kind.clientWidth + 1);
+    return { text, controls, whole };
+  }
+
+  // Four columns: the hovered tile offers mute and stop watching, beside its caption, not on it.
+  const mila = stage.getByRole("figure").filter({ has: owner.getByRole("img", { name: "Mila's screen, with no picture" }) });
+  await mila.hover();
+  await expect(mila.getByRole("button", { name: "Mute Mila's screen" })).toBeVisible();
+  await expect(mila.getByRole("button", { name: "Stop watching Mila's screen" })).toBeVisible();
+  const picture = (await mila.getByRole("img").boundingBox())!;
+  const grid = await caption(mila);
+  expect(grid.whole, "the kind is whole").toBe(true);
+  expect(grid.controls.length, "the tile offers its controls").toBeGreaterThanOrEqual(3);
+  const tops = grid.controls.map((control) => control.y + control.height / 2);
+  expect(Math.max(...tops) - Math.min(...tops), "one line holds the controls").toBeLessThan(8);
+  for (const control of grid.controls) {
+    expect(overlaps(control, picture), "a control sits on the picture").toBe(false);
+    expect(control.x + control.width, "a control runs out of the window").toBeLessThanOrEqual(1366);
+    for (const part of grid.text) expect(overlaps(control, part), "a control covers the caption").toBe(false);
+  }
+
+  // Focused: each tile in the strip keeps its kind's icon and its tags at 12px or more, and its
+  // controls cover none of it.
+  await stage.getByRole("button", { name: "Focus Mila's screen" }).click();
+  const strip = stage.getByRole("list", { name: "Other shares" });
+  await expect(strip.getByRole("listitem")).toHaveCount(6);
+  await settled(owner);
+  for (const item of await strip.getByRole("listitem").all()) {
+    await expect(item.locator('[data-slot="tile-kind"] > svg')).toBeVisible();
+    for (const tag of await item.locator('[data-slot="tile-tag"]').all())
+      expect(
+        Number.parseFloat(await tag.evaluate((element) => (globalThis as unknown as PageGlobals).getComputedStyle(element as unknown as PageNode).fontSize)),
+      ).toBeGreaterThanOrEqual(12);
+  }
+  const first = strip.getByRole("listitem").first();
+  await first.scrollIntoViewIfNeeded();
+  await first.hover();
+  const thumbnail = await caption(first);
+  expect(thumbnail.whole, "the kind is whole in the strip").toBe(true);
+  expect(thumbnail.controls.length, "the strip tile offers its controls").toBeGreaterThanOrEqual(2);
+  for (const control of thumbnail.controls)
+    for (const part of thumbnail.text) expect(overlaps(control, part), "a control covers the strip's caption").toBe(false);
 });

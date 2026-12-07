@@ -28,7 +28,8 @@
           {/each}
         </div>
       {:else if signal === "off-air"}
-        <Stamp text="OFF AIR" tone="off-air" />
+        <!-- A card keyed in white on the static, in stop's red. -->
+        <span data-slot="standby-card"><Stamp text="OFF AIR" tone="off-air" /></span>
       {/if}
       <i data-slot="standby-static"></i>
     </div>

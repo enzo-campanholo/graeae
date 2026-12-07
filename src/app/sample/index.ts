@@ -20,13 +20,18 @@ const stage: SampleShare[] = [
   { id: "bia-webcam", name: "Bia", kind: "webcam", scene: "webcam" },
 ];
 
-const busy: SampleShare[] = [
-  ...stage,
-  { id: "duda-webcam", name: "Duda", kind: "webcam", scene: "webcam-2" },
-  { id: "edu-screen", name: "Edu", kind: "screen", scene: "race" },
-  { id: "caio-webcam", name: "Caio", kind: "webcam", scene: "webcam-2" },
-  { id: "duda-screen", name: "Duda", kind: "screen", scene: "game" },
-];
+// `?sample=busy` watches them as real shares are: each can be stopped, and Bia's screen has
+// sound, so a narrow tile's controls carry everything a real one does.
+const busy: SampleShare[] = (
+  [
+    { id: "bia-screen", name: "Bia", kind: "screen", scene: "game", sound: { muted: false } },
+    ...stage.slice(1),
+    { id: "duda-webcam", name: "Duda", kind: "webcam", scene: "webcam-2" },
+    { id: "edu-screen", name: "Edu", kind: "screen", scene: "race" },
+    { id: "caio-webcam", name: "Caio", kind: "webcam", scene: "webcam-2" },
+    { id: "duda-screen", name: "Duda", kind: "screen", scene: "game" },
+  ] satisfies SampleShare[]
+).map((share) => ({ ...share, stoppable: true }));
 
 // `?sample=tags` watches four screens with everything a caption and the controls can
 // carry: sound (one refused until a click, one muted), two qualities, one arriving at

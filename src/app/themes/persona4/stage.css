@@ -1,29 +1,57 @@
 /*
  * The stage under Persona 4 (ticket 07): the Midnight Channel's broadcast wall.
  *
- * - The stage runs to the window's edges on a dark ground with faint scanlines. Its
- *   padding keeps the area the shares are sized from exactly as large as every other
- *   appearance's, so a single 16:9 share is as big (DESIGN.md's 1080p promise).
+ * - The stage runs to the window's edges on a dark ground with faint scanlines. Its sets
+ *   stand 40px clear of the bar and of the window's edge, except where that would make a
+ *   single 16:9 share smaller than every other appearance shows it on a 1080p window
+ *   (DESIGN.md's 1080p promise): there the gutter gives way first.
  * - A watched share is a television set: a grey chassis drawn by the tile's `::before`,
  *   behind the picture, never on it. The picture stays a plain rectangle, unfiltered and
- *   untransformed, with nothing laid over it but "Click for sound" (§1, §9).
- * - The caption is a nameplate ribbon hanging off the set's chin; the controls sit in the
- *   caption's row as an ink strip, off the picture (StageTile.svelte puts them there).
- * - The empty stage is a standby set (Standby.svelte) over slanted yellow choice cards.
- * - Reconnecting is a red ribbon; the budget warnings an amber (80%) and a red (95%) one.
+ *   untransformed, with nothing laid over it but "Click for sound" (§1, §9). Until its
+ *   first frame it shows the channel's static instead (§2.4).
+ * - The caption is a nameplate ribbon hanging off the set's chin. The controls are an ink
+ *   strip in the caption's flow (StageTile.svelte puts them there): beside the ribbon
+ *   where both fit, on a line under it where not, so they never cover a word of it.
+ * - The empty stage is a standby set (Standby.svelte) over slanted yellow choice cards, and
+ *   Watch everything is its one ink card.
+ * - Reconnecting is a red ribbon in its own lane; the budget warnings an amber (80%) and a
+ *   red (95%) ribbon, each led by a stamp.
  */
 
 @layer persona4 {
+  /* ----- The channel's static (R34): soft horizontal interference on teal ----- */
+
+  [data-theme="persona4"] {
+    /* Streaks of varied length, a few pixels tall: dark ones, then light ones, over nothing. */
+    --p4-streaks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='405'%3E%3Cfilter id='d' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .34' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .17 0 0 0 0 .2 0 0 0 -2.6 1.02'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0028 .27' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .76 0 0 0 0 .92 0 0 0 0 .92 0 0 0 2.6 -1.45'/%3E%3C/filter%3E%3Crect width='720' height='405' filter='url(%23d)'/%3E%3Crect width='720' height='405' filter='url(%23b)'/%3E%3C/svg%3E");
+    /* The glass with no signal: the streaks over teal, fine scanlines, darker at the curve. */
+    --p4-no-signal:
+      radial-gradient(ellipse 80% 75% at 50% 48%, transparent 55%, rgb(8 22 26 / 0.7) 100%),
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px),
+      var(--p4-streaks) 0 0 / 720px 405px,
+      linear-gradient(180deg, #3f7378, #376a70 55%, #2f5f65);
+  }
+
   /* ----- The ground ----- */
 
   [data-theme="persona4"] [data-slot="stage"] {
     --tile-gap: 28px;
-    /* Out to the window's top, bottom and right; 40px of padding top and bottom and 32px
-       across leave the same area as the room's 8px inset and the stage's 12px. */
+    /* How much wider the stage is than a single share limited by its height: a share as
+       tall as the stage less its padding and caption, at 16:9. */
+    --p4-spare: calc(100vw - var(--bar) - (100dvh - 40px - var(--caption)) * 16 / 9);
+    /* 48px a side puts each set (8px of bezel out of its tile) 40px clear of the bar and the
+       window's edge. Where the stage is only a little wider than that share (1920x953),
+       the gutter shrinks to what is spare, down to 18px, so the share keeps its size;
+       where it is narrower anyway, the share is limited by width, and the gutter is 48px. */
+    --p4-gutter: max(clamp(18px, var(--p4-spare) / 2, 48px), min(48px, (36px - var(--p4-spare)) * 1000));
+    /* Out to the window's top, bottom and right. */
     margin: -8px -8px -8px 0;
-    padding: 20px 14px 20px 18px;
+    padding: 20px var(--p4-gutter);
+    row-gap: 20px;
     border-radius: 0;
     isolation: isolate;
+    /* Sized by the room: the budget strip measures the grid from it. */
+    container-type: size;
     background:
       repeating-linear-gradient(0deg, rgb(255 255 255 / 0.028) 0 1px, transparent 1px 3px),
       radial-gradient(120% 90% at 50% 40%, #17171c 0%, var(--p4-stage) 60%, #070709 100%);
@@ -39,6 +67,7 @@
 
   [data-theme="persona4"] [data-slot="stage-tile"] {
     --p4-set-edge: 0 0 0 3px #000, inset 0 0 0 1px #8a8a96, inset 0 3px 0 rgb(255 255 255 / 0.36), inset 0 -3px 0 rgb(0 0 0 / 0.45);
+    --p4-bezel: 8px;
     position: relative;
     isolation: isolate;
     gap: 0;
@@ -46,11 +75,18 @@
        own rule is unscoped from this layer, so this one has to insist. */
     animation: p4-tile-arrive 240ms var(--ease-out) !important;
   }
+  /* The set: the bezel round the picture alone, however tall the caption under it grows. Its
+     height is the picture's (the tile's width over its aspect: a padding's percentage is of
+     the tile's width) and the bezel above and below. */
   [data-theme="persona4"] [data-slot="stage-tile"]::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -8px -8px calc(var(--caption) - 8px);
+    top: calc(-1 * var(--p4-bezel));
+    right: calc(-1 * var(--p4-bezel));
+    left: calc(-1 * var(--p4-bezel));
+    height: 0;
+    padding-bottom: calc(100% / var(--aspect) + 2 * var(--p4-bezel));
     border-radius: 22px 22px 14px 14px;
     background: linear-gradient(176deg, #6c6c78 0%, #4a4a54 16%, #2c2c33 58%, #1d1d22 86%, #2e2e35 100%);
     box-shadow:
@@ -70,14 +106,29 @@
     box-shadow: 0 0 0 2px #050506;
   }
 
-  /* In the strip: a slimmer set; the pointer lights it white, the keyboard rings it yellow. */
-  /* It scrolls, so it clips: its top leaves room for a set's ring (5px of set, 7px of ring). */
+  /* No signal yet (a share before its first frame, or none arriving): the channel's static,
+     the kind's glyph on it. Never behind or over a picture with a frame (§2.4). */
+  [data-theme="persona4"] [data-slot="tile-no-signal"] {
+    background: var(--p4-no-signal);
+    color: rgb(255 255 255 / 0.82);
+  }
+  [data-theme="persona4"] [data-slot="tile-no-signal"] > svg {
+    filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 0.55));
+  }
+
+  /* In the strip: a slimmer set, a little taller than the grey thumbnails so a whole caption
+     fits under it; the pointer lights it white, the keyboard rings it yellow. It scrolls,
+     so it clips: its top leaves room for a set's ring (5px of set, 7px of ring). */
   [data-theme="persona4"] [data-slot="stage-strip"] {
     gap: 22px;
-    padding: 13px 18px 2px;
+    padding: 13px 52px 4px;
+  }
+  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"] {
+    --p4-bezel: 5px;
+    /* The tile's own rule is unscoped from this layer. */
+    width: calc(104px * var(--aspect)) !important;
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]::before {
-    inset: -5px -5px calc(var(--caption) - 5px);
     border-radius: 12px 12px 8px 8px;
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"][data-followed]::before {
@@ -104,16 +155,29 @@
     box-shadow: none;
     outline: none;
   }
+  /* Overflowing, the strip fades at the ends it continues past, so it reads as scrolling.
+     Its padding is as wide as the fades, so at either end of its scroll the end set stands
+     clear of them, and a strip with room to spare shows none. Still, with nothing animated:
+     a fade that followed the scroll would be one more motion to take away. */
+  [data-theme="persona4"] [data-slot="stage-strip"] {
+    /* The strip's own rule is unscoped from this layer. */
+    mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent) !important;
+  }
 
-  /* ----- The caption: a nameplate ribbon off the set's chin ----- */
+  /* ----- The caption: a nameplate ribbon off the set's chin, the controls in its flow ----- */
 
+  /* At least the caption's height; where the ribbon and the controls will not fit on one
+     line, the controls take a second, under the ribbon, so neither covers the other. */
   [data-theme="persona4"] [data-slot="tile-caption"] {
     position: relative;
     z-index: 1;
-    height: var(--caption);
+    flex-wrap: wrap;
+    align-content: flex-start;
     align-items: center;
-    gap: 14px;
-    padding: 0 10px 0 14px;
+    gap: 4px 14px;
+    height: auto;
+    min-height: var(--caption);
+    padding: 1px 6px 0 14px;
     /* The controls in it fit themselves to the tile's width, as on the picture (ShareAudio). */
     container-type: inline-size;
   }
@@ -141,10 +205,11 @@
     box-shadow: inset 0 0 0 2px #000;
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   }
-  /* The name sits on yellow behind a short orange tab: brown on yellow, 8.7:1 or more. */
+  /* The name sits on yellow behind a short orange tab: brown on yellow, 8.7:1 or more. It is
+     what gives way on a narrow tile: the kind and the tags stay whole. */
   [data-theme="persona4"] [data-slot="tile-name"] {
     flex: 0 1 auto;
-    min-width: 4ch;
+    min-width: calc(20px + 26px + 1.4em);
     height: 30px;
     padding: 0 26px 0 20px;
     background: linear-gradient(90deg, var(--p4-orange) 0 7px, var(--p4-amber) 7px 10px, var(--p4-yellow-warm) 20px, var(--p4-yellow) 100%);
@@ -152,10 +217,9 @@
     font: 800 18px/30px var(--sans);
     clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   }
-  /* The kind gives way before the name, as it does in every appearance. */
   [data-theme="persona4"] [data-slot="tile-kind"] {
     display: inline-flex;
-    flex: 0 1000 auto;
+    flex: none;
     align-items: center;
     gap: 6px;
     min-width: 0;
@@ -193,61 +257,70 @@
     box-shadow: inset 0 0 0 1px var(--p4-amber);
     color: var(--p4-amber);
   }
-  /* A tight caption: the ribbon closes up and the kind keeps its glyph alone. */
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-caption"] {
-    gap: 8px;
-    padding: 0 4px 0 8px;
-  }
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-hud"] {
-    gap: 6px;
-    height: 24px;
-    padding-right: 16px;
-    filter: drop-shadow(3px 3px 0 var(--p4-orange-deep));
-  }
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-hud"]::before {
-    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  }
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-name"] {
-    height: 24px;
-    padding: 0 16px 0 12px;
-    font-size: 14px;
-    line-height: 24px;
-    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
-  }
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-kind-word"] {
-    display: none;
-  }
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-tag"] {
-    padding: 3px 4px 2px;
-    font-size: 10px;
-    letter-spacing: 0.02em;
-  }
-  /* With a tag, the strip's caption keeps the tag and drops the kind's glyph. */
-  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-kind"]:has([data-slot="tile-tag"]) > svg {
-    display: none;
-  }
   @media (max-width: 1600px) {
     [data-theme="persona4"] [data-slot="tile-hud"] {
       padding-right: 20px;
     }
   }
 
-  /* ----- The controls: an ink strip over the caption's end ----- */
+  /* In the strip the caption is two lines, kept the same on every thumbnail: the ribbon
+     (the name, the kind's glyph, the tags at the 12px floor), then the controls' line. */
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-caption"] {
+    gap: 3px 0;
+    min-height: 0;
+    padding: 0 0 0 4px;
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-caption"]::after {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-hud"] {
+    gap: 5px;
+    height: 24px;
+    padding-right: 14px;
+    filter: drop-shadow(3px 3px 0 var(--p4-orange-deep));
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-hud"]::before {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-name"] {
+    min-width: calc(12px + 14px + 1.4em);
+    height: 24px;
+    padding: 0 14px 0 12px;
+    font-size: 14px;
+    line-height: 24px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-kind"] {
+    gap: 5px;
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-kind-word"] {
+    display: none;
+  }
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-tag"] {
+    padding: 3px 4px 2px;
+    letter-spacing: 0.04em;
+  }
 
-  /* Out of the caption's flow, so hidden they take no room from the name: shown, they lie
-     over the ribbon's tail. */
+  /* ----- The controls: an ink strip in the caption's flow ----- */
+
+  /* At the caption's right end, on the ribbon's line or under it; always laid out, so
+     showing them moves nothing. */
   [data-theme="persona4"] [data-slot="tile-controls"] {
     --fg: var(--p4-white);
     --soft: var(--p4-yellow); /* the volume's fill */
     --raised-2: #4a4a52; /* the volume's track */
-    position: absolute;
-    top: 1px;
-    right: 10px;
-    z-index: 2;
     display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    order: 2;
     align-items: center;
-    height: 30px;
-    padding: 0 4px 0 16px;
+    justify-content: flex-end;
+    max-width: 100%;
+    min-height: 30px;
+    margin-left: auto;
+    padding: 0 2px 0 14px;
     background: var(--p4-ink);
     box-shadow: inset 0 -3px 0 var(--p4-yellow);
     clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
@@ -262,13 +335,9 @@
       opacity: 1;
     }
   }
-  /* In the strip it lies over the caption's end, as the caption has no room beside it. */
   [data-theme="persona4"] [data-slot="tile-controls"][data-place="strip"] {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    height: 26px;
-    padding: 0 2px 0 13px;
+    min-height: 26px;
+    padding: 0 1px 0 12px;
   }
   /* Its buttons touch: rectangles that turn yellow under the pointer, the ring inside each. */
   [data-theme="persona4"] [data-slot="tile-controls"] [data-slot="button"] {
@@ -322,6 +391,25 @@
       width: 27px;
     }
   }
+  /* A narrow tile (four columns on a laptop): closer buttons and a shorter volume, so one
+     line under the ribbon holds every control a wide tile has. Only with the quality too
+     do they take a second. */
+  @container (width < 300px) {
+    [data-theme="persona4"] [data-slot="tile-controls"][data-place="grid"] {
+      padding-left: 11px;
+    }
+    [data-theme="persona4"] [data-slot="tile-controls"][data-place="grid"] [data-slot="button"] {
+      width: 24px;
+    }
+    [data-theme="persona4"] [data-slot="tile-controls"][data-place="grid"] > div {
+      margin-right: 0 !important;
+    }
+    /* ShareAudio's own rule is unscoped from this layer. */
+    [data-theme="persona4"] [data-slot="tile-controls"][data-place="grid"] input[type="range"] {
+      width: 34px !important;
+      margin: 0 3px 0 1px !important;
+    }
+  }
   [data-theme="persona4"] [data-slot="quality-choice"] {
     gap: 0;
   }
@@ -338,8 +426,9 @@
   [data-theme="persona4"] [data-slot="quality-choice"] [role="radio"]:hover {
     color: var(--p4-white);
   }
+  /* The chosen value: chartreuse, its colour everywhere (§2.1). */
   [data-theme="persona4"] [data-slot="quality-choice"] [role="radio"][aria-checked="true"] {
-    background: var(--p4-white);
+    background: var(--p4-chartreuse);
     color: var(--p4-ink);
   }
   [data-theme="persona4"] [data-slot="quality-choice"] [role="radio"]:focus-visible {
@@ -347,22 +436,22 @@
     outline-offset: -3px;
     box-shadow: none;
   }
+  [data-theme="persona4"] [data-slot="quality-choice"] [role="radio"][aria-checked="true"]:focus-visible {
+    outline-color: var(--p4-ink);
+  }
   @media (max-width: 1600px) {
     [data-theme="persona4"] [data-slot="quality-choice"] [role="radio"] {
       padding: 0 5px;
     }
   }
 
-  /* ----- "Click for sound": an ink plate, centred low on the picture ----- */
+  /* ----- "Click for sound": an ink plate, low on the picture's left ----- */
 
   [data-theme="persona4"] [data-slot="click-for-sound"] {
-    right: 0;
     bottom: 14px;
-    left: 0;
+    left: 14px;
     gap: 8px;
-    width: fit-content;
     height: 34px;
-    margin-inline: auto;
     padding: 0 18px 0 14px;
     border-radius: 0;
     background: var(--p4-ink);
@@ -388,6 +477,7 @@
   }
   [data-theme="persona4"] [data-slot="click-for-sound"][data-small] {
     bottom: 6px;
+    left: 6px;
     width: 30px;
     height: 26px;
     padding: 0;
@@ -395,23 +485,34 @@
 
   /* ----- Alerts ----- */
 
+  /* Reconnecting has its own lane at the stage's top: over the shares, which keep playing,
+     and above the standby set, which steps down for it. */
   [data-theme="persona4"] [data-slot="stage-notes"] {
     top: 20px;
+    filter: drop-shadow(4px 4px 0 #000);
   }
   [data-theme="persona4"] [data-slot="stage"]:has([data-slot="budget-strip"]) [data-slot="stage-notes"] {
-    top: calc(20px + 38px + 12px);
+    top: calc(20px + 40px + 12px);
   }
-  /* Reconnecting: a red ribbon with a white square ticking round, reconnecting's colour. */
+  [data-theme="persona4"] [data-slot="stage"]:has([data-slot="stage-reconnecting"]) [data-slot="stage-empty"] {
+    padding-top: 56px;
+  }
+  /* A red ribbon with a white square ticking round, in broadcast lettering, reconnecting's
+     colour. */
   [data-theme="persona4"] [data-slot="stage-reconnecting"] {
-    gap: 10px;
-    height: 34px;
-    padding: 0 30px 0 16px;
+    gap: 12px;
+    height: 36px;
+    padding: 0 34px 0 14px;
     border-radius: 0;
     background: var(--p4-red);
-    box-shadow: none !important;
+    box-shadow:
+      inset 0 0 0 2px rgb(255 255 255 / 0.9),
+      inset 0 -5px 0 rgb(0 0 0 / 0.22) !important;
     color: var(--p4-white);
-    font: 700 15px/1 var(--sans);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    font: italic 800 19px/1 var(--p4-cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-slot="stage-reconnecting"] [data-slot="mark"] {
     display: none;
@@ -423,30 +524,56 @@
     height: 12px;
     background: var(--p4-white);
   }
-  /* The budget: amber with ink at 80%, red with white at 95%, warning's and stop's colours. */
+
+  /* The budget: a ribbon led by a stamp, amber with ink at 80% (warning's colour), red with
+     white at 95% (stop's), on a hard ink offset. Lined up with the grid's sets. */
   [data-theme="persona4"] [data-slot="budget-strip"] {
-    gap: 12px;
-    height: 38px;
-    padding: 0 30px 0 12px;
+    position: relative;
+    isolation: isolate;
+    gap: 14px;
+    height: 40px;
+    padding: 0 34px 0 0;
     border-radius: 0;
-    background: var(--p4-amber);
+    background: none;
     color: var(--p4-ink);
     font: 700 15px/1.25 var(--sans);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    filter: drop-shadow(4px 4px 0 #000);
+  }
+  [data-theme="persona4"] [data-slot="budget-strip"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--p4-amber);
+    box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.16);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-slot="budget-strip"][data-level="95%"] {
-    background: var(--p4-red);
     color: var(--p4-white);
   }
-  [data-theme="persona4"] [data-slot="budget-strip"] > svg {
-    width: 24px;
-    height: 24px;
-    padding: 4px;
-    background: var(--p4-ink);
-    color: var(--p4-amber);
+  [data-theme="persona4"] [data-slot="budget-strip"][data-level="95%"]::before {
+    background: var(--p4-red);
   }
-  [data-theme="persona4"] [data-slot="budget-strip"][data-level="95%"] > svg {
+  [data-theme="persona4"] [data-slot="budget-strip"] > svg {
+    display: none;
+  }
+  /* The stamp: a keyed plate the strip's height, ink with amber lettering at 80%, white with
+     red at 95%, cut like a nameplate's tab. */
+  [data-theme="persona4"] [data-slot="budget-strip"] > [data-slot="stamp"] {
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 22px 0 14px;
+    background: var(--p4-ink);
+    box-shadow: inset 0 0 0 2px #000;
+    color: var(--p4-amber);
+    font: italic 800 19px/1 var(--p4-cond);
+    letter-spacing: 0.05em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="budget-strip"][data-level="95%"] > [data-slot="stamp"] {
     background: var(--p4-white);
+    box-shadow: inset 0 0 0 2px var(--p4-white);
     color: var(--p4-red);
   }
   [data-theme="persona4"] [data-slot="budget-strip"] p,
@@ -487,6 +614,21 @@
   [data-theme="persona4"] [data-slot="budget-strip"][data-level="95%"] a:focus-visible {
     outline-color: var(--p4-white);
   }
+  /* Over the grid, the strip spans its sets, bezel to bezel: the grid's width, worked out as
+     Stage.svelte's is, from the stage less the strip and the gap under it. */
+  [data-theme="persona4"] [data-slot="stage"]:has([data-slot="stage-tiles"]) [data-slot="budget-strip"] {
+    justify-self: center;
+    width: calc(
+      var(--stage-cols) *
+        min(
+          (100cqw - (var(--stage-cols) - 1) * var(--tile-gap)) / var(--stage-cols),
+          ((100cqh - 40px - 20px - (var(--stage-rows) - 1) * var(--tile-gap)) / var(--stage-rows) - var(--caption)) * 16 / 9
+        ) +
+        (var(--stage-cols) - 1) * var(--tile-gap) + 16px
+    );
+    max-width: calc(100cqw + 16px);
+    margin-inline: -8px;
+  }
 
   /* ----- The empty stage: a standby set over choice cards ----- */
 
@@ -494,8 +636,9 @@
     container-type: size;
   }
   [data-theme="persona4"] [data-slot="standby"] {
-    /* What stands under the set: its title and hint, and a row of cards per `--rows`. */
-    --p4-under: calc(60px + 22px + 72px + 20px + var(--rows, 1) * 154px + 16px);
+    /* What stands under the set: its title and hint, the cards, and room to spare. */
+    --p4-cards: calc(var(--rows, 1) * 154px);
+    --p4-under: calc(60px + 22px + 72px + 20px + var(--p4-cards) + 24px);
     gap: 0;
     justify-items: center;
     max-width: 100%;
@@ -541,33 +684,38 @@
   [data-theme="persona4"] [data-slot="smpte"] > div:last-child {
     grid-template-columns: 5fr 5fr 5fr 5fr 1.67fr 1.67fr 1.67fr 5fr;
   }
-  /* Blue-green static, thickening towards the glass's curved edge; untuned, all over it. */
+  /* Over the bars, the channel's streaks thicken towards the glass's curved edge. */
   [data-theme="persona4"] [data-slot="standby-static"] {
     position: absolute;
     inset: 0;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 75% 70% at 50% 48%, transparent 58%, rgb(46 83 89 / 0.55) 84%, rgb(18 44 50 / 0.95) 100%),
-      repeating-linear-gradient(0deg, rgb(190 240 245 / 0.07) 0 1px, transparent 1px 3px),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .85 0 0 0 0 .88 0 0 0 1.3 -.55'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-    mask: radial-gradient(ellipse 80% 75% at 50% 48%, rgb(0 0 0 / 0.18) 50%, #000 100%);
+      radial-gradient(ellipse 75% 70% at 50% 48%, transparent 60%, rgb(30 66 72 / 0.5) 86%, rgb(14 36 42 / 0.92) 100%),
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px),
+      var(--p4-streaks) 0 0 / 720px 405px;
+    mask: radial-gradient(ellipse 80% 75% at 50% 48%, rgb(0 0 0 / 0.22) 50%, #000 100%);
   }
+  /* Untuned: the channel's static over the whole glass. */
   [data-theme="persona4"] [data-slot="standby-set"]:not([data-signal="bars"]) [data-slot="standby-static"] {
-    background:
-      radial-gradient(ellipse 75% 70% at 50% 48%, transparent 50%, rgb(18 44 50 / 0.9) 100%),
-      repeating-linear-gradient(0deg, rgb(190 240 245 / 0.1) 0 1px, transparent 1px 3px),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .85 0 0 0 0 .88 0 0 0 1.3 -.35'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background: var(--p4-no-signal);
     mask: none;
   }
-  /* Off air: the card the channel shows once the month's budget is used up. */
-  [data-theme="persona4"] [data-slot="standby-screen"] > [data-slot="stamp"] {
+  /* Off air: the card the channel shows once the month's budget is used up, stop's red keyed
+     in white, on a hard ink offset. */
+  [data-theme="persona4"] [data-slot="standby-card"] {
     position: relative;
     z-index: 1;
-    padding: 10px 26px 8px;
-    font: italic 800 34px/1 var(--p4-cond);
+    filter: drop-shadow(3px 0 0 var(--p4-white)) drop-shadow(-3px 0 0 var(--p4-white)) drop-shadow(0 3px 0 var(--p4-white))
+      drop-shadow(0 -3px 0 var(--p4-white)) drop-shadow(6px 6px 0 #000);
+  }
+  [data-theme="persona4"] [data-slot="standby-card"] > [data-slot="stamp"] {
+    display: block;
+    padding: 11px 30px 9px;
+    background: var(--p4-red);
+    color: var(--p4-white);
+    font: italic 800 36px/1 var(--p4-cond);
     letter-spacing: 0.06em;
-    box-shadow: 0 0 0 3px var(--p4-yellow);
-    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-slot="standby-chin"] {
     display: flex;
@@ -612,9 +760,10 @@
   [data-theme="persona4"] [data-slot="standby"] > [data-slot="button"] {
     margin-top: 22px;
   }
+  /* Five to a row: four picks and Watch everything side by side. */
   [data-theme="persona4"] [data-slot="stage-choices"] {
     gap: 18px;
-    max-width: calc(4 * 236px + 3 * 18px);
+    max-width: calc(5 * 236px + 4 * 18px);
     margin-top: 20px;
   }
 
@@ -743,10 +892,86 @@
     -webkit-line-clamp: 2;
   }
 
-  /* A laptop's height: a smaller set and cards, so the cards stay on screen. */
+  /* Watch everything, the stage's main action: an ink card keyed in yellow (the plate under
+     it, 3px larger), yellow lettering, a yellow skill tile, on the orange offset. The
+     pointer turns it the selection's yellow with ink. */
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary] {
+    color: var(--p4-yellow);
+    filter: drop-shadow(6px 6px 0 var(--p4-orange-deep));
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]::before {
+    background: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]::after {
+    inset: -3px;
+    background: var(--p4-yellow);
+    clip-path: polygon(15px 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover::before {
+    background: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover {
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary] [data-slot="stage-choice-tile"] {
+    background: var(--p4-yellow);
+    box-shadow:
+      0 0 0 2px var(--p4-yellow),
+      inset 0 0 0 2px var(--p4-ink);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover [data-slot="stage-choice-tile"] {
+    background: var(--p4-ink);
+    box-shadow: 0 0 0 2px var(--p4-ink);
+    color: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary] [data-slot="stage-choice-kind"] {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="stage-choice"][data-primary]:hover [data-slot="stage-choice-kind"] {
+    color: var(--p4-ink);
+  }
+
+  /* With more picks than the row holds beside it, Watch everything is a slab on its own line
+     under them, the picks' row centred over it: the tile, the label, then the count. */
+  [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 6))::after {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+    margin-top: -12px;
+  }
+  [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 6)) > [data-primary] {
+    order: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    width: auto;
+    min-width: 340px;
+    height: 54px;
+    padding: 0 34px 0 28px;
+  }
+  [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 6)) > [data-primary] [data-slot="stage-choice-head"] {
+    display: contents;
+  }
+  [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 6)) > [data-primary] [data-slot="stage-choice-label"] {
+    order: 1;
+    font-size: 21px;
+    white-space: nowrap;
+  }
+  [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 6)) > [data-primary] [data-slot="stage-choice-kind"] {
+    order: 2;
+  }
+  [data-theme="persona4"] [data-slot="standby"]:has([data-slot="stage-choices"] > [data-primary]:nth-child(n + 6)) {
+    --p4-cards: calc(var(--pick-rows, 1) * 154px + 6px + 54px + 6px);
+  }
+
+  /* A laptop's height: a smaller set and cards, four to a row, so the cards stay on screen
+     with room under them; Watch everything takes its slab once four picks fill the row. */
   @media (max-height: 820px) {
     [data-theme="persona4"] [data-slot="standby"] {
-      --p4-under: calc(50px + 14px + 60px + 14px + var(--rows, 1) * 130px + 12px);
+      --p4-cards: calc(var(--rows-short, 1) * 130px);
+      --p4-under: calc(50px + 14px + 60px + 14px + var(--p4-cards) + 36px);
     }
     [data-theme="persona4"] [data-slot="standby"]:not(:has([data-slot="stage-choices"])) {
       --p4-under: calc(50px + 14px + 60px + 60px);
@@ -781,6 +1006,37 @@
     }
     [data-theme="persona4"] [data-slot="stage-choice-label"] {
       font-size: 21px;
+    }
+    [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 5))::after {
+      content: "";
+      flex-basis: 100%;
+      order: 1;
+      margin-top: -10px;
+    }
+    [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 5)) > [data-primary] {
+      order: 2;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      width: auto;
+      min-width: 320px;
+      height: 48px;
+      padding: 0 32px 0 26px;
+    }
+    [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 5)) > [data-primary] [data-slot="stage-choice-head"] {
+      display: contents;
+    }
+    [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 5)) > [data-primary] [data-slot="stage-choice-label"] {
+      order: 1;
+      font-size: 20px;
+      white-space: nowrap;
+    }
+    [data-theme="persona4"] [data-slot="stage-choices"]:has(> [data-primary]:nth-child(n + 5)) > [data-primary] [data-slot="stage-choice-kind"] {
+      order: 2;
+    }
+    [data-theme="persona4"] [data-slot="standby"]:has([data-slot="stage-choices"] > [data-primary]:nth-child(n + 5)) {
+      --p4-cards: calc(var(--pick-rows-short, 1) * 130px + 4px + 48px + 4px);
     }
   }
 

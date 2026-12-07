@@ -90,6 +90,8 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await owner.getByRole("button", { name: "Go to the room" }).click();
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const room = owner.url();
+  // The click left the pointer over the stage: off it, so no card shows its hover.
+  await owner.mouse.move(0, 0);
   await shoot(owner, "room--owner-alone");
   // Pressed on the empty stage, the first screen share asks there.
   await stageOf(owner).getByRole("button", { name: "Share screen" }).click();
