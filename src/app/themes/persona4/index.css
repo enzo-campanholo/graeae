@@ -23,7 +23,9 @@
  *   (src/app/lib/components/room/out-on-stage.ts) on its `Tooltip.Content`, or pass
  *   `onStage` to IconButton.
  * - Read the semantic tokens (`--fg`, `--raised`, `--primary-fill`, `--ring`…) so a rule
- *   holds on both grounds; put a slot on ink by adding it to the list in tokens.css.
+ *   holds on both grounds; put a slot on ink by adding it to the list in tokens.css, and
+ *   one that paints paper or white to the paper list there (its disabled controls go
+ *   outlined on the paper).
  * - `persona4:` is a Tailwind variant for a one-off utility on a component, which loses
  *   to this layer's rules for the same property.
  * - In Svelte, `theme.persona4` (src/app/lib/theme.svelte.ts) says whether it is on, for

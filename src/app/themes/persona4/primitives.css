@@ -87,31 +87,76 @@
     clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
 
-  /* Focus on a slab (§2.2): one ring offset for every variant, clearing the plate and its
-     hard offset by 3px, and the focused slab rises over its neighbours, so nothing paints
-     over its ring. Loose groups keep their slabs at least 14px apart for it. */
-  [data-theme="persona4"] :where([data-slot="button"]):focus-visible {
+  /* Focus on a slab (§2.2): a 3px ring 7px out, a parallelogram with the slab's own slant,
+     so the gap around it is even, clearing the plate's hard offset by 3px. The focused
+     slab rises over its neighbours, so nothing paints over its ring. Loose groups keep
+     their slabs at least 14px apart for it.
+     The ring is the button's own box-shadow, a wide rectangle in the ring's colour, cut
+     by the button's clip-path to four loops: the ring's outer edge, its inner edge (the
+     other way round, so the band between them stays and the gap goes), then the plate and
+     its offset, as `::before` draws them. A loop's corners sit `--d` out from the slab's,
+     the slanted sides moved by the run over a 36px slab (`--s * d / 36`, within half a
+     pixel at every size), so they stay parallel to the slab's. */
+  [data-theme="persona4"] :where([data-slot="button"]:not([data-variant="link"])):focus-visible {
+    --p4-ring-in: calc(var(--s) * 7 / 36);
+    --p4-ring-out: calc(var(--s) * 10 / 36);
     z-index: 1;
-    outline-offset: calc(var(--p4-offset) + 3px);
+    outline: none;
+    box-shadow: 0 0 0 14px var(--ring);
+    clip-path: polygon(
+      calc(var(--s) - 10px + var(--p4-ring-out)) -10px,
+      calc(100% + 10px + var(--p4-ring-out)) -10px,
+      calc(100% - var(--s) + 10px - var(--p4-ring-out)) calc(100% + 10px),
+      calc(-10px - var(--p4-ring-out)) calc(100% + 10px),
+      calc(var(--s) - 10px + var(--p4-ring-out)) -10px,
+      calc(var(--s) - 7px + var(--p4-ring-in)) -7px,
+      calc(-7px - var(--p4-ring-in)) calc(100% + 7px),
+      calc(100% - var(--s) + 7px - var(--p4-ring-in)) calc(100% + 7px),
+      calc(100% + 7px + var(--p4-ring-in)) -7px,
+      calc(var(--s) - 7px + var(--p4-ring-in)) -7px,
+      var(--s) 0,
+      100% 0,
+      calc(100% - var(--s)) 100%,
+      0 100%,
+      var(--s) 0,
+      calc(var(--s) + var(--p4-o)) var(--p4-o),
+      calc(100% + var(--p4-o)) var(--p4-o),
+      calc(100% - var(--s) + var(--p4-o)) calc(100% + var(--p4-o)),
+      var(--p4-o) calc(100% + var(--p4-o)),
+      calc(var(--s) + var(--p4-o)) var(--p4-o),
+      var(--s) 0,
+      calc(var(--s) - 7px + var(--p4-ring-in)) -7px
+    );
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]):focus-visible {
     outline-offset: 3px;
   }
   /* A tight cluster (`data-ring="inside"` on the group, as the bar's share buttons, 6px
      apart) has no room for a ring outside, so the focused slab draws it inside its own
-     outline, following the slant: the button's box becomes a parallelogram in the ring's
-     colour, then a 2px gap in the ground's (`::before`), then the face (`::after`). Its
-     offset steps away, which marks it too. */
+     outline, following the slant: the button's box in the ring's colour, then a 2px gap in
+     the ground's (`::before`), then the face (`::after`). Its hard offset stays, as the
+     button's box-shadow, so focus never reads as pressed; the clip-path keeps the slab
+     and the offset. */
   [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible {
-    --p4-o: 0px;
-    outline: none;
     background: var(--ring);
-    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
-    transform: none;
+    box-shadow: var(--p4-o) var(--p4-o) 0 var(--p4-edge);
+    clip-path: polygon(
+      var(--s) 0,
+      100% 0,
+      calc(100% - var(--s)) 100%,
+      0 100%,
+      var(--s) 0,
+      calc(var(--s) + var(--p4-o)) var(--p4-o),
+      calc(100% + var(--p4-o)) var(--p4-o),
+      calc(100% - var(--s) + var(--p4-o)) calc(100% + var(--p4-o)),
+      var(--p4-o) calc(100% + var(--p4-o)),
+      calc(var(--s) + var(--p4-o)) var(--p4-o)
+    );
   }
   [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible::before {
     inset: 3px;
     background: var(--ground);
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible::after {
     inset: 5px 6px;
@@ -235,9 +280,11 @@
 
   /* Disabled (every variant): no offset and no motion; the slab keeps its shape in the
      disabled pair (tokens.css), filled for the filled button, outlined for the rest, so
-     nothing fades into the ground, turns neutral grey or reads as another role. A button
-     that marks a state rather than a dimmed action (`disabled:opacity-100`, as "Webcam
-     live") keeps its own look. */
+     nothing fades into the ground, turns neutral grey or reads as another role. On paper
+     and white grounds the wash is the ground's own and the filled button is outlined too,
+     so a disabled control is never more colourful than its ground. A button that marks a
+     state rather than a dimmed action (`disabled:opacity-100`, as "Webcam live") keeps its
+     own look. */
   [data-theme="persona4"] :where([data-slot="button"]:not([class~="disabled:opacity-100"])):disabled {
     --p4-o: 0px;
     --p4-ew: 2px;
@@ -248,9 +295,8 @@
     transform: none;
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]:not([class~="disabled:opacity-100"])):disabled {
-    --p4-ew: 0px;
-    --p4-face: var(--p4-off);
-    color: var(--p4-on-off);
+    --p4-face: var(--p4-off-solid);
+    color: var(--p4-on-off-solid);
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"], [data-slot="button"][data-variant="link"]):disabled {
     --p4-edge: transparent;
@@ -261,8 +307,8 @@
     color: var(--p4-on-off);
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]):disabled :where([data-slot="kbd"]) {
-    background: var(--p4-on-off);
-    color: var(--p4-off);
+    background: var(--p4-on-off-solid);
+    color: var(--p4-off-solid);
   }
   [data-theme="persona4"] :where([data-slot="button"][data-size^="icon"]) {
     --s: 4px;
@@ -377,9 +423,12 @@
   }
 
   /* ---------- Tooltips: an ink chip, ribbon-cut on the right ----------
-     Two plates (yellow keyline under ink) on the pseudo-elements, and the orange hard
-     offset as a drop-shadow on the chip itself, which therefore carries no clip-path. It
-     is portalled to the body, so its filter contains nothing fixed. */
+     Two plates (yellow keyline under ink) on the pseudo-elements; around them a 2px ink
+     rim, so the cut reads on the yellow field as well as on ink (where it melts into the
+     stage and leaves the yellow keyline), then the orange hard offset. Both are
+     drop-shadows on the chip itself, which therefore carries no clip-path: four 2px ones,
+     each shadowing the last, grow the chip's shape by 2px all round. It is portalled to
+     the body, so its filter contains nothing fixed. */
   [data-theme="persona4"] :where([data-slot="tooltip-content"]) {
     position: relative;
     isolation: isolate;
@@ -393,7 +442,8 @@
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
-    filter: drop-shadow(3px 3px 0 var(--p4-orange-deep));
+    filter: drop-shadow(2px 0 0 var(--p4-ink)) drop-shadow(-2px 0 0 var(--p4-ink)) drop-shadow(0 2px 0 var(--p4-ink))
+      drop-shadow(0 -2px 0 var(--p4-ink)) drop-shadow(3px 3px 0 var(--p4-orange-deep));
   }
   [data-theme="persona4"] :where([data-slot="tooltip-content"])::before,
   [data-theme="persona4"] :where([data-slot="tooltip-content"])::after {
@@ -549,12 +599,17 @@
     font-size: 17px;
     font-weight: 700;
   }
+  /* Under the pointer a block lifts 2px over an ink step and shows a 4px orange foot above
+     its keyline (§4's foot weight), so hover reads on paper, where the blocks already rest
+     white, as well as on the field. */
   [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]):hover {
     background: var(--p4-white);
     color: var(--p4-ink);
     box-shadow:
       inset 0 0 0 2px var(--p4-ink),
-      inset 0 -4px 0 var(--p4-orange);
+      inset 0 -6px 0 var(--p4-orange),
+      0 2px 0 var(--p4-ink);
+    translate: 0 -2px;
   }
   [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"][aria-checked="true"]) {
     background: var(--p4-ink);

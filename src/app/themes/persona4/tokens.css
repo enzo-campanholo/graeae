@@ -8,7 +8,8 @@
  * ink (the stage and every popup). An element joins the ink ground by its slot in the
  * `:is()` list below; its descendants then read the same semantic tokens (`--fg`,
  * `--raised`, `--primary-fill`, `--ring`…) in their ink values, so a primitive needs no
- * second skin for it. The raw `--p4-*` palette is for the theme's own rules; components
+ * second skin for it. Panels that paint paper or white on the field have a short list of
+ * their own, for the disabled recipe only. The raw `--p4-*` palette is for the theme's own rules; components
  * keep reading the semantic tokens.
  */
 
@@ -163,6 +164,19 @@
   --p4-off: var(--p4-dim);
   --p4-off-face: color-mix(in srgb, var(--p4-white) 45%, var(--p4-yellow));
   --p4-on-off: var(--p4-pale-2);
+  /* The filled button, disabled: an olive plate with pale lettering here and on ink. */
+  --p4-off-solid: var(--p4-off);
+  --p4-on-off-solid: var(--p4-on-off);
+}
+
+/* Paper and white grounds (the "You" panel, the confirm dialog, the inspector). A disabled
+   control is never more colourful than its ground: its wash is the paper, and the filled
+   button is outlined like the rest (olive on paper 5.3:1). Add a slot here when it paints
+   paper or white. */
+:root[data-theme="persona4"] :is([data-slot="overlay-panel"][data-size="column"], [data-slot="confirm-dialog"], [data-slot="inspector"]) {
+  --p4-off-face: var(--p4-paper);
+  --p4-off-solid: var(--p4-paper);
+  --p4-on-off-solid: var(--p4-off);
 }
 
 /* The ink ground: the stage and the popups (§7). Add a slot here to put it on ink. */
@@ -190,6 +204,8 @@
   --p4-off: color-mix(in srgb, var(--p4-yellow) 55%, var(--p4-ink)); /* 5.3:1 on ink */
   --p4-off-face: color-mix(in srgb, var(--p4-yellow) 10%, var(--p4-ink));
   --p4-on-off: var(--p4-ink);
+  --p4-off-solid: var(--p4-off);
+  --p4-on-off-solid: var(--p4-on-off);
 
   /* shadcn's names resolve where they are declared, so the ink ground re-declares them. */
   --background: var(--ground);

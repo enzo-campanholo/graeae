@@ -120,6 +120,10 @@ for (const language of LANGUAGES) {
     await expect(menu.getByRole("menuitemradio", { checked: true })).toBeFocused();
     await shoot(room, `appearance--menu-keyboard-checked-${language.tag}`);
     await room.keyboard.press("Escape");
+    // Closing the menu hands the focus back to the avatar, whose ring would stay in the
+    // pointer shot below: drop it, as a click elsewhere would.
+    await expect(menu).toHaveCount(0);
+    await room.evaluate("document.activeElement?.blur()");
 
     // A real tooltip, with its key, beside the bar's Share screen: under the pointer, then
     // reached by the keyboard, with the cluster's inside ring.

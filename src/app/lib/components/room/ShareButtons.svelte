@@ -12,6 +12,7 @@
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
+  import { theme } from "$lib/theme.svelte.js";
   import { outOnStage } from "./out-on-stage.js";
 
   let {
@@ -72,7 +73,9 @@
   <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows in longer locales. -->
   <div class="flex flex-wrap gap-1.5" data-ring="inside">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
-         its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
+         its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. Persona 4
+         also prints the key on the button's face (Design Bible §7), hidden from the
+         accessible name, which aria-keyshortcuts already carries. -->
     <Tooltip.Root>
       <Tooltip.Trigger>
         {#snippet child({ props })}
@@ -85,7 +88,7 @@
             aria-keyshortcuts={keyed ? "S" : undefined}
             onclick={onscreen}
           >
-            <Monitor />{labels.screen}
+            <Monitor />{labels.screen}{#if keyed && theme.persona4}<Kbd aria-hidden="true">S</Kbd>{/if}
           </Button>
         {/snippet}
       </Tooltip.Trigger>

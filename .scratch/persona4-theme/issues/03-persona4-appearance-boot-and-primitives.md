@@ -77,3 +77,14 @@ Left over:
   - The specimen shows the icon sizes as secondary slabs, plus a ghost icon in each state.
 - **Not changed: the 8px yellow frame around the dark stage.** The frame is `Room.svelte`'s `py-2 pr-2` gutter, which predates this ticket and shows the page's ground. This ticket only made that ground yellow. A full-bleed stage is ticket 05's (Bible §7, Stage).
 - **Checks.** Dark and Light are unchanged against `p4-03-before`. The same 5 shots differ as in round 1, and they are byte-identical to round 1's. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass: 590 Vitest tests and 87 Playwright tests.
+
+**Judge fixes, round 2 (both judges 9 authenticity, 8.5 craft).** Shots in `persona4-work/03/round-3/`, with the contact sheet `index.html`.
+
+- **Share screen's key cap.** Under Persona 4 the bar's Share screen prints its `S` cap on the button face, as the Bible's share buttons do. The cap is `aria-hidden`, so the accessible name stays "Share screen"; `aria-keyshortcuts` still carries the key. In English the pair now stacks, as pt-BR already did. The cap clears the inside ring at rest and under keyboard focus in both locales.
+- **Tooltip edge.** The chip has a 2px ink rim outside its yellow keyline, so the cut reads on the yellow field. On the dark stage the rim melts in and the yellow keyline shows as before. The rim is four chained 2px drop-shadows; the chip still has no clip-path.
+- **Disabled on paper.** A disabled control is never more colourful than its ground. On paper and white panels (the "You" panel, the confirm dialog, the inspector: the new paper list in `tokens.css`), the wash is the paper itself and the filled button is outlined like the rest. On the yellow field and on ink nothing changes.
+- **Outer focus ring.** It is now a parallelogram with the slab's own slant, 7px out, 3px wide, with an even gap all round. Ghost and icon slabs get it too. It is the button's box-shadow, cut by its clip-path to the ring and the plate with its offset; no transform on any ancestor.
+- **Inside ring.** The focused slab in a tight cluster keeps its hard offset, now drawn as the button's box-shadow, so focus no longer reads as pressed.
+- **Segment hover.** A hovered block lifts 2px over an ink step and shows a 4px orange foot above its keyline, so hover reads on the paper panel.
+- **Capture.** The tooltip shot drops the focus the avatar menu hands back on Escape, so the frame shows a single indicator.
+- **Checks.** Dark and Light are unchanged against `p4-03-before`: of the 40 shared shots, only the 4 `you--sample` ones differ (the new choice), and they are byte-identical to round 2's. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass.
