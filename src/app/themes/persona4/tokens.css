@@ -54,18 +54,18 @@
   --p4-chev-maroon: #8e0b3a;
   --p4-chev-cream: #f6efa8;
   --p4-chev-amber: #ffb300;
-  --p4-tile: linear-gradient(180deg, #ff9636 0%, #f26200 48%, #d84a00 100%);
+  --p4-tile: linear-gradient(180deg, #ffa448 0%, #ff8a2a 13%, #e25400 13%, #d64a00 55%, #c84000 100%);
   --p4-field: linear-gradient(172deg, var(--p4-yellow-hi) 0%, var(--p4-yellow) 46%, var(--p4-yellow-warm) 100%);
 
   /* Party accents (§2.5): never a state. */
-  --party-silver: #8aa6da;
+  --party-silver: #adbde0;
   --party-orange: #ff8a1f;
-  --party-green: #3cc23c;
-  --party-rose: #ff5c9a;
-  --party-blue: #3d6bff;
-  --party-orchid: #e05ce8;
-  --party-sky: #27c3f5;
-  --party-violet: #9046ff;
+  --party-green: #4cc21c;
+  --party-rose: #ff8cbc;
+  --party-blue: #1f80ff;
+  --party-orchid: #e23be0;
+  --party-teal: #10bf9c;
+  --party-violet: #6528ec;
 
   /* SMPTE EG 1-1990 75% bars (§2.4): "no signal" surfaces only. */
   --smpte-grey: #c0c0c0;
@@ -159,6 +159,8 @@
   --p4-shadow: var(--p4-orange-deep);
   /* The keyline and offset of a white slab (the secondary button): ink here, orange on ink. */
   --p4-slab-edge: var(--p4-ink);
+  /* The TV mark's body (§7): ink here, lifted to ink-3 on ink so the set never sinks into it. */
+  --p4-mark-body: var(--p4-ink);
   /* A disabled control: its own shape in olive on a pale wash, never faded into the ground,
      so it reads inactive and stays legible (olive on the wash 4.9:1, the wash on olive 5.1:1). */
   --p4-off: var(--p4-dim);
@@ -201,6 +203,7 @@
   --p4-on-select: var(--p4-ink);
   --p4-keyline: var(--p4-white);
   --p4-slab-edge: var(--p4-orange-deep);
+  --p4-mark-body: var(--p4-ink-3);
   --p4-off: color-mix(in srgb, var(--p4-yellow) 55%, var(--p4-ink)); /* 5.3:1 on ink */
   --p4-off-face: color-mix(in srgb, var(--p4-yellow) 10%, var(--p4-ink));
   /* A disabled field on ink has no wash: olive lettering and keyline on the ink itself, as

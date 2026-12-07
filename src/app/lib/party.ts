@@ -7,7 +7,7 @@
 // yellow is follow, cyan watching, red alert.
 
 /** The palette, in the Bible's order. Each is the token `--party-<name>` (themes/persona4/tokens.css). */
-export const PARTY = ["silver", "orange", "green", "rose", "blue", "orchid", "sky", "violet"] as const;
+export const PARTY = ["silver", "orange", "green", "rose", "blue", "orchid", "teal", "violet"] as const;
 
 export type PartyAccent = (typeof PARTY)[number];
 

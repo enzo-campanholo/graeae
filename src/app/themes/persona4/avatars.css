@@ -63,8 +63,8 @@
   [data-theme="persona4"] [data-slot="avatar"][data-party="orchid"] {
     --party: var(--party-orchid);
   }
-  [data-theme="persona4"] [data-slot="avatar"][data-party="sky"] {
-    --party: var(--party-sky);
+  [data-theme="persona4"] [data-slot="avatar"][data-party="teal"] {
+    --party: var(--party-teal);
   }
   [data-theme="persona4"] [data-slot="avatar"][data-party="violet"] {
     --party: var(--party-violet);

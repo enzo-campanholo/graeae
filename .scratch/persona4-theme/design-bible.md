@@ -48,7 +48,7 @@ The colours were sampled from the 1080p and 4K references (3×3 averages). Token
 | `--p4-paper` | `#FFFDF0` | Inspector card |
 | `--p4-orange` | `#FF7A00` | Nameplate start, active tab, present-row foot and avatar ring, the inspector's hard offset on the dark ground (R16, R12) |
 | `--p4-orange-deep` | `#F95900` | Hard offset shadows on yellow, the caption HUD's offset |
-| `--p4-tile` | `linear-gradient(180deg, #FF9636, #F26200 48%, #D84A00)` | Skill-tile backing (R41): header commands (`.ib.skill`), choice-card glyphs, the icon sheet's skill state |
+| `--p4-tile` | `linear-gradient(180deg, #FFA448, #FF8A2A 13%, #E25400 13%, #D64A00 55%, #C84000)`: a bright rim on the top 13%, deep orange everywhere a glyph can sit | Skill-tile backing (R41): header commands (`.ib.skill`), choice-card glyphs, the icon sheet's skill state |
 | `--p4-chev-olive` | `#B8B000` | Channel-switch wipe stroke (R29) |
 | `--p4-chev-maroon` | `#8E0B3A` | Channel-switch wipe stroke (R29) |
 | `--p4-chev-cream` | `#F6EFA8` | Channel-switch wipe stroke (R29) |
@@ -137,16 +137,16 @@ These colours are inspired by the Investigation Team and named by colour. The to
 
 | Token | Value | Inspired by |
 |---|---|---|
-| `silver` | `#8AA6DA` | Leader |
+| `silver` | `#ADBDE0` | Leader |
 | `orange` | `#FF8A1F` | Yosuke |
-| `green` | `#3CC23C` | Chie |
-| `rose` | `#FF5C9A` | Yukiko |
-| `blue` | `#3D6BFF` | Kanji |
-| `orchid` | `#E05CE8` | Rise |
-| `sky` | `#27C3F5` | Teddie |
-| `violet` | `#9046FF` | Naoto |
+| `green` | `#4CC21C` | Chie |
+| `rose` | `#FF8CBC` | Yukiko |
+| `blue` | `#1F80FF` | Kanji |
+| `orchid` | `#E23BE0` | Rise |
+| `teal` | `#10BF9C` | Teddie |
+| `violet` | `#6528EC` | Naoto |
 
-Silver is a clear steel blue, so it never reads as greyed (absent). Rose leans pink, away from the alert red. Violet leans purple, at least 25° of hue from blue at row size.
+The eight are spread by hue and by lightness, so two neighbours in a row tell apart at 1×. Hues: orange 29°, green 103°, teal 168°, blue 214°, violet 259°, orchid 301°, rose 335°; silver is the light, low-chroma one (L* 76 against blue's 55), a cool steel on a white disc, never the grey scanlined disc of an absent member. The closest pair is rose and orchid at ΔE00 20 (the round-2 set's was blue and violet at 14). Rose is a pale pink and orchid a deep magenta; violet is deep (L* 38) and blue a bright azure. No accent sits on the field's yellow (45–70°) or the alert red (rose is ΔE00 37 from `--p4-red`). The initial is always ink on the white disc (17:1), whatever the accent.
 
 - **Assignment:** `palette[fnv1a32(memberId) % 8]`, keyed by member id, never by display name, so a rename keeps the colour. The function must be deterministic and pure, with a unit test (spec, Testing). Every view keys it the same way: a room by `people`, and a page outside a room by the member id that `/api/me`, `/api/rooms` and the list's `you` carry.
 - **Avatar ("party badge"):** a white disc, the ink initial in M PLUS Rounded 1c 800, a 4px ring in the accent inside a 1.5px ink keyline. The accent never changes with a state; each state adds its own shape in its own role colour.
@@ -227,7 +227,7 @@ clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 - **Standby CRT** (the empty stage only, R34): a round-shouldered set, radius `46px 46px 34px 34px`, the same lifted grey. The screen is curved (`border-radius: 38px / 30px`) and holds the SMPTE bars, with blue-green static (`--p4-static`, noise plus scanlines) thickening towards the glass edge through a radial mask. A 40px chin carries the channel (`CH-01`, yellow Chakra on ink) and two round knobs. Watched pictures never get this treatment.
 - **Candy band** (Owner): `background: var(--candy)` running full height from x=0, no frame but a 4px ink rule against the sheet. A `::before` warm centre (16%–74% of the width; the labels start on it, never on the edge stripes) holds a yellow→orange gradient and one curved white accent stroke, so the outlined labels sit on calm colour; `isolation: isolate` keeps it under them.
 - **Equalizer** (R01, R11): wide rounded pills (120×38, `rx` 14) stacked in five columns of 2–5, drawn as one inline SVG in `--p4-pale` at 75%, faded in from the left with a mask, at the bottom right of a sheet. Decorative, `pointer-events: none`.
-- **Skill tile** (R41): a rounded square (`border-radius: 6px`) in `--p4-tile`, a 2px white inner keyline, a 2px ink outer edge and a darker 4px foot; a white glyph. Hover turns it white with an ink glyph; press turns it ink with a yellow glyph. Used for the bar header's commands and as a static backing (`.itile`) on choice cards. The header class is `.ib.skill`, never `.tile`: the stage's `.tile` is a flex column and would push the glyph off centre.
+- **Skill tile** (R41): a rounded square (`border-radius: 6px`) in `--p4-tile`, a 2px white inner keyline, a 2px ink outer edge and a darker 4px foot; a white glyph. The tile's bright rim ends at 13% of its height with a hard stop, and the glyph (centred, at most 60% of the tile, so its top is at least 20% down) always sits on the deep orange: every glyph pixel is at least 3:1 against the tile behind it. Measured on the round-3 icon sheets, the worst is 3.84:1 (white on `#DE5100`, both sizes), against 2.62:1 when the round-2 gradient ran the glyph's top over `#F87B1A`. Only a glyph's antialiased edge pixels, half white and half orange, fall below that. The alert tiles measure 5.26:1 (white on red) and 7.77:1 (ink on amber). Hover turns it white with an ink glyph; press turns it ink with a yellow glyph. Used for the bar header's commands and as a static backing (`.itile`) on choice cards. The header class is `.ib.skill`, never `.tile`: the stage's `.tile` is a flex column and would push the glyph off centre.
 - **Alert tiles** (warning, destructive, R41's grammar at a smaller scale): a 3px-rounded square in amber or red, a 1.5px white inner keyline and a 1.5px ink edge; an ink glyph on amber, a white one on red.
 - **Party plate** (present rows, R21/R25): a pale plate behind the row that starts under the avatar's centre, white→`--p4-pale-2`, with a 3px orange foot and a parallelogram cut. Hover is white with an orange-deep foot. The avatar carries a 4px orange outer ring. Absent rows stay flat and grey.
 - **Caption HUD** (R21/R25): one ink ribbon hanging off the bezel's chin (`margin-top: -5px`, 14px in from the bezel's sides, above it in z-order) so it reads as part of the set. It holds the nameplate, the kind (white Barlow with its icon) and Chakra tags, with a 2px black inner keyline. Its orange-deep offset is `drop-shadow(4px 4px 0)` on a `.hudw` wrapper, since `clip-path` would cut a box-shadow. The nameplate here is 18px on yellow with only a 7px orange tab and a 3px amber step at its left, so the name holds 8.7:1 or more. Nothing else sits on the caption row except the hover strip (§7), and nothing touches the picture.
@@ -278,7 +278,7 @@ The drawing rules:
 - even-odd cut-outs rather than overlays;
 - 1.5px clearance at the edges;
 - built for 16px: a gap that must survive 16px is at least 2.4 units, bracket arms are 3.6 units on 9-unit legs, open shapes (the gauge's arc, the copy's back sheet) carry the solid icons' weight (4–4.2 units), and a 16px glyph stays one readable shape, never a smudge or a row of dots;
-- one signature trait: a 2.5-unit chamfer at the top right of a rectangular body (`copy`, `monitor`, `video`, the `panel-*` frames, `layout-panel-top`), the pop cut of P4G's tiles.
+- one signature trait: a chamfer at the top right of a rectangular body, the pop cut of P4G's tiles: 3.2 units on `copy`, `monitor` and `video`, so it still shows at 16px (2px), and 2.5 on the `panel-*` frames and `layout-panel-top`, whose panes leave no room for more.
 
 The glyphs read like P4G's skill and element tiles (R41): heavy, blunt and slightly pop. They are drawn fresh; none is traced. `src/app/themes/persona4/icons.ts` holds them.
 
@@ -299,7 +299,7 @@ The review sheet (`?sample`, then the icons sheet) shows each icon at 36, 20 and
 | `copy` | Copy link / address | A back sheet as a 4-unit L-bracket, a front sheet as a chamfered solid square with a square hole |
 | `door-open` | Remove from graeae | A 3.4-unit frame with an open leaf in perspective, a knob hole and a floor bar |
 | `eye` | Watch everything, watching | An almond, an iris ring cut out, a solid pupil |
-| `eye-closed` | Watch nothing | A heavy lid arc (3.2) and three blunt lashes, the outer two splayed, so it reads as a closed eye at 16px |
+| `eye-closed` | Watch nothing | A heavy lid arc (3.4) and three blunt lashes fanned under it: the outer two long and splayed, the middle one a short stub, so at 16–20px it reads as a closed eye, never a "Ж" |
 | `eye-off` | Hide preview | An almond with one round hole (no iris ring, which muddies at 16px), cut by a 5.6-unit gap along a diagonal slash |
 | `gauge` | Usage | A 4.2-unit 180° arc, a needle at about 40°, a hub and a base bar |
 | `headphones` | Hear only this | A band arc and two solid rectangular cups |
@@ -393,7 +393,7 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 |---|---|---|
 | Rooms list | `Rooms` (plain) | Channel directory: the field ground; rows as slab plates with a channel tile, name, an "On air n" tag and present names; hover is the ink slash with yellow |
 | Plain pages | `PlainPage`, `NothingHere`, `Invite`, `Setup` | Night backdrop (`#2400B8`→`#0E007E`) with a static-tinted scanline layer; a centred yellow card with an ink offset; the title in outlined M PLUS Rounded; a primary slab button. Nothing here shows SMPTE bars in a small bezel above the title |
-| Mark | `Mark` | "TV" mark: a rounded ink TV body with a white outline, a yellow screen with three SMPTE bars, a control panel at the right, two uneven antennae and splayed legs. md and lg lean 7° off the axis (R46's stance, not its outline); sm (tab icon, a row's loader) stays upright and simple. Never the game's logo |
+| Mark | `Mark` | "TV" mark: a rounded ink TV body with a white outline (on ink the body lifts to `--p4-ink-3`, `--p4-mark-body`, so the set stays solid there; the outline is drawn 1.5px wide at sm and md, 2.1px at lg, never a grey hairline), a yellow screen with three SMPTE bars, a control panel at the right, two uneven antennae and splayed legs. md and lg lean 7° off the axis (R46's stance, not its outline); sm (tab icon, a row's loader) stays upright and simple. Never the game's logo |
 | Loading | `Loading` | Same hold-back timing and `role="status"`. The TV mark's screen cycles three frames of Midnight Channel static (R34: fine horizontal streaks of varied length in three teal tones, soft over `--p4-static`, with a few bright streaks; never blocks), then a red screen flash (R36), 120ms each. Frames are drawn once from a fixed seed. Reduced motion: a still mark |
 | Favicon | `index.html` | A 32×32 SVG of the upright TV mark, swapped while Persona 4 is active |
 | Avatars | `Avatar` | Party badge (§2.5) |

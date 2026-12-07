@@ -101,3 +101,19 @@ How it was checked:
 - `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 596 Vitest tests and 88 Playwright tests.
 - Dark and Light are untouched by the CSS: every Persona 4 rule stays under `[data-theme="persona4"]`. The `Me` id is additive.
 - **Screenshots.** The set is in `~/.t3/persona4-work/04/round-2/`, both sizes, with `index.html`. It adds two room shots of hover on the bar's yellow: `persona4-icons--hover-ghost` (a watch shortcut) and `persona4-icons--hover-header` ("Hide the bar"). I zoomed every named region: link, maximize, the legend, the field badge rows, the close-up, the loading frames, the room roster and both hovers.
+
+**Round 3: fixes for the round-2 judges (GPT 9/8.5, Opus 9/9).**
+
+What changed:
+
+- **White on the skill tile (GPT's blocker).** `--p4-tile` keeps a bright rim on its top 13%, then stops hard at a deep orange (`#E25400` → `#D64A00` → `#C84000`). The glyph is centred and at most 60% of the tile, so it never reaches the rim. Each solid glyph pixel was measured in the round-3 PNGs against the tile's own colour in that row. The worst skill tile measures **3.84:1** (white on `#DE5100`, both sizes); round 2's worst was 2.62:1. The alert tiles measure 5.26:1 (destructive) and 7.77:1 (warning). Hover (ink on white) and pressed (yellow on ink) are both above 14:1. Only antialiased edge pixels, half white and half orange, measure lower (2.5:1).
+- **Party palette (Opus 1).** `sky` is now `teal` (`#10BF9C`, 168°) and keeps its slot, so every member keeps its index. Silver is the light, low-chroma steel `#ADBDE0` (L\* 76 against blue's 55). The new values are green `#4CC21C`, rose `#FF8CBC`, blue `#1F80FF`, orchid `#E23BE0` and violet `#6528EC`; orange is unchanged. The closest pair (CIEDE2000) was blue and violet at 14.4; it is now rose and orchid at 20.3. Blue and violet are 26 apart. In the sample room, Bia (violet) beside Marta (blue) and Caio (orchid) beside Edu (rose) tell apart at 1×. Rose is 37 from the alert red. The initial is ink on the white disc whatever the accent. `test/party.test.ts` names `teal`.
+- **The TV mark on ink (Opus 2).** On ink the body lifts to `--p4-ink-3` (the token `--p4-mark-body`), and the grille follows it. The white edge reaches 1.5px out at sm and md (it was 0.65 and 0.9px); lg is unchanged at 2.1px.
+- **`eye-closed` (Opus 3).** The lid is 3.4 and the outer lashes splay further. The middle lash is a short stub, so at 16–20px the glyph no longer reads as "Ж".
+- **Polish.** The chamfer on `copy`, `monitor` and `video` is 3.2 units, so it shows at 16px. The panels keep 2.5, since their panes leave no room for more. On the icon sheet, long names (`layout-panel-top`, `panel-left-close`) break at the hyphen instead of running into the 16px sample.
+- **Bible** updated in §2.1 (`--p4-tile`), §2.5 (the palette and how it is spread), §4 (the skill tile's rim rule and the measured ratios), §6 (chamfer, `eye-closed`) and §7 (Mark).
+
+How it was checked:
+
+- `pnpm typecheck` and `pnpm lint` are clean. `pnpm test` passes: 596 Vitest tests and 88 Playwright tests.
+- The screenshots are in `~/.t3/persona4-work/04/round-3/`: the same 12 as round 2, plus `index.html`. I zoomed into every skill tile, the eye-closed card, `copy` at 16px, the ink marks, the stage loader, the palette row and the room roster.

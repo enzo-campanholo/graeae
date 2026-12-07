@@ -10,7 +10,7 @@ import { PARTY, partyAccent } from "../src/app/lib/party.ts";
 
 describe("party accents", () => {
   it("offers the Bible's eight colours, in its order", () => {
-    expect(PARTY).toEqual(["silver", "orange", "green", "rose", "blue", "orchid", "sky", "violet"]);
+    expect(PARTY).toEqual(["silver", "orange", "green", "rose", "blue", "orchid", "teal", "violet"]);
   });
 
   it("picks the colour by the id's FNV-1a hash, modulo eight", () => {

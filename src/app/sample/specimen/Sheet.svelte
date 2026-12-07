@@ -260,12 +260,12 @@
     width: 36px;
     height: 36px;
   }
+  /* A long name breaks at its hyphen rather than running into the 16px sample. */
   .name {
-    margin-left: auto;
-    font: 600 12px/1 var(--mono);
-  }
-  .name {
-    white-space: nowrap;
+    flex: 1 1 0;
+    min-width: 0;
+    font: 600 12px/1.15 var(--mono);
+    text-align: right;
   }
   /* Chips grow with the screen, so the grid fills 1080p as it fills a laptop. */
   .sheet {

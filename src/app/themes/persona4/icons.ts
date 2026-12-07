@@ -9,8 +9,9 @@
 // - every gap that must survive 16px is at least 2.4 units (1.6px there);
 // - bracket arms are 3.6 units on 9-unit legs, the copy's back sheet 4, the gauge's arc
 //   4.2, so the open glyphs weigh what the solid ones do;
-// - one signature trait, the pop slant of P4G's plates: a 2.5-unit chamfer off the top
-//   right corner of every rectangular body (copy, monitor, the panels, video).
+// - one signature trait, the pop slant of P4G's plates: a chamfer off the top right
+//   corner of every rectangular body, 3.2 units on copy, monitor and video so it shows at
+//   16px, 2.5 on the panels, whose panes leave no room for more.
 
 import type { IconName } from "$lib/icons.js";
 
@@ -70,7 +71,7 @@ export const GLYPHS: Record<IconName, Glyph> = {
     parts: [{ d: `${circle(12, 12, 10)} M10.2 5.5h3.6l-.7 8.2h-2.2Z ${circle(12, 17.1, 1.8)}`, evenodd: true }],
   },
   copy: {
-    parts: [{ d: "M2.5 2.5h12.5v4H6.5v8.5h-4z" }, { d: "M8.9 8.9h10.1l2.5 2.5v10.1H8.9z M12.4 12.4h5.6v5.6h-5.6z", evenodd: true }],
+    parts: [{ d: "M2.5 2.5h12.5v4H6.5v8.5h-4z" }, { d: "M8.9 8.9h9.4l3.2 3.2v9.4H8.9z M12.4 12.4h5.6v5.6h-5.6z", evenodd: true }],
   },
   "door-open": {
     parts: [
@@ -80,13 +81,14 @@ export const GLYPHS: Record<IconName, Glyph> = {
     ],
   },
   eye: { parts: [{ d: EYE, evenodd: true }] },
-  // A flatter lid and three straight lashes, splayed and spaced, so it stays a closed eye at 16px.
+  // A flatter, heavier lid and three blunt lashes fanned under it: the outer two long and
+  // splayed, the middle one a short stub, so at 16px it reads as a closed eye, never a "Ж".
   "eye-closed": {
     parts: [
-      { d: "M2.5 9.5C5.8 13.4 8.8 15 12 15S18.2 13.4 21.5 9.5", stroke: 3.2 },
-      { d: "M12 14.6v6", stroke: 3 },
-      { d: "M6.3 13.2L4.2 18.4", stroke: 3 },
-      { d: "M17.7 13.2L19.8 18.4", stroke: 3 },
+      { d: "M2.5 9.5C5.8 13.4 8.8 15 12 15S18.2 13.4 21.5 9.5", stroke: 3.4 },
+      { d: "M12 14.6v4", stroke: 3 },
+      { d: "M6.3 13.2L3.6 18", stroke: 3 },
+      { d: "M17.7 13.2L20.4 18", stroke: 3 },
     ],
   },
   "eye-off": {
@@ -130,7 +132,7 @@ export const GLYPHS: Record<IconName, Glyph> = {
   minimize: {
     parts: [{ d: "M6.9 1.5h3.6v9h-9V6.9h5.4z M13.5 1.5h3.6v5.4h5.4v3.6h-9z M1.5 13.5h9v9H6.9v-5.4H1.5z M13.5 13.5h9v3.6h-5.4v5.4h-3.6z" }],
   },
-  monitor: { parts: [{ d: "M1.5 2.5h18.5l2.5 2.5v12.5h-21z M4.8 5.8h14.4v8.4H4.8z", evenodd: true }, { d: "M8.8 18.5h6.4l1.3 3.5h-9z" }] },
+  monitor: { parts: [{ d: "M1.5 2.5h17.8l3.2 3.2v11.8h-21z M4.8 5.8h14.4v8.4H4.8z", evenodd: true }, { d: "M8.8 18.5h6.4l1.3 3.5h-9z" }] },
   // A narrow solid panel and a wide pane the arrow fills, so close and open tell apart at 16px.
   "panel-left-close": { parts: [{ d: PANEL, evenodd: true }, { d: "M17.8 7.2v9.6l-6.9-4.8z" }] },
   "panel-left-open": { parts: [{ d: PANEL, evenodd: true }, { d: "M10.7 7.2v9.6l6.9-4.8z" }] },
@@ -155,7 +157,7 @@ export const GLYPHS: Record<IconName, Glyph> = {
       { d: "M14.8 12.9c.6-.1 1.3-.2 2-.2c3.9 0 6.7 2.5 6.7 6.6h-4.8c-.5-2.6-1.8-4.8-3.9-6.4z" },
     ],
   },
-  video: { parts: [{ d: "M1.5 5.5h11.5l2.5 2.5v10.5h-14z" }, { d: "M16.8 10l5.7-3.6v11.2L16.8 14z" }] },
+  video: { parts: [{ d: "M1.5 5.5h10.8l3.2 3.2v9.8h-14z" }, { d: "M16.8 10l5.7-3.6v11.2L16.8 14z" }] },
   volume: { parts: [{ d: SPEAKER }] },
   "volume-1": { parts: [{ d: SPEAKER }, { d: NEAR_ARC, stroke: 3 }] },
   "volume-2": { parts: [{ d: SPEAKER }, { d: NEAR_ARC, stroke: 3 }, { d: FAR_ARC, stroke: 3 }] },
