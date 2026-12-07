@@ -127,7 +127,7 @@ for (const language of LANGUAGES) {
 
     // A real tooltip, with its key, beside the bar's Share screen: under the pointer, then
     // reached by the keyboard, with the cluster's inside ring.
-    const share = room.getByRole("complementary").getByRole("button", { name: /Share screen|Compartilhar tela/ }).first();
+    const share = room.getByRole("complementary").getByRole("button", { name: /Share screen|Compartilhar tela|Broadcast screen|Transmitir tela/ }).first();
     await shoot(room, `appearance--tooltip-${language.tag}`, {
       redo: async () => {
         await room.mouse.move(0, 0);

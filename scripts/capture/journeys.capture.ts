@@ -122,8 +122,9 @@ test("every state of the room and the owner page the samples lack", async ({ bro
       });
     await page.goto(`/invite/${invite.code}`);
     await page.getByRole("button", { name: `Join as ${name}` }).click();
-    await expect(page).toHaveURL(room);
-    await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
+    // Slow when the machine is busy: the join can take several seconds on the dev server.
+    await expect(page).toHaveURL(room, { timeout: 20_000 });
+    await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible({ timeout: 20_000 });
     return page;
   }
 
@@ -140,14 +141,6 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   // The empty stage offers each live share.
   await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toBeVisible();
   await shoot(owner, "room--choices");
-  // Following Eli, who shares nothing, then not.
-  const followEli = hereOf(owner).getByRole("button", { name: "Eli", exact: true });
-  await followEli.click();
-  await expect(followEli).toHaveAttribute("aria-pressed", "true");
-  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toHaveCount(0);
-  await shoot(owner, "room--following-idle");
-  await followEli.click();
-  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toBeVisible();
 
   // The owner's first screen share asks first.
   await inBar(owner).getByRole("button", { name: "Share screen" }).click();
@@ -156,6 +149,13 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shoot(owner, "room--screen-notice");
   await notice.getByRole("button", { name: "Cancel" }).click();
   await shareWebcam(owner);
+
+  // Following Eli, who shares nothing: the stage waits on them. Watching everything, next, ends it.
+  const followEli = hereOf(owner).getByRole("button", { name: "Eli", exact: true });
+  await followEli.click();
+  await expect(followEli).toHaveAttribute("aria-pressed", "true");
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toHaveCount(0);
+  await shoot(owner, "room--following-idle");
 
   // Watching everything: four shares, no pictures.
   const stage = stageOf(owner);
@@ -305,11 +305,15 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   const budget = Math.ceil(before / GIGABYTE) + 10;
   await admin.goto("/owner/usage");
   const adminBudget = admin.getByRole("form", { name: "Usage budget" });
-  await adminBudget.getByRole("spinbutton", { name: "GB a month" }).fill(String(budget));
-  await adminBudget.getByRole("button", { name: "Save" }).click();
-  await expect(admin.getByRole("region", { name: "This month" }).getByLabel("Usage budget")).toHaveText(
-    `${budget.toLocaleString("en")} GB`,
-  );
+  // Again until it holds: a fill before the page has its stored budget can be undone by it.
+  await expect(async () => {
+    await adminBudget.getByRole("spinbutton", { name: "GB a month" }).fill(String(budget));
+    await adminBudget.getByRole("button", { name: "Save" }).click();
+    await expect(admin.getByRole("region", { name: "This month" }).getByLabel("Usage budget")).toHaveText(
+      `${budget.toLocaleString("en")} GB`,
+      { timeout: 2_000 },
+    );
+  }).toPass({ timeout: 20_000 });
   const reach = (share: number) =>
     owner.evaluate((bytes) => ((globalThis as unknown as Fake).graeaeFakeMedia.bytes = bytes), Math.ceil(budget * share * GIGABYTE - before));
   const strip = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "usage budget" });

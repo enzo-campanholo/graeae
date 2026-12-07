@@ -71,24 +71,31 @@
   }
 
   /* In the strip: a slimmer set; the pointer lights it white, the keyboard rings it yellow. */
+  /* It scrolls, so it clips: its top leaves room for a set's ring (5px of set, 7px of ring). */
   [data-theme="persona4"] [data-slot="stage-strip"] {
     gap: 22px;
-    padding: 6px 18px 2px;
+    padding: 13px 18px 2px;
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]::before {
     inset: -5px -5px calc(var(--caption) - 5px);
     border-radius: 12px 12px 8px 8px;
   }
+  [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"][data-followed]::before {
+    box-shadow:
+      var(--p4-set-edge),
+      0 0 0 5px var(--p4-yellow),
+      0 0 0 7px #000;
+  }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]:hover::before {
     box-shadow:
       var(--p4-set-edge),
-      0 0 0 6px var(--p4-white);
+      0 0 0 5px var(--p4-white);
   }
   [data-theme="persona4"] [data-slot="stage-tile"][data-place="strip"]:has([data-slot="tile-focus-area"]:focus-visible)::before {
     box-shadow:
       var(--p4-set-edge),
-      0 0 0 6px var(--ring),
-      0 0 0 8px #000;
+      0 0 0 5px var(--ring),
+      0 0 0 7px #000;
   }
   /* The strip's click target covers the picture, so it paints nothing on it. */
   [data-theme="persona4"] [data-slot="tile-focus-area"] {
@@ -107,6 +114,8 @@
     align-items: center;
     gap: 14px;
     padding: 0 10px 0 14px;
+    /* The controls in it fit themselves to the tile's width, as on the picture (ShareAudio). */
+    container-type: inline-size;
   }
   /* One ribbon: ink, slanted at its end, over a hard orange offset. The offset is a
      drop-shadow on the ribbon, which `::before` draws, so the slant never cuts it. */
@@ -211,6 +220,11 @@
   [data-theme="persona4"] [data-place="strip"] [data-slot="tile-tag"] {
     padding: 3px 4px 2px;
     font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+  /* With a tag, the strip's caption keeps the tag and drops the kind's glyph. */
+  [data-theme="persona4"] [data-place="strip"] [data-slot="tile-kind"]:has([data-slot="tile-tag"]) > svg {
+    display: none;
   }
   @media (max-width: 1600px) {
     [data-theme="persona4"] [data-slot="tile-hud"] {
@@ -218,19 +232,21 @@
     }
   }
 
-  /* ----- The controls: an ink strip in the caption's row ----- */
+  /* ----- The controls: an ink strip over the caption's end ----- */
 
+  /* Out of the caption's flow, so hidden they take no room from the name: shown, they lie
+     over the ribbon's tail. */
   [data-theme="persona4"] [data-slot="tile-controls"] {
     --fg: var(--p4-white);
     --soft: var(--p4-yellow); /* the volume's fill */
     --raised-2: #4a4a52; /* the volume's track */
-    position: relative;
+    position: absolute;
+    top: 1px;
+    right: 10px;
     z-index: 2;
     display: flex;
-    flex: none;
     align-items: center;
     height: 30px;
-    margin-left: auto;
     padding: 0 4px 0 16px;
     background: var(--p4-ink);
     box-shadow: inset 0 -3px 0 var(--p4-yellow);

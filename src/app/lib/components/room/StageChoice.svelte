@@ -62,15 +62,17 @@
         {#if kind || detail}<span data-slot="stage-choice-kind">{kind ? t().room.shareKind(kind) : detail}</span>{/if}
       </span>
       <span data-slot="stage-choice-label">{label}</span>
-    {:else if who}
-      <span class="flex items-center gap-2"><Avatar name={who} id={whoId} ring="var(--raised)" /><Icon name={icon} class="size-icon" /></span>
     {:else}
-      <Icon name={icon} class="size-7" />
+      {#if who}
+        <span class="flex items-center gap-2"><Avatar name={who} id={whoId} ring="var(--raised)" /><Icon name={icon} class="size-icon" /></span>
+      {:else}
+        <Icon name={icon} class="size-7" />
+      {/if}
+      <span class="grid gap-0.5">
+        <span class="font-medium">{label}</span>
+        {#if kind}<span class="text-dim text-xs">{t().room.shareKind(kind)}</span>{/if}
+      </span>
     {/if}
-    <span class="grid gap-0.5">
-      <span class="font-medium">{label}</span>
-      {#if kind}<span class="text-dim text-xs">{t().room.shareKind(kind)}</span>{/if}
-    </span>
   </button>
 {/snippet}
 
