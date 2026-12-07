@@ -69,9 +69,9 @@
       <div class="ph">
         <h2 class="party-h"><span class="out" data-t="party">Party</span></h2><span class="count">4</span>
         <div class="actions" role="group" aria-label="Watch" data-t-label="watch">
-          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch every webcam" data-tip="Watch every webcam" data-t-label="webcams"><svg class="i s"><use href="#video"/></svg></button>
-          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch everything" data-tip="Watch everything" data-t-label="everything"><svg class="i s"><use href="#eye"/></svg></button>
-          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch nothing" data-tip="Watch nothing" data-t-label="nothing"><svg class="i s"><use href="#eye-closed"/></svg></button>
+          <button class="chip" data-tip-side="right" aria-pressed="false" aria-label="Watch every webcam" data-tip="Watch every webcam" data-t-label="webcams"><svg class="i s"><use href="#video"/></svg></button>
+          <button class="chip" data-tip-side="right" aria-pressed="false" aria-label="Watch everything" data-tip="Watch everything" data-t-label="everything"><svg class="i s"><use href="#eye"/></svg></button>
+          <button class="chip" data-tip-side="right" aria-pressed="false" aria-label="Watch nothing" data-tip="Watch nothing" data-t-label="nothing"><svg class="i s"><use href="#eye-closed"/></svg></button>
         </div>
       </div>
       <ul>
@@ -178,7 +178,7 @@
         <button class="navlabel" data-sec="rooms"><span class="out" data-t="rooms">Rooms</span></button>
         <button class="navlabel" data-sec="usage"><span class="out" data-t="usage">Usage</span></button>
       </nav>
-      <p class="navdesc" id="navdesc" data-t="peopleDesc">Everyone you have let in, with their rooms, devices and last visit.</p>
+      <p class="navdesc" id="navdesc" data-t="peopleNav">Everyone you have let in, and what they can reach.</p>
       <div class="usage-hud" role="meter" aria-label="Usage this month" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100">
         <div class="lbl"><span class="u-l" style="font:inherit;color:inherit" data-t="usage">Usage</span><span>62 / 100 GB</span></div>
         <div class="hpbar" style="--v:62%"><i></i></div>
@@ -225,9 +225,11 @@
                  the white tick is the calendar (today), flagged above the bar so it never reads as a GB value -->
             <div class="track" style="--v:62%; --p:91%">
               <span class="now" aria-hidden="true"><span data-t="now">Now</span></span>
+              <span class="mark m80" aria-hidden="true"><span>80 GB</span></span>
+              <span class="mark m95" aria-hidden="true"><span>95 GB</span></span>
               <div class="hpbar xl"><i></i><s></s></div>
             </div>
-            <div class="scale" aria-hidden="true"><span>0</span><span>80 GB</span><span>95 GB</span></div>
+            <div class="scale" aria-hidden="true"><span>0</span><span>100 GB</span></div>
             <div class="legend"><span class="k used"><i></i><span data-t="legendUsed">Used</span> 62 GB</span><span class="k proj"><i></i><span data-t="legendProj">Projected</span> 91 GB</span></div>
           </div>
           <dl class="srows">
@@ -396,7 +398,7 @@
 
 <div class="tip" id="tip" role="tooltip"></div>
 <!-- CRT channel-switch wipe: nested chevrons (R29 palette) sweep left to right; the static burst lives on the entering panel only -->
-<div class="wipe" id="wipe" aria-hidden="true"><div class="chev"><i class="c-yellow"></i><i class="c-olive"></i><i class="c-maroon"></i><i class="c-cream"></i><i class="c-amber"></i></div></div>
+<div class="wipe" id="wipe" aria-hidden="true"><div class="chev"><b class="static"><i class="s5"></i><i class="s4"></i><i class="s3"></i><i class="s2"></i><i class="s1"></i></b><i class="c-yellow"></i><i class="c-olive"></i><i class="c-maroon"></i><i class="c-cream"></i><i class="c-amber"></i></div></div>
 
 <!-- Icon sheet (?view=icons): every glyph in base, hover, watching, destructive and disabled -->
 <div class="iconsheet" id="iconsheet"><h2><span class="out">Icons</span></h2><div class="igrid" id="igrid"></div></div>

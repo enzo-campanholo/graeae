@@ -19,10 +19,13 @@ const pt = {
   shareScreen: "Transmitir tela" /* P4 */, muted: "sem som", noSignal: "Sem sinal ainda." /* P4 */,
   pickHint: "Escolha uma transmissão para assistir, ou assista a tudo.", everything: "Assistir a tudo",
   people: "Pessoas", invites: "Convites", rooms: "Salas", usage: "Uso",
-  peopleDesc: "Todo mundo que você deixou entrar, com suas salas, dispositivos e última visita.",
+  // the band's help zone (one short line per section) and the sheets' instructions are different strings
+  peopleNav: "Todo mundo que você deixou entrar, e o que cada um alcança.",
+  invitesNav: "Deixe alguém novo entrar no graeae.",
+  roomsNav: "As salas onde todo mundo se encontra.",
+  usageNav: "O que os membros assistiram neste mês, em relação ao seu orçamento de uso.",
   invitesDesc: "Convide alguém pelo nome e veja os convites que ninguém usou ainda.",
   roomsDesc: "Renomeie uma sala ou crie uma nova. O endereço de uma sala nunca muda.",
-  usageDesc: "O que os membros assistiram neste mês, em relação ao seu orçamento de uso.",
   pickPerson: "Escolha alguém para mudar as salas, ver os dispositivos, deixar entrar de novo ou remover.",
   ownerSub: "O dono, com acesso a todas as salas", hereTag: "aqui", devices: "Dispositivos", hereNow: "Aqui agora",
   forget: "Esquecer", removeFrom: "Remover do graeae", close: "Fechar", back: "Voltar", youTitle: "Você",
@@ -55,10 +58,10 @@ const pt = {
   appearanceHelp: "Escolha como o graeae aparece neste navegador.", languageHelp: "Escolha o idioma que o graeae usa aqui.",
 };
 const en = {
-  peopleDesc: "Everyone you have let in, with their rooms, devices and last visit.",
-  invitesDesc: "Invite someone by name, and see the invites nobody has used yet.",
-  roomsDesc: "Rename a room or make a new one. A room's address never changes.",
-  usageDesc: "What members have watched this month, against your usage budget.",
+  peopleNav: "Everyone you have let in, and what they can reach.",
+  invitesNav: "Let someone new into graeae.",
+  roomsNav: "The rooms everyone meets in.",
+  usageNav: "What members have watched this month, against your usage budget.",
   noShares: "No one is sharing yet.",
   devicesHelp: "Forget a browser you no longer use, or add another.",
   appearanceHelp: "Pick how graeae looks in this browser.", languageHelp: "Pick the language graeae uses here.",
@@ -82,8 +85,8 @@ if (q.get("motion") === "0") document.documentElement.style.setProperty("--t-wip
 
 // ---------- CRT channel-switch wipe ----------
 // The chevrons sweep over the whole screen. Entering (`entering`), the new screen is revealed behind them
-// and the old one still shows ahead of them; the static is a band on the entering panel
-// (`.ov.wiping .panel-in::after`) riding just behind the chevrons, never over the bar's preview or a watched picture.
+// (its edge is the yellow field's own chevron) and the old one still shows ahead of them; the static is a
+// feathered chevron band right behind the yellow field, so it only covers screen the sweep has already passed.
 // wipe=start|mid|end freezes it at 30%, 50% or 70% of its 240ms for stills.
 const wipe = $("#wipe");
 const freezeAt = { start: 0.3, mid: 0.5, end: 0.7 }[q.get("wipe")];
@@ -130,7 +133,7 @@ function showSection(sec) {
   const b = $(`.navlabel[data-sec="${sec}"]`, nav);
   for (const n of $$(".navlabel", nav)) n.removeAttribute("aria-current");
   b.setAttribute("aria-current", "page");
-  $("#navdesc").textContent = T(sec + "Desc");
+  $("#navdesc").textContent = T(sec + "Nav");
   $("#sheet-title .out").textContent = $(".out", b).textContent;
   for (const s of $$("#ov-owner .sec")) s.hidden = s.dataset.sec !== sec;
 }
@@ -242,8 +245,13 @@ function showTip(el) {
   const r = el.getBoundingClientRect();
   const t = tip.getBoundingClientRect();
   let x = r.left + r.width / 2 - t.width / 2;
-  let y = el.dataset.tipSide === "top" ? r.top - t.height - 8 : r.bottom + 8; // the watch chips open upwards, off the rows
-  if (y + t.height > innerHeight - 8) y = r.top - t.height - 8;
+  let y = r.bottom + 8;
+  if (el.dataset.tipSide === "right") {
+    // the watch chips sit between the room ribbon and the first row: their tip opens out onto the stage,
+    // level with the chip, clear of the bar's candy edge, never over the ribbon or the "YOU" tag
+    x = el.closest(".bar").getBoundingClientRect().right + 24;
+    y = r.top + r.height / 2 - t.height / 2;
+  } else if (y + t.height > innerHeight - 8) y = r.top - t.height - 8;
   x = Math.min(Math.max(8, x), innerWidth - t.width - 8);
   tip.style.left = `${x}px`;
   tip.style.top = `${y}px`;
