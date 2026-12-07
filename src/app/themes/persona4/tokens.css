@@ -158,6 +158,11 @@
   --p4-shadow: var(--p4-orange-deep);
   /* The keyline and offset of a white slab (the secondary button): ink here, orange on ink. */
   --p4-slab-edge: var(--p4-ink);
+  /* A disabled control: its own shape in olive on a pale wash, never faded into the ground,
+     so it reads inactive and stays legible (olive on the wash 4.9:1, the wash on olive 5.1:1). */
+  --p4-off: var(--p4-dim);
+  --p4-off-face: color-mix(in srgb, var(--p4-white) 45%, var(--p4-yellow));
+  --p4-on-off: var(--p4-pale-2);
 }
 
 /* The ink ground: the stage and the popups (§7). Add a slot here to put it on ink. */
@@ -182,6 +187,9 @@
   --p4-on-select: var(--p4-ink);
   --p4-keyline: var(--p4-white);
   --p4-slab-edge: var(--p4-orange-deep);
+  --p4-off: color-mix(in srgb, var(--p4-yellow) 55%, var(--p4-ink)); /* 5.3:1 on ink */
+  --p4-off-face: color-mix(in srgb, var(--p4-yellow) 10%, var(--p4-ink));
+  --p4-on-off: var(--p4-ink);
 
   /* shadcn's names resolve where they are declared, so the ink ground re-declares them. */
   --background: var(--ground);

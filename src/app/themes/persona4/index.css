@@ -16,6 +16,12 @@
  *   usage-meter, confirm-dialog, foot-panel (`data-place` foot|rail|stage), budget-strip,
  *   segmented; and the primitives' own: button (`data-variant`, `data-size`), input,
  *   checkbox, kbd, tooltip-content. Add a slot where a surface needs one.
+ * - Two more hooks: `data-ring="inside"` on a tight group of slabs (closer than 14px, as
+ *   the share buttons) draws a focused slab's ring inside it; `data-action="forget"` makes
+ *   a destructive button the ink text slab.
+ * - A bar control's tooltip opens out on the stage: spread `outOnStage()`
+ *   (src/app/lib/components/room/out-on-stage.ts) on its `Tooltip.Content`, or pass
+ *   `onStage` to IconButton.
  * - Read the semantic tokens (`--fg`, `--raised`, `--primary-fill`, `--ring`…) so a rule
  *   holds on both grounds; put a slot on ink by adding it to the list in tokens.css.
  * - `persona4:` is a Tailwind variant for a one-off utility on a component, which loses

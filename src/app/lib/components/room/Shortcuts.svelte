@@ -28,6 +28,7 @@
     <IconButton
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
+      onStage
       pressed={lit}
       class={lit ? "bg-raised-2 text-fg hover:bg-raised-2" : "text-faint"}
       onclick={() => onpick?.(shortcut.what)}

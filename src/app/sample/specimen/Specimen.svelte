@@ -33,7 +33,9 @@
   ];
   const sizes: ButtonSize[] = ["xs", "sm", "default", "lg"];
   const iconSizes: ButtonSize[] = ["icon-xs", "icon-sm", "icon", "icon-lg"];
-  const force = (state: (typeof STATES)[number]) => (state === "rest" || state === "disabled" ? undefined : state);
+  const ICON_STATES = ["rest", "hover", "focus-visible", "active", "pressed", "expanded", "disabled"] as const;
+  const force = (state: (typeof ICON_STATES)[number]) =>
+    state === "hover" || state === "focus-visible" || state === "active" ? state : undefined;
 </script>
 
 <Tooltip.Provider>
@@ -70,9 +72,36 @@
       <Button {size} variant="secondary">{t().common.cancel}</Button>
     {/each}
     {#each iconSizes as size (size)}
-      <Button {size} variant="ghost" aria-label={t().common.close}><X /></Button>
+      <Button {size} variant="secondary" aria-label={t().common.close}><X /></Button>
     {/each}
-    <Button size="icon-sm" variant="ghost" aria-expanded="true" aria-label={t().common.ownerPage}><Settings /></Button>
+  </div>
+
+  <div class="row">
+    <span class="caption">icon</span>
+    {#each ICON_STATES as state (state)}
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={t().common.ownerPage}
+        data-force={force(state)}
+        aria-pressed={state === "pressed" ? true : undefined}
+        aria-expanded={state === "expanded" ? true : undefined}
+        disabled={state === "disabled"}
+      >
+        <Settings />
+      </Button>
+    {/each}
+    <!-- A tight cluster, as the bar's share buttons (6px apart): the ring is drawn inside
+         the focused slab. The capture gives the first a real keyboard focus. -->
+    <span class="caption">cluster</span>
+    <div class="cluster" data-ring="inside" data-cluster="real">
+      <Button class="flex-1"><Monitor />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
+      <Button class="flex-1" variant="secondary"><Video />{t().room.shareButtons.shareWebcam}</Button>
+    </div>
+    <div class="cluster" data-ring="inside">
+      <Button class="flex-1"><Monitor />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
+      <Button class="flex-1" variant="secondary" data-force="focus-visible"><Video />{t().room.shareButtons.shareWebcam}</Button>
+    </div>
   </div>
 
   <div class="row">
@@ -124,8 +153,11 @@
     color: var(--fg);
   }
   table {
-    border-spacing: 18px 12px;
-    margin: -12px -18px;
+    /* Tailwind collapses table borders, which drops the spacing. Rows sit 24px apart, so even
+       the forced rings of a whole column keep 3px between them (primitives.css). */
+    border-collapse: separate;
+    border-spacing: 24px 24px;
+    margin: -24px;
   }
   th {
     color: var(--muted-text);
@@ -148,6 +180,12 @@
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
+  }
+  .cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 300px;
   }
   .row :global(.field) {
     width: 190px;

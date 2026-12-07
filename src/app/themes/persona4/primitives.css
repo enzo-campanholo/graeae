@@ -17,9 +17,10 @@
   /* Focus: one 3px ring, ink on yellow and yellow on ink, outside the control. Tailwind's
      box-shadow rings would draw a second one, so they are emptied here. A dialog or a menu
      that takes the focus itself draws none, as in the grey ones, and a menu's items show
-     theirs by their highlight. */
+     theirs by their highlight. Wrapped in `:where()` so a control's own ring rule (a slab's,
+     below) or a surface's wins at (0,2,0). */
   [data-theme="persona4"]
-    :focus-visible:not([role="dialog"], [role="alertdialog"], [role="menu"], [role^="menuitem"]) {
+    :where(:focus-visible:not([role="dialog"], [role="alertdialog"], [role="menu"], [role^="menuitem"])) {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
     --tw-ring-shadow: 0 0 #0000;
@@ -86,6 +87,36 @@
     clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
 
+  /* Focus on a slab (§2.2): one ring offset for every variant, clearing the plate and its
+     hard offset by 3px, and the focused slab rises over its neighbours, so nothing paints
+     over its ring. Loose groups keep their slabs at least 14px apart for it. */
+  [data-theme="persona4"] :where([data-slot="button"]):focus-visible {
+    z-index: 1;
+    outline-offset: calc(var(--p4-offset) + 3px);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]):focus-visible {
+    outline-offset: 3px;
+  }
+  /* A tight cluster (`data-ring="inside"` on the group, as the bar's share buttons, 6px
+     apart) has no room for a ring outside, so the focused slab draws it inside its own
+     outline, following the slant: the button's box becomes a parallelogram in the ring's
+     colour, then a 2px gap in the ground's (`::before`), then the face (`::after`). Its
+     offset steps away, which marks it too. */
+  [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible {
+    --p4-o: 0px;
+    outline: none;
+    background: var(--ring);
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+    transform: none;
+  }
+  [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible::before {
+    inset: 3px;
+    background: var(--ground);
+  }
+  [data-theme="persona4"] [data-ring="inside"] :where([data-slot="button"]):focus-visible::after {
+    inset: 5px 6px;
+  }
+
   /* The one filled button: ink with yellow on the field, yellow with ink on ink, over an
      orange hard offset. It lifts under the pointer and sinks when pressed. */
   [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]) {
@@ -131,28 +162,30 @@
     color: var(--p4-white);
   }
 
-  /* Ghost: bare at rest; the selection plate wipes in from the left under the pointer, and
-     stays while it holds its menu open or is pressed. */
+  /* Ghost: bare at rest. Under the pointer a white plate wipes in from the left, with ink on
+     it (the skill tile's hover, §4); pressed, or holding its menu open, it is the selection
+     pair, an ink plate with yellow on it (yellow with ink on ink), as the watch chips are. */
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]) {
-    --p4-face: var(--p4-select);
+    --p4-face: var(--p4-white);
     color: var(--fg);
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"])::after {
     transform: scaleX(0);
     transform-origin: left;
   }
-  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"]) {
-    color: var(--p4-on-select);
-  }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"])::after {
     transform: scaleX(1);
   }
-  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):active {
-    --p4-face: var(--p4-orange-deep);
-    color: var(--p4-white);
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):hover {
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:active, [aria-expanded="true"], [aria-pressed="true"]) {
+    --p4-face: var(--p4-select);
+    color: var(--p4-on-select);
   }
 
-  /* A link reads as body text, underlined: it never becomes a plate. */
+  /* A link reads as body text, underlined: it never becomes a plate. Under the pointer its
+     underline thickens and turns orange. */
   [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]) {
     font-family: var(--sans);
     letter-spacing: 0;
@@ -161,21 +194,75 @@
     text-underline-offset: 4px;
   }
   [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]):hover {
-    color: var(--soft);
+    text-decoration-color: var(--p4-shadow);
+    text-decoration-thickness: 4px;
+  }
+
+  /* Forget (You's devices, §7) is a text slab: white, an ink keyline, no offset. Red stays
+     for removing someone and for alerts. */
+  [data-theme="persona4"] :where([data-slot="button"][data-action="forget"]) {
+    --p4-ew: 2px;
+    --p4-edge: var(--p4-slab-edge);
+    --p4-face: var(--p4-white);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-action="forget"]):is(:hover, :focus-visible) {
+    --p4-face: var(--p4-pale-2);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-action="forget"]):active {
+    --p4-edge: var(--p4-slab-edge);
+    --p4-face: var(--p4-pale);
+    color: var(--p4-ink);
   }
 
   /* Sizes: the control heights stay the grey ones' (the bar's and the stage's budgets hold);
-     the type steps with them, and small plates take a shorter run. */
+     the type steps with them, and small plates take a shorter run, added to their side
+     padding so the lettering stays inside the slant. */
   [data-theme="persona4"] :where([data-slot="button"][data-size="lg"]) {
     font-size: 18px;
   }
   [data-theme="persona4"] :where([data-slot="button"][data-size="sm"]) {
     font-size: 15px;
     --s: 5px;
+    padding-inline: calc(10px + var(--s));
   }
   [data-theme="persona4"] :where([data-slot="button"][data-size="xs"]) {
     font-size: 14px;
     --s: 4px;
+    padding-inline: calc(6px + var(--s));
+  }
+
+  /* Disabled (every variant): no offset and no motion; the slab keeps its shape in the
+     disabled pair (tokens.css), filled for the filled button, outlined for the rest, so
+     nothing fades into the ground, turns neutral grey or reads as another role. A button
+     that marks a state rather than a dimmed action (`disabled:opacity-100`, as "Webcam
+     live") keeps its own look. */
+  [data-theme="persona4"] :where([data-slot="button"]:not([class~="disabled:opacity-100"])):disabled {
+    --p4-o: 0px;
+    --p4-ew: 2px;
+    --p4-edge: var(--p4-off);
+    --p4-face: var(--p4-off-face);
+    color: var(--p4-off);
+    opacity: 1;
+    transform: none;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]:not([class~="disabled:opacity-100"])):disabled {
+    --p4-ew: 0px;
+    --p4-face: var(--p4-off);
+    color: var(--p4-on-off);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"], [data-slot="button"][data-variant="link"]):disabled {
+    --p4-edge: transparent;
+    --p4-face: transparent;
+  }
+  [data-theme="persona4"] :where([data-slot="button"]):disabled :where([data-slot="kbd"]) {
+    background: var(--p4-off);
+    color: var(--p4-on-off);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]):disabled :where([data-slot="kbd"]) {
+    background: var(--p4-on-off);
+    color: var(--p4-off);
   }
   [data-theme="persona4"] :where([data-slot="button"][data-size^="icon"]) {
     --s: 4px;
@@ -250,6 +337,13 @@
   [data-theme="persona4"] :where([data-slot="input"])[aria-invalid="true"] {
     box-shadow: inset 0 0 0 3px var(--p4-red);
   }
+  /* Disabled: the disabled pair, as a disabled slab. */
+  [data-theme="persona4"] :where([data-slot="input"]):disabled {
+    background: var(--p4-off-face);
+    color: var(--p4-off);
+    box-shadow: inset 0 0 0 2px var(--p4-off);
+    opacity: 1;
+  }
 
   /* ---------- Checkboxes: an ink-keyed white box; ticked, the selection pair (ink and yellow) ---------- */
   [data-theme="persona4"] :where([data-slot="checkbox"]) {
@@ -268,6 +362,15 @@
     box-shadow:
       inset 0 0 0 2px var(--p4-ink),
       0 0 0 3px var(--p4-orange);
+  }
+  [data-theme="persona4"] :where([data-slot="checkbox"]):disabled {
+    background: var(--p4-off-face);
+    box-shadow: inset 0 0 0 2px var(--p4-off);
+    opacity: 1;
+  }
+  [data-theme="persona4"] :where([data-slot="checkbox"])[data-state="checked"]:disabled {
+    background: var(--p4-off);
+    color: var(--p4-on-off);
   }
   [data-theme="persona4"] :where([data-slot="checkbox"]) svg {
     stroke-width: 3.25;
@@ -348,7 +451,10 @@
     font-size: 15px;
     font-weight: 700;
   }
-  /* The highlighted item: a yellow slanted bar, wiping in from the left, with ink on it. */
+  /* The keyboard cursor (§9): a yellow slanted bar, wiping in from the left, with ink on it.
+     The pointer's highlight is lighter, yellow lettering underlined in yellow, so the menu
+     never shows two cursors. Bits UI focuses an item for both, so `:focus-visible` tells
+     them apart. */
   [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])::before {
     content: "";
     position: absolute;
@@ -361,12 +467,20 @@
   }
   [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted] {
     background: transparent;
-    color: var(--p4-ink);
+    color: var(--p4-yellow);
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
   }
-  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted]::before {
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted]:focus-visible {
+    color: var(--p4-ink);
+    text-decoration: none;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted]:focus-visible::before {
     transform: scaleX(1);
   }
-  /* A radio's mark: a diamond at the item's right, yellow when chosen. */
+  /* A radio's mark: a diamond at the item's right, outlined in grey, filled yellow when
+     chosen. It takes the item's lettering colour under the pointer and ink on the cursor's
+     bar, and the chosen one stays filled wherever the cursor is (ink on the bar). */
   [data-theme="persona4"] :where([data-slot="menu-check"]) {
     order: 1;
     width: 10px;
@@ -378,13 +492,16 @@
   [data-theme="persona4"] :where([data-slot="menu-check"]) svg {
     display: none;
   }
+  [data-theme="persona4"] :where([data-highlighted]) > :where([data-slot="menu-check"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
   [data-theme="persona4"] :where([aria-checked="true"]) > :where([data-slot="menu-check"]) {
     background: var(--p4-yellow);
     box-shadow:
       0 0 0 2px var(--p4-ink),
       0 0 0 3px var(--p4-yellow);
   }
-  [data-theme="persona4"] :where([aria-checked="true"][data-highlighted]) > :where([data-slot="menu-check"]) {
+  [data-theme="persona4"] :where([aria-checked="true"][data-highlighted]:focus-visible) > :where([data-slot="menu-check"]) {
     background: var(--p4-ink);
     box-shadow: none;
   }
@@ -443,6 +560,15 @@
     background: var(--p4-ink);
     color: var(--p4-chartreuse);
     box-shadow: inset 0 0 0 2px var(--p4-ink);
+  }
+  /* While the keyboard is in the group, the chosen one inverts to the config screen's value
+     plate, chartreuse with ink (R14), and the focused one carries the ring. */
+  [data-theme="persona4"] :where([data-slot="segmented"]:has(:focus-visible)) > :where([role="radio"][aria-checked="true"]) {
+    background: var(--p4-chartreuse);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]):focus-visible {
+    outline-offset: 3px;
   }
   @media (max-height: 800px) {
     [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]) {

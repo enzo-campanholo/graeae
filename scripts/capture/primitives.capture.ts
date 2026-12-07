@@ -8,7 +8,7 @@
 //   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
 //     playwright test -c scripts/capture/capture.config.ts --project primitives
 
-import { expect, test, type Browser, type CDPSession, type Page } from "@playwright/test";
+import { expect, test, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
 import { shoot, THEMES } from "./shoot.ts";
 
 const LANGUAGES = [
@@ -40,6 +40,12 @@ const SPECIMEN_STATES = (["hover", "focus-visible", "active"] as const).map(
   (state) => [`[data-force="${state}"]`, [state]] as const,
 );
 
+/** Focuses `target` as the keyboard would, so it matches `:focus-visible`. */
+async function keyboardFocus(page: Page, target: Locator) {
+  await page.keyboard.press("Shift");
+  await target.focus();
+}
+
 async function open(browser: Browser, locale: string, path: string): Promise<Page> {
   const context = await browser.newContext({ locale, baseURL: test.info().project.use.baseURL });
   const theme = THEMES[0]!;
@@ -63,24 +69,26 @@ for (const language of LANGUAGES) {
       await page.evaluate(`import("/src/app/sample/specimen/show.ts").then((specimen) => specimen.show("${ground}"))`);
       await expect(page.locator("[data-slot=tooltip-content]")).toBeVisible();
       const cdp = await force(page, SPECIMEN_STATES);
-      await shoot(page, `primitives--${ground}-${language.tag}`);
+      // One real keyboard focus, in the tight cluster.
+      const real = page.locator('[data-cluster="real"] [data-slot="button"]').first();
+      await shoot(page, `primitives--${ground}-${language.tag}`, { redo: () => keyboardFocus(page, real) });
       await cdp.detach();
     }
     await page.context().close();
   });
 
   test(`the Appearance controls, in ${language.tag}`, async ({ browser }) => {
-    // The "You" page's segmented controls: at rest, then with one choice under the pointer
-    // and the chosen one focused, as Tab leaves it.
+    // The "You" page's segmented controls: at rest, then Appearance with one choice under
+    // the pointer and the keyboard on the chosen one, as Tab leaves it. One focus only.
     const you = await open(browser, language.locale, "/you?sample");
     const appearance = you.getByRole("radiogroup", { name: language.appearance });
     await expect(appearance).toBeVisible();
     await shoot(you, `appearance--you-rest-${language.tag}`);
     const cdp = await force(you, [
-      [`[role=radiogroup] [role=radio][aria-checked=false]:first-child`, ["hover"]],
-      [`[role=radiogroup] [role=radio][aria-checked=true]`, ["focus-visible"]],
+      [`[role=radiogroup][aria-label="${language.appearance}"] [role=radio][aria-checked=false]:first-child`, ["hover"]],
     ]);
-    await shoot(you, `appearance--you-states-${language.tag}`);
+    const chosen = appearance.getByRole("radio", { checked: true });
+    await shoot(you, `appearance--you-states-${language.tag}`, { redo: () => keyboardFocus(you, chosen) });
     await cdp.detach();
     await you.context().close();
 
@@ -98,17 +106,35 @@ for (const language of LANGUAGES) {
     await avatar.focus();
     await room.keyboard.press("Enter");
     await expect(menu).toBeVisible();
-    await room.keyboard.press("ArrowDown");
-    await room.keyboard.press("ArrowDown");
+    // Down to the first appearance (not the chosen one), then on to the chosen one, the last.
+    const arrowTo = async (attribute: string, value: string) => {
+      for (let step = 0; step < 8; step++) {
+        if ((await room.evaluate(`document.activeElement?.getAttribute("${attribute}")`)) === value) return;
+        await room.keyboard.press("ArrowDown");
+      }
+    };
+    await arrowTo("role", "menuitemradio");
+    await expect(menu.getByRole("menuitemradio").first()).toBeFocused();
     await shoot(room, `appearance--menu-keyboard-${language.tag}`);
+    await arrowTo("aria-checked", "true");
+    await expect(menu.getByRole("menuitemradio", { checked: true })).toBeFocused();
+    await shoot(room, `appearance--menu-keyboard-checked-${language.tag}`);
     await room.keyboard.press("Escape");
 
-    // A real tooltip, with its key, over the bar's Share screen.
+    // A real tooltip, with its key, beside the bar's Share screen: under the pointer, then
+    // reached by the keyboard, with the cluster's inside ring.
     const share = room.getByRole("complementary").getByRole("button", { name: /Share screen|Compartilhar tela/ }).first();
     await shoot(room, `appearance--tooltip-${language.tag}`, {
       redo: async () => {
         await room.mouse.move(0, 0);
         await share.hover();
+        await room.locator("[data-slot=tooltip-content]").first().waitFor({ timeout: 2000 }).catch(() => {});
+      },
+    });
+    await room.mouse.move(0, 0);
+    await shoot(room, `appearance--bar-focus-${language.tag}`, {
+      redo: async () => {
+        await keyboardFocus(room, share);
         await room.locator("[data-slot=tooltip-content]").first().waitFor({ timeout: 2000 }).catch(() => {});
       },
     });

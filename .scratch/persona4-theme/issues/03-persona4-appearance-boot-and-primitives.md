@@ -61,3 +61,19 @@ Left over:
 
 - **Dual-judge gate.** Not run yet; the orchestrator runs it.
 - **Journeys capture.** It still stalls when a member joins (`journeys.capture.ts:120`, "<name> · you" never appears). The same happens on the untouched tip, so it predates this ticket.
+
+**Judge fixes, round 1 (both judges 8.5 authenticity, 8 craft).** Shots in `persona4-work/03/round-2/`, with the contact sheet `index.html`.
+
+- **Focus rings.** A slab's ring sits 7px out for every variant, clearing the plate and its offset by 3px. The focused slab rises over its neighbours. The specimen's rows now really are 24px apart: Tailwind's table collapse had been dropping the spacing. A tight group (`data-ring="inside"`, now on the share buttons in the bar and the rail) draws the ring inside the slab, following the slant: a ring, a gap in the ground's colour, then the face. The new shots `primitives--*` (cluster row) and `appearance--bar-focus-*` show it under a real keyboard focus.
+- **Share tooltip.** Under Persona 4 it opens to the right, out on the stage, 24px past the bar and level with its trigger. The watch chips' tooltips do the same. `out-on-stage.ts` does this. The other appearances keep their side.
+- **Avatar menu.** The yellow slash marks the keyboard cursor only (`:focus-visible`). Pointer hover is yellow lettering, underlined. On the slash, the hollow diamond turns ink. The chosen diamond stays filled wherever the cursor is. A new shot, `menu-keyboard-checked`, has the cursor on the chosen item. The keyboard shots now step to a radio item instead of pressing a fixed number of keys.
+- **Ghost button.** Hover is a white plate with ink on it. Pressed, or holding a menu open, it is ink with yellow (yellow with ink on ink), as the watch chips are. The orange plate is gone.
+- **Disabled.** One recipe for every control: olive on a pale wash, with no offset and no fading (`--p4-off*` in tokens.css). The filled button is an olive plate. A button marked `disabled:opacity-100` (a state, as "Webcam live") keeps its look.
+- **"You" states shot.** The two rings were a capture artifact: it forced focus on the chosen radio in both groups. It now gives Appearance one real keyboard focus. While the keyboard is in the group, the chosen segment inverts to chartreuse with ink (R14).
+- **Smaller fixes.**
+  - At xs and sm, the slant run is added to the side padding.
+  - Forget (`data-action="forget"`) is the ink text slab.
+  - A link's hover thickens its underline to 4px, in orange.
+  - The specimen shows the icon sizes as secondary slabs, plus a ghost icon in each state.
+- **Not changed: the 8px yellow frame around the dark stage.** The frame is `Room.svelte`'s `py-2 pr-2` gutter, which predates this ticket and shows the page's ground. This ticket only made that ground yellow. A full-bleed stage is ticket 05's (Bible §7, Stage).
+- **Checks.** Dark and Light are unchanged against `p4-03-before`. The same 5 shots differ as in round 1, and they are byte-identical to round 1's. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass: 590 Vitest tests and 87 Playwright tests.

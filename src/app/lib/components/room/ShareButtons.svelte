@@ -12,6 +12,7 @@
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
+  import { outOnStage } from "./out-on-stage.js";
 
   let {
     compact = false,
@@ -38,10 +39,11 @@
   const screenLabel = $derived(screenStarting ? t().room.shareButtons.startingScreen : labels.screen);
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
   const keyed = $derived(labels.keyed);
+  let screenButton = $state<HTMLElement | null>(null);
 </script>
 
 {#if compact}
-  <div class="grid gap-1.5">
+  <div class="grid gap-1.5" data-ring="inside">
     <IconButton
       label={screenLabel}
       key={keyed ? "S" : undefined}
@@ -68,7 +70,7 @@
   </div>
 {:else}
   <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows in longer locales. -->
-  <div class="flex flex-wrap gap-1.5">
+  <div class="flex flex-wrap gap-1.5" data-ring="inside">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
     <Tooltip.Root>
@@ -76,6 +78,7 @@
         {#snippet child({ props })}
           <Button
             {...props}
+            bind:ref={screenButton}
             variant={screenLive ? "secondary" : "default"}
             class={["flex-1", screenLive && "disabled:text-muted-foreground disabled:opacity-100"].filter(Boolean).join(" ")}
             disabled={screenLive || screenStarting}
@@ -86,7 +89,7 @@
           </Button>
         {/snippet}
       </Tooltip.Trigger>
-      {#if keyed}<Tooltip.Content side="top">{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
+      {#if keyed}<Tooltip.Content {...outOnStage(() => screenButton, "top")}>{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
     </Tooltip.Root>
     <Button
       variant="secondary"

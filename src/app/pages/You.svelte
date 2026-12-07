@@ -256,6 +256,7 @@
                 <Button
                   variant="destructive"
                   size="sm"
+                  data-action="forget"
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >

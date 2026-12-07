@@ -4,6 +4,7 @@
   import { Button, type ButtonSize, type ButtonVariant } from "$lib/components/ui/button/index.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { outOnStage } from "./room/out-on-stage.js";
 
   let {
     label,
@@ -13,6 +14,7 @@
     variant = "ghost",
     size = "icon-sm",
     side = "bottom",
+    onStage = false,
     pressed,
     disabled = false,
     class: className,
@@ -26,11 +28,15 @@
     variant?: ButtonVariant;
     size?: ButtonSize;
     side?: "top" | "right" | "bottom" | "left";
+    /** In the bar: under Persona 4 the tooltip opens out on the stage instead (out-on-stage.ts). */
+    onStage?: boolean;
     pressed?: boolean;
     disabled?: boolean;
     class?: string;
     children: Snippet;
   } = $props();
+
+  let button = $state<HTMLElement | null>(null);
 </script>
 
 <Tooltip.Root>
@@ -38,6 +44,7 @@
     {#snippet child({ props })}
       <Button
         {...props}
+        bind:ref={button}
         {href}
         {onclick}
         {variant}
@@ -52,7 +59,7 @@
       </Button>
     {/snippet}
   </Tooltip.Trigger>
-  <Tooltip.Content {side}>
+  <Tooltip.Content {...onStage ? outOnStage(() => button, side) : { side }}>
     {label}
     {#if key}<Kbd>{key}</Kbd>{/if}
   </Tooltip.Content>
