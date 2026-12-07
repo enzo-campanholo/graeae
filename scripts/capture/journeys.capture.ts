@@ -66,7 +66,7 @@ function sent({ fps = 60, software = false } = {}): StatsEntry[] {
 }
 
 test("every state of the room and the owner page the samples lack", async ({ browser, baseURL }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_800_000);
 
   // A stranger: every address is "nothing here", a refused setup secret included.
   const stranger = await (await newBrowser(browser, baseURL)).newPage();
