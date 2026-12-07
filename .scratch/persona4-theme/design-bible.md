@@ -47,8 +47,8 @@ The colours were sampled from the 1080p and 4K references (3×3 averages). Token
 | `--p4-white` | `#FFFFFF` | Outlines, labels on ink |
 | `--p4-paper` | `#FFFDF0` | Inspector card |
 | `--p4-orange` | `#FF7A00` | Nameplate start, active tab, present-row foot and avatar ring, the inspector's hard offset on the dark ground (R16, R12) |
-| `--p4-orange-deep` | `#F95900` | Hard offset shadows on yellow, the caption HUD's foot |
-| `--p4-tile` | `linear-gradient(180deg, #FF9636, #F26200 48%, #D84A00)` | Skill-tile backing (R41): header commands, choice-card glyphs, the icon sheet's tile state |
+| `--p4-orange-deep` | `#F95900` | Hard offset shadows on yellow, the caption HUD's offset |
+| `--p4-tile` | `linear-gradient(180deg, #FF9636, #F26200 48%, #D84A00)` | Skill-tile backing (R41): header commands (`.ib.skill`), choice-card glyphs, the icon sheet's skill state |
 | `--p4-chev-olive` | `#B8B000` | Channel-switch wipe stroke (R29) |
 | `--p4-chev-maroon` | `#8E0B3A` | Channel-switch wipe stroke (R29) |
 | `--p4-chev-cream` | `#F6EFA8` | Channel-switch wipe stroke (R29) |
@@ -65,6 +65,7 @@ The colours were sampled from the 1080p and 4K references (3×3 averages). Token
 | `--p4-khaki-a` | `#5D4E2F` | Dialogue body top (R16) |
 | `--p4-khaki-b` | `#7E6A43` | Dialogue body bottom. Sampled `#937C50`, darkened so white text holds 5.2:1 |
 | `--p4-nameplate-ink` | `#542A04` | Nameplate text (R16). 4.7:1 at the orange end, about 10:1 at the yellow end |
+| `--p4-help` | `#C43E00` | You's help line (R14's red-orange caption over the foot). Large text only: 4.4:1 on yellow, 3.7:1 on the warm bottom |
 | `--p4-night-a` / `-b` | `#2400B8` / `#0E007E` | Title-screen night (R31). Plain pages' backdrop |
 | `--p4-static` | `#2E5359` | Midnight Channel static tint (R34) |
 | `--p4-stage` | `#0E0E11` | Stage ground |
@@ -111,7 +112,7 @@ These are the sampled stripes, left to right across R01's pause band, as percent
 
 The band appears as `--candy` (90°) and `--candy-y` (180°, a shorter list) in `p4.css`. It appears in exactly four places:
 - the Owner band, full height from the screen's left edge, with a warm centre (§4);
-- the You header;
+- the You foot (horizontal stripes under the title);
 - the avatar menu separator;
 - a 14px edge where the bar meets the stage, in 2px stripes (red, cream, yellow, orange, green, cyan, pink), so it reads as R01's band and not as a hairline.
 
@@ -162,12 +163,13 @@ The token is `--font-display` (the default is the body sans), overridden to M PL
 
 | Use | Style |
 |---|---|
-| Selected nav label (it is the Owner page's title; the sheet repeats no title) | 56, 900, outlined |
+| Selected nav label (it is the Owner page's title; the sheet repeats no title) | 66, 900, outlined, nudged 6px right (R01's "Skill" is about 1.8× "Item") |
 | Nav labels | 40, in fixed 70px slots |
-| You title | 76 |
+| You title | 96, on the foot band |
 | Party heading | 30/1, 900, outlined, title case |
 | Choice-card name (empty stage) | 24, 900 |
-| You row labels and tabs | M PLUS Rounded 800, 17 and 15, title case |
+| You row labels and tabs | M PLUS Rounded 800, 21 and 22, title case; row descriptions M PLUS 1p 14; segments and the name field 17 |
+| You help line | M PLUS Rounded 800, 24, `--p4-help` |
 | Room ribbon | Barlow 27, 800 italic |
 | Headings | Barlow 18–19, 800 italic, uppercase, +0.04em |
 | Body | M PLUS 1p 15/1.35 |
@@ -176,7 +178,7 @@ The token is `--font-display` (the default is the body sans), overridden to M PL
 
 Nothing reads below 12px: secondary lines are 13px, Chakra scales and tags 12px.
 
-At 768px height (`@media (max-height: 800px)`), the titles drop about 15%: 48, 34 (in 58px slots) and 64.
+At 768px height (`@media (max-height: 800px)`), the titles drop about 15–20%: selected 54, nav labels 32 (in 58px slots), You title 78; You's tabs 18, row labels 18, segments 15, help line 20.
 
 **Outline recipe** (the white-edged labels; checked in Chromium):
 
@@ -209,13 +211,13 @@ clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
 - **Nameplate:** a ribbon with `linear-gradient(90deg, #FF7A00, #F7A200 35%, #FFD60F 70%, #FDF01C)`, brown 800 text and 14px left padding. It is used on tile captions, the inspector header and the dialogue title.
 - **Location ribbon** (the room name): an ink ribbon with white Barlow 800 italic text. Under it, a 5px orange→yellow strip offset 6px. A "CH-01" stamp, white with a 2px ink shadow and rotated −6°, sits at its top right. The stamp is decorative (`aria-hidden`) and its number is the room's 1-based position in the list.
 - **Hard offset shadow:** `6px 6px 0` in `--p4-orange-deep` on yellow, and in ink on paper and on white. For slanted plates it is a second plate translated `4px 4px` (a box-shadow would be clipped). On hover the element lifts `-2px,-2px` and the shadow grows to 6px; on press it sinks `+3px`.
-- **CRT bezel** (around stage pictures): an 8px chassis lifted off the dark stage so it reads as a TV set, `border-radius: 16px`, `linear-gradient(160deg, #5C5C66, #36363E 32%, #1E1E23 72%, #2A2A30)`, a 1px `#7C7C88` inner hairline, a 2px white-at-22% top highlight and a 2px black keyline. The picture inside keeps `border-radius: 3px` and a 2px near-black edge. A followed tile adds a 6px yellow ring to the bezel.
+- **CRT bezel** (around stage pictures): an 8px chassis lifted off the dark stage so it reads as a TV set, with a legible shoulder like R21's drawn boundary. Radius `22px 22px 14px 14px` (rounder on top); `linear-gradient(176deg, #6C6C78, #4A4A54 16%, #2C2C33 58%, #1D1D22 86%, #2E2E35)`, so the top band is clearly lighter; a 1px `#8A8A96` inner hairline, a 3px white-at-36% top highlight, a 3px black-at-45% bottom shade, a 3px black keyline and a `0 12px 0 -4px` drop under the chin. The picture inside keeps `border-radius: 3px` and a 2px near-black edge. A followed tile adds a 7px yellow ring and a 2px ink keyline outside it.
 - **Standby CRT** (the empty stage only, R34): a round-shouldered set, radius `46px 46px 34px 34px`, the same lifted grey. The screen is curved (`border-radius: 38px / 30px`) and holds the SMPTE bars, with blue-green static (`--p4-static`, noise plus scanlines) thickening towards the glass edge through a radial mask. A 40px chin carries the channel (`CH-01`, yellow Chakra on ink) and two round knobs. Watched pictures never get this treatment.
-- **Candy band** (Owner): `background: var(--candy)` running full height from x=0, no frame but a 4px ink rule against the sheet. A `::before` warm centre (22%–74% of the width) holds a yellow→orange gradient and one curved white accent stroke, so the outlined labels sit on calm colour; `isolation: isolate` keeps it under them.
+- **Candy band** (Owner): `background: var(--candy)` running full height from x=0, no frame but a 4px ink rule against the sheet. A `::before` warm centre (16%–74% of the width; the labels start on it, never on the edge stripes) holds a yellow→orange gradient and one curved white accent stroke, so the outlined labels sit on calm colour; `isolation: isolate` keeps it under them.
 - **Equalizer** (R01, R11): wide rounded pills (120×38, `rx` 14) stacked in five columns of 2–5, drawn as one inline SVG in `--p4-pale` at 75%, faded in from the left with a mask, at the bottom right of a sheet. Decorative, `pointer-events: none`.
-- **Skill tile** (R41): a rounded square (`border-radius: 6px`) in `--p4-tile`, a 2px white inner keyline, a 2px ink outer edge and a darker 4px foot; a white glyph. Hover turns it white with an ink glyph; press turns it ink with a yellow glyph. Used for the bar header's commands and as a static backing (`.itile`) on choice cards.
+- **Skill tile** (R41): a rounded square (`border-radius: 6px`) in `--p4-tile`, a 2px white inner keyline, a 2px ink outer edge and a darker 4px foot; a white glyph. Hover turns it white with an ink glyph; press turns it ink with a yellow glyph. Used for the bar header's commands and as a static backing (`.itile`) on choice cards. The header class is `.ib.skill`, never `.tile`: the stage's `.tile` is a flex column and would push the glyph off centre.
 - **Party plate** (present rows, R21/R25): a pale plate behind the row that starts under the avatar's centre, white→`--p4-pale-2`, with a 3px orange foot and a parallelogram cut. Hover is white with an orange-deep foot. The avatar carries a 4px orange outer ring. Absent rows stay flat and grey.
-- **Caption HUD** (R21/R25): one ink ribbon under the picture holding the nameplate, the kind (white Barlow with its icon) and Chakra tags, with a 3px orange-deep foot. Nothing else sits on the caption row except the hover strip (§7).
+- **Caption HUD** (R21/R25): one ink ribbon hanging off the bezel's chin (`margin-top: -5px`, 14px in from the bezel's sides, above it in z-order) so it reads as part of the set. It holds the nameplate, the kind (white Barlow with its icon) and Chakra tags, with a 2px black inner keyline. Its orange-deep offset is `drop-shadow(4px 4px 0)` on a `.hudw` wrapper, since `clip-path` would cut a box-shadow. The nameplate here is 18px on yellow with only a 7px orange tab and a 3px amber step at its left, so the name holds 8.7:1 or more. Nothing else sits on the caption row except the hover strip (§7), and nothing touches the picture.
 - **Halftone:** `radial-gradient(circle, rgb(249 89 0 / .32) 1.1px, transparent 1.7px) 0 0 / 7px 7px`, masked to fade in towards the bottom of the bar.
 - **Scanlines** (stage ground only): `repeating-linear-gradient(0deg, rgb(255 255 255 / .028) 0 1px, transparent 1px 3px)`.
 - **Rotated prompt** (R43, the game's "× Back"): a round white Chakra key cap and an outlined Barlow label, rotated −8° from the bottom right. It is a real button (Close/Back). Only one Esc prompt is ever visible: while a confirm is open, the surface's prompt behind it hides.
@@ -232,10 +234,10 @@ Measured at 10 fps off R28, R29 and R39, and the 1080p60 menu capture:
 |---|---|---|---|
 | Hover wipe (ink chip, menu highlight) | 110–140ms | `cubic-bezier(.2,.9,.1,1)` | `transform: scaleX(0→1)` from the left on a pseudo-element |
 | Button lift / press | 140ms | same | transform only |
-| Overlay panel in | 240ms | `cubic-bezier(.16,1,.3,1)` | `translateX(-28px)` and opacity |
+| Confirm panel in | 240ms | `cubic-bezier(.16,1,.3,1)` | `translateX(-28px)` and opacity. You and Owner do not slide: they enter by the wipe's reveal |
 | Avatar menu in | 160ms | snap | `translate(-6px,-6px)` |
 | Confirm band in | 220ms | out | `scaleX(0→1)` from the left on the unrotated band |
-| **CRT channel-switch wipe** | **240ms** total | `cubic-bezier(.45,0,.35,1)` | Nested chevrons (R29) pointing the way they travel sweep left→right, from `translateX(-64vw)` to `100vw`. Back to front: a 24vw yellow field, then olive 4vw, maroon 1.6vw, cream 4.4vw and amber 4.4vw strokes, each a chevron with a 34vh point. **No ink.** One static burst (`feTurbulence` noise tinted `#2E5359` plus scanlines) plays in 6 steps on the **entering panel only**, peaking at 0.85 opacity at 30% |
+| **CRT channel-switch wipe** | **240ms** total | `cubic-bezier(.45,0,.35,1)` | Nested chevrons (R29) pointing the way they travel sweep left→right, from `translateX(-64vw)` to `100vw`. Back to front: a 24vw yellow field, then olive 4vw, maroon 1.6vw, cream 4.4vw and amber 4.4vw strokes, each a chevron with a 34vh point. **No ink.** The entering surface is revealed behind the chevrons: `clip-path: inset(0 152% 0 0)` → `inset(0 -12% 0 0)` on the same timing, so the old screen stays visible ahead of the strokes and the new one trails them. One static burst (`feTurbulence` noise tinted `#2E5359` plus scanlines) plays in 6 steps on the **entering panel only**, masked to a 30vw band that rides just behind the chevrons (`mask-position` −84vw → 80vw); its opacity is 0.8 at the start, 0.6 at 40%, 0.15 at 75% and 0 from 85%, so the settled screen is clean |
 | Live dot / reconnecting blink | 1.2–1.6s | `steps(2)` | Opacity only |
 
 **CRT wipe rules:**
@@ -246,6 +248,7 @@ Measured at 10 fps off R28, R29 and R39, and the 1080p60 menu capture:
 - Triggers: opening You, opening Owner, switching an owner section, entering a room.
 - Not on: tooltips, menus, confirms, or the stage changing. A confirm brings its own band-in instead.
 - The static never covers the bar's preview or a watched picture: it is a `::after` on the entering panel (`.ov.wiping .panel-in::after`).
+- The reveal (`.ov.wiping.entering`) runs only when a surface opens; switching an owner section keeps the sheet in place and plays the chevrons and static over it.
 - Each chevron is one `clip-path` polygon: `(x,0) (x+t,0) (x+t+d,50%) (x+t,100%) (x,100%) (x+d,50%)`, with `x` and `t` from the table above and `d = 34vh`.
 - Review stills: `wipe=start|mid|end` freezes it at 30%, 50% and 70% (a negative `animation-delay`, paused), and the capture adds the settled frame and the reduced-motion frame beside them.
 
@@ -313,10 +316,10 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 | Surface | Component(s) | Persona 4 treatment |
 |---|---|---|
 | Bar | `Bar`, `data-slot=bar` | Field gradient with halftone fading in at the foot; a 14px candy edge against the stage (§2.3). Width stays 316px |
-| Bar header | `BarHeader` | The same four controls. The three icon commands are skill tiles (§4): orange, white glyph; hover white with an ink glyph; pressed ink with a yellow glyph. The avatar trigger adds a white halo |
+| Bar header | `BarHeader` | The same four controls. The three icon commands are skill tiles (§4, class `.skill`, glyph centred): orange, white glyph; hover white with an ink glyph; pressed ink with a yellow glyph. The avatar trigger adds a white halo |
 | Room name | `BarHeader` h1 | Location ribbon plus a CH-nn stamp (§4). Long names ellipsize inside the ribbon |
 | People heading | `PeopleHeading` | "Party" in outlined M PLUS Rounded 900 at 30px, title case (it is the bar's one display heading). The count is Chakra yellow-on-ink in a slanted pill. "Not here" stays Barlow 800 italic uppercase in `--p4-dim` |
-| Watch shortcuts | `Shortcuts` | Three slab chips (34×28). Pressed is an ink fill with a yellow glyph. The tooltip shows the label |
+| Watch shortcuts | `Shortcuts` | Three slab chips (34×28). Pressed is an ink fill with a yellow glyph. The tooltip shows the label and opens **upward**, so it never covers the first row's "YOU" tag |
 | Person row | `PersonRow` | 42px. Present members sit on a party plate with an orange-ringed avatar (§4); hover whitens the plate. Followed is the slash selection (§4) with a 5px yellow avatar ring and a cyan pip. Absent rows are flat, grey and desaturated |
 | Share toggles on a row | `PersonRow` | A 30×28 cell. Unwatched: ink glyph at 60%. Watched: a cyan glyph on an ink tile with a cyan keyline. On the followed row: an ink glyph on a cyan tile. Reconnecting: a red glyph blinking |
 | Tags | `PersonRow` | Chakra uppercase boxed tags. "reconnecting" is white on red |
@@ -331,12 +334,12 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 | Surface | Component(s) | Persona 4 treatment |
 |---|---|---|
 | Stage | `Stage` | `--p4-stage` with scanlines and a vignette, 40px clear of the bar's candy edge. Tiles keep the existing layout maths |
-| Tile | `StageTile`, `WatchedPicture` | Lifted CRT bezel around the picture (§4). The picture stays rectangular, `object-fit: contain`, `#000` letterbox. A followed tile gets a 6px yellow ring |
-| Caption | `StageTile` | 32px, 12px under the bezel. One caption HUD (§4): nameplate (name), the kind in white Barlow with its icon, Chakra tags (`muted`, `video only`, resolution). Lower quality uses an amber tag |
+| Tile | `StageTile`, `WatchedPicture` | Lifted CRT bezel around the picture (§4). The picture stays rectangular, `object-fit: contain`, `#000` letterbox. A followed tile gets a 7px yellow ring with an ink keyline |
+| Caption | `StageTile` | 32px, hanging off the bezel's chin (5px overlap, 14px in) with an orange-deep offset, so caption and set read as one object. One caption HUD (§4): nameplate (name, 18px on yellow), the kind in white Barlow with its icon, Chakra tags (`muted`, `video only`, resolution). Lower quality uses an amber tag |
 | Hover controls | `StageTile`, `QualityChoice`, `ShareAudio` | In the caption row at the right, **never over the picture**: a solid ink strip with a slanted left edge and a yellow foot. Mini buttons go yellow on hover. Quality reads `AUTO` in Chakra. Fades in (opacity only, no transform) over 140ms on hover or focus-within |
 | "Click for sound" | `WatchedPicture` | An ink slab button, centred low, with a yellow speaker glyph. Never dims the picture |
 | Focused tile and strip | `Stage` | Same tile. Strip thumbnails get a 2px ink bezel; the current one gets a yellow ring. Scroll stays native |
-| Empty stage | `StageEmpty`, `StageChoice` | Standby channel: SMPTE bars in the standby CRT (§4; 760px max, 600px at 768 high). With shares live, the heading counts them ("3 shares on air", Barlow 800 italic) over grey hint text and choice cards (236×136) as yellow slanted plates with an orange offset shadow: a skill-tile glyph and the kind in Chakra 14px, the name in M PLUS Rounded 900 at 24px. With no shares, the heading is "No signal yet.", the hint says no one is sharing, and there are no cards |
+| Empty stage | `StageEmpty`, `StageChoice` | Standby channel: SMPTE bars in the standby CRT (§4; 760px max, 600px at 768 high). With shares live, the heading counts them ("3 shares on air", Barlow 800 italic) over grey hint text and choice cards (236×136) as yellow slanted plates with an orange offset shadow: a skill-tile glyph and the kind in Chakra 14px, the name in M PLUS Rounded 900 at 24px. With no shares, the heading is "No signal yet.", the hint says no one is sharing, and there are no cards. The chin always reads the plain room channel ("CH-01"), with no dash or share count |
 | Budget strip | `BudgetStrip` | Red ribbon band, white text, "OFF AIR" white stamp, yellow underlined action link |
 | Reconnecting pill | `Stage` | Red ribbon pill, centred, with a white square ticking in steps |
 | Sample scenes | `SampleScene` | Unchanged; these are pictures |
@@ -345,23 +348,24 @@ Every graeae surface, its component, and what it becomes. `data-slot` names foll
 
 | Surface | Component(s) | Persona 4 treatment |
 |---|---|---|
-| Overlay frame | `Overlay` | You: a scrim `rgb(6 6 8 / .8)`. Owner: an opaque full-screen stage ground (scanlines, vignette), no frame; nothing of the room shows. Confirm: no scrim. Panels slide in over 240ms with the CRT wipe. No `transform` stays on the panel after the animation (it ends at `none`), so portals inside are safe |
-| You | `You`, `data-slot=overlay-panel` | Config menu (R12–R14): a 92px candy header with "You" outlined in violet and an "Esc Back" prompt; an ink tab strip of section jump links; then rows with a right-aligned label (and its description) beside the value |
-| You tabs | `You` | Rounded grey blocks (`#45454C`, radius 6) in M PLUS Rounded 800 15px, title case. The current one is orange with a white keyline |
-| You rows | `Section` | Uniform pale rounded bands (radius 5), 6px apart; labels in M PLUS Rounded 800 17px. Only the row holding focus (`:focus-within`) turns ink, with an orange left rule, white text and `--p4-hp` descriptions. It stays inside the panel's edge. No row is ink without focus |
-| Segmented controls | `You` (Appearance, Language) | Rounded blocks (radius 6) in M PLUS 1p 700, title case, with a 2px ink keyline. Hover is white with an orange foot. The chosen one is ink with chartreuse text; inside the focused ink row, it is chartreuse with ink text. Appearance lists **Dark, Light, Match system, Persona 4** |
+| Overlay frame | `Overlay` | You and Owner: opaque and full screen, no frame; nothing of the room shows. You is the yellow field; Owner is the stage ground (scanlines, vignette). Both enter by the CRT wipe's reveal. Confirm: no scrim; its panel slides in over 240ms. No `transform` stays on the panel after the animation (it ends at `none`), so portals inside are safe |
+| You | `You`, `data-slot=overlay-panel` | Config screen (R12–R14), full screen on the yellow field, top to bottom: a full-width 64px ink tab strip of section jump links (54px at 768 high); flipped equalizer lozenges at the top left; the rows, right-aligned (`min(1180px, 100% − 96px)`, 48px from the right; 940px at 768 high); a help line; then a 92px foot of horizontal candy stripes under a 4px ink rule, with "You" outlined in violet at 96px overlapping it at the left and the "Esc Back" prompt at the right. The DOM keeps the title first; CSS `order` puts it at the foot. **Nothing is focused on open**, so no row is ink until the keyboard moves |
+| You tabs | `You` | Rounded grey blocks (`#45454C`, radius 6) in M PLUS Rounded 800 22px, title case. The current one is orange with a white keyline. "Current" follows the keyboard: focus entering a section's row (or a tab click) moves `aria-current` to that section's tab, so the tab and the ink row always agree. With nothing focused, Name is current |
+| You help line | `You` | One line right-aligned above the foot, M PLUS Rounded 800 24px in `--p4-help` (R14's caption). It says what the current section does ("Type a new name, then save it.", "Pick how graeae looks in this browser.") and changes with the current tab |
+| You rows | `Section` | Uniform pale rounded bands (radius 5), 12px apart with 26px of vertical padding (6px and 11px at 768 high); a 300px right-aligned label column (220px at 768) with labels in M PLUS Rounded 800 21px and 14px descriptions. Only the row holding the **keyboard** cursor (`:has(:focus-visible)`) turns ink, with an orange left rule, white text and `--p4-hp` descriptions; a mouse click never paints it. The focused control inside it gets its own 3px yellow ring, 3px out, so the row says where you are and the ring says which control. It stays inside the panel's edge |
+| Segmented controls | `You` (Appearance, Language) | Rounded blocks (radius 6, 40px tall) in M PLUS 1p 700 17px, title case, with a 2px ink keyline. Hover is white with an orange foot. The chosen one is ink with chartreuse text; inside the focused ink row, it is chartreuse with ink text, and the focused one adds the yellow ring. Appearance lists **Dark, Light, Match system, Persona 4** |
 | Display name, device link | `You` | White field with a 2px ink keyline, Save text slab. The device-link panel is a paper card with an ink offset and the link in Chakra |
 | Devices | `You` | Rows with a 3px ink left rule on white at 55%; Forget is a text slab |
 | Avatar menu | `YouMenu` | Ink popup with a white keyline and an orange offset. The name block has a yellow Chakra role. The highlighted item is a yellow slanted bar with ink text, wiping in. The separator is a 5px candy band. "Appearance" label is in `--p4-hp`. Radio checks are yellow diamonds |
 | Tooltips | `tooltip-content` | Ink chip ribbon-cut on the right, white 13px text, yellow slanted key cap, orange drop shadow. Portalled; never inside a transformed ancestor |
-| Owner | `Owner`, `data-slot=owner-nav` | Pause menu (R01–R04), full screen: a 320px candy band (268px at 768 high) runs full height from x=0 and holds the section labels, stacked and outlined, each in a fixed 70px slot (58px) so selecting one never moves the others (40px; the current one 56px, nudged right, with an ink chevron cursor). The current description sits in a help zone anchored low on the band (an ink box with a white offset, sized for the longest description), right above the usage HUD. Then the yellow sheet (no visible title: the selected label is the title, a visually hidden heading keeps the name) and the inspector right beside it. The Esc prompt sits at the bottom right |
-| Usage meter (nav) | `UsageMeter` | HUD bar (R42): an ink plate with "Usage" in Barlow and "62 / 100 GB" in Chakra. The bar is beveled and ribbon-cut, with a fill gradient: chartreuse under 80%, amber from 80%, red from 95%. A white tick marks 80% |
+| Owner | `Owner`, `data-slot=owner-nav` | Pause menu (R01–R04), full screen: a 352px candy band (`--owner-band`; 300px at 768 high) runs full height from x=0 and holds the section labels, stacked and outlined, starting 68px in (56px at 768) so they sit on the warm centre rather than the edge stripes, each in a fixed 70px slot (58px) so selecting one never moves the others (40px, 32px at 768; the current one 66px, 54px at 768, nudged 6px right, with a 24×30 ink chevron cursor at x=34). The inspector column is `--owner-side`, 400px (330px). The current description sits in a help zone anchored low on the band (an ink box with a white offset, sized for the longest description), right above the usage HUD. Then the yellow sheet (no visible title: the selected label is the title, a visually hidden heading keeps the name) and the inspector right beside it. The Esc prompt sits at the bottom right |
+| Usage meter (nav) | `UsageMeter` | HUD bar (R42): an ink plate with "Usage" in Barlow and "62 / 100 GB" in Chakra. The bar is beveled and ribbon-cut, with a fill gradient: chartreuse under 80%, amber from 80%, red from 95%. An amber tick marks 80% |
 | People | `People` (owner) | Two-line rows (name, then rooms, devices, last visit), alternate banding, and a Chakra "here" mark with a green dot. The selected row is the ink slash bar, with `--p4-hp` secondary text |
 | Inspector | `Inspector` | An upright paper card with an ink keyline and an 8px orange offset (§4); no tilted plate. The header holds avatar plus nameplate. Sections have dashed rules and Barlow headings with an orange diamond. Checkboxes are ink squares with a yellow check. Actions sit at the foot ("Remove from graeae" as a red text slab, red fill on hover/focus) |
 | Invites | `Invites`, `Invite` | Rows show pending invites with "Copy link" and an `x` red slab. The inspector holds "New invite": a name field, room checks, and a primary slab "Create and copy link" |
 | Rooms | `Rooms` (owner) | Rows with a channel-number tile (ink/yellow Chakra), the name and address, and a red "On air" tag with the live count when shares are live. The inspector holds rename, address (Chakra in a pale well, copy) and access checks |
-| Usage | `Usage` | A big HUD bar (26px): the used fill, the projection hatched to month's end, a white "today" tick, 80% and 95% marks in amber and red. Statement rows alternate bands (label in M PLUS 700, value in Chakra). The inspector holds budget and reset-day fields with notes |
-| Removal / raise confirm | `ConfirmDialog`, `RemovalConfirm`, `RaiseConfirm` | Dialogue box (R16, R19), no scrim and no wipe: behind it, one opaque amber band with a 7px ink edge, cut on a diagonal by `clip-path` (never rotated), running in from the screen's left edge to 18% past the box and scaling in from the left. Nameplate title; khaki body with white 17px text and an orange continue ring (decorative); a yellow choice bar offset right. **Cancel is focused on open** (the keyboard cursor: an ink plate with yellow text and a ▶). Hover follows the cursor rule (§9): an underline and a light tint in the choice's colour, no ▶. Remove/Raise is red text; with the cursor on it, a red fill with white text. ←/→ move between choices; Escape cancels. The surface's own Esc prompt hides while the confirm is open |
+| Usage | `Usage` | A big HUD bar (26px) on a GB axis. Solid is used so far; hatched is the projection to month's end. The hatch is drawn across the whole track in the band colours (chartreuse, amber from 80%, red from 95%) and clipped to used→projected, so a forecast that crosses a line changes colour where it crosses. A white "Now" pole with a flag stands exactly where solid meets hatch (it is current use, not the calendar). 80% and 95% marks in amber and red, labelled in GB under the bar with 0 at the left, and a legend (solid chartreuse "Used 62 GB", hatched "Projected 91 GB") at the right. Statement rows alternate bands (label in M PLUS 700, value in Chakra). The inspector holds budget and reset-day fields with notes |
+| Removal / raise confirm | `ConfirmDialog`, `RemovalConfirm`, `RaiseConfirm` | Dialogue box (R16, R19), no scrim and no wipe: behind it, one opaque amber band with a 7px ink edge, cut on a diagonal by `clip-path` (never rotated), running in from the screen's left edge to 40px past the box and scaling in from the left, so it never reaches the inspector. The box is centred over the sheet (the overlay pads by `--owner-band` and `--owner-side`). While it is open, the background is quieted: the sheet's head, list and statement and the inspector's contents drop to 28% opacity, and the nav's chevron cursor hides, so the only cursor and the only bright action are the dialogue's. Nameplate title; khaki body with white 17px text and an orange continue ring (decorative); a yellow choice bar offset right. **Cancel is focused on open** (the keyboard cursor: an ink plate with yellow text and a ▶). Hover follows the cursor rule (§9): an underline and a light tint in the choice's colour, no ▶. Remove/Raise is red text; with the cursor on it, a red fill with white text. ←/→ move between choices; Escape cancels. The surface's own Esc prompt hides while the confirm is open |
 
 ### Pages and marks
 
@@ -428,4 +432,4 @@ Each state comes from `prototype/index.html?…`:
 | `lang=pt` | Brazilian Portuguese |
 | `motion=0` | No entrance animation (stills) |
 
-`capture.mjs` shoots all of these at 1920×953 and 1366×768, with the hover, focus and press states, plus a contact sheet per size and a wipe strip per size (start, mid, end, settled after a real click, reduced motion).
+`capture.mjs` shoots all of these at 1920×953 and 1366×768, with the hover, focus and press states (including `you-focus-name` and `you-focus-segment`, a keyboard focus on the chosen Appearance segment), plus a contact sheet per size and a wipe strip per size (reduced motion, start, mid, end, settled after a real click), cropped to the thumbnails.

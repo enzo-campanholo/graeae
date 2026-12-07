@@ -42,6 +42,7 @@ const shots = [
   ["owner-reduced-motion", "", async (p) => { await p.emulateMedia({ reducedMotion: "reduce" }); await p.click("#to-owner"); }],
   ["you", "?motion=0&view=you"],
   ["you-focus-name", "?motion=0&view=you", async (p) => { await p.focus("#name-field"); }],
+  ["you-focus-segment", "?motion=0&view=you", async (p) => { await p.keyboard.press("Shift"); await p.focus("#c-appearance [aria-checked=true]"); }],
   ["you-hover-segment", "?motion=0&view=you", async (p) => p.hover("#c-language .seg button:nth-child(2)")],
   ["confirm", "?motion=0&view=confirm"],
   ["confirm-hover-remove", "?motion=0&view=confirm", async (p) => p.hover("#opt-remove")],
@@ -80,7 +81,7 @@ const sheet = async (name, list, cols) => {
   const html = `<html><body style="margin:0;background:#222;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px;padding:6px">${cells}</body></html>`;
   const htmlFile = resolve(out, `${name}.png.html`);
   writeFileSync(htmlFile, html);
-  const p = await browser.newPage({ viewport: { width: 2400, height: 800 } });
+  const p = await browser.newPage({ viewport: { width: 2400, height: 100 } /* fullPage grows it to the content: no empty canvas under a strip */ });
   await p.goto(pathToFileURL(htmlFile).href, { waitUntil: "load" });
   await p.screenshot({ path: resolve(out, `${name}.png`), fullPage: true });
   await p.close();

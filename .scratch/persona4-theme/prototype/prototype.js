@@ -50,6 +50,9 @@ const pt = {
   gb1000: "1.000 GB", cost0: "US$ 0,00", chromeWin: "Chrome no Windows", firefoxLinux: "Firefox no Linux",
   sharesOnAir: "3 transmissões no ar" /* P4 */, threeShares: "3 transmissões", noShares: "Ninguém está transmitindo ainda.",
   volume: "Volume", hearOnly: "Ouvir só esta", quality: "Qualidade", focus: "Focar", fullscreen: "Tela cheia", stopWatching: "Parar de assistir",
+  now: "Agora", legendUsed: "Usado", legendProj: "Previsto",
+  nameHelp: "Digite um novo nome e salve.", devicesHelp: "Esqueça um navegador que você não usa mais, ou adicione outro.",
+  appearanceHelp: "Escolha como o graeae aparece neste navegador.", languageHelp: "Escolha o idioma que o graeae usa aqui.",
 };
 const en = {
   peopleDesc: "Everyone you have let in, with their rooms, devices and last visit.",
@@ -57,6 +60,8 @@ const en = {
   roomsDesc: "Rename a room or make a new one. A room's address never changes.",
   usageDesc: "What members have watched this month, against your usage budget.",
   noShares: "No one is sharing yet.",
+  devicesHelp: "Forget a browser you no longer use, or add another.",
+  appearanceHelp: "Pick how graeae looks in this browser.", languageHelp: "Pick the language graeae uses here.",
 };
 const lang = q.get("lang") === "pt" ? "pt" : "en";
 const T = (k) => (lang === "pt" ? pt[k] : en[k]);
@@ -76,25 +81,26 @@ if (lang === "pt") for (const el of $$("[data-t-ph]")) el.placeholder = pt[el.da
 if (q.get("motion") === "0") document.documentElement.style.setProperty("--t-wipe", "0ms");
 
 // ---------- CRT channel-switch wipe ----------
-// The chevrons sweep over the whole screen; the static burst plays only on the entering
-// panel (`.ov.wiping .panel-in::after`), never over the bar's preview or a watched picture.
+// The chevrons sweep over the whole screen. Entering (`entering`), the new screen is revealed behind them
+// and the old one still shows ahead of them; the static is a band on the entering panel
+// (`.ov.wiping .panel-in::after`) riding just behind the chevrons, never over the bar's preview or a watched picture.
 // wipe=start|mid|end freezes it at 30%, 50% or 70% of its 240ms for stills.
 const wipe = $("#wipe");
 const freezeAt = { start: 0.3, mid: 0.5, end: 0.7 }[q.get("wipe")];
-function runWipe(ov) {
+function runWipe(ov, entering = false) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "0") return;
   if (freezeAt !== undefined) {
     document.documentElement.style.setProperty("--wipe-at", `calc(var(--t-wipe) * -${freezeAt})`);
     wipe.classList.add("run", "freeze");
-    if (ov) ov.classList.add("wiping", "freeze");
+    if (ov) { ov.classList.add("wiping", "freeze"); ov.classList.toggle("entering", entering); }
     return;
   }
   wipe.classList.remove("run");
-  if (ov) ov.classList.remove("wiping");
+  if (ov) ov.classList.remove("wiping", "entering");
   void wipe.offsetWidth;
   wipe.classList.add("run");
-  if (ov) ov.classList.add("wiping");
-  setTimeout(() => { wipe.classList.remove("run"); if (ov) ov.classList.remove("wiping"); }, 260);
+  if (ov) { ov.classList.add("wiping"); ov.classList.toggle("entering", entering); }
+  setTimeout(() => { wipe.classList.remove("run"); if (ov) ov.classList.remove("wiping", "entering"); }, 260);
 }
 
 // ---------- overlays ----------
@@ -105,7 +111,7 @@ function open(id, focusSel) {
   ov.classList.add("open");
   if (q.get("motion") === "0") $$(".panel-in", ov).forEach((p) => (p.style.animation = "none"));
   if (ov.classList.contains("confirm")) document.body.classList.add("confirm-open");
-  else runWipe(ov); // confirms take no wipe
+  else runWipe(ov, true); // confirms take no wipe
   const f = focusSel && $(focusSel, ov);
   if (f) f.focus();
 }
@@ -184,7 +190,7 @@ for (const mi of $$('.mi[role="menuitemradio"]', menu)) {
     for (const m of $$('.mi[role="menuitemradio"]', menu)) m.setAttribute("aria-checked", String(m === mi));
   });
 }
-$('.mi[role="menuitem"]', menu).addEventListener("click", () => { closeMenu(); open("#ov-you", ".seg [aria-checked=true]"); });
+$('.mi[role="menuitem"]', menu).addEventListener("click", () => { closeMenu(); open("#ov-you"); });
 document.addEventListener("click", (e) => {
   if (menu.classList.contains("open") && !menu.contains(e.target) && !avatarBtn.contains(e.target)) closeMenu();
 });
@@ -196,6 +202,19 @@ document.addEventListener("keydown", (e) => {
   const top = $$(".ov.open").pop();
   if (top) close(top);
 });
+
+// You: one location cue. The orange tab, the ink row and the help line all follow the section
+// that holds focus (or the tab last clicked); nothing else marks a section as current.
+const youHelp = $("#you-help");
+function currentSection(id) {
+  for (const t of $$("#ov-you .tab")) {
+    if (t.getAttribute("href") === `#${id}`) t.setAttribute("aria-current", "true");
+    else t.removeAttribute("aria-current");
+  }
+  youHelp.textContent = T(id.slice(2) + "Help");
+}
+$("#ov-you .cfg").addEventListener("focusin", (e) => { const row = e.target.closest(".crow"); if (row) currentSection(row.id); });
+for (const t of $$("#ov-you .tab")) t.addEventListener("click", () => currentSection(t.getAttribute("href").slice(1)));
 
 // segmented controls and checkboxes behave
 for (const seg of $$(".seg")) {
@@ -223,7 +242,7 @@ function showTip(el) {
   const r = el.getBoundingClientRect();
   const t = tip.getBoundingClientRect();
   let x = r.left + r.width / 2 - t.width / 2;
-  let y = r.bottom + 8;
+  let y = el.dataset.tipSide === "top" ? r.top - t.height - 8 : r.bottom + 8; // the watch chips open upwards, off the rows
   if (y + t.height > innerHeight - 8) y = r.top - t.height - 8;
   x = Math.min(Math.max(8, x), innerWidth - t.width - 8);
   tip.style.left = `${x}px`;
@@ -248,7 +267,6 @@ if (q.get("stage") === "empty") {
     $("#standby-h").textContent = lang === "pt" ? pt.noSignal : "No signal yet.";
     $("#standby .standby-copy p").textContent = T("noShares");
     $("#standby .choices").hidden = true;
-    $("#standby .chnum").textContent = "CH-01 · —";
     for (const s of $$(".row .shares")) s.remove();
     $(".own").remove();
   }
@@ -275,7 +293,7 @@ if (q.get("view") === "icons") {
   for (const sym of $$("svg symbol")) {
     const cell = document.createElement("div");
     cell.className = "icell";
-    const st = ["base", "tile", "hover", "watch", "danger", "off"]
+    const st = ["base", "skill", "hover", "watch", "danger", "off"]
       .map((s) => `<span class="st ${s}"><svg class="i l"><use href="#${sym.id}"/></svg></span>`).join("");
     cell.innerHTML = `<svg class="i xl"><use href="#${sym.id}"/></svg><div class="states">${st}</div><div class="states"><span class="st base"><svg class="i s"><use href="#${sym.id}"/></svg></span><span class="st base"><svg class="i"><use href="#${sym.id}"/></svg></span></div><code>${sym.id}</code>`;
     grid.append(cell);
@@ -287,6 +305,6 @@ if (q.get("view") === "icons") {
 // ---------- initial view ----------
 const view = q.get("view");
 if (view === "owner") open("#ov-owner");
-if (view === "you") open("#ov-you", ".seg [aria-checked=true]"); // as when opened from the avatar menu
+if (view === "you") open("#ov-you"); // a page: nothing is focused until the user moves
 if (view === "confirm") { $("#ov-owner").classList.add("open"); open("#ov-confirm", "#opt-cancel"); }
 if (q.get("menu") === "avatar") openMenu();

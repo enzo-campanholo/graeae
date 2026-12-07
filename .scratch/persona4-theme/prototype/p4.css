@@ -26,6 +26,7 @@
   /* Signals */
   --p4-orange: #ff7a00;
   --p4-orange-deep: #f95900;
+  --p4-help: #c43e00; /* the You help line: 4.3:1 on yellow, 24px 800 only */
   --p4-amber: #f7a200;
   --p4-amber-band: #de9e00;
   --p4-red: #d40100;
@@ -93,7 +94,8 @@
   --caption: 32px;
   --owner-panel: 1280px;
   --owner-panel-h: 880px;
-  --owner-side: 360px;
+  --owner-band: 352px;
+  --owner-side: 400px;
   --you-panel: 640px;
   --slant: 10px;
   --shadow-hard: 6px 6px 0 var(--p4-ink);
@@ -117,6 +119,8 @@
       #dff500 54% 62%, #00a635 62% 68%, #fef118 68% 78%, #31dcfd 78% 86%, #6c4678 86% 93%,
       #fe91b8 93% 100%);
   --field: linear-gradient(172deg, var(--p4-yellow-hi) 0%, var(--p4-yellow) 46%, var(--p4-yellow-warm) 100%);
+  /* Equalizer lozenges (R01, R11, R14): wide rounded pills stacked in columns */
+  --eq: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 * { box-sizing: border-box; }
@@ -216,13 +220,13 @@ svg.i.xl { width: 56px; height: 56px; }
 
 /* Skill-tile command (R41): a rounded orange tile with a white keyline and an ink edge,
    white glyph. Hover turns it into the selected-row tile (white, ink glyph); press is ink. */
-.ib.tile { width: 36px; height: 36px; color: var(--p4-white); }
-.ib.tile::before { inset: 4px; transform: none; transition: none; clip-path: none; border-radius: 6px;
+.ib.skill { width: 36px; height: 36px; color: var(--p4-white); }
+.ib.skill::before { inset: 4px; transform: none; transition: none; clip-path: none; border-radius: 6px;
   background: var(--p4-tile); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 2px rgba(120, 30, 0, 0.25); }
-.ib.tile:hover, .ib.tile.is-hover { color: var(--p4-ink); }
-.ib.tile:hover::before, .ib.tile.is-hover::before { background: var(--p4-white); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 2px rgba(22, 22, 22, 0.12); }
-.ib.tile:active, .ib.tile.is-active { color: var(--p4-yellow); }
-.ib.tile:active::before, .ib.tile.is-active::before { background: var(--p4-ink); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-yellow); }
+.ib.skill:hover, .ib.skill.is-hover { color: var(--p4-ink); }
+.ib.skill:hover::before, .ib.skill.is-hover::before { background: var(--p4-white); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 2px rgba(22, 22, 22, 0.12); }
+.ib.skill:active, .ib.skill.is-active { color: var(--p4-yellow); }
+.ib.skill:active::before, .ib.skill.is-active::before { background: var(--p4-ink); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-yellow); }
 .itile { /* the same tile as a static glyph backing (choice cards, icon sheet) */
   width: 30px; height: 30px; flex: none; display: grid; place-items: center; color: var(--p4-white); border-radius: 6px;
   background: var(--p4-tile); box-shadow: 0 0 0 2px var(--p4-ink), inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 2px rgba(120, 30, 0, 0.25);
@@ -457,28 +461,40 @@ svg.i.xl { width: 56px; height: 56px; }
 
 .tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-content: center; }
 .tile { min-width: 0; display: flex; flex-direction: column; }
-.bezel { /* the CRT frame: a lifted grey chassis that reads as a TV set on the dark stage; the picture stays rectangular */
-  position: relative; padding: 8px; border-radius: 16px;
-  background: linear-gradient(160deg, #5c5c66 0%, #36363e 32%, #1e1e23 72%, #2a2a30 100%);
-  box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #7c7c88, inset 0 2px 0 rgba(255, 255, 255, 0.22), 0 10px 0 -4px rgba(0, 0, 0, 0.6);
+/* The CRT set (R21): a lifted grey chassis with a bold drawn boundary and round shoulders, lit along the top
+   like the standby set; the picture inside stays rectangular, unfiltered and untouched. Same 8px padding. */
+.bezel {
+  --bezel-edge: 0 0 0 3px #000, inset 0 0 0 1px #8a8a96, inset 0 3px 0 rgba(255, 255, 255, 0.36), inset 0 -3px 0 rgba(0, 0, 0, 0.45);
+  position: relative; padding: 8px; border-radius: 22px 22px 14px 14px;
+  background: linear-gradient(176deg, #6c6c78 0%, #4a4a54 16%, #2c2c33 58%, #1d1d22 86%, #2e2e35 100%);
+  box-shadow: var(--bezel-edge), 0 12px 0 -4px rgba(0, 0, 0, 0.6);
 }
 .picture { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--p4-letterbox); border-radius: 3px; box-shadow: 0 0 0 2px #050506; }
-.tile.followed .bezel { box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #7c7c88, inset 0 2px 0 rgba(255, 255, 255, 0.22), 0 0 0 6px var(--p4-yellow); }
-.caption { position: relative; height: var(--caption); margin-top: 12px; display: flex; align-items: center; min-width: 0; }
-/* The caption is one HUD plate (R21/R25): an ink ribbon holding the nameplate, the kind and the tags */
+.tile.followed .bezel { box-shadow: var(--bezel-edge), 0 0 0 7px var(--p4-yellow), 0 0 0 9px #000; }
+/* The caption hangs off the set's chin: it overlaps the chassis's lower edge (never the picture) and starts
+   inside the rounded corner, so the nameplate reads as a plate fixed to the TV, not a label below it. */
+.caption { position: relative; z-index: 1; height: var(--caption); margin-top: -5px; padding: 0 14px; display: flex; align-items: center; min-width: 0; }
+/* The caption is one HUD plate (R21/R25): an ink ribbon holding the nameplate, the kind and the tags,
+   with an orange-deep hard offset (a drop-shadow on a wrapper, since the plate's clip-path would cut a box-shadow) */
+.hudw { display: inline-flex; min-width: 0; max-width: 100%; filter: drop-shadow(4px 4px 0 var(--p4-orange-deep)); }
 .hud {
   display: inline-flex; align-items: center; gap: 8px; height: 30px; min-width: 0; max-width: 100%;
-  padding-right: 26px; background: var(--p4-ink); box-shadow: inset 0 -3px 0 var(--p4-orange-deep);
+  padding-right: 26px; background: var(--p4-ink); box-shadow: inset 0 0 0 2px #000;
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
-.hud .np { height: 30px; flex: 0 1 auto; padding-right: 24px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+/* The caption's nameplate keeps only a short orange tab, so the name itself sits on yellow (8.7:1 or more) */
+.hud .np {
+  height: 30px; flex: 0 1 auto; padding: 0 26px 0 20px; font-size: 18px;
+  background: linear-gradient(90deg, var(--p4-orange) 0 7px, var(--p4-amber) 7px 10px, var(--p4-yellow-warm) 20px, var(--p4-yellow) 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
 .hud .kind { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 700 15px/1 var(--f-cond); text-transform: uppercase; letter-spacing: 0.06em; color: var(--p4-white); }
 .hud .ttag { flex: none; color: #d4d4da; box-shadow: inset 0 0 0 1px #6c6c74; }
 .hud .ttag.low { color: var(--p4-amber); box-shadow: inset 0 0 0 1px var(--p4-amber); }
 /* Hover controls live in the caption row, never over the picture: a solid ink strip at the right,
    revealed on hover or focus-within without moving the picture */
 .hc {
-  position: absolute; right: 0; top: 1px; height: 30px; z-index: 2;
+  position: absolute; right: 14px; top: 1px; height: 30px; z-index: 2;
   display: flex; align-items: center; gap: 2px; padding: 0 4px 0 16px;
   background: var(--p4-ink); box-shadow: inset 0 -3px 0 var(--p4-yellow);
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
@@ -580,7 +596,7 @@ svg.i.xl { width: 56px; height: 56px; }
   background: rgba(8, 8, 10, 0.55);
 }
 .ov.open { display: flex; }
-.ov.open > .panel-in { animation: slide-in var(--t-wipe) var(--ease-out) both; }
+.ov.confirm.open > .panel-in { animation: slide-in var(--t-wipe) var(--ease-out) both; } /* You and Owner enter by the wipe instead */
 
 /* ----- Owner: the pause menu ----- */
 /* A full-screen surface on an opaque stage ground: no frame, no scrim, nothing of the room shows through.
@@ -593,14 +609,14 @@ svg.i.xl { width: 56px; height: 56px; }
 }
 .owner {
   position: relative; width: 100%; height: 100%;
-  display: grid; grid-template-columns: 320px minmax(0, 1fr) 400px;
+  display: grid; grid-template-columns: var(--owner-band) minmax(0, 1fr) var(--owner-side);
 }
 .band { /* candy stripes with stacked outlined labels; a warm centre lifts the labels off the busy stripes */
   position: relative; isolation: isolate; display: flex; flex-direction: column; padding: 30px 0 26px;
   background: var(--candy); box-shadow: inset -4px 0 0 var(--p4-ink);
 }
 .band::before { /* the warm centre: a broad yellow-to-orange column with one curved accent stroke */
-  content: ""; position: absolute; top: 0; bottom: 0; left: 22%; right: 26%; z-index: -1;
+  content: ""; position: absolute; top: 0; bottom: 0; left: 16%; right: 26%; z-index: -1;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='400' viewBox='0 0 160 400' preserveAspectRatio='none'%3E%3Cpath d='M118 0 C 40 90, 150 170, 70 260 S 60 360, 120 400' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='9'/%3E%3Cpath d='M138 0 C 60 90, 170 170, 90 260 S 80 360, 140 400' fill='none' stroke='%23d40100' stroke-opacity='.35' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat,
     linear-gradient(90deg, #fed30a 0%, #ffe14a 30%, #fcae05 70%, #fe7d01 100%);
@@ -608,15 +624,15 @@ svg.i.xl { width: 56px; height: 56px; }
 }
 .band nav { display: flex; flex-direction: column; }
 .navlabel { /* each label owns a fixed slot, so selecting one never moves the others */
-  position: relative; display: flex; align-items: center; height: 70px; padding: 0 20px 0 30px; text-align: left;
+  position: relative; display: flex; align-items: center; height: 70px; padding: 0 12px 0 68px; text-align: left; /* the column starts on the warm centre, clear of the edge stripes */
   font: 900 40px/1 var(--f-label); letter-spacing: -0.01em; white-space: nowrap;
   transition: font-size var(--t-snap) var(--ease-snap), transform var(--t-snap) var(--ease-snap);
 }
 .navlabel .out { display: inline-block; }
 .navlabel:hover, .navlabel.is-hover { transform: translateX(8px); }
-.navlabel[aria-current="page"] { font-size: 56px; transform: translateX(10px); }
+.navlabel[aria-current="page"] { font-size: 66px; transform: translateX(6px); } /* about 1.65x the others, R01's jump */
 .navlabel[aria-current="page"]::before { /* cursor: an ink chevron pointing at the label */
-  content: ""; position: absolute; left: 4px; top: 50%; width: 22px; height: 26px; margin-top: -13px;
+  content: ""; position: absolute; left: 34px; top: 50%; width: 24px; height: 30px; margin-top: -15px;
   background: var(--p4-ink); clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%);
   filter: drop-shadow(2px 0 0 #fff);
 }
@@ -632,7 +648,7 @@ svg.i.xl { width: 56px; height: 56px; }
 .hpbar i { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc(var(--v) - 4px); background: linear-gradient(180deg, #f6ffb0, var(--p4-chartreuse) 55%, #a9c900); }
 .hpbar.warn i { background: linear-gradient(180deg, #ffe39a, var(--p4-amber) 55%, #c47c00); }
 .hpbar.stop i { background: linear-gradient(180deg, #ff9b8f, var(--p4-red) 55%, #8a0000); }
-.hpbar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 80%; width: 2px; background: var(--p4-white); opacity: 0.7; }
+.hpbar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 80%; width: 2px; background: var(--p4-amber); } /* the 80% warning mark */
 
 .sheet { /* the selected band label is the title: the sheet has no heading of its own (it stays for screen readers) */
   position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
@@ -641,7 +657,7 @@ svg.i.xl { width: 56px; height: 56px; }
 }
 .sheet::after { /* equalizer (R01): wide rounded pills stacked in columns, low contrast, fading in from the left */
   content: ""; position: absolute; right: 18px; bottom: 18px; width: 300px; height: 132px; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E") right bottom / contain no-repeat;
+  background: var(--eq) right bottom / contain no-repeat;
   -webkit-mask: linear-gradient(90deg, transparent, #000 45%);
           mask: linear-gradient(90deg, transparent, #000 45%);
 }
@@ -707,39 +723,62 @@ svg.i.xl { width: 56px; height: 56px; }
 }
 .prompt:hover .kbd, .prompt.is-hover .kbd { background: var(--p4-yellow); }
 .owner .prompt { right: 34px; bottom: 22px; color: var(--p4-white); }
-body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen: the confirm's */
+/* While a confirm is open it owns the screen without a scrim: the surface behind keeps its colours but
+   loses every cue and action. One Esc (the confirm's), one cursor (Cancel's ▶): the band's chevron hides,
+   and the sheet's rows and the inspector's contents quiet down as a unit, so nothing behind reads as live. */
+body.confirm-open #ov-owner .prompt,
+body.confirm-open #ov-owner .navlabel[aria-current="page"]::before { visibility: hidden; }
+body.confirm-open #ov-owner :is(.sheet-head, .list, .statement, .insp > *) { opacity: 0.28; }
 
-/* ----- You: the config menu ----- */
-#ov-you { background: rgb(6 6 8 / 0.8); }
+/* ----- You: the config screen (R12–R14) ----- */
+/* You is a page, so it takes the whole screen like R14: an edge-to-edge ink tab bar at the top, wide
+   right-aligned rows on the yellow field with equalizer lozenges behind them, the orange help line, and the
+   violet outlined title over horizontal candy stripes at the bottom, with the Esc Back prompt at its right. */
+#ov-you { padding: 0; background: var(--p4-stage); }
 .you {
-  position: relative; width: min(var(--you-panel), 100%); max-height: 100%;
-  display: flex; flex-direction: column;
-  background: var(--field); box-shadow: inset 0 0 0 4px var(--p4-ink), var(--shadow-hard);
+  position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden;
+  display: flex; flex-direction: column; background: var(--field);
 }
-.you-top { position: relative; height: 92px; flex: none; background: var(--candy); box-shadow: inset 0 4px 0 var(--p4-ink), inset 4px 0 0 var(--p4-ink), inset -4px 0 0 var(--p4-ink); }
-.you-top h2 { position: absolute; left: 24px; bottom: -14px; font: 900 76px/1 var(--f-label); letter-spacing: -0.01em; }
-.you-top .prompt { right: 18px; bottom: 14px; font-size: 22px; }
-/* Tabs (R03): rounded grey blocks in the label face, title case; the current one is orange */
-.tabs { flex: none; display: flex; gap: 6px; padding: 8px 12px 8px 200px; align-items: stretch; background: var(--p4-ink-2); box-shadow: inset 0 -2px 0 #464646; }
+.you::before { /* lozenges hanging from the tab bar, top left (R14), fading out to the right */
+  content: ""; position: absolute; z-index: -1; left: 0; top: 64px; width: 600px; height: 262px; pointer-events: none;
+  background: var(--eq) left top / contain no-repeat; transform: scaleY(-1);
+  -webkit-mask: linear-gradient(90deg, #000 35%, transparent 95%);
+          mask: linear-gradient(90deg, #000 35%, transparent 95%);
+}
+.tabs { order: 1; flex: none; display: flex; gap: 6px; height: 64px; padding: 10px 40px; align-items: stretch; background: var(--p4-ink-2); box-shadow: inset 0 -3px 0 #464646; }
+/* Tabs (R12–R14): rounded grey blocks in the label face, title case; the current one is orange */
 .tab {
-  position: relative; display: flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 6px;
-  font: 800 15px/1 var(--f-label); color: #e2e2e2; background: #45454c; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  position: relative; display: flex; align-items: center; padding: 0 22px; border-radius: 6px;
+  font: 800 22px/1 var(--f-label); color: #e2e2e2; background: #45454c; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
 }
 .tab:hover, .tab.is-hover { color: var(--p4-white); background: #5c5c65; }
-.tab[aria-current="true"] { color: var(--p4-ink); background: var(--p4-orange); box-shadow: inset 0 0 0 2px var(--p4-white), inset 0 -3px 0 var(--p4-orange-deep); }
-.cfg { overflow: auto; padding: 12px 14px 18px; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; }
-/* Rows (R03): uniform pale rounded bands; only the row holding focus turns ink, inside the panel's edge */
-.crow {
-  position: relative; display: grid; grid-template-columns: 148px 1fr; gap: 16px; align-items: start;
-  padding: 12px 16px 12px 10px; isolation: isolate;
+.tab[aria-current="true"] { color: var(--p4-ink); background: var(--p4-orange); box-shadow: inset 0 0 0 2px var(--p4-white), inset 0 -4px 0 var(--p4-orange-deep); }
+.cfg {
+  order: 2; flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin;
+  width: min(1180px, calc(100% - 96px)); margin: 0 48px 0 auto; padding: 52px 0 20px;
+  display: flex; flex-direction: column; gap: 12px;
 }
-.crow::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; background: rgba(255, 255, 214, 0.62); box-shadow: inset 0 -2px 0 rgba(160, 120, 0, 0.18); }
-.crow .lbl { text-align: right; padding-top: 7px; }
-.crow .lbl b { display: block; font: 800 17px/1.1 var(--f-label); }
-.crow .lbl span { display: block; margin-top: 4px; font: 500 13px/1.3 var(--f-ui); color: var(--p4-ink-soft); }
-.crow:focus-within { color: var(--p4-white); }
-.crow:focus-within::before { background: var(--p4-ink); box-shadow: inset 4px 0 0 var(--p4-orange); }
-.crow:focus-within .lbl span { color: var(--p4-hp); }
+.you-help { order: 3; flex: none; padding: 0 56px 14px; text-align: right; font: 800 24px/1.2 var(--f-label); color: var(--p4-help); }
+.you-top { /* the foot: horizontal candy stripes under a 4px ink rule, the title overlapping them */
+  order: 4; position: relative; flex: none; height: 92px; background: var(--candy-y); box-shadow: inset 0 4px 0 var(--p4-ink);
+}
+.you-top h2 { position: absolute; left: 48px; bottom: 4px; font: 900 96px/1 var(--f-label); letter-spacing: -0.01em; }
+.you-top .prompt { right: 44px; bottom: 26px; font-size: 26px; }
+/* Rows (R14): uniform pale rounded bands, label right-aligned beside the value. Only the row holding the
+   keyboard cursor (:focus-visible inside it) turns ink; a mouse click never paints it */
+.crow {
+  position: relative; display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: start;
+  padding: 26px 28px 26px 16px; isolation: isolate;
+}
+.crow::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; background: rgba(255, 255, 190, 0.66); box-shadow: inset 0 -2px 0 rgba(160, 120, 0, 0.18); }
+.crow .lbl { text-align: right; padding-top: 8px; }
+.crow .lbl b { display: block; font: 800 21px/1.1 var(--f-label); }
+.crow .lbl span { display: block; margin-top: 5px; font: 500 14px/1.35 var(--f-ui); color: var(--p4-ink-soft); }
+.crow:has(:focus-visible) { color: var(--p4-white); }
+.crow:has(:focus-visible)::before { background: var(--p4-ink); box-shadow: inset 5px 0 0 var(--p4-orange); }
+.crow:has(:focus-visible) .lbl span { color: var(--p4-hp); }
+/* on the ink row the cursor ring is yellow, so the focused control is marked apart from the chosen value */
+.crow :focus-visible { outline: 3px solid var(--p4-yellow); outline-offset: 3px; }
 .field {
   width: 100%; height: 38px; padding: 0 12px; font: 600 16px/1 var(--f-ui); color: var(--p4-ink);
   background: var(--p4-white); border: 0; box-shadow: inset 0 0 0 2px var(--p4-ink);
@@ -747,24 +786,24 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
 .field:focus-visible { outline: 3px solid var(--p4-yellow); outline-offset: 2px; }
 .crow .val { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .crow .inline { display: flex; gap: 8px; align-items: center; }
-.crow .inline .field { flex: 1; }
+.crow .inline .field { flex: 1; height: 42px; font-size: 17px; }
 /* Segments: rounded blocks in the UI face, title case; the chosen one is chartreuse */
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button {
-  height: 34px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 6px;
-  font: 700 15px/1 var(--f-ui); color: var(--p4-ink); background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 2px var(--p4-ink);
+  height: 40px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 6px;
+  font: 700 17px/1 var(--f-ui); color: var(--p4-ink); background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 2px var(--p4-ink);
 }
 .seg button:hover, .seg button.is-hover { background: var(--p4-white); box-shadow: inset 0 0 0 2px var(--p4-ink), inset 0 -4px 0 var(--p4-orange); }
 .seg button[aria-checked="true"] { color: var(--p4-chartreuse); background: var(--p4-ink); }
-.crow:focus-within .seg button { color: var(--p4-white); background: #34343a; box-shadow: inset 0 0 0 2px #6a6a72; }
-.crow:focus-within .seg button:hover { background: #4a4a52; box-shadow: inset 0 0 0 2px #8a8a92, inset 0 -4px 0 var(--p4-orange); }
-.crow:focus-within .seg button[aria-checked="true"] { color: var(--p4-ink); background: var(--p4-chartreuse); box-shadow: inset 0 0 0 2px var(--p4-chartreuse); }
+.crow:has(:focus-visible) .seg button { color: var(--p4-white); background: #34343a; box-shadow: inset 0 0 0 2px #6a6a72; }
+.crow:has(:focus-visible) .seg button:hover { background: #4a4a52; box-shadow: inset 0 0 0 2px #8a8a92, inset 0 -4px 0 var(--p4-orange); }
+.crow:has(:focus-visible) .seg button[aria-checked="true"] { color: var(--p4-ink); background: var(--p4-chartreuse); box-shadow: inset 0 0 0 2px var(--p4-chartreuse); }
 .devrow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 3px 0 0 var(--p4-ink); }
 .devrow .d { flex: 1; }
 .devrow b { display: block; font: 700 14px/1.2 var(--f-ui); }
 .devrow span { font: 500 13px/1.25 var(--f-ui); color: var(--p4-ink-soft); }
-.crow:focus-within .devrow { background: #2a2a2a; box-shadow: inset 3px 0 0 var(--p4-yellow); }
-.crow:focus-within .devrow span { color: #cfcfcf; }
+.crow:has(:focus-visible) .devrow { background: #2a2a2a; box-shadow: inset 3px 0 0 var(--p4-yellow); }
+.crow:has(:focus-visible) .devrow span { color: #cfcfcf; }
 
 /* ----- Avatar menu: ink command popup ----- */
 .menu {
@@ -802,10 +841,12 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
 /* ----- Confirm: dialogue box + choice bar ----- */
 /* No scrim: the dialogue sits over the surface it interrupts. Behind it, one amber band cut on a diagonal
    with clip-path (never rotated), running in from the screen's left edge. */
-.ov.confirm { background: transparent; }
+/* Over Owner, the box centres on the sheet (between the band and the inspector), and the band stops 40px
+   past the box, so it never runs into the inspector at any width. */
+.ov.confirm { background: transparent; padding-left: var(--owner-band); padding-right: var(--owner-side); }
 .dlg { position: relative; isolation: isolate; width: min(680px, 100%); }
 .dlg-band {
-  position: absolute; z-index: -1; left: calc(50% - 50vw); right: -18%; top: -18px; bottom: -34px;
+  position: absolute; z-index: -1; left: calc((var(--owner-band) + (100vw - var(--owner-band) - var(--owner-side) - 680px) / 2) * -1); right: -40px; top: -18px; bottom: -34px;
   background: var(--p4-ink);
   clip-path: polygon(0 22%, 100% 0, calc(100% - 70px) 78%, 0 100%);
   transform-origin: left center; animation: band-in 220ms var(--ease-out) both;
@@ -853,7 +894,8 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
 /* =====================================================================
    CRT channel-switch wipe (R29; pointer-events: none, never blocks)
    Nested chevrons, pointing the way they travel, sweep left to right: a broad yellow field led by
-   olive, maroon, cream and amber strokes. No ink. The static burst plays on the entering panel only.
+   olive, maroon, cream and amber strokes. No ink. The static is a narrow band that trails just behind
+   the chevrons on the entering panel only, and is gone before they leave the screen; settled UI stays crisp.
    ===================================================================== */
 .wipe { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; overflow: hidden; }
 .wipe.run { display: block; }
@@ -872,17 +914,26 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
 .chev .c-cream { --x: 30.6vw; --t: 4.4vw; background: var(--p4-chev-cream); }
 .chev .c-amber { --x: 36.6vw; --t: 4.4vw; background: var(--p4-chev-amber); }
 .wipe.freeze .chev { animation-play-state: paused; animation-delay: var(--wipe-at); }
-.ov.wiping .panel-in::after { /* one burst of blue-green scanline static on the entering panel */
+.ov.wiping .panel-in::after { /* blue-green scanline static, masked to a 30vw band riding behind the yellow field */
   content: ""; position: absolute; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
   background:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 3px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .33 0 0 0 0 .35 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: static var(--t-wipe) steps(6) both;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 65%) -84vw 0 / 30vw 100% no-repeat;
+          mask: linear-gradient(90deg, transparent, #000 65%) -84vw 0 / 30vw 100% no-repeat;
+  animation: static-ride var(--t-wipe) cubic-bezier(0.45, 0, 0.35, 1) both, static var(--t-wipe) steps(6) both;
 }
-.ov.open.freeze > .panel-in, .ov.open.freeze > .panel-in::after { animation-play-state: paused; animation-delay: var(--wipe-at); }
+/* Entering, the new screen (its ground included) is revealed behind the chevrons; ahead of them the old screen
+   still shows. Switching an owner section, only the content changes under them. */
+.ov.wiping.entering { animation: reveal var(--t-wipe) cubic-bezier(0.45, 0, 0.35, 1) both; }
+.ov.open.freeze, .ov.open.freeze > .panel-in::after { animation-play-state: paused; animation-delay: var(--wipe-at); }
 
 @keyframes chev-sweep { from { transform: translateX(-64vw); } to { transform: translateX(100vw); } }
-@keyframes static { 0% { opacity: 0; } 30% { opacity: 0.85; } 60% { opacity: 0.5; } 100% { opacity: 0; } }
+/* the reveal edge rides 12vw into the yellow field: the chevrons travel -64vw to 100vw */
+@keyframes reveal { from { clip-path: inset(0 152% 0 0); } to { clip-path: inset(0 -12% 0 0); } }
+/* the band's left edge is the chevrons' tail minus 20vw (they travel -64vw to 100vw), so it rides right behind them */
+@keyframes static-ride { from { -webkit-mask-position: -84vw 0; mask-position: -84vw 0; } to { -webkit-mask-position: 80vw 0; mask-position: 80vw 0; } }
+@keyframes static { 0% { opacity: 0.8; } 40% { opacity: 0.6; } 75% { opacity: 0.15; } 85%, 100% { opacity: 0; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes menu-in { from { opacity: 0; transform: translate(-6px, -6px); } to { opacity: 1; transform: none; } }
 @keyframes band-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -900,10 +951,11 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
 @media (max-height: 800px) {
   .ov { padding: 24px 32px; }
   #ov-owner { padding: 0; }
-  .owner { grid-template-columns: 268px minmax(0, 1fr) 330px; }
+  :root { --owner-band: 300px; --owner-side: 330px; }
   .band { padding: 22px 0 20px; }
-  .navlabel { height: 58px; font-size: 34px; padding-left: 28px; }
-  .navlabel[aria-current="page"] { font-size: 48px; }
+  .navlabel { height: 58px; font-size: 32px; padding-left: 56px; }
+  .navlabel[aria-current="page"]::before { left: 24px; width: 20px; height: 26px; margin-top: -13px; }
+  .navlabel[aria-current="page"] { font-size: 54px; }
   .navdesc { min-height: 88px; margin: auto 16px 0 16px; font-size: 13px; }
   .usage-hud { margin: 12px 16px 0 16px; }
   .sheet { margin: 20px 0; padding-top: 20px; }
@@ -911,10 +963,21 @@ body.confirm-open #ov-owner .prompt { visibility: hidden; } /* one Esc on screen
   .orow { min-height: 52px; }
   .insp-wrap { padding: 20px 22px 70px 12px; }
   .owner .prompt { right: 26px; bottom: 16px; font-size: 22px; }
-  .you-top { height: 78px; }
-  .you-top h2 { font-size: 64px; }
-  .crow { padding: 9px 16px 9px 10px; }
-  .cfg { gap: 5px; padding-top: 10px; }
+  .tabs { height: 54px; padding: 8px 32px; }
+  .tab { font-size: 18px; padding: 0 18px; }
+  .you::before { top: 54px; width: 460px; height: 200px; }
+  .cfg { width: min(940px, calc(100% - 64px)); margin-right: 32px; }
+  .crow { grid-template-columns: 220px 1fr; gap: 22px; }
+  .crow .lbl b { font-size: 18px; }
+  .crow .lbl span { font-size: 13px; }
+  .seg button { height: 36px; font-size: 15px; padding: 0 14px; }
+  .crow .inline .field { height: 38px; font-size: 16px; }
+  .you-help { font-size: 20px; padding: 0 40px 10px; }
+  .you-top { height: 76px; }
+  .you-top h2 { font-size: 78px; left: 36px; }
+  .you-top .prompt { right: 32px; bottom: 20px; font-size: 22px; }
+  .crow { padding: 11px 22px 11px 12px; }
+  .cfg { gap: 6px; padding-top: 22px; }
   .stage { padding: 18px 20px 18px 34px; }
   .tiles { gap: 18px; }
   .tv { width: min(600px, 100%); }
@@ -939,8 +1002,8 @@ body.icons-open #room { display: none; }
 .icell .states { display: flex; gap: 6px; }
 .icell .st { width: 36px; height: 36px; display: grid; place-items: center; }
 .icell .st.base { color: var(--p4-ink); }
-.icell .st.tile { color: var(--p4-white); border-radius: 6px; background: var(--p4-tile); box-shadow: inset 0 0 0 2px var(--p4-white), 0 0 0 2px var(--p4-ink); }
-.icell .st.tile svg { width: 22px; height: 22px; }
+.icell .st.skill { color: var(--p4-white); border-radius: 6px; background: var(--p4-tile); box-shadow: inset 0 0 0 2px var(--p4-white), 0 0 0 2px var(--p4-ink); }
+.icell .st.skill svg { width: 22px; height: 22px; }
 .icell .st.hover { color: var(--p4-yellow); background: var(--p4-ink); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .icell .st.watch { color: var(--p4-cyan); background: var(--p4-ink); box-shadow: inset 0 0 0 1.5px var(--p4-cyan); }
 .icell .st.danger { color: var(--p4-white); background: var(--p4-red); }
@@ -973,18 +1036,37 @@ body.icons-open #room { display: none; }
 .big-hud .lbl { display: flex; justify-content: space-between; align-items: baseline; }
 .big-hud .lbl b { font: italic 800 24px/1 var(--f-cond); text-transform: uppercase; letter-spacing: 0.04em; }
 .big-hud .lbl span { font: 600 20px/1 var(--f-mono); color: var(--p4-hp); }
-.hpbar.xl { height: 26px; margin-top: 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
-.hpbar.xl s { /* projected by month's end: hatched */
-  position: absolute; left: calc(var(--v) - 2px); top: 2px; bottom: 2px; width: calc(var(--p) - var(--v));
-  background: repeating-linear-gradient(-45deg, rgba(222, 255, 0, 0.55) 0 4px, transparent 4px 8px);
+/* The big meter. Solid = used so far; hatched = projected to the month's end. The hatch spans the whole track
+   and is clipped to used→projected, so it takes the colour of the band it reaches: chartreuse, amber past 80%,
+   red past 95%. A forecast over the warning line looks like a warning. */
+.big-hud .track { position: relative; margin-top: 32px; }
+.hpbar.xl { height: 26px; margin-top: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.hpbar.xl s {
+  position: absolute; left: 2px; right: 2px; top: 2px; bottom: 2px;
+  background: linear-gradient(90deg, var(--p4-chartreuse) 0 80%, var(--p4-amber) 80% 95%, var(--p4-red) 95%);
+  -webkit-mask: repeating-linear-gradient(-45deg, #000 0 5px, transparent 5px 9px);
+          mask: repeating-linear-gradient(-45deg, #000 0 5px, transparent 5px 9px);
+  clip-path: inset(0 calc(100% - var(--p)) 0 var(--v));
 }
-.hpbar.xl u { /* today tick */
-  position: absolute; left: var(--t); top: -2px; bottom: -2px; width: 3px; background: var(--p4-white); text-decoration: none;
-}
-.hpbar.xl::after { left: 80%; width: 2px; background: var(--p4-amber); opacity: 1; }
+.hpbar.xl::after { left: 80%; width: 2px; background: var(--p4-amber); opacity: 1; z-index: 1; }
 .hpbar.xl::before { content: ""; position: absolute; top: 0; bottom: 0; left: 95%; width: 2px; background: var(--p4-red); z-index: 1; }
+/* Now: a white pole on the GB axis exactly where used meets projected, flagged above the bar */
+.big-hud .now {
+  position: absolute; z-index: 2; left: calc(var(--v) - 2px); top: -24px; bottom: -4px; width: 3px; margin-left: -1px;
+  background: var(--p4-white); box-shadow: 0 0 0 1.5px #000;
+}
+.big-hud .now span {
+  position: absolute; top: 0; left: 3px; padding: 3px 7px 2px 6px; white-space: nowrap;
+  font: 600 12px/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--p4-ink); background: var(--p4-white);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.big-hud .legend { display: flex; justify-content: flex-end; gap: 20px; margin-top: 6px; font: 600 12px/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: #d0d0d6; }
+.big-hud .legend .k { display: inline-flex; align-items: center; gap: 7px; }
+.big-hud .legend .k i { width: 24px; height: 10px; }
+.big-hud .legend .used i { background: var(--p4-chartreuse); }
+.big-hud .legend .proj i { background: repeating-linear-gradient(-45deg, #d0d0d6 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px #6c6c74; }
 .big-hud .scale { position: relative; height: 16px; margin-top: 7px; font: 600 12px/1 var(--f-mono); color: #d0d0d6; }
-.big-hud .scale span { position: absolute; top: 0; }
+.big-hud .scale span { position: absolute; top: 0; white-space: nowrap; }
 .big-hud .scale span:nth-child(1) { left: 0; }
 .big-hud .scale span:nth-child(2) { left: 80%; transform: translateX(-50%); color: #ffb21f; }
 .big-hud .scale span:nth-child(3) { left: 95%; transform: translateX(-80%); color: #ff7a6c; }

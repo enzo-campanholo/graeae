@@ -53,10 +53,10 @@
 <div class="app" id="room">
   <aside class="bar" aria-labelledby="room-name">
     <header class="bar-head">
-      <button class="ib tile" id="hide-bar" aria-label="Hide the bar" data-tip="Hide the bar" data-t-label="hide" data-key="["><svg class="i s"><use href="#panel-left-close"/></svg></button>
-      <a class="ib tile" href="#" aria-label="Rooms" data-tip="Rooms" data-t-label="rooms"><svg class="i s"><use href="#house"/></svg></a>
+      <button class="ib skill" id="hide-bar" aria-label="Hide the bar" data-tip="Hide the bar" data-t-label="hide" data-key="["><svg class="i s"><use href="#panel-left-close"/></svg></button>
+      <a class="ib skill" href="#" aria-label="Rooms" data-tip="Rooms" data-t-label="rooms"><svg class="i s"><use href="#house"/></svg></a>
       <span class="sp"></span>
-      <a class="ib tile" href="?view=owner" id="to-owner" aria-label="Owner page" data-tip="Owner page" data-t-label="ownerPage"><svg class="i s"><use href="#settings"/></svg></a>
+      <a class="ib skill" href="?view=owner" id="to-owner" aria-label="Owner page" data-tip="Owner page" data-t-label="ownerPage"><svg class="i s"><use href="#settings"/></svg></a>
       <button class="avatar-btn" id="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Bea, Owner"><span class="av" data-c="silver" aria-hidden="true">B</span></button>
     </header>
 
@@ -69,9 +69,9 @@
       <div class="ph">
         <h2 class="party-h"><span class="out" data-t="party">Party</span></h2><span class="count">4</span>
         <div class="actions" role="group" aria-label="Watch" data-t-label="watch">
-          <button class="chip" aria-pressed="false" aria-label="Watch every webcam" data-tip="Watch every webcam" data-t-label="webcams"><svg class="i s"><use href="#video"/></svg></button>
-          <button class="chip" aria-pressed="false" aria-label="Watch everything" data-tip="Watch everything" data-t-label="everything"><svg class="i s"><use href="#eye"/></svg></button>
-          <button class="chip" aria-pressed="false" aria-label="Watch nothing" data-tip="Watch nothing" data-t-label="nothing"><svg class="i s"><use href="#eye-closed"/></svg></button>
+          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch every webcam" data-tip="Watch every webcam" data-t-label="webcams"><svg class="i s"><use href="#video"/></svg></button>
+          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch everything" data-tip="Watch everything" data-t-label="everything"><svg class="i s"><use href="#eye"/></svg></button>
+          <button class="chip" data-tip-side="top" aria-pressed="false" aria-label="Watch nothing" data-tip="Watch nothing" data-t-label="nothing"><svg class="i s"><use href="#eye-closed"/></svg></button>
         </div>
       </div>
       <ul>
@@ -115,7 +115,7 @@
           <div class="picture"><div class="scene rc"><div class="mt"></div><div class="rd"></div><div class="ln"></div><div class="car"></div><div class="ps">P2/8</div><div class="spd">214<small>KM/H</small></div></div></div>
         </div>
         <figcaption class="caption">
-          <span class="hud"><span class="np">Cal</span><span class="kind"><svg class="i s"><use href="#monitor"/></svg><span data-t="screen">Screen</span></span><span class="ttag">1080p</span></span>
+          <span class="hudw"><span class="hud"><span class="np">Cal</span><span class="kind"><svg class="i s"><use href="#monitor"/></svg><span data-t="screen">Screen</span></span><span class="ttag">1080p</span></span></span>
           <span class="hc on-ink">
             <button class="mini" aria-label="Volume" data-tip="Volume" data-t-label="volume"><svg class="i s"><use href="#volume-2"/></svg></button>
             <button class="mini" aria-label="Hear only this" data-tip="Hear only this" data-t-label="hearOnly"><svg class="i s"><use href="#headphones"/></svg></button>
@@ -131,7 +131,7 @@
           <div class="picture"><div class="scene cm"><div class="sh"></div><div class="lp"></div><div class="bd"></div><div class="hd"></div><div class="hr"></div></div></div>
         </div>
         <figcaption class="caption">
-          <span class="hud"><span class="np">Dee</span><span class="kind"><svg class="i s"><use href="#video"/></svg><span data-t="webcam">Webcam</span></span><span class="ttag" data-t="muted">muted</span><span class="ttag low">720p</span></span>
+          <span class="hudw"><span class="hud"><span class="np">Dee</span><span class="kind"><svg class="i s"><use href="#video"/></svg><span data-t="webcam">Webcam</span></span><span class="ttag" data-t="muted">muted</span><span class="ttag low">720p</span></span></span>
           <span class="hc on-ink">
             <button class="mini" aria-label="Volume" data-tip="Volume" data-t-label="volume"><svg class="i s"><use href="#volume-off"/></svg></button>
             <button class="mini" aria-label="Focus" data-tip="Focus" data-t-label="focus"><svg class="i s"><use href="#layout-panel-top"/></svg></button>
@@ -221,8 +221,14 @@
         <div class="statement">
           <div class="big-hud">
             <div class="lbl"><b data-t="thisMonth">This month</b><span>62 / 100 GB</span></div>
-            <div class="hpbar xl" style="--v:62%; --p:91%"><i></i><s></s><u style="--t:58%"></u></div>
-            <div class="scale"><span>0</span><span>80%</span><span>95%</span><span>100 GB</span></div>
+            <!-- solid = used so far, hatched = projected to the month's end (coloured by the band it reaches);
+                 the white tick is the calendar (today), flagged above the bar so it never reads as a GB value -->
+            <div class="track" style="--v:62%; --p:91%">
+              <span class="now" aria-hidden="true"><span data-t="now">Now</span></span>
+              <div class="hpbar xl"><i></i><s></s></div>
+            </div>
+            <div class="scale" aria-hidden="true"><span>0</span><span>80 GB</span><span>95 GB</span></div>
+            <div class="legend"><span class="k used"><i></i><span data-t="legendUsed">Used</span> 62 GB</span><span class="k proj"><i></i><span data-t="legendProj">Projected</span> 91 GB</span></div>
           </div>
           <dl class="srows">
             <div><dt data-t="usedSoFar">Used so far</dt><dd>62 GB</dd></div>
@@ -351,6 +357,8 @@
         </div></div>
       </div>
     </div>
+    <!-- the help line (R14's orange "Change settings for…"): says what the current section does -->
+    <p class="you-help" id="you-help" data-t="nameHelp">Type a new name, then save it.</p>
   </div>
 </div>
 
