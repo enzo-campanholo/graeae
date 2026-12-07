@@ -48,12 +48,12 @@
 </script>
 
 {#if away}
-  <div class="text-dim flex h-row items-center gap-2.5 px-2">
+  <div data-slot="person-row" data-person="away" class="text-dim flex h-row items-center gap-2.5 px-2">
     <Avatar {name} away />
     <span class="truncate">{name}</span>
   </div>
 {:else if you}
-  <div class="text-soft hover:bg-raised flex h-row items-center rounded-md pr-0.5 transition-colors duration-150">
+  <div data-slot="person-row" data-person="you" class="text-soft hover:bg-raised flex h-row items-center rounded-md pr-0.5 transition-colors duration-150">
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
     <a
       href="/you"
@@ -72,6 +72,8 @@
   </div>
 {:else}
   <div
+    data-slot="person-row"
+    data-person={followed ? "followed" : "present"}
     class={[
       "group flex h-row items-center rounded-md pr-0.5 transition-colors duration-150",
       followed ? "bg-raised text-fg" : "text-soft hover:bg-raised hover:text-fg",

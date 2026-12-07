@@ -1,0 +1,31 @@
+/*
+ * The Persona 4 appearance: everything it paints, in this one folder, keyed off
+ * `data-theme="persona4"` on the root (set before first paint by index.html and kept by
+ * src/app/lib/theme.svelte.ts). With any other appearance none of it matches, and its
+ * typefaces are never fetched. The visual contract is .scratch/persona4-theme/design-bible.md.
+ *
+ * How to extend it (tickets 04–09):
+ * - One file per surface beside these (room.css, stage.css, overlays.css, pages.css…),
+ *   imported below, so parallel tracks never edit the same file.
+ * - Write rules as `[data-theme="persona4"] [data-slot="…"]` inside `@layer persona4 { }`.
+ *   That layer comes after Tailwind's utilities (app.css), so it wins over a component's
+ *   classes; the primitives' base rules weigh (0,1,0), so a surface rule beats them.
+ * - Hooks are `data-slot` on the app's shells: bar, bar-header, rail, person-row
+ *   (`data-person` away|you|present|followed), stage, stage-tile, stage-choice,
+ *   overlay-panel (`data-size` wide|column), avatar-menu, owner-nav, inspector,
+ *   usage-meter, confirm-dialog, foot-panel (`data-place` foot|rail|stage), budget-strip,
+ *   segmented; and the primitives' own: button (`data-variant`, `data-size`), input,
+ *   checkbox, kbd, tooltip-content. Add a slot where a surface needs one.
+ * - Read the semantic tokens (`--fg`, `--raised`, `--primary-fill`, `--ring`…) so a rule
+ *   holds on both grounds; put a slot on ink by adding it to the list in tokens.css.
+ * - `persona4:` is a Tailwind variant for a one-off utility on a component, which loses
+ *   to this layer's rules for the same property.
+ * - In Svelte, `theme.persona4` (src/app/lib/theme.svelte.ts) says whether it is on, for
+ *   markup that differs (icons, marks, stamps); styles belong here.
+ * - Never transform, filter or contain a video's box or an ancestor of a portal or fixed
+ *   layer: slants go on pseudo-elements or clip-path (§1, §9).
+ */
+
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./primitives.css";

@@ -31,7 +31,7 @@
   } = $props();
 </script>
 
-<header>
+<header data-slot="bar-header">
   <div class="flex h-header items-center gap-1">
     <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><PanelLeftClose /></IconButton>
     {#if home}

@@ -87,7 +87,7 @@ export interface Messages {
     };
     appearance: {
       title: string;
-      options: Record<"dark" | "light" | "system", string>;
+      options: Record<"dark" | "light" | "system" | "persona4", string>;
     };
     language: {
       title: string;

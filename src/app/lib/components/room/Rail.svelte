@@ -35,7 +35,7 @@
   } = $props();
 </script>
 
-<aside class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
+<aside data-slot="rail" class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
   <div class="grid h-header place-items-center">
     <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
   </div>

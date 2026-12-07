@@ -49,6 +49,8 @@
 
 <div
   role="dialog"
+  data-slot="foot-panel"
+  data-place={place}
   aria-modal="false"
   aria-labelledby={id}
   tabindex="-1"

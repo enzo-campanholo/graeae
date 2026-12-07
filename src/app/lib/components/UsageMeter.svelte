@@ -10,7 +10,7 @@
   const level = $derived(fraction >= 0.95 ? "stop" : fraction >= 0.8 ? "warn" : "ok");
 </script>
 
-<div class="grid gap-1.5">
+<div data-slot="usage-meter" class="grid gap-1.5">
   <div class="flex items-baseline justify-between text-xs">
     <span class="text-muted-foreground">{t().owner.meter.title}</span>
     <span class="text-soft tabular-nums">{gigabytes(used)} <span class="text-dim">{t().owner.meter.of(gigabytes(budget))}</span></span>

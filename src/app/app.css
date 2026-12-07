@@ -3,8 +3,17 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+/*
+ * Persona 4 skins the app from its own layer, after Tailwind's utilities, so its rules for
+ * a slot win over the classes a component carries (src/app/themes/persona4/index.css).
+ */
+@layer theme, base, components, utilities, persona4;
+@import "./themes/persona4/index.css";
+
 /* The shadcn-svelte components switch on `.dark`, which the page sets before it draws. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Persona 4's own appearance: `data-theme="persona4"` on the root, set before it draws. */
+@custom-variant persona4 (&:where([data-theme="persona4"], [data-theme="persona4"] *));
 
 /*
  * The grey ones. A theme is one block of these tokens: greys for every surface and
@@ -108,6 +117,16 @@
   --you-panel: 640px; /* "You"'s panel */
   --choice: 224px; /* a large choice on the empty stage: to share, or a live share to watch */
   --choice-h: 136px;
+
+  /* The faces and the corners, as tokens a theme redefines (Persona 4 does). The display
+     face is the one for big titles and labels; the grey ones set it in the body's face. */
+  --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --display: var(--sans);
+  --corner-sm: 4px;
+  --corner-md: 6px; /* controls */
+  --corner-lg: 8px; /* shares */
+  --corner-xl: 12px; /* the stage */
 }
 
 /* The names shadcn-svelte's components read, mapped onto the theme. */
@@ -137,8 +156,9 @@
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --font-display: var(--display);
 
   /* The type and size scale (the block of `--body` and the rest above), by role. */
   --text-xs: var(--label);
@@ -177,10 +197,10 @@
   --spacing-owner-panel-h: var(--owner-panel-h);
   --spacing-owner-nav: var(--owner-nav);
 
-  --radius-sm: 4px;
-  --radius-md: 6px; /* controls */
-  --radius-lg: 8px; /* shares */
-  --radius-xl: 12px; /* the stage */
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-xl);
 
   --color-ground: var(--ground);
   --color-stage: var(--stage);

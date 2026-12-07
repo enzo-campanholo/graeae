@@ -308,6 +308,7 @@
       <div
         class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
         role="radiogroup"
+        data-slot="segmented"
         aria-label={t().you.appearance.title}
         tabindex="-1"
         onkeydown={(event) => onRadioKeydown(event, THEME_VALUES, theme.current, (value) => theme.set(value))}
@@ -335,6 +336,7 @@
       <div
         class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
         role="radiogroup"
+        data-slot="segmented"
         aria-label={t().you.language.title}
         tabindex="-1"
         onkeydown={(event) => onRadioKeydown(event, LANGUAGE_CHOICES, language.choice, (value) => language.set(value))}

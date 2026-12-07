@@ -1,0 +1,461 @@
+/*
+ * Persona 4's skins for the shared primitives (Design Bible §4, §7): buttons in every
+ * variant and size, inputs, checkboxes, key caps, tooltips, the avatar menu and the
+ * segmented controls. Behaviour, roles, portals and focus stay Bits UI's and
+ * shadcn-svelte's; these rules only paint, keyed off `data-slot`.
+ *
+ * Every base rule wraps its slot in `:where()`, so it weighs (0,1,0) and a surface's rule
+ * in a later ticket (`[data-theme="persona4"] [data-slot="bar"] [data-slot="button"]`)
+ * wins without `!important`. Colours come from the semantic tokens, so the same rule
+ * reads right on the yellow field and on ink (tokens.css).
+ *
+ * Motion only under `prefers-reduced-motion: no-preference`: with reduced motion every
+ * state still changes, at once.
+ */
+
+@layer persona4 {
+  /* Focus: one 3px ring, ink on yellow and yellow on ink, outside the control. Tailwind's
+     box-shadow rings would draw a second one, so they are emptied here. A dialog or a menu
+     that takes the focus itself draws none, as in the grey ones, and a menu's items show
+     theirs by their highlight. */
+  [data-theme="persona4"]
+    :focus-visible:not([role="dialog"], [role="alertdialog"], [role="menu"], [role^="menuitem"]) {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+  }
+
+  [data-theme="persona4"] body {
+    background: var(--p4-field);
+    font-weight: 500;
+  }
+
+  /* ---------- Buttons: slabs ----------
+     A slab is a parallelogram (a run of `--s` px, leaning right). It is drawn by the two
+     pseudo-elements, never by the button, whose box stays a rectangle so its focus ring
+     and its tooltip's anchor are untouched:
+     - `::before`, the back plate in `--p4-edge`: the plate and its hard offset `--p4-o`
+       below right, as one outline (two loops of one polygon), so the offset is never cut
+       by a clip-path as a box-shadow would be;
+     - `::after`, the face in `--p4-face`, inset by `--p4-ew`, which leaves the keyline. */
+  [data-theme="persona4"] :where([data-slot="button"]) {
+    --s: var(--p4-slant);
+    --p4-o: 0px;
+    --p4-ew: 0px;
+    --p4-edge: transparent;
+    --p4-face: transparent;
+    position: relative;
+    isolation: isolate;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fg);
+    font-family: var(--p4-cond);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  [data-theme="persona4"] :where([data-slot="button"])::before,
+  [data-theme="persona4"] :where([data-slot="button"])::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  [data-theme="persona4"] :where([data-slot="button"])::before {
+    inset: 0 calc(-1 * var(--p4-o)) calc(-1 * var(--p4-o)) 0;
+    background: var(--p4-edge);
+    clip-path: polygon(
+      var(--s) 0,
+      calc(100% - var(--p4-o)) 0,
+      calc(100% - var(--p4-o) - var(--s)) calc(100% - var(--p4-o)),
+      0 calc(100% - var(--p4-o)),
+      var(--s) 0,
+      calc(var(--s) + var(--p4-o)) var(--p4-o),
+      100% var(--p4-o),
+      calc(100% - var(--s)) 100%,
+      var(--p4-o) 100%,
+      calc(var(--s) + var(--p4-o)) var(--p4-o)
+    );
+  }
+  [data-theme="persona4"] :where([data-slot="button"])::after {
+    inset: var(--p4-ew) calc(var(--p4-ew) * 1.25);
+    background: var(--p4-face);
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  }
+
+  /* The one filled button: ink with yellow on the field, yellow with ink on ink, over an
+     orange hard offset. It lifts under the pointer and sinks when pressed. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]) {
+    --p4-o: var(--p4-offset);
+    --p4-edge: var(--p4-shadow);
+    --p4-face: var(--primary-fill);
+    color: var(--primary-text);
+  }
+  /* Secondary: a white plate with an ink keyline and an ink offset (orange on ink). */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="secondary"]) {
+    --p4-o: var(--p4-offset);
+    --p4-ew: 2px;
+    --p4-edge: var(--p4-slab-edge);
+    --p4-face: var(--p4-white);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"], [data-slot="button"][data-variant="secondary"]):hover {
+    --p4-o: 6px;
+    transform: translate(-2px, -2px);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"], [data-slot="button"][data-variant="secondary"]):active {
+    --p4-o: 1px;
+    transform: translate(3px, 3px);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="secondary"]):is(:hover, [aria-expanded="true"]) {
+    --p4-face: var(--p4-pale-2);
+  }
+
+  /* Ending or removing: a text slab outlined in red, filled red under the pointer or the keyboard. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="destructive"]) {
+    --p4-ew: 2px;
+    --p4-edge: var(--stop);
+    --p4-face: var(--p4-white);
+    color: var(--p4-red);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="destructive"]):is(:hover, :focus-visible) {
+    --p4-face: var(--p4-red);
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="destructive"]):active {
+    --p4-edge: #a8000a;
+    --p4-face: #a8000a;
+    color: var(--p4-white);
+  }
+
+  /* Ghost: bare at rest; the selection plate wipes in from the left under the pointer, and
+     stays while it holds its menu open or is pressed. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]) {
+    --p4-face: var(--p4-select);
+    color: var(--fg);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"])::after {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"]) {
+    color: var(--p4-on-select);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):is(:hover, :active, [aria-expanded="true"], [aria-pressed="true"])::after {
+    transform: scaleX(1);
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="ghost"]):active {
+    --p4-face: var(--p4-orange-deep);
+    color: var(--p4-white);
+  }
+
+  /* A link reads as body text, underlined: it never becomes a plate. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]) {
+    font-family: var(--sans);
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="link"]):hover {
+    color: var(--soft);
+  }
+
+  /* Sizes: the control heights stay the grey ones' (the bar's and the stage's budgets hold);
+     the type steps with them, and small plates take a shorter run. */
+  [data-theme="persona4"] :where([data-slot="button"][data-size="lg"]) {
+    font-size: 18px;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-size="sm"]) {
+    font-size: 15px;
+    --s: 5px;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-size="xs"]) {
+    font-size: 14px;
+    --s: 4px;
+  }
+  [data-theme="persona4"] :where([data-slot="button"][data-size^="icon"]) {
+    --s: 4px;
+  }
+  [data-theme="persona4"] :where([data-slot="button"]) svg {
+    stroke-width: 2.25;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="persona4"] :where([data-slot="button"]) {
+      transition:
+        transform var(--p4-snap) var(--p4-ease-snap),
+        color var(--p4-snap) var(--p4-ease-snap);
+    }
+    [data-theme="persona4"] :where([data-slot="button"])::before {
+      transition:
+        inset var(--p4-snap) var(--p4-ease-snap),
+        clip-path var(--p4-snap) var(--p4-ease-snap);
+    }
+    [data-theme="persona4"] :where([data-slot="button"])::after {
+      transition:
+        transform 120ms var(--p4-ease-snap),
+        background-color var(--p4-snap) var(--p4-ease-snap);
+    }
+  }
+
+  /* ---------- Key caps: a slanted cap in the broadcast face, ink on the field, yellow on ink ---------- */
+  [data-theme="persona4"] :where([data-slot="kbd"]) {
+    height: 20px;
+    min-width: 20px;
+    padding: 1px 5px 0;
+    border-radius: 0;
+    background: var(--p4-select);
+    color: var(--p4-on-select);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    opacity: 1;
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  }
+  /* On a button the cap takes the button's own pair: yellow on the ink plate, ink on white. */
+  [data-theme="persona4"] :where([data-slot="button"][data-variant="default"]) :where([data-slot="kbd"]) {
+    background: var(--primary-text);
+    color: var(--primary-fill);
+  }
+  [data-theme="persona4"] :where([data-slot="button"]:not([data-variant="default"])) :where([data-slot="kbd"]) {
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+  }
+
+  /* ---------- Inputs: a white field with an ink keyline ---------- */
+  [data-theme="persona4"] :where([data-slot="input"]) {
+    border-radius: 0;
+    background: var(--p4-white);
+    color: var(--p4-ink);
+    caret-color: var(--p4-ink);
+    box-shadow: inset 0 0 0 2px var(--p4-ink);
+    font-family: var(--sans);
+    font-weight: 600;
+  }
+  [data-theme="persona4"] :where([data-slot="input"])::placeholder {
+    color: var(--p4-dim);
+  }
+  [data-theme="persona4"] :where([data-slot="input"]):is(:hover, :focus-visible) {
+    background: var(--p4-white);
+    box-shadow:
+      inset 0 0 0 2px var(--p4-ink),
+      inset 0 -4px 0 var(--p4-orange);
+  }
+  [data-theme="persona4"] :where([data-slot="input"])[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 3px var(--p4-red);
+  }
+
+  /* ---------- Checkboxes: an ink-keyed white box; ticked, the selection pair (ink and yellow) ---------- */
+  [data-theme="persona4"] :where([data-slot="checkbox"]) {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: var(--p4-white);
+    color: var(--p4-yellow);
+    box-shadow: inset 0 0 0 2px var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="checkbox"])[data-state="checked"] {
+    background: var(--p4-select);
+    color: var(--p4-on-select);
+  }
+  [data-theme="persona4"] :where([data-slot="checkbox"]):not(:disabled):hover {
+    box-shadow:
+      inset 0 0 0 2px var(--p4-ink),
+      0 0 0 3px var(--p4-orange);
+  }
+  [data-theme="persona4"] :where([data-slot="checkbox"]) svg {
+    stroke-width: 3.25;
+  }
+
+  /* ---------- Tooltips: an ink chip, ribbon-cut on the right ----------
+     Two plates (yellow keyline under ink) on the pseudo-elements, and the orange hard
+     offset as a drop-shadow on the chip itself, which therefore carries no clip-path. It
+     is portalled to the body, so its filter contains nothing fixed. */
+  [data-theme="persona4"] :where([data-slot="tooltip-content"]) {
+    position: relative;
+    isolation: isolate;
+    gap: 8px;
+    padding: 7px 18px 7px 12px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--p4-white);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    filter: drop-shadow(3px 3px 0 var(--p4-orange-deep));
+  }
+  [data-theme="persona4"] :where([data-slot="tooltip-content"])::before,
+  [data-theme="persona4"] :where([data-slot="tooltip-content"])::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] :where([data-slot="tooltip-content"])::before {
+    inset: 0;
+    background: var(--p4-yellow);
+  }
+  [data-theme="persona4"] :where([data-slot="tooltip-content"])::after {
+    inset: 2px 3px 2px 2px;
+    background: var(--p4-ink);
+  }
+
+  /* ---------- The avatar menu: an ink command popup (§7) ---------- */
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) {
+    width: 260px;
+    gap: 0;
+    padding: 8px 0;
+    border-radius: 0;
+    background: var(--p4-ink);
+    color: var(--p4-white);
+    box-shadow:
+      0 0 0 2px var(--p4-white),
+      7px 7px 0 2px var(--p4-orange-deep);
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) > div:first-child {
+    padding: 6px 14px 10px;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) > div:first-child > span > span:first-child {
+    color: var(--p4-white);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu-role"]) {
+    color: var(--p4-yellow);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"]) {
+    position: relative;
+    isolation: isolate;
+    height: 34px;
+    gap: 10px;
+    padding: 0 18px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--p4-white);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  /* The highlighted item: a yellow slanted bar, wiping in from the left, with ink on it. */
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])::before {
+    content: "";
+    position: absolute;
+    inset: 1px 10px 1px 6px;
+    z-index: -1;
+    background: var(--p4-yellow);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted] {
+    background: transparent;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])[data-highlighted]::before {
+    transform: scaleX(1);
+  }
+  /* A radio's mark: a diamond at the item's right, yellow when chosen. */
+  [data-theme="persona4"] :where([data-slot="menu-check"]) {
+    order: 1;
+    width: 10px;
+    height: 10px;
+    margin: 0 4px 0 auto;
+    rotate: 45deg;
+    box-shadow: inset 0 0 0 2px #8a8a8a;
+  }
+  [data-theme="persona4"] :where([data-slot="menu-check"]) svg {
+    display: none;
+  }
+  [data-theme="persona4"] :where([aria-checked="true"]) > :where([data-slot="menu-check"]) {
+    background: var(--p4-yellow);
+    box-shadow:
+      0 0 0 2px var(--p4-ink),
+      0 0 0 3px var(--p4-yellow);
+  }
+  [data-theme="persona4"] :where([aria-checked="true"][data-highlighted]) > :where([data-slot="menu-check"]) {
+    background: var(--p4-ink);
+    box-shadow: none;
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="separator"]) {
+    height: 5px;
+    margin: 8px 0;
+    background: var(--p4-candy);
+  }
+  [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([data-dropdown-menu-group-heading]) {
+    padding: 4px 18px;
+    color: var(--p4-hp);
+    font-family: var(--p4-cond);
+    font-size: 15px;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="persona4"] :where([data-slot="avatar-menu"])[data-state="open"] {
+      animation: p4-menu-in 160ms var(--p4-ease-snap) both;
+    }
+    [data-theme="persona4"] :where([data-slot="avatar-menu"]) :where([role="menuitem"], [role="menuitemradio"])::before {
+      transition: transform 110ms var(--p4-ease-snap);
+    }
+  }
+
+  /* ---------- Segmented controls (the "You" page's Appearance and Language) ----------
+     Rounded blocks, 12px apart so a focus ring keeps its gutter; the chosen one is ink with
+     chartreuse, the value pill of the config screen (R14). */
+  [data-theme="persona4"] :where([data-slot="segmented"]) {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]) {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.6);
+    color: var(--p4-ink);
+    box-shadow: inset 0 0 0 2px var(--p4-ink);
+    font-size: 17px;
+    font-weight: 700;
+  }
+  [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]):hover {
+    background: var(--p4-white);
+    color: var(--p4-ink);
+    box-shadow:
+      inset 0 0 0 2px var(--p4-ink),
+      inset 0 -4px 0 var(--p4-orange);
+  }
+  [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"][aria-checked="true"]) {
+    background: var(--p4-ink);
+    color: var(--p4-chartreuse);
+    box-shadow: inset 0 0 0 2px var(--p4-ink);
+  }
+  @media (max-height: 800px) {
+    [data-theme="persona4"] :where([data-slot="segmented"]) > :where([role="radio"]) {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 15px;
+    }
+  }
+}
+
+@keyframes p4-menu-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -6px);
+  }
+}

@@ -8,7 +8,7 @@
   let { header, children, foot }: { header: Snippet; children?: Snippet; foot?: Snippet } = $props();
 </script>
 
-<aside class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
+<aside data-slot="bar" class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
   <!-- When your own shares fill the foot, the people scroll under a soft fade, so a cut row
        reads as "more below" rather than as a sliver; the padding lets the last row scroll clear. -->

@@ -1,0 +1,204 @@
+/*
+ * Persona 4's tokens (Design Bible §2–§3). Unlayered on purpose: the grey ones' token
+ * blocks in app.css are unlayered too, and a layered rule never beats an unlayered one,
+ * whatever its specificity. `:root[data-theme="persona4"]` (0,2,0) beats their `:root`
+ * and `.dark` (0,1,0).
+ *
+ * Two grounds, as P4G has: the yellow field (the root, so the bar, sheets and pages) and
+ * ink (the stage and every popup). An element joins the ink ground by its slot in the
+ * `:is()` list below; its descendants then read the same semantic tokens (`--fg`,
+ * `--raised`, `--primary-fill`, `--ring`…) in their ink values, so a primitive needs no
+ * second skin for it. The raw `--p4-*` palette is for the theme's own rules; components
+ * keep reading the semantic tokens.
+ */
+
+:root[data-theme="persona4"] {
+  color-scheme: dark;
+
+  /* The palette, as sampled (§2.1). */
+  --p4-yellow: #fdf01c;
+  --p4-yellow-hi: #fef64a;
+  --p4-yellow-warm: #ffd60f;
+  --p4-yellow-deep: #ffc906;
+  --p4-pale: #fff98a;
+  --p4-pale-2: #fffcb8;
+  --p4-butter: #ffeb51;
+  --p4-ink: #161616;
+  --p4-ink-2: #222222;
+  --p4-ink-3: #3c3c3c;
+  --p4-ink-soft: #5e4b00;
+  --p4-dim: #7a6a10;
+  --p4-white: #ffffff;
+  --p4-paper: #fffdf0;
+  --p4-orange: #ff7a00;
+  --p4-orange-deep: #f95900;
+  --p4-amber: #f7a200;
+  --p4-amber-band: #de9e00;
+  --p4-red: #d40100;
+  --p4-stop: #e8101a;
+  --p4-chartreuse: #deff00;
+  --p4-violet: #5a2eff;
+  --p4-cyan: #31dcfd;
+  --p4-hp: #ffef7d;
+  --p4-sp: #93fd70;
+  --p4-khaki-a: #5d4e2f;
+  --p4-khaki-b: #7e6a43;
+  --p4-nameplate-ink: #542a04;
+  --p4-help: #c43e00;
+  --p4-night-a: #2400b8;
+  --p4-night-b: #0e007e;
+  --p4-static: #2e5359;
+  --p4-stage: #0e0e11;
+  --p4-chev-olive: #b8b000;
+  --p4-chev-maroon: #8e0b3a;
+  --p4-chev-cream: #f6efa8;
+  --p4-chev-amber: #ffb300;
+  --p4-tile: linear-gradient(180deg, #ff9636 0%, #f26200 48%, #d84a00 100%);
+  --p4-field: linear-gradient(172deg, var(--p4-yellow-hi) 0%, var(--p4-yellow) 46%, var(--p4-yellow-warm) 100%);
+
+  /* Party accents (§2.5): never a state. */
+  --party-silver: #8fa3c8;
+  --party-orange: #ff8a1f;
+  --party-green: #3cc23c;
+  --party-rose: #ff4b6e;
+  --party-blue: #3d6bff;
+  --party-orchid: #e05ce8;
+  --party-sky: #27c3f5;
+  --party-violet: #7a5cff;
+
+  /* SMPTE EG 1-1990 75% bars (§2.4): "no signal" surfaces only. */
+  --smpte-grey: #c0c0c0;
+  --smpte-yellow: #c0c000;
+  --smpte-cyan: #00c0c0;
+  --smpte-green: #00c000;
+  --smpte-magenta: #c000c0;
+  --smpte-red: #c00000;
+  --smpte-blue: #0000c0;
+  --smpte-black: #131313;
+  --smpte-minus-i: #00214c;
+  --smpte-plus-q: #32006a;
+  --smpte-sub: #090909;
+  --smpte-super: #1d1d1d;
+
+  /* The candy-stripe band (§2.3), left to right off the pause menu. */
+  --p4-candy: linear-gradient(
+    90deg,
+    #d40100 0 3%,
+    #f5ebef 3% 6%,
+    #908706 6% 8%,
+    #b0d500 8% 12%,
+    #627808 12% 14%,
+    #ffeb51 14% 18%,
+    #f6af03 18% 22%,
+    #fed30a 22% 35%,
+    #fcae05 35% 39%,
+    #feb414 39% 43%,
+    #faa30f 43% 46%,
+    #fe7d01 46% 51%,
+    #fc6e00 51% 54%,
+    #dff500 54% 57%,
+    #00a635 57% 60%,
+    #ffeb51 60% 63%,
+    #fd6901 63% 66%,
+    #f5ebef 66% 68%,
+    #fef118 68% 73%,
+    #31dcfd 73% 76%,
+    #acce00 76% 80%,
+    #006d01 80% 83%,
+    #f5ebef 83% 85%,
+    #6c4678 85% 89%,
+    #fe91b8 89% 93%,
+    #d40100 93% 100%
+  );
+
+  /* Motion (§5). */
+  --p4-snap: 140ms;
+  --p4-ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+
+  /* Type (§3). */
+  --sans: "M PLUS 1p", ui-sans-serif, system-ui, sans-serif;
+  --display: "M PLUS Rounded 1c", "M PLUS 1p", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Chakra Petch", ui-monospace, monospace;
+  --p4-cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  /* Geometry: plates are cut, not rounded. The slant is a run in px (§4), never degrees. */
+  --corner-sm: 2px;
+  --corner-md: 3px;
+  --corner-lg: 3px;
+  --corner-xl: 0px;
+  --radius: 3px;
+  --p4-slant: 6px;
+  --p4-offset: 4px;
+
+  /* The yellow field: the grey ones' semantic tokens, in Persona 4. */
+  --ground: var(--p4-yellow);
+  --stage: var(--p4-paper);
+  --raised: var(--p4-pale-2);
+  --raised-2: var(--p4-pale);
+  --fg: var(--p4-ink);
+  --soft: var(--p4-ink-soft); /* 7.4:1 on yellow */
+  --muted-text: var(--p4-ink-soft);
+  --dim: var(--p4-dim); /* 4.6:1 on yellow */
+  --faint: #8f7d14; /* 3.4:1 on yellow: icons only */
+  --primary-fill: var(--p4-ink);
+  --primary-text: var(--p4-yellow);
+  --eye: #00728c; /* watching, legible on yellow (4.7:1); cyan on ink */
+  --stop: var(--p4-red); /* 4.65:1 on yellow */
+  --warn: #9a5700; /* 4.7:1 on yellow; amber on ink */
+  --letterbox: #000000;
+  --mark-dot: #c9b800;
+  --selection: color-mix(in srgb, var(--p4-ink) 22%, transparent);
+  --ring: var(--p4-ink);
+  --border: color-mix(in srgb, var(--p4-ink) 22%, transparent);
+  --lift: 0 0 #0000; /* P4 floats on hard offsets, not soft drops */
+  /* The selection pair (§2.1): an ink plate with yellow on it here, yellow with ink on ink. */
+  --p4-select: var(--p4-ink);
+  --p4-on-select: var(--p4-yellow);
+  --p4-keyline: var(--p4-ink);
+  --p4-shadow: var(--p4-orange-deep);
+  /* The keyline and offset of a white slab (the secondary button): ink here, orange on ink. */
+  --p4-slab-edge: var(--p4-ink);
+}
+
+/* The ink ground: the stage and the popups (§7). Add a slot here to put it on ink. */
+:root[data-theme="persona4"] :is([data-slot="stage"], [data-slot="avatar-menu"], [data-slot="tooltip-content"]) {
+  --ground: var(--p4-ink);
+  --stage: var(--p4-stage);
+  --raised: var(--p4-ink-2);
+  --raised-2: var(--p4-ink-3);
+  --fg: var(--p4-white); /* 18.2:1 */
+  --soft: #e4e4e8;
+  --muted-text: var(--p4-hp); /* secondary text on ink (R42) */
+  --dim: #a8a8b0;
+  --faint: #8a8a92;
+  --primary-fill: var(--p4-yellow);
+  --primary-text: var(--p4-ink);
+  --eye: var(--p4-cyan); /* 11:1 */
+  --stop: #ff5a4f;
+  --warn: var(--p4-amber);
+  --selection: color-mix(in srgb, var(--p4-yellow) 30%, transparent);
+  --ring: var(--p4-yellow);
+  --p4-select: var(--p4-yellow);
+  --p4-on-select: var(--p4-ink);
+  --p4-keyline: var(--p4-white);
+  --p4-slab-edge: var(--p4-orange-deep);
+
+  /* shadcn's names resolve where they are declared, so the ink ground re-declares them. */
+  --background: var(--ground);
+  --foreground: var(--fg);
+  --card: var(--stage);
+  --card-foreground: var(--fg);
+  --popover: var(--p4-ink);
+  --popover-foreground: var(--fg);
+  --primary: var(--primary-fill);
+  --primary-foreground: var(--primary-text);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--soft);
+  --muted: var(--raised);
+  --muted-foreground: var(--muted-text);
+  --accent: var(--raised);
+  --accent-foreground: var(--fg);
+  --destructive: var(--stop);
+  --border: color-mix(in srgb, var(--p4-white) 22%, transparent);
+  --input: var(--raised);
+}

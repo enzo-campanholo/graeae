@@ -36,7 +36,7 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown> = {})}
-  <button {...props} type="button" class="choice" {disabled} aria-label={name} aria-keyshortcuts={key} {onclick}>
+  <button {...props} type="button" data-slot="stage-choice" class="choice" {disabled} aria-label={name} aria-keyshortcuts={key} {onclick}>
     {#if who}
       <span class="flex items-center gap-2"><Avatar name={who} ring="var(--raised)" /><Icon class="size-icon" /></span>
     {:else}
@@ -68,7 +68,7 @@
     place-content: center;
     justify-items: center;
     gap: 12px;
-    border-radius: 8px;
+    border-radius: var(--corner-lg);
     background: var(--raised);
     color: var(--soft);
     text-align: center;

@@ -8,14 +8,16 @@
     <link rel="icon" type="image/svg+xml" href="/src/app/favicon.svg" />
     <title>graeae</title>
     <script>
-      // Dark first. The "You" page offers light, or following the system; the choice
-      // is kept on this device and set before the page draws, so it never flashes.
+      // Dark first. The "You" page offers light, following the system, or Persona 4; the
+      // choice is kept on this device and set before the page draws, so it never flashes.
+      // Persona 4 is its own theme, on `data-theme`, without `.dark` (src/app/lib/theme.svelte.ts).
       try {
         const theme = localStorage.getItem("graeae:theme");
         const light =
           theme === "light" ||
           (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches);
-        if (light) document.documentElement.classList.remove("dark");
+        if (theme === "persona4") document.documentElement.dataset.theme = "persona4";
+        if (light || theme === "persona4") document.documentElement.classList.remove("dark");
       } catch {}
       // Match the browser's language unless pinned on the "You" page, before first paint.
       {

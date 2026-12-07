@@ -85,6 +85,8 @@
   <div
     bind:this={panel}
     role="dialog"
+    data-slot="overlay-panel"
+    data-size={size}
     aria-modal="true"
     aria-label={name}
     tabindex="-1"

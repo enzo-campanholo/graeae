@@ -100,6 +100,7 @@ export const en: Messages = {
         dark: "Dark",
         light: "Light",
         system: "Match system",
+        persona4: "Persona 4",
       },
     },
     language: {

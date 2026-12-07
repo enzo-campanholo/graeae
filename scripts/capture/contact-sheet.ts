@@ -2,11 +2,11 @@
 // earlier set beside each shot when `GRAEAE_CAPTURE_AGAINST` names one.
 
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { LABEL, ROOT } from "./shoot.ts";
+import { join, relative } from "node:path";
+import { DIR, LABEL, ROOT, THEMES } from "./shoot.ts";
 
 export default function contactSheet() {
-  const dir = join(ROOT, LABEL);
+  const dir = DIR;
   if (!existsSync(dir)) return;
   const against = process.env.GRAEAE_CAPTURE_AGAINST;
   const before = against && existsSync(join(ROOT, against)) ? new Set(readdirSync(join(ROOT, against))) : null;
@@ -20,6 +20,8 @@ export default function contactSheet() {
     surfaces.set(surface, [...(surfaces.get(surface) ?? []), shot]);
   }
 
+  // The earlier set, as a path from this one, which may be in another folder.
+  const earlier = against ? relative(dir, join(ROOT, against)) : "";
   const figure = (src: string, caption: string) =>
     `<figure><a href="${src}"><img src="${src}" loading="lazy" alt=""></a><figcaption>${caption}</figcaption></figure>`;
   const sections = [...surfaces]
@@ -28,7 +30,7 @@ export default function contactSheet() {
         .map((file) => {
           const now = figure(file, before ? `${LABEL}: ${file}` : file);
           if (!before) return now;
-          const then = before.has(file) ? figure(`../${against}/${file}`, `${against}: ${file}`) : `<p>Not in ${against}</p>`;
+          const then = before.has(file) ? figure(`${earlier}/${file}`, `${against}: ${file}`) : `<p>Not in ${against}</p>`;
           return `<div class="pair">${then}${now}</div>`;
         })
         .join("\n");
@@ -51,7 +53,7 @@ export default function contactSheet() {
   figcaption { margin-top: 6px; color: #8e8e95; font-size: 12px; word-break: break-all; }
 </style>
 <h1>graeae captures: ${LABEL}${before ? ` against ${against}` : ""}</h1>
-<p>${shots.length} shots, taken by <code>pnpm capture</code> on the fakes.</p>
+<p>${shots.length} shots in ${THEMES.join(", ")}, taken by <code>pnpm capture</code> on the fakes.</p>
 ${sections}
 `,
   );

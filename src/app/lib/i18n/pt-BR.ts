@@ -115,6 +115,7 @@ export const ptBR: Messages = {
         dark: "Escuro",
         light: "Claro",
         system: "Seguir sistema",
+        persona4: "Persona 4",
       },
     },
     language: {

@@ -76,7 +76,7 @@
   <NothingHere />
 {:else}
   <div class="flex h-full py-2 pr-2">
-    <aside class="flex w-owner-nav shrink-0 flex-col px-2">
+    <aside data-slot="owner-nav" class="flex w-owner-nav shrink-0 flex-col px-2">
       <!-- As the room's bar: a row for tools, then the page's name under it at the headline
            step. No house: closing goes back to the page under it. Not a heading: each
            section's own name is the page's heading. -->

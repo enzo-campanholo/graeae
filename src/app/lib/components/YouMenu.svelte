@@ -50,6 +50,7 @@
   </Tooltip.Root>
   <DropdownMenu.Portal>
     <DropdownMenu.Content
+      data-slot="avatar-menu"
       {side}
       align="end"
       sideOffset={6}
@@ -59,7 +60,7 @@
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}
         <span class="grid min-w-0">
           <span class="text-fg truncate text-sm font-medium">{name ?? t().common.you}</span>
-          <span class="text-dim text-xs">{owner ? t().common.owner : t().common.member}</span>
+          <span data-slot="avatar-menu-role" class="text-dim text-xs">{owner ? t().common.owner : t().common.member}</span>
         </span>
       </div>
       <DropdownMenu.Item class={itemClass}>
@@ -73,7 +74,7 @@
         {#each THEME_VALUES as value (value)}
           <DropdownMenu.RadioItem {value} class={itemClass} closeOnSelect={false}>
             {#snippet children({ checked })}
-              <span class="grid size-icon-sm place-items-center">{#if checked}<Check />{/if}</span>
+              <span data-slot="menu-check" class="grid size-icon-sm place-items-center">{#if checked}<Check />{/if}</span>
               {t().you.appearance.options[value]}
             {/snippet}
           </DropdownMenu.RadioItem>

@@ -90,7 +90,7 @@
     height: var(--control-sm);
     background: transparent;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--corner-md);
   }
   /* On a small picture the pill would outgrow it: the volume shortens. */
   @container (width < 400px) {

@@ -9,10 +9,14 @@
 //   through real journeys for the states the samples do not have: the owner page's
 //   sections and confirms, the sharer's notes, the hand-over, the reconnecting states
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
+// - "primitives": on the samples' server, every shared primitive in every variant, size
+//   and state, and the Appearance controls, in English and Portuguese.
 //
 // Shots land in `.impeccable/review/captures/<label>/` (never committed), with an
 // `index.html` contact sheet. `GRAEAE_CAPTURE=<label>` names the set (default
 // "current"); `GRAEAE_CAPTURE_AGAINST=<label>` puts an earlier set beside it in the sheet.
+// `GRAEAE_CAPTURE_THEMES` lists the themes to shoot (default "dark,light"; add
+// "persona4"), and `GRAEAE_CAPTURE_DIR` puts the set in another folder.
 
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -45,6 +49,11 @@ export default defineConfig({
     {
       name: "samples",
       testMatch: "samples.capture.ts",
+      use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
+    },
+    {
+      name: "primitives",
+      testMatch: "primitives.capture.ts",
       use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
     },
     {

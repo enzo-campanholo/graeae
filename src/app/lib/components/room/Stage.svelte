@@ -41,7 +41,7 @@
   const rows = $derived(Math.ceil(count / columns));
 </script>
 
-<main class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
+<main data-slot="stage" class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
   <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
   <!-- Always in the page, so a screen reader hears the note appear. Under a warning it sits

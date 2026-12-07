@@ -86,7 +86,7 @@
 
 <svelte:document {onfullscreenchange} />
 
-<figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect}>
+<figure data-slot="stage-tile" class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect}>
   <div
     bind:this={picture}
     class="picture bg-letterbox relative overflow-hidden rounded-lg"
