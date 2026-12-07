@@ -4,11 +4,7 @@
   // In the strip beneath a focused share there is room for mute alone. The speaker shows
   // the volume, and a muted share's speaker and volume go dim, as the sharer's own audio
   // switch does while off.
-  import Headphones from "@lucide/svelte/icons/headphones";
-  import Volume from "@lucide/svelte/icons/volume";
-  import Volume1 from "@lucide/svelte/icons/volume-1";
-  import Volume2 from "@lucide/svelte/icons/volume-2";
-  import VolumeOff from "@lucide/svelte/icons/volume-off";
+  import Icon from "$lib/components/Icon.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
@@ -49,7 +45,7 @@
     class={muted ? "text-dim" : undefined}
     onclick={() => onmute(!muted)}
   >
-    {#if muted}<VolumeOff />{:else if volume === 0}<Volume />{:else if volume < 50}<Volume1 />{:else}<Volume2 />{/if}
+    {#if muted}<Icon name="volume-off" />{:else if volume === 0}<Icon name="volume" />{:else if volume < 50}<Icon name="volume-1" />{:else}<Icon name="volume-2" />{/if}
   </IconButton>
   {#if !compact}
     <input
@@ -72,7 +68,7 @@
         class={only ? "bg-raised-2 text-fg hover:bg-raised-2" : undefined}
         onclick={ononly}
       >
-        <Headphones />
+        <Icon name="headphones" />
       </IconButton>
     {/if}
   {/if}

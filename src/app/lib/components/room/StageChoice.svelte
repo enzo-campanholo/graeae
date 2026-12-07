@@ -2,17 +2,19 @@
   // A large choice on the empty stage: a raised card with a 28px icon over its label, or,
   // for a live share, the sharer's avatar and the share's icon over the name and kind. A
   // keyed choice names its key in its tooltip, as the bar's buttons do, never inside.
-  import type { Component } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import type { IconName } from "$lib/icons.js";
   import Avatar from "../Avatar.svelte";
+  import Icon from "../Icon.svelte";
 
   let {
     label,
-    icon: Icon,
+    icon,
     who,
+    whoId,
     kind,
     key,
     name,
@@ -21,9 +23,11 @@
   }: {
     /** What it says: an action, or for a share its sharer's name. */
     label: string;
-    icon: Component;
+    icon: IconName;
     /** A live share's sharer, whose avatar leads the icon. */
     who?: string;
+    /** The sharer's member id, for their avatar's colour under Persona 4. */
+    whoId?: string;
     /** A live share's kind, in dim under the name. */
     kind?: ShareKind;
     /** The keyboard shortcut, shown in the tooltip and announced. */
@@ -38,9 +42,9 @@
 {#snippet choice(props: Record<string, unknown> = {})}
   <button {...props} type="button" data-slot="stage-choice" class="choice" {disabled} aria-label={name} aria-keyshortcuts={key} {onclick}>
     {#if who}
-      <span class="flex items-center gap-2"><Avatar name={who} ring="var(--raised)" /><Icon class="size-icon" /></span>
+      <span class="flex items-center gap-2"><Avatar name={who} id={whoId} ring="var(--raised)" /><Icon name={icon} class="size-icon" /></span>
     {:else}
-      <Icon class="size-7" />
+      <Icon name={icon} class="size-7" />
     {/if}
     <span class="grid gap-0.5">
       <span class="font-medium">{label}</span>

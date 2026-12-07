@@ -6,9 +6,7 @@
   // right your avatar, a menu with the way to "You", beside the gear (the owner page, for
   // the owner). A long name wraps, balanced, rather than being cut (a name is at most 40
   // characters), and a word too long for the line breaks inside it.
-  import House from "@lucide/svelte/icons/house";
-  import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
-  import Settings from "@lucide/svelte/icons/settings";
+  import Icon from "$lib/components/Icon.svelte";
   import { heldBack } from "../../hold-back.js";
   import { t } from "../../i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
@@ -17,6 +15,7 @@
   let {
     name,
     me,
+    meId,
     home = false,
     gear = false,
     oncollapse,
@@ -25,6 +24,8 @@
     name: string | null;
     /** Your own display name, or null while it is still loading. */
     me: string | null;
+    /** Your member id, for your avatar's party accent under Persona 4. */
+    meId?: string;
     home?: boolean;
     gear?: boolean;
     oncollapse: () => void;
@@ -33,16 +34,16 @@
 
 <header data-slot="bar-header">
   <div class="flex h-header items-center gap-1">
-    <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><PanelLeftClose /></IconButton>
+    <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><Icon name="panel-left-close" /></IconButton>
     {#if home}
-      <IconButton label={t().common.rooms} href="/"><House /></IconButton>
+      <IconButton label={t().common.rooms} href="/"><Icon name="house" /></IconButton>
     {/if}
     <span class="flex-1"></span>
     <!-- They open over the room, which carries on under them: its shares, watching and sound. -->
     {#if gear}
-      <IconButton label={t().common.ownerPage} href="/owner"><Settings /></IconButton>
+      <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
     {/if}
-    <YouMenu name={me} owner={gear} />
+    <YouMenu name={me} id={meId} owner={gear} />
   </div>
   {#if name === null}
     <!-- The heading's own line height, so the people do not move when the name arrives. -->

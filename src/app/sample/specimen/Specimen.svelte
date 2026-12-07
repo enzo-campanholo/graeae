@@ -5,12 +5,8 @@
   // DevTools protocol, so hovered, focused and pressed controls sit side by side. Labels
   // are the app's own, in the page's language, so their lengths are real. Only `pnpm dev`
   // can load it: nothing in the app imports it.
+  import Icon from "$lib/components/Icon.svelte";
   import { onMount } from "svelte";
-  import Eye from "@lucide/svelte/icons/eye";
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Settings from "@lucide/svelte/icons/settings";
-  import Video from "@lucide/svelte/icons/video";
-  import X from "@lucide/svelte/icons/x";
   import { Button, type ButtonSize, type ButtonVariant } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -54,7 +50,7 @@
           {#each STATES as state (state)}
             <td>
               <Button {variant} data-force={force(state)} disabled={state === "disabled"}>
-                {#if variant === "default"}<Monitor />{:else if variant === "secondary"}<Video />{:else if variant === "ghost"}<Eye />{/if}
+                {#if variant === "default"}<Icon name="monitor" />{:else if variant === "secondary"}<Icon name="video" />{:else if variant === "ghost"}<Icon name="eye" />{/if}
                 {label()}
                 {#if variant === "default"}<Kbd>S</Kbd>{/if}
               </Button>
@@ -72,7 +68,7 @@
       <Button {size} variant="secondary">{t().common.cancel}</Button>
     {/each}
     {#each iconSizes as size (size)}
-      <Button {size} variant="secondary" aria-label={t().common.close}><X /></Button>
+      <Button {size} variant="secondary" aria-label={t().common.close}><Icon name="x" /></Button>
     {/each}
   </div>
 
@@ -88,19 +84,19 @@
         aria-expanded={state === "expanded" ? true : undefined}
         disabled={state === "disabled"}
       >
-        <Settings />
+        <Icon name="settings" />
       </Button>
     {/each}
     <!-- A tight cluster, as the bar's share buttons (6px apart): the ring is drawn inside
          the focused slab. The capture gives the first a real keyboard focus. -->
     <span class="caption">cluster</span>
     <div class="cluster" data-ring="inside" data-cluster="real">
-      <Button class="flex-1"><Monitor />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
-      <Button class="flex-1" variant="secondary"><Video />{t().room.shareButtons.shareWebcam}</Button>
+      <Button class="flex-1"><Icon name="monitor" />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
+      <Button class="flex-1" variant="secondary"><Icon name="video" />{t().room.shareButtons.shareWebcam}</Button>
     </div>
     <div class="cluster" data-ring="inside">
-      <Button class="flex-1"><Monitor />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
-      <Button class="flex-1" variant="secondary" data-force="focus-visible"><Video />{t().room.shareButtons.shareWebcam}</Button>
+      <Button class="flex-1"><Icon name="monitor" />{t().room.shareButtons.shareScreen}<Kbd>S</Kbd></Button>
+      <Button class="flex-1" variant="secondary" data-force="focus-visible"><Icon name="video" />{t().room.shareButtons.shareWebcam}</Button>
     </div>
   </div>
 
@@ -131,7 +127,7 @@
     <Tooltip.Root bind:open={() => tipOpen, () => {}}>
       <Tooltip.Trigger>
         {#snippet child({ props })}
-          <Button {...props} variant="secondary" size="sm"><Video />{t().room.shareButtons.shareWebcam}</Button>
+          <Button {...props} variant="secondary" size="sm"><Icon name="video" />{t().room.shareButtons.shareWebcam}</Button>
         {/snippet}
       </Tooltip.Trigger>
       <Tooltip.Content side="right">{t().room.shareButtons.shareWebcam} <Kbd>W</Kbd></Tooltip.Content>

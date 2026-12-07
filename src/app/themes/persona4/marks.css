@@ -1,0 +1,91 @@
+/*
+ * The TV mark and the loading slot (design Bible §7, "Pages and marks"). Mark.svelte draws
+ * the set under Persona 4 (`data-slot="mark"`, `data-size` sm|md|lg, `data-loading`): an
+ * ink set with a white outline, two antennae, a yellow screen with three colour bars and
+ * a control panel. Loading keeps Loading.svelte's hold-back and `role="status"`; only the
+ * screen changes: three frames of static, then a red flash, 120ms each. Reduced motion
+ * shows the still set.
+ */
+
+@layer persona4 {
+  [data-theme="persona4"] [data-slot="mark"] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    overflow: visible;
+  }
+  [data-theme="persona4"] [data-slot="mark"][data-size="sm"] {
+    width: 16px;
+    height: 16px;
+  }
+  [data-theme="persona4"] [data-slot="mark"][data-size="lg"] {
+    width: 52px;
+    height: 52px;
+  }
+
+  [data-theme="persona4"] [data-slot="mark"] .halo {
+    fill: var(--p4-white);
+    stroke: var(--p4-white);
+    stroke-width: 2.6px;
+    stroke-linejoin: round;
+  }
+  [data-theme="persona4"] [data-slot="mark"] .halo .antennae {
+    stroke-width: 5px;
+    stroke-linecap: round;
+  }
+  [data-theme="persona4"] [data-slot="mark"] .set {
+    fill: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .set .antennae {
+    stroke: var(--p4-ink);
+    stroke-width: 2.4px;
+    stroke-linecap: round;
+  }
+  [data-theme="persona4"] [data-slot="mark"] .screen {
+    fill: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .bar-cyan {
+    fill: var(--p4-cyan);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .bar-green {
+    fill: var(--smpte-green);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .bar-magenta {
+    fill: var(--smpte-magenta);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .knob {
+    fill: var(--p4-orange);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .knob-2 {
+    fill: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .grille {
+    fill: #5e5e5e;
+  }
+
+  /* The loading screen: static, static, static, red flash (R36), each frame 120ms. */
+  [data-theme="persona4"] [data-slot="mark"] .noise {
+    fill: var(--p4-static);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .flash {
+    fill: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="mark"] .frame {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="persona4"] [data-slot="mark"] .frame {
+      animation: p4-channel 480ms steps(1, end) infinite;
+      /* Frame n shows from 120ms·n into the loop. */
+      animation-delay: calc(-120ms * (4 - var(--frame)));
+    }
+  }
+  @keyframes p4-channel {
+    0% {
+      opacity: 1;
+    }
+    25% {
+      opacity: 0;
+    }
+  }
+}

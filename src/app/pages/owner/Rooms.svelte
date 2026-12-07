@@ -7,10 +7,7 @@
   // and who has access to it, ticked: access given from the room's side, as People gives
   // it from the member's. A tick grants it at the press; an untick asks in the removal
   // confirm first. Rooms are never deleted. A rename reaches everyone in the room at once.
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
-  import Pencil from "@lucide/svelte/icons/pencil";
-  import Plus from "@lucide/svelte/icons/plus";
+  import Icon from "$lib/components/Icon.svelte";
   import { tick } from "svelte";
   import type {
     CreateRoomAnswer,
@@ -232,7 +229,7 @@
         aria-current={chosen ? undefined : "true"}
         onclick={() => pick("new")}
       >
-        <Plus />{t().owner.rooms.newRoom}
+        <Icon name="plus" />{t().owner.rooms.newRoom}
       </button>
       <ul class="-mx-3 grid gap-0.5">
         {#each rooms as room (room.address)}
@@ -327,9 +324,9 @@
               class="hover:bg-raised-2"
               onclick={() => copyLink(room)}
             >
-              {#if justCopied === room.address}<Check />{:else}<Copy />{/if}
+              {#if justCopied === room.address}<Icon name="check" />{:else}<Icon name="copy" />{/if}
             </IconButton>
-            <IconButton label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
+            <IconButton label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Icon name="pencil" /></IconButton>
           </header>
         {/if}
 

@@ -9,11 +9,7 @@
   // the viewer's choice of quality among its controls, and its caption carries a small
   // "720p" mark while it arrives at the lower quality. A share with screen audio leads its
   // controls with what the viewer hears of it: mute, volume and "hear only this one".
-  import EyeOff from "@lucide/svelte/icons/eye-off";
-  import LayoutGrid from "@lucide/svelte/icons/layout-grid";
-  import LayoutPanelTop from "@lucide/svelte/icons/layout-panel-top";
-  import Maximize from "@lucide/svelte/icons/maximize";
-  import Minimize from "@lucide/svelte/icons/minimize";
+  import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
@@ -113,9 +109,9 @@
         <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
-        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" onclick={onfocus}><LayoutPanelTop /></IconButton>
+        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" onclick={onfocus}><Icon name="layout-panel-top" /></IconButton>
       {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" onclick={onunfocus}><LayoutGrid /></IconButton>
+        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" onclick={onunfocus}><Icon name="layout-grid" /></IconButton>
       {/if}
       <IconButton
         label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
@@ -123,10 +119,10 @@
         side="bottom"
         onclick={toggleFullscreen}
       >
-        {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
+        {#if fullscreen}<Icon name="minimize" />{:else}<Icon name="maximize" />{/if}
       </IconButton>
       {#if onstop}
-        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" onclick={onstop}><EyeOff /></IconButton>
+        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" onclick={onstop}><Icon name="eye-off" /></IconButton>
       {/if}
     </div>
   </div>

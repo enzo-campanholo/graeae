@@ -20,12 +20,23 @@ function stored(): Theme {
   return value === "light" || value === "system" || value === "persona4" ? value : "dark";
 }
 
+const root = document.documentElement;
+
 class ThemeChoice {
   current = $state<Theme>(stored());
+  /** Whether the root is drawn as Persona 4: the choice, or whatever set the attribute (`pnpm capture` does). */
+  #drawn = $state(root.dataset.theme === "persona4");
+
+  constructor() {
+    new MutationObserver(() => (this.#drawn = root.dataset.theme === "persona4")).observe(root, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
 
   /** Whether Persona 4 is the appearance, for the few components that change their markup with it. */
   get persona4() {
-    return this.current === "persona4";
+    return this.#drawn;
   }
 
   set(theme: Theme) {
@@ -37,13 +48,20 @@ class ThemeChoice {
 
 export const theme = new ThemeChoice();
 
+// The tab's icon: the three sisters, or Persona 4's TV mark (both linked from index.html,
+// whose script has already swapped in the TV mark when the page loaded under Persona 4).
+const tabIcon = document.querySelector<HTMLLinkElement>("link[rel=icon]");
+const greyIcon = tabIcon?.dataset.grey ?? tabIcon?.href;
+const tvIcon = document.querySelector<HTMLLinkElement>("link[rel=persona4-icon]")?.href;
+
 function apply() {
-  const root = document.documentElement;
   const persona4 = theme.current === "persona4";
   const light = theme.current === "light" || (theme.current === "system" && systemLight.matches);
   if (persona4) root.dataset.theme = "persona4";
   else delete root.dataset.theme;
   root.classList.toggle("dark", !persona4 && !light);
+  const icon = persona4 ? tvIcon : greyIcon;
+  if (tabIcon && icon && tabIcon.href !== icon) tabIcon.href = icon;
 }
 
 systemLight.addEventListener("change", apply);

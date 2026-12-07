@@ -18,9 +18,7 @@
   // all. Following a member who shares nothing, it says their shares will show here.
   // Once the month's usage budget is used up it says that, and that the owner can raise
   // it; the owner gets the way to Usage.
-  import Eye from "@lucide/svelte/icons/eye";
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Video from "@lucide/svelte/icons/video";
+  import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -101,26 +99,27 @@
             label={share.name}
             kind={share.kind}
             who={share.name}
-            icon={share.kind === "screen" ? Monitor : Video}
+            whoId={share.member}
+            icon={share.kind === "screen" ? "monitor" : "video"}
             name={t().room.stage.empty.watchShareLabel(share.name, share.kind)}
             onclick={() => onwatch?.(share)}
           />
         {/each}
       </div>
-      <Button variant="secondary" size="lg" onclick={oneverything}><Eye />{t().room.stage.empty.watchEverything}</Button>
+      <Button variant="secondary" size="lg" onclick={oneverything}><Icon name="eye" />{t().room.stage.empty.watchEverything}</Button>
     {:else}
       <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. -->
       <div class="relative flex gap-3">
         <StageChoice
           label={labels.screen}
-          icon={Monitor}
+          icon="monitor"
           key={labels.keyed ? "S" : undefined}
           disabled={!labels.keyed}
           onclick={onscreen}
         />
         <StageChoice
           label={labels.webcam}
-          icon={Video}
+          icon="video"
           disabled={sharing.webcamLive || sharing.webcamStarting}
           onclick={onwebcam}
         />

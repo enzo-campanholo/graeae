@@ -11,6 +11,8 @@
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
 // - "primitives": on the samples' server, every shared primitive in every variant, size
 //   and state, and the Appearance controls, in English and Portuguese.
+// - "marks": on the samples' server, Persona 4's icons in every state, the TV mark and
+//   loading screen, the tab icon and the party badges.
 //
 // Shots land in `.impeccable/review/captures/<label>/` (never committed), with an
 // `index.html` contact sheet. `GRAEAE_CAPTURE=<label>` names the set (default
@@ -54,6 +56,11 @@ export default defineConfig({
     {
       name: "primitives",
       testMatch: "primitives.capture.ts",
+      use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
+    },
+    {
+      name: "marks",
+      testMatch: "marks.capture.ts",
       use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
     },
     {

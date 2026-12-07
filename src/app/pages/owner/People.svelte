@@ -9,11 +9,7 @@
   // A removal shows as done at once, while the instance closes what the member was
   // sending and watching. If those closes are still failing a minute later, the list says
   // so beneath it, in amber, for as long as the instance keeps trying.
-  import CircleAlert from "@lucide/svelte/icons/circle-alert";
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
-  import KeyRound from "@lucide/svelte/icons/key-round";
-  import X from "@lucide/svelte/icons/x";
+  import Icon from "$lib/components/Icon.svelte";
   import type {
     CreateInviteAnswer,
     GrantAnswer,
@@ -245,7 +241,7 @@
               aria-current={chosen ? "true" : undefined}
               onclick={() => pick(entry)}
             >
-              <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
+              <Avatar name={entry.name} id={entry.id} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
               <span class="min-w-0 flex-1 truncate font-medium">
                 {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
               </span>
@@ -258,7 +254,7 @@
       <div class={["grid gap-1", unconfirmed.length > 0 && "pt-2"]} role="status">
         {#each unconfirmed as cutOff (cutOff.member)}
           <p class="text-warn flex items-center gap-2 text-xs">
-            <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />
+            <Icon name="circle-alert" class="size-icon-sm shrink-0" aria-hidden="true" />
             <span>{t().owner.people.stillStopping(cutOff.name)}</span>
           </p>
         {/each}
@@ -281,7 +277,7 @@
       {:else}
         {@const entry = person}
         <header class="flex items-center gap-3">
-          <Avatar name={entry.name} large away={entry.present.length === 0} ring="var(--raised)" />
+          <Avatar name={entry.name} id={entry.id} large away={entry.present.length === 0} ring="var(--raised)" />
           <span class="grid min-w-0 gap-0.5">
             <h2 class="truncate text-base font-medium">{entry.name}</h2>
             <p class="text-muted-foreground truncate text-xs">{entry.owner ? t().owner.people.ownerSubtitle : presentLine(entry)}</p>
@@ -384,10 +380,10 @@
                 </p>
                 <div class="flex items-center gap-1.5">
                   <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(invite)}>
-                    {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{done ? t().common.copyAgain : t().common.copy}{/if}
+                    {#if justCopied}<Icon name="check" />{t().common.copied}{:else}<Icon name="copy" />{done ? t().common.copyAgain : t().common.copy}{/if}
                   </Button>
                   <IconButton label={t().owner.people.cancelInvite} variant="destructive" onclick={() => cancelInvite(entry, invite)}>
-                    <X />
+                    <Icon name="x" />
                   </IconButton>
                 </div>
               </section>
@@ -396,7 +392,7 @@
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
                 <Button variant="secondary" class="bg-raised-2" disabled={inviting} onclick={() => letBackIn(entry)}>
-                  <KeyRound />{t().owner.people.letBackIn}
+                  <Icon name="key-round" />{t().owner.people.letBackIn}
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>

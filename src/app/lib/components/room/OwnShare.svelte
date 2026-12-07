@@ -6,8 +6,7 @@
   // Beneath it too, the notes only you see, from the share's statistics: capture stuck at
   // 48 fps and an upload that cannot carry 1080p, each until you dismiss it or it no longer
   // holds, and a quiet line while the share is encoded in software.
-  import Volume2 from "@lucide/svelte/icons/volume-2";
-  import VolumeOff from "@lucide/svelte/icons/volume-off";
+  import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import type { ShareKind } from "$lib/share.js";
   import type { SharerNotes } from "$lib/media/sending.js";
@@ -74,7 +73,7 @@
             class={audio === "off" ? "text-dim" : undefined}
             onclick={() => onaudio?.(audio !== "on")}
           >
-            {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
+            {#if audio === "on"}<Icon name="volume-2" />{:else}<Icon name="volume-off" />{/if}
           </IconButton>
         {/if}
         <Button variant="destructive" size="xs" class="bg-raised px-2" aria-label={t().room.ownShare.stopLabel(kind)} disabled={stopping} onclick={onstop}>

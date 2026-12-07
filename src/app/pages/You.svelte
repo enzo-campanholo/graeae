@@ -2,11 +2,8 @@
   // The "You" page, the same for every member and the owner: your display name, your
   // devices with Forget, and Add a device. Appearance and language are chosen here too.
   // It opens in a panel over the page it was opened from, its heading on the close button's line.
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
-  import Plus from "@lucide/svelte/icons/plus";
+  import Icon from "$lib/components/Icon.svelte";
   import { sample } from "$sample";
-  import X from "@lucide/svelte/icons/x";
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -180,7 +177,7 @@
   <div class="grid gap-8 px-8 pt-6 pb-8">
     <div class="-mr-4 flex items-center justify-between">
       <h1 class="text-xl font-medium">{t().you.title}</h1>
-      <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
+      <IconButton label={t().common.close} key="Esc" onclick={close}><Icon name="x" /></IconButton>
     </div>
 
     <Section title={t().you.displayName.title} description={t().you.displayName.description}>
@@ -198,7 +195,7 @@
             oninput={() => (nameFailed = false)}
           />
           <Button type="submit" variant="secondary" class="min-w-24" disabled={!nameChanged || saving}>
-            {#if saved && !nameChanged}<Check />{t().common.saved}{:else}{t().common.save}{/if}
+            {#if saved && !nameChanged}<Icon name="check" />{t().common.saved}{:else}{t().common.save}{/if}
           </Button>
         </div>
         {#if nameFailed}
@@ -270,7 +267,7 @@
 
       <div class="grid gap-3">
         <div class="flex items-center gap-3">
-          <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
+          <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Icon name="plus" />{t().you.devices.add}</Button>
           {#if addFailed}
             <p class="text-muted-foreground text-xs" role="alert">{t().you.devices.addFailed}</p>
           {/if}
@@ -297,7 +294,7 @@
                 {linkTo(invite)}
               </p>
               <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2 w-fit min-w-28" onclick={copyAgain}>
-                {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copy}{/if}
+                {#if justCopied}<Icon name="check" />{t().common.copied}{:else}<Icon name="copy" />{copied ? t().common.copyAgain : t().common.copy}{/if}
               </Button>
             {/if}
           </section>

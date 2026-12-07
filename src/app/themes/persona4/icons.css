@@ -1,0 +1,30 @@
+/*
+ * Persona 4's icons (design Bible §6). Icon.svelte draws them (`svg.p4-icon`, `data-icon`
+ * with the name) in `currentColor`, so a control's colour is the icon's state: watching
+ * is cyan, warning amber, destructive white on red, disabled olive, the hovered ghost
+ * yellow on ink. Icons never swap glyphs for a state.
+ *
+ * One state moves: a share in trouble. Put `data-signal="reconnecting"` on the control
+ * and its glyph blinks between red and ink at full strength, 1.2s in two steps; its cell
+ * never fades or animates. Under reduced motion it stays red.
+ */
+
+@layer persona4 {
+  [data-theme="persona4"] .p4-icon {
+    flex: none;
+  }
+
+  [data-theme="persona4"] [data-signal="reconnecting"] .p4-icon {
+    color: var(--p4-red);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="persona4"] [data-signal="reconnecting"] .p4-icon {
+      animation: p4-glyph-reconnecting 1.2s steps(1, end) infinite;
+    }
+  }
+  @keyframes p4-glyph-reconnecting {
+    50% {
+      color: var(--p4-ink);
+    }
+  }
+}

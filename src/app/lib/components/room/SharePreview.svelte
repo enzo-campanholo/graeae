@@ -4,8 +4,7 @@
   // all of what is shared; a webcam fills the preview, mirrored as a mirror would show
   // you. With no picture to show (the fake media client captures nothing) it shows the
   // share's kind, faintly, on the letterbox.
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Video from "@lucide/svelte/icons/video";
+  import Icon from "$lib/components/Icon.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
 
@@ -29,6 +28,6 @@
   ></video>
 {:else}
   <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.ownShare.previewLabel(kind, false)}>
-    {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
+    {#if kind === "screen"}<Icon name="monitor" class="size-7" aria-hidden="true" />{:else}<Icon name="video" class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}

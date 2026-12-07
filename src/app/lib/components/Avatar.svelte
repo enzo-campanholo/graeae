@@ -1,11 +1,18 @@
 <script lang="ts">
   // A member's initial in a grey circle. The shares carry the colour, so the only colour
   // an avatar ever shows is the eye: the lit dot on the member you follow.
+  //
+  // Under Persona 4 it is a party badge instead (design Bible §2.5): a white disc ringed in
+  // the member's party accent, chosen from their id ($lib/party.ts). Its styles are in
+  // src/app/themes/persona4/avatars.css, keyed off `data-slot="avatar"`.
   import { language } from "$lib/i18n/index.svelte.js";
+  import { partyAccent } from "$lib/party.js";
+  import { theme } from "$lib/theme.svelte.js";
   import { cn } from "$lib/utils.js";
 
   let {
     name,
+    id,
     large = false,
     followed = false,
     away = false,
@@ -15,6 +22,8 @@
     class: className,
   }: {
     name: string;
+    /** The member's id, which picks their party accent under Persona 4. Without one (the sample room) the name does. */
+    id?: string;
     /** The rail's and the owner page's size, rather than a row's. */
     large?: boolean;
     followed?: boolean;
@@ -33,14 +42,32 @@
   );
 </script>
 
-<span
-  class={cn("avatar", large && "large", away && "away", reconnecting && "reconnecting", sharing && "sharing", className)}
-  style:--cutout={ring}
-  aria-hidden="true"
->
-  {initial}
-  {#if followed}<i class="eye"></i>{/if}
-</span>
+{#if theme.persona4}
+  <!-- Followed adds the yellow ring and the cyan pip; reconnecting blinks the ring red; away
+       is the static grey; sharing (the rail) carries an "on air" dot. -->
+  <span
+    data-slot="avatar"
+    data-party={partyAccent(id ?? name)}
+    data-size={large ? "lg" : undefined}
+    data-followed={followed || undefined}
+    data-away={away || undefined}
+    data-reconnecting={reconnecting || undefined}
+    data-sharing={sharing || undefined}
+    class={className}
+    aria-hidden="true"
+  >
+    {initial}
+  </span>
+{:else}
+  <span
+    class={cn("avatar", large && "large", away && "away", reconnecting && "reconnecting", sharing && "sharing", className)}
+    style:--cutout={ring}
+    aria-hidden="true"
+  >
+    {initial}
+    {#if followed}<i class="eye"></i>{/if}
+  </span>
+{/if}
 
 <style>
   .avatar {

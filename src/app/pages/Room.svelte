@@ -334,7 +334,7 @@
         {#snippet foot()}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
           <ShareButtons compact {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
-          <div class="mt-3"><YouMenu name={me} {owner} side="right" large /></div>
+          <div class="mt-3"><YouMenu name={me} id={view?.people.you.id} {owner} side="right" large /></div>
         {/snippet}
       </Rail>
     {:else}
@@ -343,6 +343,7 @@
           <BarHeader
             {name}
             {me}
+            meId={view?.people.you.id}
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
             oncollapse={() => fold(true)}
@@ -354,6 +355,7 @@
             <PeopleHeading label={t().room.bar.here} count={people.here.length + 1} actions={shortcuts} />
             {#each people.here as person (person.id)}
               <PersonRow
+                id={person.id}
                 name={person.name}
                 reconnecting={person.reconnecting}
                 followed={client?.following === person.id}
@@ -364,6 +366,7 @@
               />
             {/each}
             <PersonRow
+              id={view?.people.you.id}
               name={people.you}
               you
               screen={ownRowShare("screen")}
@@ -375,7 +378,7 @@
             <section class="mt-4" aria-label={t().room.bar.notHere}>
               <PeopleHeading label={t().room.bar.notHere} count={people.away.length} />
               {#each people.away as person (person.id)}
-                <PersonRow name={person.name} away />
+                <PersonRow id={person.id} name={person.name} away />
               {/each}
             </section>
           {/if}
@@ -384,6 +387,7 @@
             <PeopleHeading label={t().room.bar.here} count={room.people.length + 1} actions={shortcuts} />
             {#each room.people as person (person.id)}
               <PersonRow
+                id={person.id}
                 name={person.name}
                 reconnecting={person.reconnecting}
                 followed={person.followed}

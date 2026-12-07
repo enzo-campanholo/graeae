@@ -13,9 +13,7 @@
   // brings the stage back). The picture then plays without it, and a small "Click for
   // sound" sits on it until the first click or key press anywhere on the page, which lets
   // the sound in.
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Video from "@lucide/svelte/icons/video";
-  import VolumeOff from "@lucide/svelte/icons/volume-off";
+  import Icon from "$lib/components/Icon.svelte";
   import { untrack } from "svelte";
   import Mark from "../Mark.svelte";
   import { gain } from "$lib/hearing.js";
@@ -117,7 +115,7 @@
       aria-label={small ? t().room.stage.tile.clickForSoundLabel(name, kind) : undefined}
       onclick={retry}
     >
-      <VolumeOff class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
+      <Icon name="volume-off" class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
       {#if !small}{t().room.stage.tile.clickForSound}{/if}
     </button>
   {/if}
@@ -125,7 +123,7 @@
   <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
 {:else}
   <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}>
-    {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
+    {#if kind === "screen"}<Icon name="monitor" class="size-7" aria-hidden="true" />{:else}<Icon name="video" class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}
 <!-- Outside the blocks above, so one fade carries it from the click to the first frame. -->

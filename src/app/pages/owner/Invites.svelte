@@ -5,9 +5,7 @@
   // its link at the press; the new invite then takes the form's place, with its link.
   // A picked invite shows its link to copy, and a way to cancel it. There is no
   // ready-made message; the owner pastes the link and says what they like.
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
-  import Plus from "@lucide/svelte/icons/plus";
+  import Icon from "$lib/components/Icon.svelte";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -127,7 +125,7 @@
         aria-current={chosen ? undefined : "true"}
         onclick={() => (picked = "new")}
       >
-        <Plus />{t().owner.invites.newInvite}
+        <Icon name="plus" />{t().owner.invites.newInvite}
       </button>
       {#if invites.length === 0}
         <p class="text-dim py-2">{t().owner.invites.empty}</p>
@@ -192,7 +190,7 @@
           </fieldset>
 
           <div class="grid gap-2">
-            <Button type="submit" class="w-fit" disabled={!ready}><Copy />{t().owner.invites.createAndCopy}</Button>
+            <Button type="submit" class="w-fit" disabled={!ready}><Icon name="copy" />{t().owner.invites.createAndCopy}</Button>
             {#if failed}
               <p class="text-muted-foreground text-xs" role="alert">
                 {t().owner.invites.createFailed}
@@ -226,7 +224,7 @@
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
           <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(chosen)}>
-            {#if justCopied === chosen.code}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
+            {#if justCopied === chosen.code}<Icon name="check" />{t().common.copied}{:else}<Icon name="copy" />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
           </Button>
           <Button variant="destructive" onclick={() => cancel(chosen)}>{t().owner.people.cancelInvite}</Button>
         </div>

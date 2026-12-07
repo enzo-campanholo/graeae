@@ -4,8 +4,7 @@
   // "Starting" once pressed, and is disabled while this tab sends a share of its kind.
   // While yours is live from another tab or device it stays enabled: pressing it offers
   // to hand that share over to this tab.
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Video from "@lucide/svelte/icons/video";
+  import Icon from "$lib/components/Icon.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -55,7 +54,7 @@
       class={screenLive ? "disabled:text-muted-foreground disabled:opacity-100" : undefined}
       onclick={onscreen}
     >
-      <Monitor />
+      <Icon name="monitor" />
     </IconButton>
     <IconButton
       label={webcamLabel}
@@ -66,7 +65,7 @@
       class="disabled:text-muted-foreground disabled:opacity-100"
       onclick={onwebcam}
     >
-      <Video />
+      <Icon name="video" />
     </IconButton>
   </div>
 {:else}
@@ -88,7 +87,7 @@
             aria-keyshortcuts={keyed ? "S" : undefined}
             onclick={onscreen}
           >
-            <Monitor />{labels.screen}{#if keyed && theme.persona4}<Kbd aria-hidden="true">S</Kbd>{/if}
+            <Icon name="monitor" />{labels.screen}{#if keyed && theme.persona4}<Kbd aria-hidden="true">S</Kbd>{/if}
           </Button>
         {/snippet}
       </Tooltip.Trigger>
@@ -100,7 +99,7 @@
       disabled={webcamLive || webcamStarting}
       onclick={onwebcam}
     >
-      <Video />{labels.webcam}
+      <Icon name="video" />{labels.webcam}
     </Button>
   </div>
 {/if}

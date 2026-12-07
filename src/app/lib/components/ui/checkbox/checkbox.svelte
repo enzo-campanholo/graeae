@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A tick: a raised box that fills with the foreground and shows a check when ticked.
+	import Icon from "$lib/components/Icon.svelte";
 	import { Checkbox as CheckboxPrimitive } from "bits-ui";
-	import Check from "@lucide/svelte/icons/check";
 	import { cn, type WithoutChildrenOrChild } from "$lib/utils.js";
 
 	let {
@@ -23,6 +23,6 @@
 	{...restProps}
 >
 	{#snippet children({ checked })}
-		{#if checked}<Check class="size-3.5 stroke-[2.5]" aria-hidden="true" />{/if}
+		{#if checked}<Icon name="check" class="size-3.5 stroke-[2.5]" aria-hidden="true" />{/if}
 	{/snippet}
 </CheckboxPrimitive.Root>

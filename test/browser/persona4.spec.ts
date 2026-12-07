@@ -30,6 +30,7 @@ async function newBrowser(
         dark: root.classList.contains("dark"),
         background: getComputedStyle(root).backgroundColor,
       };
+      globalThis.firstIcon = document.querySelector("link[rel=icon]")?.href ?? null;
     });
   `);
   return context.newPage();
@@ -216,4 +217,40 @@ test("in Portuguese the appearances read Escuro, Claro, Seguir sistema and Perso
   const appearance = you.getByRole("radiogroup", { name: "Aparência" });
   await expect(appearance.getByRole("radio")).toHaveText(["Escuro", "Claro", "Seguir sistema", "Persona 4"]);
   await expect(appearance.getByRole("radio", { name: "Persona 4" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("under Persona 4 the browser tab shows the TV mark, from the first load on, and outside it the three sisters again", async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await newBrowser(browser, baseURL);
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const nina = await joinAs(owner, browser, baseURL, "Nina");
+  const tabIcon = () => nina.evaluate(`document.querySelector("link[rel=icon]")?.href ?? null`) as Promise<string | null>;
+  const iconSays = (href: string) => nina.evaluate(`fetch(${JSON.stringify(href)}).then((answer) => answer.text())`) as Promise<string>;
+
+  const bar = nina.getByRole("complementary", { name: "People" });
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  const sisters = await tabIcon();
+  expect(sisters).not.toBeNull();
+
+  // Picked from the avatar menu, the tab's icon changes with the room.
+  await bar.getByRole("button", { name: "You", exact: true }).click();
+  await nina.getByRole("menu").getByRole("menuitemradio", { name: "Persona 4" }).click();
+  await expect.poll(tabIcon).not.toBe(sisters);
+  const tv = (await tabIcon())!;
+  expect(await iconSays(tv)).toContain("<svg");
+  expect(await iconSays(tv)).not.toBe(await iconSays(sisters!));
+
+  // Reloaded, it is the TV mark before the app has run.
+  await nina.reload();
+  expect(await nina.evaluate(`globalThis.firstIcon`)).toBe(tv);
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  expect(await tabIcon()).toBe(tv);
+
+  // Back to Dark: the three sisters, as before.
+  await bar.getByRole("button", { name: "You", exact: true }).click();
+  await nina.getByRole("menu").getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect.poll(tabIcon).toBe(sisters);
 });

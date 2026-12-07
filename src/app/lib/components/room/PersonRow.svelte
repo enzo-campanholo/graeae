@@ -14,8 +14,7 @@
   // take a moment to arrive. Your own row leads to the "You" page,
   // and shows the icons of your shares sent from another tab or device, to watch them here.
   // A share whose sending device has gone quiet breathes, as a reconnecting avatar does.
-  import Monitor from "@lucide/svelte/icons/monitor";
-  import Video from "@lucide/svelte/icons/video";
+  import Icon from "$lib/components/Icon.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import Avatar from "../Avatar.svelte";
@@ -23,6 +22,7 @@
 
   let {
     name,
+    id,
     you = false,
     away = false,
     reconnecting = false,
@@ -33,6 +33,8 @@
     ontoggle,
   }: {
     name: string;
+    /** The member's id, for their avatar's party accent under Persona 4. */
+    id?: string;
     you?: boolean;
     /** Has access to the room but is not present: dimmed, and nothing to click. */
     away?: boolean;
@@ -49,7 +51,7 @@
 
 {#if away}
   <div data-slot="person-row" data-person="away" class="text-dim flex h-row items-center gap-2.5 px-2">
-    <Avatar {name} away />
+    <Avatar {name} {id} away />
     <span class="truncate">{name}</span>
   </div>
 {:else if you}
@@ -59,7 +61,7 @@
       href="/you"
       class="hover:text-fg flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Avatar {name} />
+      <Avatar {name} {id} />
       <span class="truncate font-medium">{name}</span>
       <span class="text-dim -ml-1 shrink-0">· {t().room.bar.youTag}</span>
     </a>
@@ -85,7 +87,7 @@
       aria-pressed={followed}
       onclick={onfollow}
     >
-      <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
+      <Avatar {name} {id} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
       <span class="truncate font-medium">{name}</span>
       {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
     </button>
@@ -110,7 +112,7 @@
       if (event.detail < 2) ontoggle?.(kind);
     }}
   >
-    {#if kind === "screen"}<Monitor />{:else}<Video />{/if}
+    {#if kind === "screen"}<Icon name="monitor" />{:else}<Icon name="video" />{/if}
   </IconButton>
 {/snippet}
 

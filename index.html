@@ -6,6 +6,9 @@
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/svg+xml" href="/src/app/favicon.svg" />
+    <!-- Persona 4's tab icon, the TV mark. It is not an icon link, so the browser leaves it
+         alone; the script below and theme.svelte.ts swap it in while Persona 4 is on. -->
+    <link rel="persona4-icon" type="image/svg+xml" href="/src/app/themes/persona4/favicon.svg" />
     <title>graeae</title>
     <script>
       // Dark first. The "You" page offers light, following the system, or Persona 4; the
@@ -16,7 +19,12 @@
         const light =
           theme === "light" ||
           (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches);
-        if (theme === "persona4") document.documentElement.dataset.theme = "persona4";
+        if (theme === "persona4") {
+          document.documentElement.dataset.theme = "persona4";
+          const icon = document.querySelector("link[rel=icon]");
+          icon.dataset.grey = icon.href;
+          icon.href = document.querySelector("link[rel=persona4-icon]").href;
+        }
         if (light || theme === "persona4") document.documentElement.classList.remove("dark");
       } catch {}
       // Match the browser's language unless pinned on the "You" page, before first paint.

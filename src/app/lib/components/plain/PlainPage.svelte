@@ -2,7 +2,7 @@
   // The plain page, the list of rooms: one centred column on the ground, under a slim
   // header with the mark, the owner's gear and your avatar, a menu with the way to "You",
   // as at the top of a room's bar. The gear and "You" open over it.
-  import Settings from "@lucide/svelte/icons/settings";
+  import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
@@ -37,7 +37,7 @@
     </a>
     <nav class="flex items-center gap-1">
       {#if gear}
-        <IconButton label={t().common.ownerPage} href="/owner"><Settings /></IconButton>
+        <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
       {/if}
       <YouMenu name={me} owner={gear} />
     </nav>

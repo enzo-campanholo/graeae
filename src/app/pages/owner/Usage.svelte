@@ -3,10 +3,10 @@
   // statement line by line, with the meter over it marking how much of the month is gone;
   // and in the inspector, the usage budget and the day of the month usage resets on. The
   // figures are the owner page's, shared with the meter in its navigation.
+  import Icon from "$lib/components/Icon.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
-  import CircleAlert from "@lucide/svelte/icons/circle-alert";
   import { t } from "$lib/i18n/index.svelte.js";
   import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
   import { day, dollars, gigabytes, wholeNumber } from "$lib/words.js";
@@ -217,7 +217,7 @@
             </p>
           {:else if stopsWatching}
             <p class="text-warn flex items-center gap-2" role="status">
-              <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}
+              <Icon name="circle-alert" class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}
             </p>
           {/if}
           <p class="text-dim">

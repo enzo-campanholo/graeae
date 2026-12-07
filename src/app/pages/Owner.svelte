@@ -8,12 +8,8 @@
   // navigation on the left, with the usage meter always in view at its foot, and the
   // chosen section in the inset panel beside it, the close button at its top right. The
   // meter and the Usage section read the same figures, kept fresh while the page is open.
-  import Gauge from "@lucide/svelte/icons/gauge";
-  import Link from "@lucide/svelte/icons/link";
-  import Users from "@lucide/svelte/icons/users";
-  import DoorOpen from "@lucide/svelte/icons/door-open";
-  import X from "@lucide/svelte/icons/x";
-  import type { Component } from "svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import type { IconName } from "$lib/icons.js";
   import { sample } from "$sample";
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
@@ -37,11 +33,11 @@
 
   const close = overlayClose();
 
-  const sectionIcons: Record<OwnerSection, Component> = {
-    people: Users,
-    invites: Link,
-    rooms: DoorOpen,
-    usage: Gauge,
+  const sectionIcons: Record<OwnerSection, IconName> = {
+    people: "users",
+    invites: "link",
+    rooms: "door-open",
+    usage: "gauge",
   };
 
   // The section on screen. A move to another one keeps this one, the navigation's mark
@@ -86,7 +82,6 @@
       </header>
       <nav class="grid gap-0.5 pt-3" aria-label={t().owner.navLabel}>
         {#each OWNER_SECTIONS as key (key)}
-          {@const Icon = sectionIcons[key]}
           <a
             href="/owner/{key}"
             aria-current={key === shown ? "page" : undefined}
@@ -95,7 +90,7 @@
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
-            <Icon />{t().owner.sections[key].label}
+            <Icon name={sectionIcons[key]} />{t().owner.sections[key].label}
           </a>
         {/each}
       </nav>
@@ -116,7 +111,7 @@
 
     <main class="bg-stage min-w-0 flex-1 overflow-y-auto rounded-xl">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
-        <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
+        <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><Icon name="x" /></IconButton></div>
       </div>
       <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
         <Swap key={section} value={section} onshow={(key) => (shown = key)}>

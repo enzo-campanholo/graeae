@@ -13,7 +13,7 @@
   // The bar folded into a thin rail: the present members' initials, still one click to
   // follow someone, and the share buttons at the foot, under which your avatar keeps the
   // header's menu.
-  import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
+  import Icon from "$lib/components/Icon.svelte";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -37,7 +37,7 @@
 
 <aside data-slot="rail" class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
   <div class="grid h-header place-items-center">
-    <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
+    <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><Icon name="panel-left-open" /></IconButton>
   </div>
   <ul class="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3">
     {#each people as person (person.id)}
@@ -58,6 +58,7 @@
               >
                 <Avatar
                   name={person.name}
+                  id={person.id}
                   large
                   followed={person.followed}
                   sharing={person.sharing}

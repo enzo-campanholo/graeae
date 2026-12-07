@@ -5,20 +5,18 @@
   // The one whose pick the stage holds rests lit, as a pressed control; none is while the
   // stage holds anything else. "Nothing" is a closed eye, not the eye-off that stops
   // watching one share on a tile.
-  import EyeClosed from "@lucide/svelte/icons/eye-closed";
-  import Eye from "@lucide/svelte/icons/eye";
-  import Video from "@lucide/svelte/icons/video";
-  import type { Component } from "svelte";
+  import Icon from "$lib/components/Icon.svelte";
+  import type { IconName } from "$lib/icons.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { Shortcut } from "$lib/room-client.svelte.js";
   import IconButton from "../IconButton.svelte";
 
   let { picked = null, onpick }: { picked?: Shortcut | null; onpick?: (what: Shortcut) => void } = $props();
 
-  const shortcuts: { what: Shortcut; icon: Component }[] = [
-    { what: "webcams", icon: Video },
-    { what: "everything", icon: Eye },
-    { what: "nothing", icon: EyeClosed },
+  const shortcuts: { what: Shortcut; icon: IconName }[] = [
+    { what: "webcams", icon: "video" },
+    { what: "everything", icon: "eye" },
+    { what: "nothing", icon: "eye-closed" },
   ];
 </script>
 
@@ -33,7 +31,7 @@
       class={lit ? "bg-raised-2 text-fg hover:bg-raised-2" : "text-faint"}
       onclick={() => onpick?.(shortcut.what)}
     >
-      <shortcut.icon />
+      <Icon name={shortcut.icon} />
     </IconButton>
   {/each}
 </div>
