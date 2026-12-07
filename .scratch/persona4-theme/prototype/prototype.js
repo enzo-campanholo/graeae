@@ -3,8 +3,9 @@
 //   view=room|owner|you|confirm|icons   which surface is open (room is always underneath)
 //   menu=avatar                          the avatar menu open
 //   stage=empty                          the empty stage (SMPTE standby with choice cards)
+//   stage=empty&feeds=0                  the empty stage with no shares at all ("No signal yet.")
 //   reconnecting=1  budget=1             stage alerts and the reconnecting share
-//   wipe=mid                             freeze the CRT channel-switch wipe at its midpoint
+//   wipe=start|mid|end                   freeze the CRT channel-switch wipe at 30%, 50% or 70%
 //   lang=pt                              Brazilian Portuguese strings (label fit)
 //   motion=0                             no entrance animations (for stills)
 const q = new URLSearchParams(location.search);
@@ -43,12 +44,19 @@ const pt = {
   roomName: "Nome da sala", rename: "Renomear", address: "Endereço", access: "Acesso", usageSettings: "Configurações de uso",
   gbMonth: "GB por mês", addsNote: "Isso pode somar até US$ 5,00 por mês na sua fatura da Cloudflare.", resetDay: "Dia de renovação",
   resetDate: "1 de janeiro", dayOfMonth: "Dia do mês", resetHint: "Use a mesma data da sua fatura da Cloudflare. Um mês sem esse dia renova no último dia.",
+  // plurals, relative times, numbers and currency (Intl in the app; literal here)
+  ownerTag: "dono", dev0: "Nenhum dispositivo", dev1: "1 dispositivo", dev2: "2 dispositivos", dev3: "3 dispositivos",
+  days3: "há 3 dias", weeks2: "há 2 semanas", months2: "há 2 meses", left6: "faltam 6 dias", left2: "faltam 2 dias",
+  gb1000: "1.000 GB", cost0: "US$ 0,00", chromeWin: "Chrome no Windows", firefoxLinux: "Firefox no Linux",
+  sharesOnAir: "3 transmissões no ar" /* P4 */, threeShares: "3 transmissões", noShares: "Ninguém está transmitindo ainda.",
+  volume: "Volume", hearOnly: "Ouvir só esta", quality: "Qualidade", focus: "Focar", fullscreen: "Tela cheia", stopWatching: "Parar de assistir",
 };
 const en = {
   peopleDesc: "Everyone you have let in, with their rooms, devices and last visit.",
   invitesDesc: "Invite someone by name, and see the invites nobody has used yet.",
   roomsDesc: "Rename a room or make a new one. A room's address never changes.",
   usageDesc: "What members have watched this month, against your usage budget.",
+  noShares: "No one is sharing yet.",
 };
 const lang = q.get("lang") === "pt" ? "pt" : "en";
 const T = (k) => (lang === "pt" ? pt[k] : en[k]);
@@ -68,15 +76,26 @@ if (lang === "pt") for (const el of $$("[data-t-ph]")) el.placeholder = pt[el.da
 if (q.get("motion") === "0") document.documentElement.style.setProperty("--t-wipe", "0ms");
 
 // ---------- CRT channel-switch wipe ----------
+// The chevrons sweep over the whole screen; the static burst plays only on the entering
+// panel (`.ov.wiping .panel-in::after`), never over the bar's preview or a watched picture.
+// wipe=start|mid|end freezes it at 30%, 50% or 70% of its 240ms for stills.
 const wipe = $("#wipe");
-function runWipe() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "0" || q.get("wipe") === "mid") return;
-  wipe.classList.remove("run", "mid");
+const freezeAt = { start: 0.3, mid: 0.5, end: 0.7 }[q.get("wipe")];
+function runWipe(ov) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || q.get("motion") === "0") return;
+  if (freezeAt !== undefined) {
+    document.documentElement.style.setProperty("--wipe-at", `calc(var(--t-wipe) * -${freezeAt})`);
+    wipe.classList.add("run", "freeze");
+    if (ov) ov.classList.add("wiping", "freeze");
+    return;
+  }
+  wipe.classList.remove("run");
+  if (ov) ov.classList.remove("wiping");
   void wipe.offsetWidth;
   wipe.classList.add("run");
-  setTimeout(() => wipe.classList.remove("run"), 260);
+  if (ov) ov.classList.add("wiping");
+  setTimeout(() => { wipe.classList.remove("run"); if (ov) ov.classList.remove("wiping"); }, 260);
 }
-if (q.get("wipe") === "mid") wipe.classList.add("run", "mid");
 
 // ---------- overlays ----------
 let returnFocus = null;
@@ -85,24 +104,26 @@ function open(id, focusSel) {
   const ov = $(id);
   ov.classList.add("open");
   if (q.get("motion") === "0") $$(".panel-in", ov).forEach((p) => (p.style.animation = "none"));
-  runWipe();
+  if (ov.classList.contains("confirm")) document.body.classList.add("confirm-open");
+  else runWipe(ov); // confirms take no wipe
   const f = focusSel && $(focusSel, ov);
   if (f) f.focus();
 }
 function close(ov) {
   ov.classList.remove("open");
+  if (ov.classList.contains("confirm")) document.body.classList.remove("confirm-open");
   if (returnFocus && returnFocus.focus) returnFocus.focus();
 }
 for (const b of $$("[data-close]")) b.addEventListener("click", () => close(b.closest(".ov")));
 for (const ov of $$(".ov")) ov.addEventListener("click", (e) => { if (e.target === ov) close(ov); });
 
-// owner sections: the selected label pops forward and the description follows it
+// owner sections: the selected label grows inside its own fixed slot; the description
+// stays in the band's lower zone, above the meter, and only its text changes
 const nav = $("#owner-nav");
 function showSection(sec) {
   const b = $(`.navlabel[data-sec="${sec}"]`, nav);
   for (const n of $$(".navlabel", nav)) n.removeAttribute("aria-current");
   b.setAttribute("aria-current", "page");
-  b.after($("#navdesc"));
   $("#navdesc").textContent = T(sec + "Desc");
   $("#sheet-title .out").textContent = $(".out", b).textContent;
   for (const s of $$("#ov-owner .sec")) s.hidden = s.dataset.sec !== sec;
@@ -111,7 +132,7 @@ nav.addEventListener("click", (e) => {
   const b = e.target.closest(".navlabel");
   if (!b || b.getAttribute("aria-current") === "page") return;
   showSection(b.dataset.sec);
-  runWipe();
+  runWipe($("#ov-owner"));
 });
 if (q.get("sec")) showSection(q.get("sec"));
 
@@ -222,6 +243,15 @@ if (q.get("stage") === "empty") {
   $("#standby").hidden = false;
   for (const s of $$(".row .sg")) s.setAttribute("aria-pressed", "false");
   $("#row-cal").classList.remove("followed");
+  // "No signal yet." is reserved for a room with no shares at all (feeds=0)
+  if (q.get("feeds") === "0") {
+    $("#standby-h").textContent = lang === "pt" ? pt.noSignal : "No signal yet.";
+    $("#standby .standby-copy p").textContent = T("noShares");
+    $("#standby .choices").hidden = true;
+    $("#standby .chnum").textContent = "CH-01 · —";
+    for (const s of $$(".row .shares")) s.remove();
+    $(".own").remove();
+  }
 }
 if (q.get("reconnecting") === "1") {
   const a = document.createElement("div");
@@ -245,18 +275,18 @@ if (q.get("view") === "icons") {
   for (const sym of $$("svg symbol")) {
     const cell = document.createElement("div");
     cell.className = "icell";
-    const st = ["base", "hover", "watch", "danger", "off"]
+    const st = ["base", "tile", "hover", "watch", "danger", "off"]
       .map((s) => `<span class="st ${s}"><svg class="i l"><use href="#${sym.id}"/></svg></span>`).join("");
     cell.innerHTML = `<svg class="i xl"><use href="#${sym.id}"/></svg><div class="states">${st}</div><div class="states"><span class="st base"><svg class="i s"><use href="#${sym.id}"/></svg></span><span class="st base"><svg class="i"><use href="#${sym.id}"/></svg></span></div><code>${sym.id}</code>`;
     grid.append(cell);
   }
   $("#iconsheet").classList.add("open");
+  document.body.classList.add("icons-open"); // the sheet scrolls with the page, so a full-page capture holds every row
 }
 
 // ---------- initial view ----------
 const view = q.get("view");
 if (view === "owner") open("#ov-owner");
-if (view === "you") open("#ov-you");
+if (view === "you") open("#ov-you", ".seg [aria-checked=true]"); // as when opened from the avatar menu
 if (view === "confirm") { $("#ov-owner").classList.add("open"); open("#ov-confirm", "#opt-cancel"); }
 if (q.get("menu") === "avatar") openMenu();
-if (q.get("wipe") === "mid") wipe.classList.add("run", "mid");
