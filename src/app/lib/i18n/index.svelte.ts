@@ -1,9 +1,12 @@
 // Active UI language, detected from the browser by default and optionally pinned on the
 // "You" page (kept on this device). index.html sets `<html lang>` before the first paint;
-// this keeps it in sync afterwards and exposes reactive messages via `t()`.
+// this keeps it in sync afterwards and exposes reactive messages via `t()`. Under the
+// Persona 4 appearance those messages carry Persona 4's copy (`./persona4/`), so a
+// change of appearance or of language rewords the page in one step.
 
 import { readStored, writeStored } from "../stored.ts";
-import { catalogs } from "./catalogs.ts";
+import { theme } from "../theme.svelte.ts";
+import { catalogFor } from "./catalogs.ts";
 import {
   isLanguageChoice,
   LANGUAGE_STORAGE_KEY,
@@ -40,8 +43,8 @@ class LanguageState {
   /** The resolved locale currently displayed. */
   readonly locale: Locale = $derived(this.choice === "system" ? this.browser : this.choice);
 
-  /** The active locale's message catalog. */
-  readonly messages: Messages = $derived(catalogs[this.locale]);
+  /** The active locale's message catalog, with Persona 4's copy over it under that appearance. */
+  readonly messages: Messages = $derived(catalogFor(this.locale, { persona4: theme.persona4 }));
 
   constructor() {
     applyLang(this.locale);

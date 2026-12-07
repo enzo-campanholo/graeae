@@ -2,8 +2,10 @@
   // The list of rooms, at the root address for a member with more than one: who is
   // present in each, kept live over the list's own connection. Looking does not make
   // you present anywhere, and how many shares are live in each.
+  // Under Persona 4 each room is a channel, numbered down the list by a stamp.
   import { sample } from "$sample";
   import PlainPage from "$lib/components/plain/PlainPage.svelte";
+  import Stamp from "$lib/components/Stamp.svelte";
   import { ListClient } from "$lib/list-client.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { andList } from "$lib/words.js";
@@ -54,12 +56,13 @@
           </li>
         {/each}
       {:else}
-        {#each rooms as room (room.address)}
+        {#each rooms as room, i (room.address)}
           <li>
             <a
               href="/r/{room.address}"
               class="hover:bg-raised flex h-list-row items-center gap-4 rounded-md px-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
+              <Stamp text={`CH-${String(i + 1).padStart(2, "0")}`} />
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{room.name}</span>
                 <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]}>

@@ -17,7 +17,8 @@
   // the click was. With shares live it offers each of them by name, and to watch them
   // all. Following a member who shares nothing, it says their shares will show here.
   // Once the month's usage budget is used up it says that, and that the owner can raise
-  // it; the owner gets the way to Usage.
+  // it; the owner gets the way to Usage. Under Persona 4 a TV stamp tops the heading,
+  // and an OFF AIR one the used-up budget.
   import Eye from "@lucide/svelte/icons/eye";
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
@@ -25,6 +26,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
+  import Stamp from "../Stamp.svelte";
   import StageChoice from "./StageChoice.svelte";
 
   let {
@@ -65,6 +67,7 @@
 
 {#if usedUp}
   <div class="grid justify-items-center gap-3 text-center">
+    <Stamp text="OFF AIR" tone="off-air" />
     <div class="grid max-w-[46ch] gap-1">
       <p class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
       <p class="text-muted-foreground text-balance">
@@ -86,6 +89,7 @@
 {:else}
   <div class="grid justify-items-center gap-6 text-center">
     <div class="grid gap-1">
+      <Stamp text="TV" class="mb-2" />
       <h2 class="text-fg text-base font-medium text-balance">
         {shares.length ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
       </h2>

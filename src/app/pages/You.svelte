@@ -2,6 +2,7 @@
   // The "You" page, the same for every member and the owner: your display name, your
   // devices with Forget, and Add a device. Appearance and language are chosen here too.
   // It opens in a panel over the page it was opened from, its heading on the close button's line.
+  // Under Persona 4 a SYSTEM stamp sits beside the heading, as the game's config menu has it.
   import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
@@ -10,6 +11,7 @@
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import Stamp from "$lib/components/Stamp.svelte";
   import Section from "$lib/components/plain/Section.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -180,6 +182,7 @@
   <div class="grid gap-8 px-8 pt-6 pb-8">
     <div class="-mr-4 flex items-center justify-between">
       <h1 class="text-xl font-medium">{t().you.title}</h1>
+      <Stamp text="SYSTEM" class="ms-3 me-auto" />
       <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
     </div>
 

@@ -6,6 +6,8 @@
   // Beneath it too, the notes only you see, from the share's statistics: capture stuck at
   // 48 fps and an upload that cannot carry 1080p, each until you dismiss it or it no longer
   // holds, and a quiet line while the share is encoded in software.
+  //
+  // Under Persona 4 an ON AIR stamp leads the caption until Stop is pressed.
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import type { Snippet } from "svelte";
@@ -15,6 +17,7 @@
   import { t } from "$lib/i18n/index.svelte.js";
   import { watchersLine } from "$lib/words.js";
   import IconButton from "../IconButton.svelte";
+  import Stamp from "../Stamp.svelte";
   import SharerNote from "./SharerNote.svelte";
 
   let {
@@ -61,7 +64,8 @@
   </div>
   <figcaption class="text-muted-foreground grid px-0.5 text-xs">
     <div class="flex h-control-lg items-center justify-between gap-2">
-      <span class="truncate" title={line.map((part) => part.text).join("")}>
+      {#if !stopping}<Stamp text="ON AIR" tone="on-air" />{/if}
+      <span class="me-auto truncate" title={line.map((part) => part.text).join("")}>
         {#each line as part, i (i)}{#if part.name}<span class="text-soft font-medium">{part.text}</span>{:else}{part.text}{/if}{/each}
       </span>
       <span class="flex shrink-0 items-center gap-1">

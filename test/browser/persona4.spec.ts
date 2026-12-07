@@ -125,7 +125,8 @@ test("a member picks Persona 4 from the avatar menu, and the room is Persona 4 a
 
   // Reloaded, the very first frame is already Persona 4: no flash of Dark or Light.
   await nina.reload();
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  // Persona 4's own copy (persona4-copy.spec.ts) names the button.
+  await expect(bar.getByRole("button", { name: "Broadcast screen" })).toBeVisible();
   expect(await firstFrame(nina)).toEqual({ theme: "persona4", dark: false, background: persona4.background });
   expect(await looks(nina)).toEqual(persona4);
   await bar.getByRole("button", { name: "You", exact: true }).click();
