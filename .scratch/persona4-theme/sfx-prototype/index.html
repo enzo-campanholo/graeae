@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P4 SFX prototype</title>
+<!--
+  Throwaway prototype for ticket 02 (.scratch/persona4-theme/issues/02-web-audio-sfx-prototype.md).
+  Every sound here, the background track included, is synthesized with the Web Audio API.
+  No audio files. Open it straight from disk in Chromium.
+-->
+<style>
+  :root { --bg:#111014; --panel:#1c1a21; --ink:#f3efe6; --dim:#9a95a3; --yellow:#ffe500; --line:#34303d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; font-style:italic; letter-spacing:.02em; }
+  h1 span { background:var(--yellow); color:#000; padding:0 8px; transform:skewX(-10deg); display:inline-block; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); margin:28px 0 10px; }
+  p { margin:6px 0; color:var(--dim); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+  .cue { background:var(--panel); border:1px solid var(--line); padding:12px; }
+  .cue b { display:block; margin-bottom:2px; }
+  .cue small { color:var(--dim); display:block; margin-bottom:8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { font:inherit; font-weight:600; background:#2a2731; color:var(--ink); border:1px solid #4a4555; padding:6px 12px; cursor:pointer; }
+  button:hover, button:focus-visible { background:var(--yellow); color:#000; outline:none; }
+  button[aria-pressed="true"] { background:var(--yellow); color:#000; }
+  label { display:flex; gap:10px; align-items:center; }
+  input[type=range] { width:220px; accent-color:var(--yellow); }
+  output { font-variant-numeric:tabular-nums; min-width:3.5em; display:inline-block; }
+  .menu { list-style:none; padding:0; margin:0; max-width:320px; border:1px solid var(--line); }
+  .menu li { padding:7px 14px; border-bottom:1px solid var(--line); }
+  .menu li:last-child { border-bottom:0; }
+  .menu li.on { background:var(--yellow); color:#000; font-weight:700; font-style:italic; transform:skewX(-6deg); }
+  .menu:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+  #stats { font:13px/1.4 ui-monospace, monospace; color:var(--dim); }
+  kbd { font:12px ui-monospace, monospace; border:1px solid #4a4555; padding:0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>P4 SFX</span> prototype</h1>
+  <p>Candidate menu sounds, all synthesized in the browser. Turn on the background track and set it about as loud as a shared game would be, then judge whether the cues belong.</p>
+
+  <h2>Levels</h2>
+  <div class="row" style="gap:24px">
+    <label>SFX volume <input id="sfxVol" type="range" min="0" max="100" value="35"> <output id="sfxVolOut">35%</output></label>
+    <label>Track volume <input id="musVol" type="range" min="0" max="100" value="50"> <output id="musVolOut">50%</output></label>
+    <button id="music" aria-pressed="false">Background track: off</button>
+  </div>
+
+  <h2>Cues</h2>
+  <div class="grid">
+    <div class="cue"><b>Move tick</b><small>Hover or focus moving down a list</small>
+      <div class="row"><button data-cue="tick" data-v="a">A: glass</button><button data-cue="tick" data-v="b">B: wood</button></div></div>
+    <div class="cue"><b>Confirm</b><small>Pick an item</small>
+      <div class="row"><button data-cue="confirm" data-v="a">A: chime</button><button data-cue="confirm" data-v="b">B: snap</button></div></div>
+    <div class="cue"><b>Cancel / back</b><small>Close or step back</small>
+      <div class="row"><button data-cue="cancel" data-v="a">A: swipe</button><button data-cue="cancel" data-v="b">B: drop</button></div></div>
+    <div class="cue"><b>Static pop</b><small>CRT channel change (a share starts)</small>
+      <div class="row"><button data-cue="static" data-v="a">A: short</button><button data-cue="static" data-v="b">B: long</button></div></div>
+  </div>
+  <p>Variant used by the sequence, the menu and the rapid tests:
+    <button id="variant" aria-pressed="false">A</button></p>
+
+  <h2>In sequence</h2>
+  <div class="row">
+    <button id="seq">Play sequence</button>
+    <button id="rapid">Rapid: move down a list</button>
+    <button id="hammer">Stress: 200 ticks in 3s</button>
+  </div>
+  <p>Sequence: three ticks, confirm, tick, cancel, static pop. Rapid: twelve ticks 60ms apart, then confirm.</p>
+
+  <h2>Try it as a menu</h2>
+  <p>Click the list, then <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to confirm, <kbd>Esc</kbd> to go back, <kbd>T</kbd> for a static pop. Hovering rows ticks too.</p>
+  <ul class="menu" id="menu" tabindex="0">
+    <li>Watch Ana's screen</li><li>Share a window</li><li>Share a screen</li><li>Hear only</li><li>Fullscreen</li><li>Stop watching</li>
+  </ul>
+
+  <h2>Audio graph</h2>
+  <div id="stats">Audio not started (it starts on your first click).</div>
+</main>
+
+<script>
+"use strict";
+let ctx = null, master, sfxBus, musBus, noiseBuf;
+let variant = "a";
+
+// Every sound is a "voice": the nodes it made. When all of its sources have ended,
+// every node is disconnected and the voice is dropped, so nothing piles up.
+const live = new Set();
+let voicesMade = 0;
+
+function ensureCtx() {
+  if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+  ctx = new AudioContext();
+  // Soft limiter so stacked cues never clip.
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12;
+  limiter.attack.value = 0.002; limiter.release.value = 0.12;
+  master = ctx.createGain(); master.gain.value = 0.9;
+  sfxBus = ctx.createGain(); musBus = ctx.createGain();
+  sfxBus.connect(limiter); musBus.connect(limiter); limiter.connect(master); master.connect(ctx.destination);
+  setVol(sfxBus, sfxVol.value); setVol(musBus, musVol.value);
+  // Two seconds of white noise, generated (not loaded).
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  stats();
+}
+
+function setVol(bus, pct) {
+  // Perceptual curve; ramp to avoid zipper noise.
+  const v = Math.pow(pct / 100, 2);
+  bus.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+}
+
+function voice(out) {
+  const v = { nodes: [], sources: 0, ended: 0 };
+  voicesMade++;
+  live.add(v);
+  v.node = (n) => { v.nodes.push(n); return n; };
+  v.src = (n, t0, t1, offset = 0) => {
+    if (!v.nodes.includes(n)) v.node(n);
+    v.sources++;
+    n.onended = () => {
+      if (++v.ended === v.sources) {
+        for (const x of v.nodes) x.disconnect();
+        v.nodes.length = 0;
+        live.delete(v);
+        stats();
+      }
+    };
+    if (offset) n.start(t0, offset); else n.start(t0);
+    n.stop(t1);
+    return n;
+  };
+  v.out = out;
+  return v;
+}
+
+// Gain envelope that starts and ends at exactly zero (no clicks or DC steps).
+function env(v, t, attack, peak, decay) {
+  const g = v.node(ctx.createGain());
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  g.gain.linearRampToValueAtTime(0, t + attack + decay + 0.005);
+  return g;
+}
+
+function tone(v, dest, type, f0, f1, t, attack, peak, decay) {
+  const o = v.node(ctx.createOscillator());
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + attack + decay);
+  const g = env(v, t, attack, peak, decay);
+  o.connect(g).connect(dest);
+  v.src(o, t, t + attack + decay + 0.02);
+}
+
+function noise(v, dest, filterType, f0, f1, q, t, attack, peak, decay) {
+  const s = v.node(ctx.createBufferSource());
+  s.buffer = noiseBuf;
+  s.loop = true;
+  s.loopEnd = noiseBuf.duration;
+  const f = v.node(ctx.createBiquadFilter());
+  f.type = filterType; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + attack + decay);
+  const g = env(v, t, attack, peak, decay);
+  s.connect(f).connect(g).connect(dest);
+  // Random offset so repeated noise hits don't sound identical.
+  v.src(s, t, t + attack + decay + 0.02, Math.random() * 1.5);
+}
+
+const cues = {
+  tick: {
+    // Bright, very short glassy blip with a tiny noise transient.
+    a(t) {
+      const v = voice();
+      const jitter = 1 + (Math.random() - 0.5) * 0.03;
+      tone(v, sfxBus, "triangle", 2600 * jitter, 2300 * jitter, t, 0.002, 0.22, 0.035);
+      tone(v, sfxBus, "sine", 5200 * jitter, 5000 * jitter, t, 0.001, 0.05, 0.02);
+      noise(v, sfxBus, "highpass", 6000, 6000, 0.7, t, 0.001, 0.05, 0.012);
+    },
+    // Lower, woody knock.
+    b(t) {
+      const v = voice();
+      tone(v, sfxBus, "sine", 1400, 900, t, 0.002, 0.35, 0.04);
+      noise(v, sfxBus, "bandpass", 2500, 2500, 3, t, 0.001, 0.25, 0.018);
+    },
+  },
+  confirm: {
+    // Two quick rising notes with a bell partial: "ting-ting".
+    a(t) {
+      const v = voice();
+      tone(v, sfxBus, "triangle", 1318.5, 1318.5, t, 0.003, 0.28, 0.12);
+      tone(v, sfxBus, "sine", 3955, 3955, t, 0.002, 0.06, 0.08);
+      tone(v, sfxBus, "triangle", 1975.5, 1975.5, t + 0.07, 0.003, 0.3, 0.28);
+      tone(v, sfxBus, "sine", 5926, 5926, t + 0.07, 0.002, 0.07, 0.15);
+      noise(v, sfxBus, "highpass", 4000, 4000, 0.7, t, 0.001, 0.08, 0.02);
+    },
+    // Punchy snap: noise crack plus a pitched-down body and a short square accent.
+    b(t) {
+      const v = voice();
+      noise(v, sfxBus, "bandpass", 3500, 1800, 1.5, t, 0.001, 0.6, 0.05);
+      tone(v, sfxBus, "sine", 900, 180, t, 0.002, 0.45, 0.09);
+      tone(v, sfxBus, "square", 1760, 1760, t + 0.01, 0.002, 0.05, 0.1);
+    },
+  },
+  cancel: {
+    // Downward filtered-noise swipe with a falling tone.
+    a(t) {
+      const v = voice();
+      noise(v, sfxBus, "bandpass", 5000, 500, 2, t, 0.01, 0.45, 0.16);
+      tone(v, sfxBus, "triangle", 900, 350, t, 0.005, 0.16, 0.14);
+    },
+    // Two falling notes: "doo-dum".
+    b(t) {
+      const v = voice();
+      tone(v, sfxBus, "triangle", 880, 860, t, 0.003, 0.25, 0.07);
+      tone(v, sfxBus, "triangle", 587, 560, t + 0.06, 0.003, 0.25, 0.14);
+    },
+  },
+  static: {
+    // CRT channel pop: low thump, burst of band-limited static, a little crackle.
+    a(t) { staticPop(t, 0.18); },
+    b(t) { staticPop(t, 0.5); },
+  },
+};
+
+function staticPop(t, len) {
+  const v = voice();
+  tone(v, sfxBus, "sine", 160, 45, t, 0.002, 0.5, 0.08);         // thump
+  noise(v, sfxBus, "bandpass", 3000, 2200, 0.6, t, 0.004, 0.35, len); // static hiss
+  noise(v, sfxBus, "highpass", 7000, 7000, 0.7, t, 0.001, 0.2, 0.03);  // initial crack
+  tone(v, sfxBus, "sine", 15734 / 2, 15734 / 2, t, 0.01, 0.015, len);   // faint flyback whine (half of NTSC line rate)
+  // Crackle: a few tiny random clicks across the burst.
+  const n = Math.round(len * 30);
+  for (let i = 0; i < n; i++) {
+    const at = t + 0.01 + Math.random() * len * 0.9;
+    noise(v, sfxBus, "highpass", 3000, 3000, 0.7, at, 0.0005, 0.08 + Math.random() * 0.1, 0.006);
+  }
+}
+
+function play(name, v) {
+  ensureCtx();
+  cues[name][v || variant](ctx.currentTime + 0.005);
+  stats();
+}
+
+// --- Background test track: a synthesized loop standing in for someone's shared game audio. ---
+let musicOn = false, nextBeat = 0, step = 0, schedTimer = null;
+const BPM = 112, STEP = 60 / BPM / 2; // eighth notes
+const bassLine = [45, 45, 52, 45, 43, 43, 50, 43, 41, 41, 48, 41, 43, 43, 47, 50]; // MIDI
+const chords = [[57, 60, 64], [55, 59, 62], [53, 57, 60], [55, 59, 62]];
+const lead = [76, null, 74, 72, null, 72, 74, null, 72, null, 71, 69, null, 67, 69, null,
+              69, null, 72, 74, null, 76, 74, null, 72, null, 71, 72, null, 74, null, null];
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+function scheduleMusic() {
+  while (nextBeat < ctx.currentTime + 0.15) {
+    const t = nextBeat, s = step;
+    const v = voice();
+    // Kick on beats, snare on 2 and 4, hats on eighths.
+    if (s % 4 === 0) tone(v, musBus, "sine", 140, 40, t, 0.002, 0.8, 0.18);
+    if (s % 8 === 4) noise(v, musBus, "bandpass", 1800, 1200, 0.8, t, 0.002, 0.45, 0.12);
+    noise(v, musBus, "highpass", 8000, 8000, 0.7, t, 0.001, s % 2 ? 0.08 : 0.14, 0.03);
+    // Bass.
+    const b = bassLine[(s >> 1) % bassLine.length];
+    if (s % 2 === 0) tone(v, musBus, "sawtooth", mtof(b), mtof(b), t, 0.005, 0.18, STEP * 1.6);
+    // Pad, one chord per bar.
+    if (s % 8 === 0) {
+      for (const m of chords[(s >> 3) % chords.length]) tone(v, musBus, "triangle", mtof(m), mtof(m), t, 0.08, 0.07, STEP * 7.5);
+    }
+    // Lead.
+    const l = lead[s % lead.length];
+    if (l) tone(v, musBus, "square", mtof(l), mtof(l), t, 0.005, 0.05, STEP * 0.9);
+    nextBeat += STEP; step++;
+  }
+}
+
+function toggleMusic() {
+  ensureCtx();
+  musicOn = !musicOn;
+  musicBtn.setAttribute("aria-pressed", String(musicOn));
+  musicBtn.textContent = "Background track: " + (musicOn ? "on" : "off");
+  if (musicOn) {
+    nextBeat = ctx.currentTime + 0.05; step = 0;
+    scheduleMusic();
+    schedTimer = setInterval(scheduleMusic, 40);
+  } else {
+    clearInterval(schedTimer);
+  }
+}
+
+// --- UI ---
+const $ = (id) => document.getElementById(id);
+const sfxVol = $("sfxVol"), musVol = $("musVol"), musicBtn = $("music"), menu = $("menu");
+sfxVol.oninput = () => { $("sfxVolOut").textContent = sfxVol.value + "%"; if (ctx) setVol(sfxBus, sfxVol.value); };
+musVol.oninput = () => { $("musVolOut").textContent = musVol.value + "%"; if (ctx) setVol(musBus, musVol.value); };
+musicBtn.onclick = toggleMusic;
+document.querySelectorAll("[data-cue]").forEach((b) => b.onclick = () => play(b.dataset.cue, b.dataset.v));
+$("variant").onclick = (e) => {
+  variant = variant === "a" ? "b" : "a";
+  e.target.textContent = variant.toUpperCase();
+  e.target.setAttribute("aria-pressed", String(variant === "b"));
+};
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+$("seq").onclick = async () => {
+  for (const [c, ms] of [["tick", 220], ["tick", 220], ["tick", 400], ["confirm", 700], ["tick", 400], ["cancel", 700], ["static", 0]]) {
+    play(c); await wait(ms);
+  }
+};
+$("rapid").onclick = async () => {
+  for (let i = 0; i < 12; i++) { play("tick"); moveMenu(1, false); await wait(60); }
+  await wait(200); play("confirm");
+};
+$("hammer").onclick = async () => {
+  for (let i = 0; i < 200; i++) { play("tick"); await wait(15); }
+};
+
+let sel = 0;
+const items = [...menu.children];
+function moveMenu(d, sound = true) {
+  sel = (sel + d + items.length) % items.length;
+  items.forEach((li, i) => li.classList.toggle("on", i === sel));
+  if (sound) play("tick");
+}
+items[0].classList.add("on");
+items.forEach((li, i) => li.onmouseenter = () => { if (i !== sel) { sel = i - 1; moveMenu(1); } });
+menu.onclick = () => ensureCtx();
+menu.onkeydown = (e) => {
+  if (e.key === "ArrowDown") moveMenu(1);
+  else if (e.key === "ArrowUp") moveMenu(-1);
+  else if (e.key === "Enter") play("confirm");
+  else if (e.key === "Escape") play("cancel");
+  else if (e.key === "t" || e.key === "T") play("static");
+  else return;
+  e.preventDefault();
+};
+
+let peak = 0;
+function stats() {
+  if (!ctx) return;
+  let nodes = 0;
+  for (const v of live) nodes += v.nodes.length;
+  peak = Math.max(peak, nodes);
+  $("stats").textContent = `context ${ctx.state} · live voices ${live.size} · live nodes ${nodes} · peak nodes ${peak} · voices made ${voicesMade}`;
+}
+setInterval(stats, 250);
+
+// For automated checks.
+window.__sfx = { play, toggleMusic, live: () => { let n = 0; for (const v of live) n += v.nodes.length; return { voices: live.size, nodes: n, made: voicesMade }; } };
+</script>
+</body>
+</html>
