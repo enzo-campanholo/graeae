@@ -58,7 +58,7 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await expect(stage.getByRole("dialog", { name: "Before you pick" })).toBeVisible();
   await rest(owner);
-  await shoot(owner, "bar--notice-stage");
+  // Shot as journeys.capture.ts's room--stage-notice; here it is only opened and cancelled.
   await notice.getByRole("button", { name: "Cancel" }).click();
 
   await inBar(owner).getByRole("button", { name: screenButton }).click();
@@ -119,7 +119,7 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await liaSecond.goto(room);
   const liaSecondBar = liaSecond.getByRole("complementary", { name: "Pessoas" });
   await liaSecondBar.getByRole("button", { name: webcamButton }).click();
-  const oferta = liaSecondBar.getByRole("dialog", { name: "Sua webcam já está no ar" });
+  const oferta = liaSecondBar.getByRole("dialog", { name: /^Sua webcam já está (ao vivo|no ar)$/ });
   await expect(oferta).toBeVisible();
   await rest(liaSecond);
   await shoot(liaSecond, "bar--pt-BR-handover-foot");
