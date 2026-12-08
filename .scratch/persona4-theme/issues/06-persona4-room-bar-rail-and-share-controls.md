@@ -6,16 +6,16 @@ Spec: [Room, bar, rail, and party roster](../spec.md#room-bar-rail-and-party-ros
 
 Blocked by: 03, 04
 
-Status: ready-for-agent
+Status: resolved
 
-- [ ] Bar header displays a bold slanted Persona 4 broadcast banner for the room's name with cleanly aligned collapse, home, owner gear, and avatar menu controls
-- [ ] Present member rows read as Persona 4 party cards with deterministic party-accent badges, a sharp slanted yellow selection slash when followed, unmistakable watched/unwatched/reconnecting share icons, and desaturated static-grey styling for absent members
-- [ ] Watch shortcuts and Share screen / Share webcam buttons are styled as bold Persona 4 command controls that fit cleanly inside the bar width in both English and Brazilian Portuguese without overlapping or clipping
-- [ ] Own-share previews keep shared screen and webcam video strictly unskewed and undistorted while styling captions, watcher lists, audio switches, stop buttons, and dismissible/quiet sharer notes in Persona 4 framing (including compact paired previews below 800px height)
-- [ ] First-time screen notice and hand-over offer panels render as Persona 4 dialogue/prompt boxes across all three placements (bar foot, beside folded rail, and empty stage)
-- [ ] Folded rail preserves party-accent avatars, watching/sharing/reconnecting cues, stacked share buttons, and avatar menu placement
-- [ ] Bar width continues to satisfy the 1080p height-limited single-share sizing promise, and Dark/Light rendering is unchanged
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the room bar (busy, followed, reconnecting, own-share preview, screen notice, `pt-BR` buttons) and folded rail at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Room](../design-bible/07-room.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
+- [x] Bar header displays a bold slanted Persona 4 broadcast banner for the room's name with cleanly aligned collapse, home, owner gear, and avatar menu controls
+- [x] Present member rows read as Persona 4 party cards with deterministic party-accent badges, a sharp slanted yellow selection slash when followed, unmistakable watched/unwatched/reconnecting share icons, and desaturated static-grey styling for absent members
+- [x] Watch shortcuts and Share screen / Share webcam buttons are styled as bold Persona 4 command controls that fit cleanly inside the bar width in both English and Brazilian Portuguese without overlapping or clipping
+- [x] Own-share previews keep shared screen and webcam video strictly unskewed and undistorted while styling captions, watcher lists, audio switches, stop buttons, and dismissible/quiet sharer notes in Persona 4 framing (including compact paired previews below 800px height)
+- [x] First-time screen notice and hand-over offer panels render as Persona 4 dialogue/prompt boxes across all three placements (bar foot, beside folded rail, and empty stage)
+- [x] Folded rail preserves party-accent avatars, watching/sharing/reconnecting cues, stacked share buttons, and avatar menu placement
+- [x] Bar width continues to satisfy the 1080p height-limited single-share sizing promise, and Dark/Light rendering is unchanged
+- [x] Dual-judge visual gate passed in round 3 (`~/.t3/persona4-work/06/round-3/`): GPT 6.2 Sol 9.4 / 9.2, Opus 5.5 9.1 / 9: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the room bar (busy, followed, reconnecting, own-share preview, screen notice, `pt-BR` buttons) and folded rail at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Room](../design-bible/07-room.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
 ## Comments
 
@@ -144,3 +144,19 @@ Shots are in `~/.t3/persona4-work/06/round-3/`, with close-ups in `zoom/`. The f
   - `dupes.ts` allows the reduced pair with `room--sample-three`, and each blink frame alone with it, but not both blink frames together.
 - **Bible:** `07-room.md` records these rules in the Bar header, Person row, Share toggles and Own share rows.
 - **Tests:** after merging the `feat/persona4-theme` tip (ticket 08), the bar spec's pt-BR member was renamed from Yara to Ilda. Ticket 08's overlays spec also invites a Yara on the shared instance, and the owner page's Members list then held two rows that matched. `pnpm test`: Vitest 604/604, Playwright 113/113. `pnpm typecheck` and `pnpm lint` pass.
+
+**Closing note (ticket 06).** The dual-judge gate passed in round 3 and the ticket is resolved. Gate history (scores are Persona 4 Golden authenticity / UI craft):
+
+| Round | GPT 6.2 Sol | Opus 5.5 |
+|---|---|---|
+| 1 | 8.8 / 7.9 | 8.5 / 8.0 |
+| 2 | 9.2 / 8.6 | 9.0 / 8.6 |
+| 3 | 9.4 / 9.2 | 9.1 / 9.0 |
+
+Verdicts: `~/.t3/persona4-work/06/round-3/judge-gpt.md` and `judge-opus.md`.
+
+Tests at the closing commit fa6961f: `pnpm typecheck` and `pnpm lint` clean; `pnpm test` 604 Vitest and 113 Playwright, exit 0.
+
+Not deployed, per the ticket: the deploy is once, at the end of the spec, on the integration branch (`feat/persona4-theme`).
+
+The judges' non-blocking notes went to ticket 10 (its comment "From ticket 06's visual gate (round 3, non-blocking)").

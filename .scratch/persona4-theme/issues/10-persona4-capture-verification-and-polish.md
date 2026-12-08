@@ -47,3 +47,11 @@ Evidence both round-5 judges missed, for this ticket's capture pass: a long memb
 5. Remove's hover tint drops the red label from 4.86:1 to 3.92:1: `confirm--p4-remove-hover.persona4.1366x768` (899,464; 76×21); a paler tint or a darker red (GPT).
 6. The current "Convites" in the owner nav looks condensed beside the other labels: `owner--p4-invites-focus-pt.persona4.1366x768` (59,87; 159×49); trade a little height for less compression (GPT).
 7. Missing evidence for the holistic pass: a You segmented button hovered on a resting pale row (not inside the focused row); `avatar-menu--p4-pointer-pt` shows a keyboard bar on "Claro", so its opening input is unclear; timing over time for the entrances (stills only).
+
+**From ticket 06's visual gate (round 3, non-blocking).** Ticket 06 passed with these left, for the full-app pass. Verdicts: `~/.t3/persona4-work/06/round-3/judge-gpt.md` and `judge-opus.md`.
+
+1. The roster's ▼ "more below" cue shows when every member is already in view: `room--sample-three`, `room--sample-busy` and `bar--pt-BR-busy` at 1366 (foot near x240–279, y433–449), probably the list's bottom padding counted as overflow. Show it only when a whole row or heading lies below the visible edge; keep it in the paired shots where a member really is below (both judges; Opus recommends fixing it first).
+2. Scrolled to its end, the English roster leaves a sliver of the "Party" heading's outline under the ribbon: `bar--own-paired-end.persona4.1366x768` (x77–85 y105–107). Include the outline and shadow in the whole-heading cut (both).
+3. Scrolled to its end, the pt-BR roster leaves about 35px blank above Caio with no cue that rows lie above (Opus, optional).
+4. The header avatar popup opens below and left over the roster (`bar--avatar-open.persona4.1920x953`, x28–295 y53–348) rather than out over the stage as §7 Overlays describes (GPT; ticket 08 is closed, so here).
+5. Missing evidence for the holistic pass: the roster scrolled partway; a short timed clip for the ON AIR and reconnect blink cadence and hover easing.
