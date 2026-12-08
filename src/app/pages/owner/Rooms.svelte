@@ -343,12 +343,22 @@
             </span>
             <IconButton
               label={justCopied === room.address ? t().common.copied : t().common.copyLink}
+              side={theme.persona4 ? "top" : "bottom"}
+              align={theme.persona4 ? "end" : "center"}
               class="hover:bg-raised-2"
               onclick={() => copyLink(room)}
             >
               {#if justCopied === room.address}<Icon name="check" />{:else}<Icon name="copy" />{/if}
             </IconButton>
-            <IconButton label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Icon name="pencil" /></IconButton>
+            <!-- Under Persona 4 both tooltips open above, lined up with the trigger's right edge:
+                 inside the card's keyline and off the address they would cover below. -->
+            <IconButton
+              label={t().owner.rooms.rename}
+              side={theme.persona4 ? "top" : "bottom"}
+              align={theme.persona4 ? "end" : "center"}
+              class="hover:bg-raised-2"
+              onclick={() => startRenaming(room)}><Icon name="pencil" /></IconButton
+            >
           </header>
         {/if}
 

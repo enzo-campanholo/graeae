@@ -181,7 +181,9 @@
     translate: 6px 0;
   }
   [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]:lang(pt) {
-    font-size: 62px;
+    /* A shade smaller than English, so "Convites" and "Pessoas" need less squeezing across
+       (fit-label.ts) to end in the warm centre: a little height for less condensing. */
+    font-size: 58px;
   }
   /* The cursor: an ink chevron pointing at the current label. */
   [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]::before {
@@ -714,6 +716,27 @@
   [data-theme="persona4"] [data-slot="rename-row"] > input {
     flex: 1 0 100%;
   }
+  /* A picked room's head: its name with Copy link and Rename beside it, the address well
+     under both at the card's whole width, so a long address wraps only where it must. Room
+     at the right for Rename's focus plate inside the card's keyline. */
+  [data-theme="persona4"] [data-slot="inspector"] > header:has([data-slot="address-well"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
+    gap: 10px 12px;
+    padding-right: 26px;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > header:has([data-slot="address-well"]) > span {
+    display: contents;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > header [data-slot="address-well"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* The foot keeps a focused action's ring (10px out) clear of the card's bottom keyline. */
+  [data-theme="persona4"] [data-slot="inspector"] > [data-slot="inspector-actions"] {
+    padding-bottom: 22px;
+  }
   [data-theme="persona4"] [data-slot="inspector"] ul {
     margin-inline: 0;
   }
@@ -1076,7 +1099,7 @@
       font-size: 54px;
     }
     [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]:lang(pt) {
-      font-size: 51px;
+      font-size: 46px;
     }
     [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]::before {
       left: 24px;
@@ -1529,8 +1552,11 @@
     color: var(--p4-red);
   }
   [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"]:hover {
-    background: rgb(212 1 0 / 0.12);
-    text-decoration-color: var(--p4-red);
+    /* The tint a shade paler and the label a deeper red under it, so the label keeps 4.5:1
+       (about 5.9:1) where the plain red on the tint fell to 3.9:1. */
+    background: rgb(212 1 0 / 0.08);
+    color: #a80000;
+    text-decoration-color: currentColor;
   }
   [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"][data-cursor] {
     color: var(--p4-white);

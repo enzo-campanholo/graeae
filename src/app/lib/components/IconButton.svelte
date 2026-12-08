@@ -14,6 +14,7 @@
     variant = "ghost",
     size = "icon-sm",
     side = "bottom",
+    align = "center",
     onStage = false,
     pressed,
     signal,
@@ -29,6 +30,8 @@
     variant?: ButtonVariant;
     size?: ButtonSize;
     side?: "top" | "right" | "bottom" | "left";
+    /** Where along the trigger the tooltip lines up. */
+    align?: "start" | "center" | "end";
     /** In the bar: under Persona 4 the tooltip opens out on the stage instead (out-on-stage.ts). */
     onStage?: boolean;
     pressed?: boolean;
@@ -63,7 +66,7 @@
       </Button>
     {/snippet}
   </Tooltip.Trigger>
-  <Tooltip.Content {...onStage ? outOnStage(() => button, side) : { side }}>
+  <Tooltip.Content {...onStage ? outOnStage(() => button, side) : { side, align }}>
     {label}
     {#if key}<Kbd>{key}</Kbd>{/if}
   </Tooltip.Content>
