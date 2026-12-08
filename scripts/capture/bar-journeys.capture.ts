@@ -111,6 +111,22 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await shoot(lia, "bar--pt-BR-notice-rail");
   await aviso.getByRole("button", { name: "Cancelar" }).click();
   await lia.getByRole("button", { name: "Mostrar a barra" }).click();
+  // Her hand-over offer in the foot, the longest title, which wraps on the nameplate.
+  await liaBar.getByRole("button", { name: webcamButton }).click();
+  const liaStop = liaBar.getByRole("button", { name: "Parar de compartilhar sua webcam" });
+  await expect(liaStop).toBeVisible();
+  const liaSecond = await lia.context().newPage();
+  await liaSecond.goto(room);
+  const liaSecondBar = liaSecond.getByRole("complementary", { name: "Pessoas" });
+  await liaSecondBar.getByRole("button", { name: webcamButton }).click();
+  const oferta = liaSecondBar.getByRole("dialog", { name: "Sua webcam já está no ar" });
+  await expect(oferta).toBeVisible();
+  await rest(liaSecond);
+  await shoot(liaSecond, "bar--pt-BR-handover-foot");
+  await oferta.getByRole("button", { name: "Cancelar" }).click();
+  await liaSecond.close();
+  await liaStop.click();
+  await expect(liaBar.getByRole("button", { name: webcamButton })).toBeVisible();
 
   // The hand-over offer, in a second tab while the first sends the webcam: on the empty
   // stage, in the foot, beside the rail.
