@@ -306,8 +306,8 @@
         {@const room = chosen}
         {@const present = here(room)}
         {#if renaming?.address === room.address}
-          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)}>
-            <div class="flex items-center gap-1.5">
+          <form data-slot="rename-form" class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)}>
+            <div data-slot="rename-row" class="flex items-center gap-1.5">
               <Input
                 bind:ref={renameInput}
                 bind:value={renaming.name}
@@ -332,7 +332,7 @@
             {#if renaming.failed}
               <p class="text-muted-foreground text-xs" role="alert">{t().owner.rooms.renameFailed}</p>
             {:else}
-              <p class="text-dim truncate text-xs">{t().owner.rooms.addressStays(shown(room))}</p>
+              <p data-slot="rename-note" class="text-dim truncate text-xs">{t().owner.rooms.addressStays(shown(room))}</p>
             {/if}
           </form>
         {:else}

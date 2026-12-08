@@ -666,6 +666,26 @@
     background: var(--p4-pale);
     box-shadow: inset 0 0 0 1.5px rgb(22 22 22 / 0.25);
   }
+  /* The address is shown whole, in the well and in the rename's note: it wraps rather than
+     being cut, as it is what the room's link keeps. */
+  [data-theme="persona4"] [data-slot="inspector"] :is([data-slot="address-well"], [data-slot="rename-note"]) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] [data-slot="address-well"] {
+    line-height: 1.3;
+  }
+  /* The rename: the name takes the inspector's whole width, Save and Cancel under it, so a
+     long name or a longer language never squeezes what is being typed. */
+  [data-theme="persona4"] [data-slot="rename-row"] {
+    flex-wrap: wrap;
+    gap: 12px 14px;
+  }
+  [data-theme="persona4"] [data-slot="rename-row"] > input {
+    flex: 1 0 100%;
+  }
   [data-theme="persona4"] [data-slot="inspector"] ul {
     margin-inline: 0;
   }
@@ -838,6 +858,23 @@
     border-radius: 5px;
     background: rgb(255 255 190 / 0.66);
     box-shadow: inset 0 -2px 0 rgb(160 120 0 / 0.18);
+  }
+  /* The device link (§7): a paper card with an ink keyline and a hard ink offset, so it reads
+     as a plate of its own on the row; the link in Chakra in a white well. */
+  [data-theme="persona4"] [data-slot="device-link"] {
+    margin: 4px 6px 6px 0;
+    border-radius: 0;
+    background: var(--p4-paper);
+    box-shadow:
+      0 0 0 2px var(--p4-ink),
+      6px 6px 0 2px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="device-link-url"] {
+    border-radius: 0;
+    font: 600 13px/1.35 var(--mono);
+    letter-spacing: 0.02em;
+    background: var(--p4-white);
+    box-shadow: inset 0 0 0 1.5px rgb(22 22 22 / 0.3);
   }
   [data-theme="persona4"] [data-slot="you-row-label"] {
     display: block;

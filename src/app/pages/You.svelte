@@ -328,7 +328,7 @@
 
           {#if made}
             {@const { invite, copied } = made}
-            <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel} aria-live="polite">
+            <section data-slot="device-link" class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel} aria-live="polite">
               {#if expired}
                 <div class="grid gap-0.5">
                   <p class="font-medium">{t().you.devices.expiredHeading}</p>
@@ -343,7 +343,7 @@
                   </p>
                 </div>
                 <!-- The whole link, wrapped, so it can be checked against the one pasted. -->
-                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().you.devices.linkLabel}>
+                <p data-slot="device-link-url" class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().you.devices.linkLabel}>
                   {linkTo(invite)}
                 </p>
                 <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2 w-fit min-w-28" onclick={copyAgain}>
