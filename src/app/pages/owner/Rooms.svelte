@@ -27,6 +27,7 @@
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
   import { removalFromRoom } from "./removal.js";
@@ -54,6 +55,11 @@
 
   function here(room: RoomSummary): MemberEntry[] {
     return everyone.filter((person) => person.present.includes(room.address));
+  }
+
+  /** The shares live in a room now, for Persona 4's On air tag. */
+  function liveShares(room: RoomSummary): number {
+    return everyone.reduce((sum, person) => sum + person.sharing.filter((share) => share.room === room.address).length, 0);
   }
 
   function linkTo(room: RoomSummary): string {
@@ -214,13 +220,14 @@
 {#if known.state === "loading" || people.state === "loading"}
   <div class="grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
-  <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
+  <div data-slot="owner-columns" class="owner-columns">
+    <section data-slot="owner-list" class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.rooms.everyRoom}</span>
         <span class="text-dim tabular-nums">{rooms.length}</span>
       </h2>
       <button
+        data-slot="owner-new"
         type="button"
         class={[
           "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-left font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
@@ -232,11 +239,12 @@
         <Icon name="plus" />{t().owner.rooms.newRoom}
       </button>
       <ul class="-mx-3 grid gap-0.5">
-        {#each rooms as room (room.address)}
+        {#each rooms as room, index (room.address)}
           {@const on = room.address === chosen?.address}
           {@const count = here(room).length}
           <li aria-label={room.name}>
             <button
+              data-slot="owner-row"
               type="button"
               class={[
                 "flex h-row w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -245,10 +253,24 @@
               aria-current={on ? "true" : undefined}
               onclick={() => pick(room.address)}
             >
-              <span class="min-w-0 flex-1 truncate font-medium">{room.name}</span>
-              <span class={["text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
-                {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
-              </span>
+              {#if theme.persona4}
+                {@const live = liveShares(room)}
+                <!-- A channel tile, the name over the address, and an On air tag while shares are live. -->
+                <span data-slot="channel-tile" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span data-slot="owner-row-who">
+                  <b>{room.name}</b>
+                  <span>/r/{room.address}</span>
+                </span>
+                <span data-slot="owner-row-meta">
+                  {#if live > 0}<span data-slot="on-air-tag">{t().rooms.sharesLive(live)}</span>{/if}
+                  {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
+                </span>
+              {:else}
+                <span class="min-w-0 flex-1 truncate font-medium">{room.name}</span>
+                <span class={["text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
+                  {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
+                </span>
+              {/if}
             </button>
           </li>
         {/each}
@@ -317,7 +339,7 @@
           <header class="flex items-start gap-1">
             <span class="grid min-w-0 flex-1 gap-0.5">
               <h2 class="truncate text-base font-medium">{room.name}</h2>
-              <p class="text-muted-foreground truncate text-xs" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
+              <p data-slot="address-well" class="text-muted-foreground truncate text-xs" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
             </span>
             <IconButton
               label={justCopied === room.address ? t().common.copied : t().common.copyLink}

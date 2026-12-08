@@ -19,7 +19,14 @@
   // panel scales in. It closes on Escape (a confirm or a menu open in it closes first), on
   // a click on the dimmed page, and on the page's own close button; Back closes it as any
   // move does.
-  import type { Snippet } from "svelte";
+  //
+  // Under Persona 4 it fills the window, opaque, with nothing of the page under it in
+  // sight (Design Bible §7, Overlays). There is no dimmed page to click, so a click on its
+  // own bare ground closes it instead: the panel itself, or an element of the page in it
+  // marked `data-ground`, never anything drawn on them.
+  import { untrack, type Snippet } from "svelte";
+  import { theme } from "$lib/theme.svelte.js";
+  import { channelSwitch } from "../../themes/persona4/wipe.svelte.js";
 
   let {
     name,
@@ -60,10 +67,22 @@
   let panel = $state<HTMLElement>();
 
   // As it appears, focus moves in. The dim and the panel come in by their own animations,
-  // which start with `shown`.
+  // which start with `shown`. Under Persona 4 it comes in by the CRT wipe instead,
+  // revealed behind its chevrons (`data-wipe`, dropped as the reveal ends).
+  let wiping = $state(false);
   $effect(() => {
-    if (shown) panel?.focus({ preventScroll: true });
+    if (!shown) return;
+    panel?.focus({ preventScroll: true });
+    wiping = untrack(() => channelSwitch("enter"));
   });
+
+  // Pressed and released there both, so a drag that only ends on it (selecting text) closes nothing.
+  const ground = (target: EventTarget | null) =>
+    theme.persona4 && target instanceof HTMLElement && (target === panel || target.hasAttribute("data-ground"));
+  let pressedOnGround = false;
+  function onground(event: MouseEvent) {
+    if (pressedOnGround && ground(event.target)) onclose();
+  }
 
   // Ahead of everything else, so a confirm or a menu open in it is still there to close
   // first, by its own handling.
@@ -79,9 +98,18 @@
   });
 </script>
 
-<div class={["fixed inset-0 z-40 grid place-items-center p-8", !shown && "invisible"]}>
+<div
+  data-slot="overlay"
+  data-wipe={wiping ? "enter" : undefined}
+  class={["fixed inset-0 z-40 grid place-items-center p-8", !shown && "invisible"]}
+  onanimationend={(event) => {
+    if (event.animationName === "p4-reveal") wiping = false;
+  }}
+>
   <!-- The dimmed page: a click on it closes, as Escape does from the keyboard. -->
-  <div class={["bg-letterbox/60 absolute inset-0", shown && "dim-in"]} aria-hidden="true" onclick={() => onclose()}></div>
+  <div class={["bg-letterbox/60 absolute inset-0", shown && !theme.persona4 && "dim-in"]} aria-hidden="true" onclick={() => onclose()}></div>
+  <!-- The keyboard's way to close it is Escape, on the window (above). -->
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div
     bind:this={panel}
     role="dialog"
@@ -90,9 +118,11 @@
     aria-modal="true"
     aria-label={name}
     tabindex="-1"
+    onpointerdown={(event) => (pressedOnGround = ground(event.target))}
+    onclick={onground}
     class={[
       "shadow-lift relative w-full rounded-xl outline-none",
-      shown && "panel-in",
+      shown && !theme.persona4 && "panel-in",
       size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden" : "bg-stage max-w-you-panel max-h-full overflow-y-auto",
     ]}
   >

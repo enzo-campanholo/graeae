@@ -5,6 +5,7 @@
   // its link at the press; the new invite then takes the form's place, with its link.
   // A picked invite shows its link to copy, and a way to cancel it. There is no
   // ready-made message; the owner pastes the link and says what they like.
+  import Avatar from "$lib/components/Avatar.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
   import Loading from "$lib/components/Loading.svelte";
@@ -15,6 +16,7 @@
   import { copy } from "$lib/clipboard.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import { andList, timeLeft, timeRemaining } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
 
@@ -110,13 +112,14 @@
   <div class="grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
-  <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
+  <div data-slot="owner-columns" class="owner-columns">
+    <section data-slot="owner-list" class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.invites.notUsedYet}</span>
         <span class="text-dim tabular-nums">{invites.length}</span>
       </h2>
       <button
+        data-slot="owner-new"
         type="button"
         class={[
           "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-left font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
@@ -135,6 +138,7 @@
             {@const on = invite.code === chosen?.code}
             <li aria-label={invite.name}>
               <button
+                data-slot="owner-row"
                 type="button"
                 class={[
                   "flex h-row w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -143,12 +147,31 @@
                 aria-current={on ? "true" : undefined}
                 onclick={() => (picked = invite.code)}
               >
-                <span class="min-w-0 flex-1 truncate">
-                  <span class="font-medium">{invite.name}</span>
-                  <span class="text-muted-foreground ml-2 text-xs">{andList(invite.rooms.map((room) => room.name))}</span>
-                </span>
-                <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
+                {#if theme.persona4}
+                  <Avatar name={invite.name} id={invite.code} large ring={on ? "var(--raised)" : "var(--stage)"} />
+                  <span data-slot="owner-row-who">
+                    <b>{invite.name}</b>
+                    <span>{[andList(invite.rooms.map((room) => room.name)), t().owner.invites.notUsedYet, timeRemaining(invite.expiresAt, now)].join(" · ")}</span>
+                  </span>
+                {:else}
+                  <span class="min-w-0 flex-1 truncate">
+                    <span class="font-medium">{invite.name}</span>
+                    <span class="text-muted-foreground ml-2 text-xs">{andList(invite.rooms.map((room) => room.name))}</span>
+                  </span>
+                  <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
+                {/if}
               </button>
+              {#if theme.persona4}
+                <!-- Beside the row, never inside its button (R03): Copy link and the red ✕. -->
+                <span data-slot="invite-row-actions">
+                  <Button size="sm" variant="secondary" onclick={() => copyAgain(invite)}>
+                    {#if justCopied === invite.code}<Icon name="check" />{t().common.copied}{:else}<Icon name="copy" />{t().common.copyLink}{/if}
+                  </Button>
+                  <Button size="icon-sm" variant="destructive" aria-label={t().owner.people.cancelInvite} onclick={() => cancel(invite)}>
+                    <Icon name="x" />
+                  </Button>
+                </span>
+              {/if}
             </li>
           {/each}
         </ul>

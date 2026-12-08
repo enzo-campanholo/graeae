@@ -2,6 +2,7 @@
   import type { Component } from "svelte";
   import Overlay from "$lib/components/Overlay.svelte";
   import Swap from "$lib/components/Swap.svelte";
+  import { channelSwitch } from "../themes/persona4/wipe.svelte.js";
   import { tabLog } from "$lib/log.ts";
   import { closeOverlay, location, match, useRoutes, type Params, type Route } from "./router.svelte.ts";
 
@@ -41,7 +42,7 @@
   });
 </script>
 
-<Swap key={current.view} value={current} covered={!!over}>
+<Swap key={current.view} value={current} covered={!!over} onshow={(view) => view.startsWith("/r/") && channelSwitch("enter")}>
   {#snippet children({ Page, params })}
     <!-- A page that takes no props ignores the params it is given. -->
     <Page {params} />

@@ -88,7 +88,8 @@ export default defineConfig({
     },
     {
       name: "journeys",
-      testMatch: "journeys.capture.ts",
+      // overlays.capture.ts: Persona 4's overlays with Persona 4 stored, on the same server.
+      testMatch: ["journeys.capture.ts", "overlays.capture.ts"],
       use: { browserName: "chromium", baseURL: `http://localhost:${journeys}` },
     },
   ],

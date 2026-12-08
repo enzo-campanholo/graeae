@@ -27,6 +27,7 @@
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
@@ -76,6 +77,18 @@
     if (entry.present.length > 0) return t().owner.people.hereNow;
     if (entry.lastVisit === null) return t().owner.people.noDevice;
     return timeAgo(entry.lastVisit, now);
+  }
+
+  // Persona 4's second line on a row: the rooms they can reach, their devices, and when
+  // they were last here if they are away now.
+  function rowLine(entry: MemberEntry): string {
+    if (entry.owner) return t().owner.people.ownerSubtitle;
+    const parts = [
+      entry.rooms.map((address) => roomName(rooms, address)).join(", "),
+      entry.devices.length === 0 ? t().owner.people.noDevice : t().owner.people.deviceCount(entry.devices.length),
+    ];
+    if (entry.present.length === 0 && entry.lastVisit !== null) parts.push(timeAgo(entry.lastVisit, now));
+    return parts.filter(Boolean).join(" · ");
   }
 
   function presentLine(entry: MemberEntry): string {
@@ -221,8 +234,8 @@
   <div class="grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
-  <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
+  <div data-slot="owner-columns" class="owner-columns">
+    <section data-slot="owner-list" class="grid gap-1" aria-label={t().owner.people.membersLabel}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.people.hereNowCount(hereNow)}</span>
         <span class="text-dim tabular-nums">{people.length}</span>
@@ -233,6 +246,7 @@
           {@const away = entry.present.length === 0}
           <li>
             <button
+              data-slot="owner-row"
               type="button"
               class={[
                 "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -241,11 +255,26 @@
               aria-current={chosen ? "true" : undefined}
               onclick={() => pick(entry)}
             >
-              <Avatar name={entry.name} id={entry.id} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
-              <span class="min-w-0 flex-1 truncate font-medium">
-                {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
-              </span>
-              <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
+              <Avatar name={entry.name} id={entry.id} {away} large={theme.persona4} ring={chosen ? "var(--raised)" : "var(--stage)"} />
+              {#if theme.persona4}
+                <!-- Two lines (R03): the name, then their rooms, devices and last visit; a "here" mark at the right. -->
+                <span data-slot="owner-row-who">
+                  <b>{entry.name}</b>
+                  <span>{rowLine(entry)}</span>
+                </span>
+                <span data-slot="owner-row-meta">
+                  {#if entry.owner}
+                    {t().owner.people.ownerTag}
+                  {:else if !away}
+                    <i data-slot="here-dot" aria-hidden="true"></i>{t().owner.people.hereTag}
+                  {/if}
+                </span>
+              {:else}
+                <span class="min-w-0 flex-1 truncate font-medium">
+                  {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
+                </span>
+                <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
+              {/if}
             </button>
           </li>
         {/each}
@@ -365,7 +394,7 @@
 
         {#if !entry.owner}
           {@const invite = entry.letBackIn}
-          <div class="border-raised-2 grid gap-4 border-t pt-5">
+          <div data-slot="inspector-actions" class="border-raised-2 grid gap-4 border-t pt-5">
             {#if invite}
               {@const done = copied?.code === invite.code && copied.done}
               <section class="grid gap-3" aria-label={t().owner.people.letBackIn} aria-live="polite">

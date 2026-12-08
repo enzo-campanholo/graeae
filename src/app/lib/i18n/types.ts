@@ -61,6 +61,10 @@ export interface Messages {
   };
   you: {
     title: string;
+    /** Persona 4's config screen only: its tabs (the first named `nameTab`), and the help line for the current one. */
+    sectionsLabel: string;
+    nameTab: string;
+    help: { name: string; devices: string; appearance: string; language: string };
     displayName: {
       title: string;
       description: string;
@@ -210,11 +214,12 @@ export interface Messages {
   };
   owner: {
     navLabel: string;
+    /** Each section: its name, its lead, and `help`, the one line on what it is that Persona 4's band shows above the meter (never the lead again). */
     sections: {
-      people: { label: string; description: string };
-      invites: { label: string; description: string };
-      rooms: { label: string; description: string };
-      usage: { label: string; description: string };
+      people: { label: string; description: string; help: string };
+      invites: { label: string; description: string; help: string };
+      rooms: { label: string; description: string; help: string };
+      usage: { label: string; description: string; help: string };
     };
     meter: {
       title: string;
@@ -227,6 +232,8 @@ export interface Messages {
       hereNowCount: (count: number) => string;
       hereNow: string;
       noDevice: string;
+      /** A member's remembered devices, counted, on a Persona 4 row: "2 devices". */
+      deviceCount: (count: number) => string;
       ownerTag: string;
       stillStopping: (name: string) => string;
       removedNote: (name: string) => string;
@@ -280,6 +287,10 @@ export interface Messages {
     };
     usage: {
       thisMonth: string;
+      /** Persona 4's big usage bar: the flag on where use is now, and its legend's two keys. */
+      now: string;
+      legendUsed: string;
+      legendProjected: string;
       period: (since: string, until: string) => string;
       progress: (pct: number, today: number, days: number) => string;
       usedSoFar: string;

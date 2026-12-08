@@ -19,6 +19,8 @@
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import Prompt from "$lib/components/Prompt.svelte";
+  import { theme } from "$lib/theme.svelte.js";
   import Swap from "$lib/components/Swap.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import { OwnerUsage } from "$lib/owner-usage.svelte.js";
@@ -28,6 +30,7 @@
   import People from "./owner/People.svelte";
   import OwnerRooms from "./owner/Rooms.svelte";
   import Usage from "./owner/Usage.svelte";
+  import { channelSwitch } from "../themes/persona4/wipe.svelte.js";
 
   let { section }: { section: OwnerSection } = $props();
 
@@ -44,6 +47,12 @@
   // included, until the next one has its list, then swaps all of it in one frame.
   // svelte-ignore state_referenced_locally
   let shown = $state(section);
+
+  // Another section swapping in plays Persona 4's channel switch over the sheet.
+  function showSection(key: OwnerSection) {
+    if (key !== shown) channelSwitch("swap");
+    shown = key;
+  }
 
   // The instance refuses the owner page to anyone else, but a page reached inside the
   // app was never fetched, so it asks who this is before showing anything.
@@ -71,12 +80,13 @@
 {:else if !owner}
   <NothingHere />
 {:else}
-  <div class="flex h-full py-2 pr-2">
+  <div data-slot="owner" class="flex h-full py-2 pr-2">
     <aside data-slot="owner-nav" class="flex w-owner-nav shrink-0 flex-col px-2">
       <!-- As the room's bar: a row for tools, then the page's name under it at the headline
            step. No house: closing goes back to the page under it. Not a heading: each
-           section's own name is the page's heading. -->
-      <header>
+           section's own name is the page's heading. Under Persona 4 the band of section
+           names starts at the top, with no page name above it. -->
+      <header class="persona4:hidden">
         <div class="h-header"></div>
         <p class="px-2 text-xl font-medium">{t().common.owner}</p>
       </header>
@@ -90,12 +100,17 @@
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
-            <Icon name={sectionIcons[key]} />{t().owner.sections[key].label}
+            <Icon name={sectionIcons[key]} /><span data-slot="owner-nav-label">{t().owner.sections[key].label}</span>
           </a>
         {/each}
       </nav>
+      {#if theme.persona4}
+        <!-- Persona 4's help zone: one short line on what the section is, above the meter. -->
+        <p data-slot="owner-help">{t().owner.sections[shown].help}</p>
+      {/if}
       <a
         href="/owner/usage"
+        data-slot="owner-meter-link"
         class="hover:bg-raised mt-auto mb-1 rounded-md p-2 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {#if meter}
@@ -109,16 +124,23 @@
       </a>
     </aside>
 
-    <main class="bg-stage min-w-0 flex-1 overflow-y-auto rounded-xl">
-      <div class="sticky top-0 z-10 flex h-0 justify-end">
-        <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><Icon name="x" /></IconButton></div>
+    <main data-slot="owner-main" class="bg-stage min-w-0 flex-1 overflow-y-auto rounded-xl">
+      <div data-slot="owner-close" class="sticky top-0 z-10 flex h-0 justify-end">
+        {#if theme.persona4}
+          <Prompt label={t().common.close} onclick={close} />
+        {:else}
+          <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><Icon name="x" /></IconButton></div>
+        {/if}
       </div>
-      <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
-        <Swap key={section} value={section} onshow={(key) => (shown = key)}>
+      <div data-slot="owner-content" class="mx-auto max-w-owner px-10 pt-9 pb-16">
+        <Swap key={section} value={section} onshow={showSection}>
           {#snippet children(key)}
-            <div class="grid gap-8">
-              <div class="grid gap-1">
-                <h1 class="text-xl font-medium">{t().owner.sections[key].label}</h1>
+            <!-- Under Persona 4, the sheet: the band's current name is its title, so the
+                 heading stays for screen readers only, and the inspector stands beside it
+                 on the bare ground (`data-ground`: a click there closes the page). -->
+            <div data-slot="owner-sheet" data-ground class="grid gap-8">
+              <div data-slot="owner-sheet-head" class="grid gap-1">
+                <h1 class="persona4:sr-only text-xl font-medium">{t().owner.sections[key].label}</h1>
                 <p class="text-muted-foreground">{t().owner.sections[key].description}</p>
               </div>
               {#if key === "people" && !sample}<People />{/if}

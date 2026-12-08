@@ -9,6 +9,7 @@
   import Setup from "./pages/Setup.svelte";
   import You from "./pages/You.svelte";
   import Router from "./router/Router.svelte";
+  import CrtWipe from "./themes/persona4/CrtWipe.svelte";
   import type { Route } from "./router/router.svelte.ts";
 
   const OWNER = { id: "owner", name: () => t().common.owner, size: "wide" } as const;
@@ -30,4 +31,5 @@
 
 <Tooltip.Provider>
   <Router {routes} fallback={NothingHere} />
+  <CrtWipe />
 </Tooltip.Provider>

@@ -1,0 +1,1591 @@
+/*
+ * Persona 4's overlays (Design Bible §7, Overlays; §5 for the wipe): the owner page as the
+ * pause menu, "You" as the config menu, the confirms as dialogue boxes, and the CRT
+ * channel-switch wipe that opens them.
+ *
+ * You and the owner page fill the window, opaque, with no frame and no scrim; a click on
+ * their bare ground closes them (Overlay.svelte). Hooks: `overlay` (the fixed layer) and
+ * `overlay-panel`; on the owner page `owner`, `owner-nav` (the band), `owner-nav-label`,
+ * `owner-help`, `owner-meter-link`, `owner-main`, `owner-close`, `owner-content`,
+ * `owner-sheet`, `owner-sheet-head`, `owner-columns`, `owner-list`, `owner-row`,
+ * `owner-new`, `inspector`; `prompt` for the rotated Close prompt.
+ */
+
+/* Sizes and pictures, unlayered as tokens.css explains (app.css sets `--owner-side` for
+   the grey appearances). */
+:root[data-theme="persona4"] {
+  --owner-band: 352px;
+  --owner-side: 400px;
+  /* The You foot (R14): its own config-screen stripes, not the pause band's rainbow. */
+  --you-foot:
+    linear-gradient(
+      180deg,
+      #ff7a00 0 12%,
+      #c9c5c3 12% 19%,
+      #fff14a 19% 25%,
+      transparent 25% 50%,
+      #b9a3aa 50% 63%,
+      #5a2eff 63% 70%,
+      #ff9a00 70% 77%,
+      #fff14a 77% 86%,
+      #7a5cff 86% 92%,
+      #fff14a 92% 100%
+    ),
+    linear-gradient(90deg, #d4d0ce 0%, #ffffff 55%, #e4e1df 100%);
+  /* Equalizer lozenges (R01, R11, R14): wide rounded pills stacked in columns. */
+  --p4-eq: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E");
+  /* Outlined display lettering (§3): ink inside a white stroke, with a soft ink drop. */
+  --p4-outline-stroke: 0.15em;
+}
+@media (max-height: 800px) {
+  :root[data-theme="persona4"] {
+    --owner-band: 300px;
+    --owner-side: 330px;
+  }
+}
+
+@layer persona4 {
+  /* ---------------------------------------------------------------------------------
+   * The frame: the whole window, opaque. Nothing slides or scales: the wipe reveals it.
+   * --------------------------------------------------------------------------------- */
+  [data-theme="persona4"] [data-slot="overlay"] {
+    padding: 0;
+  }
+  [data-theme="persona4"] [data-slot="overlay-panel"] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  /* Owner: the stage ground, scanlines over a vignette (§2). */
+  [data-theme="persona4"] [data-slot="overlay-panel"][data-size="wide"] {
+    background:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 4px),
+      radial-gradient(ellipse 70% 90% at 70% 40%, #1c1c22, var(--p4-stage) 70%);
+  }
+
+  /* ---------------------------------------------------------------------------------
+   * Owner: the pause menu. The candy band full height from the left edge, the sheet
+   * beside it, the inspector card on the bare ground at the right.
+   * --------------------------------------------------------------------------------- */
+  [data-theme="persona4"] [data-slot="owner"] {
+    display: grid;
+    grid-template-columns: var(--owner-band) minmax(0, 1fr);
+    padding: 0;
+  }
+
+  /* The band: candy stripes, a warm centre lifting the labels off them. */
+  [data-theme="persona4"] [data-slot="owner-nav"] {
+    position: relative;
+    isolation: isolate;
+    width: auto;
+    padding: 30px 0 26px;
+    background: var(--p4-candy);
+    box-shadow: inset -4px 0 0 var(--p4-ink);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 16%;
+    right: 26%;
+    z-index: -1;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='400' viewBox='0 0 160 400' preserveAspectRatio='none'%3E%3Cpath d='M118 0 C 40 90, 150 170, 70 260 S 60 360, 120 400' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='9'/%3E%3Cpath d='M138 0 C 60 90, 170 170, 90 260 S 80 360, 140 400' fill='none' stroke='%23d40100' stroke-opacity='.35' stroke-width='4'/%3E%3C/svg%3E")
+        0 0 / 100% 100% no-repeat,
+      linear-gradient(90deg, #fed30a 0%, #ffe14a 30%, #fcae05 70%, #fe7d01 100%);
+    box-shadow:
+      -3px 0 0 #f5ebef,
+      3px 0 0 #f5ebef;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+  }
+  /* Each label owns a fixed slot, so picking one never moves the others. */
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 70px;
+    padding: 0 12px 0 68px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--p4-ink);
+    font: 900 40px/1 var(--display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition:
+      font-size var(--p4-snap) var(--p4-ease-snap),
+      translate var(--p4-snap) var(--p4-ease-snap);
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a > svg {
+    display: none;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav-label"] {
+    display: inline-block;
+    color: var(--p4-ink);
+    -webkit-text-stroke: var(--p4-outline-stroke) var(--p4-white);
+    paint-order: stroke fill;
+    filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a:hover {
+    translate: 8px 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"] {
+    font-size: 66px;
+    translate: 6px 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]:lang(pt) {
+    font-size: 62px;
+  }
+  /* The cursor: an ink chevron pointing at the current label. */
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 34px;
+    top: 50%;
+    width: 24px;
+    height: 30px;
+    margin-top: -15px;
+    background: var(--p4-ink);
+    clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%);
+    filter: drop-shadow(2px 0 0 var(--p4-white));
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible {
+    outline: 3px solid var(--p4-ink);
+    outline-offset: -6px;
+  }
+
+  /* The help zone (R01): fits its text, anchored above the meter, so it grows upward. */
+  [data-theme="persona4"] [data-slot="owner-help"] {
+    margin: auto 22px 0;
+    padding: 12px 16px;
+    font: 700 17px/1.4 var(--sans);
+    text-wrap: balance;
+    color: var(--p4-white);
+    background: var(--p4-ink);
+    box-shadow: 4px 4px 0 var(--p4-white);
+  }
+
+  /* The usage HUD (R42): an ink plate, the meter a beveled ribbon-cut bar. */
+  [data-theme="persona4"] [data-slot="owner-meter-link"] {
+    margin: 16px 22px 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  [data-theme="persona4"] [data-slot="owner-meter-link"]:focus-visible {
+    outline: 3px solid var(--p4-ink);
+    outline-offset: 5px;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] [data-slot="usage-meter"] {
+    gap: 8px;
+    padding: 10px 12px 12px;
+    color: var(--p4-white);
+    background: var(--p4-ink);
+    box-shadow: 5px 5px 0 var(--p4-white);
+    transition: background-color var(--p4-snap) var(--p4-ease-snap);
+  }
+  [data-theme="persona4"] [data-slot="owner-meter-link"]:hover [data-slot="usage-meter"] {
+    background: var(--p4-ink-2);
+    box-shadow: 5px 5px 0 var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"] > div:first-child {
+    font: italic 800 16px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"] > div:first-child > span {
+    color: inherit;
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"] > div:first-child > span + span,
+  [data-theme="persona4"] [data-slot="usage-meter"] > div:first-child > span + span > span {
+    font: 600 13px/1 var(--mono);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--p4-hp);
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"] [role="meter"] {
+    position: relative;
+    height: 12px;
+    padding: 2px;
+    border-radius: 0;
+    background: #3a3a3a;
+    box-shadow: inset 0 0 0 2px #000;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  /* The 80% warning mark. */
+  [data-theme="persona4"] [data-slot="usage-meter"] [role="meter"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 80%;
+    width: 2px;
+    background: var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"] [role="meter"] > div {
+    border-radius: 0;
+    background: linear-gradient(180deg, #f6ffb0, var(--p4-chartreuse) 55%, #a9c900);
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"][data-level="warn"] [role="meter"] > div {
+    background: linear-gradient(180deg, #ffe39a, var(--p4-amber) 55%, #c47c00);
+  }
+  [data-theme="persona4"] [data-slot="usage-meter"][data-level="stop"] [role="meter"] > div {
+    background: linear-gradient(180deg, #ff9b8f, var(--p4-red) 55%, #8a0000);
+  }
+
+  /* The main column: no panel of its own; the sheet and the inspector are its grid. */
+  [data-theme="persona4"] [data-slot="owner-main"] {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0;
+    background: none;
+  }
+  [data-theme="persona4"] [data-slot="owner-close"] {
+    position: static;
+    height: 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-content"] {
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-sheet"] {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--owner-side);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    --sheet-y: 28px;
+  }
+  /* The sheet (R01): the yellow field in a 4px ink keyline. The band's current name is
+     its title. */
+  [data-theme="persona4"] [data-slot="owner-sheet"]::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1 / -1;
+    margin: var(--sheet-y) 0;
+    z-index: -2;
+    background: var(--p4-field);
+    box-shadow: inset 0 0 0 4px var(--p4-ink);
+    pointer-events: none;
+  }
+  /* The equalizer, low contrast, fading in from the left, low on the sheet's right. */
+  [data-theme="persona4"] [data-slot="owner-sheet"]::after {
+    content: "";
+    position: absolute;
+    right: calc(var(--owner-side) + 18px);
+    bottom: calc(var(--sheet-y) + 18px);
+    width: 300px;
+    height: 132px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--p4-eq) right bottom / contain no-repeat;
+    mask: linear-gradient(90deg, transparent, #000 45%);
+  }
+  [data-theme="persona4"] [data-slot="owner-sheet-head"] {
+    grid-column: 1;
+    grid-row: 1;
+    padding: calc(var(--sheet-y) + 26px) 26px 12px 30px;
+    font: 500 15px/1.4 var(--sans);
+  }
+  [data-theme="persona4"] [data-slot="owner-sheet-head"] p {
+    color: var(--p4-ink);
+    text-wrap: pretty;
+    max-width: 62ch;
+  }
+  [data-theme="persona4"] [data-slot="owner-columns"] {
+    display: contents;
+  }
+  [data-theme="persona4"] [data-slot="owner-sheet"] > :not([data-slot]) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  [data-theme="persona4"] [data-slot="owner-list"] {
+    grid-column: 1;
+    grid-row: 2;
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    margin-bottom: calc(var(--sheet-y) + 4px);
+    padding: 4px 22px 140px 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-list"] > h2 {
+    padding: 0 0 4px 30px;
+    font: italic 700 15px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p4-ink-soft);
+  }
+  [data-theme="persona4"] [data-slot="owner-list"] > h2 > span + span {
+    font: 600 13px/1 var(--mono);
+  }
+  [data-theme="persona4"] [data-slot="owner-list"] ul {
+    margin-inline: 0;
+    gap: 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-list"] > :is(p, div[role="status"]) {
+    padding-left: 30px;
+  }
+
+  /* Rows: ribbon-cut bands, every other one pale; the picked one an ink slash bar. */
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]) {
+    position: relative;
+    isolation: isolate;
+    min-height: 58px;
+    height: auto;
+    margin: 0;
+    padding: 6px 18px 6px 28px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])::before {
+    content: "";
+    position: absolute;
+    inset: 3px 0 3px 8px;
+    z-index: -1;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] li:nth-child(odd) > [data-slot="owner-row"]::before {
+    background: rgb(255 255 127 / 0.55);
+  }
+  /* Hover: a yellow band wipes in from the left over the row's own (§5, hover wipe); the
+     picked row keeps its ink bar. */
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):not([aria-current="true"])::after {
+    content: "";
+    position: absolute;
+    inset: 3px 0 3px 8px;
+    z-index: -1;
+    background: var(--p4-yellow-hi);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--p4-snap) var(--p4-ease-snap);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):not([aria-current="true"]):hover::after {
+    transform: scaleX(1);
+  }
+  /* A section's rows come in one after another, as the game's lists do: each slides in
+     from the left, 24ms behind the one above, the first eight only. */
+  [data-theme="persona4"] [data-slot="owner-list"] li,
+  [data-theme="persona4"] [data-slot="owner-new"],
+  [data-theme="persona4"] [data-slot="statement"] > div,
+  [data-theme="persona4"] [data-slot="you-row"] {
+    animation: p4-row-in 180ms var(--p4-ease-snap) backwards;
+  }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(2) { animation-delay: 24ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(3) { animation-delay: 48ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(4) { animation-delay: 72ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(5) { animation-delay: 96ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(6) { animation-delay: 120ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(7) { animation-delay: 144ms; }
+  [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(n + 8) { animation-delay: 168ms; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])::after {
+      transition: none;
+    }
+    [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="owner-new"], [data-slot="statement"] > div, [data-slot="you-row"]) {
+      animation: none;
+    }
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"]::before {
+    inset: 2px 0 2px 4px;
+    background: var(--p4-ink);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] :is(span, p):not([data-slot="avatar"]) {
+    color: var(--p4-hp);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] .font-medium {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):focus-visible {
+    outline: 3px solid var(--p4-ink);
+    outline-offset: -1px;
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"]:focus-visible {
+    outline-color: var(--p4-yellow);
+    outline-offset: -5px;
+  }
+  [data-theme="persona4"] [data-slot="owner-row"] .font-medium {
+    font: 700 17px/1.2 var(--sans);
+  }
+  /* People (R03): the name, then a line of rooms, devices and last visit; a Chakra "here"
+     mark with a green dot at the right. */
+  [data-theme="persona4"] [data-slot="owner-row"] {
+    gap: 2px 12px;
+  }
+  [data-theme="persona4"] [data-slot="owner-row-who"] {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  [data-theme="persona4"] [data-slot="owner-row-who"] b {
+    font: 700 17px/1.2 var(--sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-theme="persona4"] [data-slot="owner-row-who"] span {
+    font: 500 13px/1.3 var(--sans);
+    color: var(--p4-ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-theme="persona4"] [data-slot="owner-row-meta"] {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 12px/1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p4-ink-soft);
+  }
+  [data-theme="persona4"] [data-slot="here-dot"] {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--party-green);
+    box-shadow: 0 0 0 2px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="owner-row"][aria-current="true"] [data-slot="here-dot"] {
+    box-shadow: 0 0 0 2px var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="owner-row"][aria-current="true"] [data-slot="owner-row-who"] b {
+    color: var(--p4-white);
+  }
+  /* Rooms: an ink channel tile with a yellow Chakra number; a red On air tag. */
+  [data-theme="persona4"] [data-slot="channel-tile"] {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 32px;
+    font: 700 16px/1 var(--mono);
+    letter-spacing: 0.04em;
+    color: var(--p4-yellow);
+    background: var(--p4-ink);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="owner-row"][aria-current="true"] [data-slot="channel-tile"] {
+    color: var(--p4-ink);
+    background: var(--p4-yellow);
+  }
+  /* As specific as the picked row's pale lettering, which it keeps clear of. */
+  [data-theme="persona4"] [data-slot="owner-row"] [data-slot="owner-row-meta"] > span[data-slot="on-air-tag"] {
+    padding: 4px 7px 3px;
+    color: var(--p4-white);
+    background: var(--p4-red);
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  /* Invites (R03): Copy link and a red ✕ slab sit over the row's right end, beside its
+     button rather than in it, and the row makes room for them. */
+  [data-theme="persona4"] li:has(> [data-slot="invite-row-actions"]) {
+    position: relative;
+  }
+  [data-theme="persona4"] li:has(> [data-slot="invite-row-actions"]) > [data-slot="owner-row"] {
+    padding-right: 200px;
+  }
+  [data-theme="persona4"] [data-slot="invite-row-actions"] {
+    position: absolute;
+    top: 50%;
+    right: 30px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transform: translateY(-50%);
+  }
+  [data-theme="persona4"] [data-slot="owner-new"] {
+    font: italic 800 18px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    min-height: 48px;
+  }
+
+  /* The inspector (§4): an upright paper card on the bare ground, 3px ink keyline, an
+     8px orange offset; sections parted by dashed rules, Barlow headings with an orange
+     diamond, the actions at its foot. */
+  [data-theme="persona4"] [data-slot="owner-sheet"] [data-slot="inspector"] {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    position: relative;
+    top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    margin: 28px 28px 84px 14px;
+    padding: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    border-radius: 0;
+    color: var(--p4-ink);
+    background: var(--p4-paper);
+    box-shadow:
+      inset 0 0 0 3px var(--p4-ink),
+      8px 8px 0 var(--p4-orange);
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > * {
+    padding: 14px 18px;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > * + * {
+    border-top: 2px dashed rgb(22 22 22 / 0.25);
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > [data-slot="inspector-actions"] {
+    margin-top: auto;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] :is(legend, h3, [data-slot="inspector-heading"]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font: italic 800 17px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="inspector"] :is(legend, h3, [data-slot="inspector-heading"])::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background: var(--p4-orange);
+    rotate: 45deg;
+  }
+  [data-theme="persona4"] [data-slot="inspector"] fieldset {
+    min-width: 0;
+  }
+  /* The head: the thing picked on a nameplate (orange into yellow, brown lettering). */
+  [data-theme="persona4"] [data-slot="inspector"] > header h2,
+  [data-theme="persona4"] [data-slot="inspector"] > form > h2:first-child:not([data-slot]) {
+    width: fit-content;
+    max-width: 100%;
+    height: 34px;
+    padding: 0 26px 0 14px;
+    font: 800 19px/34px var(--sans);
+    color: var(--p4-nameplate-ink);
+    background: linear-gradient(90deg, var(--p4-orange) 0%, var(--p4-amber) 35%, var(--p4-yellow-warm) 70%, var(--p4-yellow) 100%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="inspector"] > header p {
+    margin-top: 4px;
+  }
+  /* A room's address: Chakra in a pale well. */
+  [data-theme="persona4"] [data-slot="inspector"] [data-slot="address-well"] {
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px 8px 5px;
+    font: 600 13px/1 var(--mono);
+    letter-spacing: 0.02em;
+    color: var(--p4-ink);
+    background: var(--p4-pale);
+    box-shadow: inset 0 0 0 1.5px rgb(22 22 22 / 0.25);
+  }
+  [data-theme="persona4"] [data-slot="inspector"] ul {
+    margin-inline: 0;
+  }
+
+  /* The rotated prompt (§4, R43): the owner page's Close, at its foot on the ground. */
+  [data-theme="persona4"] [data-slot="prompt"] {
+    position: absolute;
+    z-index: 3;
+    right: 34px;
+    bottom: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    rotate: -8deg;
+    transform-origin: right bottom;
+    font: italic 800 26px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--p4-white);
+    cursor: pointer;
+  }
+  [data-theme="persona4"] [data-slot="prompt-key"] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font: 600 12px/1 var(--mono);
+    font-style: normal;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--p4-ink);
+    background: var(--p4-white);
+    box-shadow: inset 0 0 0 2px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="prompt"]:hover [data-slot="prompt-key"] {
+    background: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="prompt"]:hover [data-slot="prompt-label"] {
+    text-decoration: underline 3px;
+    text-underline-offset: 5px;
+  }
+  [data-theme="persona4"] [data-slot="prompt"]:focus-visible {
+    outline: 3px solid var(--p4-yellow);
+    outline-offset: 4px;
+  }
+  /* On the yellow field (You), the label is outlined ink as the titles are. */
+  [data-theme="persona4"] [data-size="column"] [data-slot="prompt"] {
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-size="column"] [data-slot="prompt-label"] {
+    -webkit-text-stroke: var(--p4-outline-stroke) var(--p4-white);
+    paint-order: stroke fill;
+  }
+  [data-theme="persona4"] [data-size="column"] [data-slot="prompt"]:focus-visible {
+    outline-color: var(--p4-ink);
+  }
+
+  /* ---------------------------------------------------------------------------------
+   * You: the config screen, on the yellow field.
+   * --------------------------------------------------------------------------------- */
+  [data-theme="persona4"] [data-slot="overlay-panel"][data-size="column"] {
+    background: var(--p4-field);
+    overflow: hidden;
+  }
+  /* R14, top to bottom: the ink tab strip, the rows, the help line, and the foot with the
+     title over candy stripes (the heading row, moved down by `order`). */
+  [data-theme="persona4"] [data-slot="you"] {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+  }
+  /* Equalizer lozenges hanging from the tab strip, top left, fading out to the right. */
+  [data-theme="persona4"] [data-slot="you"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 64px;
+    width: 600px;
+    height: 262px;
+    pointer-events: none;
+    background: var(--p4-eq) left top / contain no-repeat;
+    scale: 1 -1;
+    mask: linear-gradient(90deg, #000 35%, transparent 95%);
+  }
+  [data-theme="persona4"] [data-slot="you-tabs"] {
+    order: 1;
+    flex: none;
+    display: flex;
+    gap: 8px;
+    height: 64px;
+    padding: 4px 40px;
+    background: var(--p4-ink-2);
+    box-shadow: inset 0 -3px 0 #464646;
+  }
+  /* Square-cornered grey blocks filling the strip, 8px apart; the current one orange. */
+  [data-theme="persona4"] [data-slot="you-tabs"] a {
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    border-radius: 3px;
+    font: 800 30px/1 var(--display);
+    color: #e2e2e2;
+    background: #45454c;
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+    text-decoration: none;
+  }
+  [data-theme="persona4"] [data-slot="you-tabs"] a:hover {
+    color: var(--p4-white);
+    background: #5c5c65;
+  }
+  [data-theme="persona4"] [data-slot="you-tabs"] a[aria-current="true"] {
+    color: var(--p4-ink);
+    background: var(--p4-orange);
+    box-shadow:
+      inset 0 0 0 2px var(--p4-white),
+      inset 0 -4px 0 var(--p4-orange-deep);
+  }
+  /* The tabs fill the strip, so the ring is drawn inside, clear of the white keyline. */
+  [data-theme="persona4"] [data-slot="you-tabs"] a:focus-visible {
+    outline: 3px solid var(--p4-yellow);
+    outline-offset: -6px;
+  }
+  [data-theme="persona4"] [data-slot="you-tabs"] a[aria-current="true"]:focus-visible {
+    outline-color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="you-rows"] {
+    order: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    width: min(1180px, calc(100% - 96px));
+    margin: 0 48px 0 auto;
+    padding: 52px 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* Uniform pale rounded bands, the label right-aligned beside the value. Only the row
+     holding the keyboard cursor turns ink; a click never paints it. */
+  [data-theme="persona4"] [data-slot="you-row"] {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    padding: 26px 28px 26px 16px;
+    scroll-margin-block: 12px;
+  }
+  [data-theme="persona4"] [data-slot="you-row-value"] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  [data-theme="persona4"] [data-slot="you-row"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 5px;
+    background: rgb(255 255 190 / 0.66);
+    box-shadow: inset 0 -2px 0 rgb(160 120 0 / 0.18);
+  }
+  [data-theme="persona4"] [data-slot="you-row-label"] {
+    display: block;
+    padding-top: 8px;
+    text-align: right;
+  }
+  [data-theme="persona4"] [data-slot="you-row-label"] h2 {
+    font: 800 21px/1.1 var(--display);
+  }
+  [data-theme="persona4"] [data-slot="you-row-label"] p {
+    margin-top: 5px;
+    font: 500 14px/1.35 var(--sans);
+    color: var(--p4-ink-soft);
+    text-wrap: balance;
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible)::before {
+    background: var(--p4-ink);
+    box-shadow: inset 5px 0 0 var(--p4-orange);
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) [data-slot="you-row-label"] p {
+    color: var(--p4-hp);
+  }
+  /* On the ink row the cursor ring is yellow, apart from the chosen value. */
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) :focus-visible {
+    outline-color: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) [data-slot="segmented"] > [role="radio"]:not([aria-checked="true"]) {
+    color: var(--p4-white);
+    background: #34343a;
+    box-shadow: inset 0 0 0 2px #6a6a72;
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) [data-slot="segmented"] > [role="radio"]:not([aria-checked="true"]):hover {
+    background: #4a4a52;
+    box-shadow:
+      inset 0 0 0 2px #8a8a92,
+      inset 0 -4px 0 var(--p4-orange);
+  }
+  [data-theme="persona4"] [data-slot="you-row"] form input {
+    flex: 1;
+    max-width: none;
+    height: 42px;
+    font-size: 17px;
+  }
+  /* Devices: white bands with an ink edge, ink ones on the cursor's row. */
+  [data-theme="persona4"] [data-slot="you-row"] ul {
+    margin-inline: 0;
+    gap: 6px;
+  }
+  [data-theme="persona4"] [data-slot="you-row"] li {
+    padding: 6px 10px;
+    border-radius: 0;
+    background: rgb(255 255 255 / 0.6);
+    box-shadow: inset 3px 0 0 var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) li {
+    background: #2a2a2a;
+    box-shadow: inset 3px 0 0 var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="you-row"]:has(:focus-visible) li .text-muted-foreground {
+    color: #cfcfcf;
+  }
+  /* The help line (R14's orange line): what the current section does. */
+  [data-theme="persona4"] [data-slot="you-help"] {
+    order: 3;
+    flex: none;
+    padding: 0 56px 14px;
+    text-align: right;
+    font: 800 24px/1.2 var(--display);
+    color: var(--p4-help);
+  }
+  /* The foot: candy stripes under a 4px ink rule, the title overlapping them, its stamp
+     beside it, and the Close prompt at the right. */
+  [data-theme="persona4"] [data-slot="you-head"] {
+    order: 4;
+    position: relative;
+    flex: none;
+    height: 92px;
+    margin: 0;
+    padding: 0 0 4px 48px;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 18px;
+    background: var(--you-foot);
+    box-shadow: inset 0 4px 0 var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="you-head"] h1 {
+    flex: none;
+    font: 900 96px/1 var(--display);
+    letter-spacing: -0.01em;
+    color: var(--p4-violet);
+    -webkit-text-stroke: var(--p4-outline-stroke) var(--p4-white);
+    paint-order: stroke fill;
+    filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
+  }
+  [data-theme="persona4"] [data-slot="you-head"] [data-slot="stamp"] {
+    align-self: center;
+    margin: 0;
+  }
+  [data-theme="persona4"] [data-slot="you-head"] [data-slot="prompt"] {
+    right: 44px;
+    bottom: 26px;
+  }
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="you"]::before {
+      top: 54px;
+      width: 460px;
+      height: 200px;
+    }
+    [data-theme="persona4"] [data-slot="you-tabs"] {
+      height: 54px;
+      padding: 4px 32px;
+      gap: 6px;
+    }
+    [data-theme="persona4"] [data-slot="you-tabs"] a {
+      padding: 0 22px;
+      font-size: 24px;
+    }
+    [data-theme="persona4"] [data-slot="you-rows"] {
+      width: min(940px, calc(100% - 64px));
+      margin-right: 32px;
+      padding-top: 22px;
+      gap: 6px;
+    }
+    [data-theme="persona4"] [data-slot="you-row"] {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 22px;
+      padding: 11px 22px 11px 12px;
+    }
+    [data-theme="persona4"] [data-slot="you-row-label"] h2 {
+      font-size: 18px;
+    }
+    [data-theme="persona4"] [data-slot="you-row-label"] p {
+      font-size: 13px;
+    }
+    [data-theme="persona4"] [data-slot="you-row"] form input {
+      height: 38px;
+      font-size: 16px;
+    }
+    [data-theme="persona4"] [data-slot="you-help"] {
+      padding: 0 40px 10px;
+      font-size: 20px;
+    }
+    [data-theme="persona4"] [data-slot="you-head"] {
+      height: 76px;
+      padding-left: 36px;
+    }
+    [data-theme="persona4"] [data-slot="you-head"] h1 {
+      font-size: 78px;
+    }
+    [data-theme="persona4"] [data-slot="you-head"] [data-slot="prompt"] {
+      right: 32px;
+      bottom: 20px;
+      font-size: 22px;
+    }
+  }
+
+  /* 1366x768: the same layout, tightened. */
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="owner-nav"] {
+      padding: 22px 0 20px;
+    }
+    [data-theme="persona4"] [data-slot="owner-nav"] nav a {
+      height: 58px;
+      font-size: 32px;
+      padding-left: 56px;
+    }
+    [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"] {
+      font-size: 54px;
+    }
+    [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]:lang(pt) {
+      font-size: 51px;
+    }
+    [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"]::before {
+      left: 24px;
+      width: 20px;
+      height: 26px;
+      margin-top: -13px;
+    }
+    [data-theme="persona4"] [data-slot="owner-help"] {
+      margin: auto 16px 0;
+      padding: 10px 14px;
+      font-size: 15px;
+    }
+    [data-theme="persona4"] [data-slot="owner-meter-link"] {
+      margin: 12px 16px 0;
+    }
+    [data-theme="persona4"] [data-slot="owner-sheet"] {
+      --sheet-y: 20px;
+    }
+    [data-theme="persona4"] [data-slot="owner-sheet"]::after {
+      width: 220px;
+      height: 96px;
+    }
+    [data-theme="persona4"] [data-slot="owner-sheet-head"] {
+      padding-top: calc(var(--sheet-y) + 20px);
+    }
+    [data-theme="persona4"] [data-slot="owner-row"] {
+      min-height: 52px;
+    }
+    [data-theme="persona4"] [data-slot="owner-sheet"] [data-slot="inspector"] {
+      margin: 20px 22px 70px 12px;
+    }
+    [data-theme="persona4"] [data-slot="prompt"] {
+      right: 26px;
+      bottom: 16px;
+      font-size: 22px;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------
+   * Usage (R42): the big HUD bar over a banded statement. Solid is used so far, in the
+   * level's colour; the hatch spans the whole track and is clipped to used→projected, so
+   * it takes the colour of the band it reaches. A white Now pole stands where they meet,
+   * and the 80% and 95% lines carry flags on the same row as Now's; when Now is near one,
+   * its flag rises a row so the two never cover each other.
+   * --------------------------------------------------------------------------------- */
+  [data-theme="persona4"] [data-slot="owner-list"][data-list="statement"] {
+    padding-left: 30px;
+    gap: 14px;
+  }
+  [data-theme="persona4"] [data-slot="owner-list"][data-list="statement"] > h2 {
+    padding-left: 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-list"][data-list="statement"] > p {
+    padding-left: 0;
+    font: 600 13px/1.2 var(--mono);
+    color: var(--p4-ink-soft);
+  }
+  [data-theme="persona4"] [data-slot="big-hud"] {
+    padding: 16px 18px 14px;
+    color: var(--p4-white);
+    background: var(--p4-ink);
+    box-shadow: 6px 6px 0 var(--p4-orange-deep);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-head"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-head"] > b {
+    font: italic 800 24px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-head"] > span {
+    font: 600 20px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--p4-hp);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-track"] {
+    position: relative;
+    margin-top: 32px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-track"][data-near] {
+    margin-top: 54px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"] {
+    position: relative;
+    height: 26px;
+    background: #3a3a3a;
+    box-shadow: inset 0 0 0 2px #000;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"] > i {
+    position: absolute;
+    inset: 2px auto 2px 2px;
+    width: max(calc(var(--v) - 4px), 0px);
+    background: linear-gradient(180deg, #f6ffb0, var(--p4-chartreuse) 55%, #a9c900);
+    transition: width 300ms var(--ease-out);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"][data-level="warn"] > i {
+    background: linear-gradient(180deg, #ffe39a, var(--p4-amber) 55%, #c47c00);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"][data-level="stop"] > i {
+    background: linear-gradient(180deg, #ff9b8f, var(--p4-red) 55%, #8a0000);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"] > s {
+    position: absolute;
+    inset: 2px;
+    text-decoration: none;
+    background: linear-gradient(90deg, var(--p4-chartreuse) 0 80%, var(--p4-amber) 80% 95%, var(--p4-red) 95%);
+    mask: repeating-linear-gradient(-45deg, #000 0 5px, transparent 5px 9px);
+    clip-path: inset(0 calc(100% - var(--p)) 0 var(--v));
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"]::before,
+  [data-theme="persona4"] [data-slot="big-hud-bar"]::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    width: 2px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"]::after {
+    left: 80%;
+    background: var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-bar"]::before {
+    left: 95%;
+    background: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-now"] {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--v) - 2px);
+    top: -24px;
+    bottom: -4px;
+    width: 3px;
+    margin-left: -1px;
+    background: var(--p4-white);
+    box-shadow: 0 0 0 1.5px #000;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-track"][data-near] [data-slot="big-hud-now"] {
+    top: -46px;
+  }
+  [data-theme="persona4"] :is([data-slot="big-hud-now"], [data-slot="big-hud-mark"]) > span {
+    position: absolute;
+    top: 0;
+    padding: 3px 7px 2px 6px;
+    white-space: nowrap;
+    font: 600 12px/1 var(--mono);
+    letter-spacing: 0.06em;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-now"] > span {
+    left: 3px;
+    text-transform: uppercase;
+    color: var(--p4-ink);
+    background: var(--p4-white);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  /* Raised, Now's pole passes behind the line flags it rises over. */
+  [data-theme="persona4"] [data-slot="big-hud-track"][data-near] [data-slot="big-hud-now"] {
+    z-index: 1;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-track"][data-near] [data-slot="big-hud-mark"] {
+    z-index: 2;
+  }
+  /* Near the right end, Now's flag hangs to the left of its pole. */
+  [data-theme="persona4"] [data-slot="big-hud-track"][data-near] [data-slot="big-hud-now"] > span {
+    left: auto;
+    right: 3px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"] {
+    position: absolute;
+    z-index: 1;
+    top: -24px;
+    height: 24px;
+    width: 2px;
+    margin-left: -1px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"] > span {
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"][data-at="80"] {
+    left: 80%;
+    background: var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"][data-at="80"] > span {
+    color: var(--p4-ink);
+    background: var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"][data-at="95"] {
+    left: 95%;
+    background: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-mark"][data-at="95"] > span {
+    color: var(--p4-white);
+    background: var(--p4-red);
+  }
+  [data-theme="persona4"] :is([data-slot="big-hud-scale"], [data-slot="big-hud-legend"]) {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 7px;
+    font: 600 12px/1 var(--mono);
+    color: #d0d0d6;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"] {
+    justify-content: flex-end;
+    gap: 20px;
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"] > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"] i {
+    width: 24px;
+    height: 10px;
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"] [data-key="used"] i {
+    background: var(--p4-chartreuse);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"] [data-key="projected"] i {
+    background: repeating-linear-gradient(-45deg, #d0d0d6 0 3px, transparent 3px 6px);
+    box-shadow: inset 0 0 0 1px #6c6c74;
+  }
+  /* The statement: ribbon-cut bands, yellow and white by turns. */
+  [data-theme="persona4"] [data-slot="statement"] {
+    gap: 2px;
+    margin-top: 4px;
+  }
+  [data-theme="persona4"] [data-slot="statement"] > div {
+    position: relative;
+    isolation: isolate;
+    height: auto;
+    padding: 10px 22px 10px 14px;
+    border: 0;
+    align-items: baseline;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="statement"] > div::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(255, 255, 127, 0.6);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="statement"] > div:nth-child(even)::before {
+    background: rgba(255, 255, 255, 0.35);
+  }
+  [data-theme="persona4"] [data-slot="statement"] dt {
+    font: 700 15px/1.2 var(--sans);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="statement"] dd {
+    font: 600 16px/1 var(--mono);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="statement"] dd.text-warn {
+    color: var(--p4-orange-deep);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] [data-slot="big-hud-bar"] > i {
+      transition: none;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------------
+   * The confirms: dialogue boxes (R16, R19). No scrim and no wipe: the box slides in over
+   * the owner page, centred over the sheet (between the band and the inspector), with
+   * one amber band behind it, in from the window's left edge to 40px past the box, cut on
+   * a diagonal by clip-path (never rotated), scaling in from the left.
+   * --------------------------------------------------------------------------------- */
+  [data-theme="persona4"] [data-slot="confirm-scrim"] {
+    background: transparent;
+    animation: none;
+  }
+  [data-theme="persona4"] [data-slot="confirm-dialog"] {
+    --confirm-w: min(680px, calc(100vw - var(--owner-band) - var(--owner-side) - 64px));
+    left: calc(var(--owner-band) + (100vw - var(--owner-band) - var(--owner-side)) / 2);
+    width: var(--confirm-w);
+    display: block;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    isolation: isolate;
+    animation: p4-confirm-in 240ms var(--ease-out) both;
+  }
+  [data-theme="persona4"] [data-slot="confirm-band"] {
+    position: absolute;
+    z-index: -1;
+    left: calc(-1 * (var(--owner-band) + (100vw - var(--owner-band) - var(--owner-side) - var(--confirm-w)) / 2));
+    right: -40px;
+    top: -18px;
+    bottom: -34px;
+    background: var(--p4-ink);
+    clip-path: polygon(0 22%, 100% 0, calc(100% - 70px) 78%, 0 100%);
+    transform-origin: left center;
+    animation: p4-band-in 220ms var(--ease-out) both;
+  }
+  [data-theme="persona4"] [data-slot="confirm-band"]::after {
+    content: "";
+    position: absolute;
+    inset: 7px 0;
+    background: linear-gradient(180deg, #ffc23a, var(--p4-amber-band) 55%, #d98a00);
+    clip-path: polygon(0 22%, 100% 0, calc(100% - 70px) 78%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="confirm-text"] {
+    display: block;
+  }
+  /* The nameplate: orange into yellow, a slanted tail, brown lettering. */
+  [data-theme="persona4"] [data-slot="confirm-title"] {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 40px);
+    height: 40px;
+    margin-left: 18px;
+    padding: 0 40px 0 20px;
+    font: 800 20px/40px var(--sans);
+    color: var(--p4-nameplate-ink);
+    background: linear-gradient(90deg, var(--p4-orange) 0%, var(--p4-amber) 35%, var(--p4-yellow-warm) 70%, var(--p4-yellow) 100%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The khaki box: white lettering, and the continue ring (decorative) at its corner. */
+  [data-theme="persona4"] [data-slot="confirm-body"] {
+    position: relative;
+    display: block;
+    margin-top: -6px;
+    padding: 26px 48px 30px 30px;
+    border-radius: 6px;
+    color: var(--p4-white);
+    background: linear-gradient(180deg, rgb(93 78 47 / 0.97), rgb(126 106 67 / 0.97));
+    box-shadow:
+      inset 0 0 0 2px rgb(255 255 255 / 0.35),
+      0 0 0 2px var(--p4-ink);
+    font: 600 17px/1.55 var(--sans);
+  }
+  [data-theme="persona4"] [data-slot="confirm-body"] * {
+    color: inherit;
+  }
+  [data-theme="persona4"] [data-slot="confirm-body"] > * + * {
+    margin-top: 8px;
+  }
+  [data-theme="persona4"] [data-slot="confirm-ring"] {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 5px var(--p4-orange),
+      0 0 0 2px var(--p4-ink);
+  }
+  /* The choice bar, offset right. The cursor (the focus, whatever moved it there: it is
+     on Cancel from the start) is an ink plate with yellow lettering and a ▶; the pointer
+     only underlines and tints, in the choice's own colour (§9). */
+  [data-theme="persona4"] [data-slot="confirm-choices"] {
+    position: relative;
+    width: max-content;
+    margin: 18px 0 0 auto;
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px 8px 26px;
+    background: var(--p4-yellow-hi);
+    box-shadow:
+      0 0 0 3px var(--p4-ink),
+      6px 6px 0 3px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"] {
+    position: relative;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 20px 0 30px;
+    font: 800 20px/1 var(--p4-cond);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--p4-ink);
+    background: transparent;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    cursor: pointer;
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"]::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    width: 11px;
+    height: 14px;
+    margin-top: -7px;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    opacity: 0;
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"]:hover {
+    background: rgb(22 22 22 / 0.1);
+    text-decoration: underline 3px;
+    text-underline-offset: 5px;
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"]:focus {
+    outline: none;
+    color: var(--p4-yellow);
+    background: var(--p4-ink);
+    text-decoration: none;
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"]:focus::before {
+    opacity: 1;
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"] {
+    color: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"]:hover {
+    background: rgb(212 1 0 / 0.12);
+    text-decoration-color: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"]:focus {
+    color: var(--p4-white);
+    background: var(--p4-red);
+  }
+  [data-theme="persona4"] [data-slot="confirm-choice"]:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+  /* While a confirm is open it owns the screen without a scrim: the owner page keeps its
+     colours but loses every cue and action. One Esc (the confirm's) and one cursor
+     (Cancel's ▶): the prompt and the band's chevron hide, the sheet's head and the
+     inspector quiet down, and the rows (and the usage statement) go out entirely, as the
+     band's diagonal edge would cut one in half. */
+  [data-theme="persona4"] body:has([data-slot="confirm-dialog"]) [data-slot="owner-nav"] nav a[aria-current="page"]::before,
+  [data-theme="persona4"] body:has([data-slot="confirm-dialog"]) [data-slot="prompt"] {
+    visibility: hidden;
+  }
+  [data-theme="persona4"] body:has([data-slot="confirm-dialog"]) :is([data-slot="owner-sheet-head"], [data-slot="inspector"] > *) {
+    opacity: 0.28;
+  }
+  [data-theme="persona4"] body:has([data-slot="confirm-dialog"]) [data-slot="owner-list"] {
+    opacity: 0;
+  }
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="confirm-body"] {
+      padding: 20px 44px 24px 26px;
+      font-size: 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] :is([data-slot="confirm-dialog"], [data-slot="confirm-band"]) {
+      animation: none;
+    }
+  }
+
+  /* While the avatar menu is open, the room's channel stamp hides, so no clipped stamp
+     peeks above the menu's top keyline (§7, Avatar menu). */
+  [data-theme="persona4"] body:has([data-slot="avatar-menu"]) :is([data-slot="bar-header"], [data-slot="room-ribbon"]) [data-slot="stamp"] {
+    visibility: hidden;
+  }
+
+  /* ---------------------------------------------------------------------------------
+   * CRT channel-switch wipe (R29; ./wipe.svelte.ts, ./CrtWipe.svelte). One fixed layer
+   * over everything that takes no pointer. Nested chevrons, pointing the way they travel,
+   * sweep left to right: a broad yellow field led by olive, maroon, cream and amber
+   * strokes, no ink. Midnight Channel static (R34) rides inside the sweep right behind the
+   * yellow field, eight feathered 2.5vw chevron slices, so it only ever covers screen the
+   * chevrons have passed. Its box starts 20vw behind the sweep's: a slice's clip-path
+   * shows only its own background, so a box stopping at the sweep's edge would cut every
+   * slice on one vertical seam.
+   * --------------------------------------------------------------------------------- */
+  [data-slot="crt-wipe"] {
+    --p4-t-wipe: 240ms;
+    --p4-ease-wipe: cubic-bezier(0.45, 0, 0.35, 1);
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  [data-slot="crt-wipe"] .p4-chev {
+    --d: 34vh;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 64vw;
+    transform: translateX(-64vw);
+    animation: p4-chev-sweep var(--p4-t-wipe) var(--p4-ease-wipe) both;
+  }
+  [data-slot="crt-wipe"] .p4-chev i {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(
+      var(--x) 0,
+      calc(var(--x) + var(--t)) 0,
+      calc(var(--x) + var(--t) + var(--d)) 50%,
+      calc(var(--x) + var(--t)) 100%,
+      var(--x) 100%,
+      calc(var(--x) + var(--d)) 50%
+    );
+  }
+  [data-slot="crt-wipe"] .c-yellow {
+    --x: 0vw;
+    --t: 24vw;
+    background: var(--p4-yellow);
+  }
+  [data-slot="crt-wipe"] .c-olive {
+    --x: 25vw;
+    --t: 4vw;
+    background: var(--p4-chev-olive);
+  }
+  [data-slot="crt-wipe"] .c-maroon {
+    --x: 29vw;
+    --t: 1.6vw;
+    background: var(--p4-chev-maroon);
+  }
+  [data-slot="crt-wipe"] .c-cream {
+    --x: 30.6vw;
+    --t: 4.4vw;
+    background: var(--p4-chev-cream);
+  }
+  [data-slot="crt-wipe"] .c-amber {
+    --x: 35vw;
+    --t: 4.4vw;
+    background: var(--p4-chev-amber);
+  }
+  [data-slot="crt-wipe"] .p4-static {
+    position: absolute;
+    inset: 0 0 0 -20vw;
+    opacity: 0;
+    animation: p4-static var(--p4-t-wipe) steps(6) both;
+  }
+  [data-slot="crt-wipe"] .p4-static i {
+    --t: 2.5vw;
+    background:
+      repeating-linear-gradient(0deg, rgb(4 18 22 / 0.3) 0 1px, transparent 1px 3px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .55' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .86 0 0 0 0 .86 0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, #3d6c73, var(--p4-static) 50%, #3d6c73);
+  }
+  /* x is measured in the static's box, so 20vw here is the yellow field's trailing edge. */
+  [data-slot="crt-wipe"] .p4-static .s1 {
+    --x: 17.5vw;
+  }
+  [data-slot="crt-wipe"] .p4-static .s2 {
+    --x: 15vw;
+    opacity: 0.86;
+  }
+  [data-slot="crt-wipe"] .p4-static .s3 {
+    --x: 12.5vw;
+    opacity: 0.72;
+  }
+  [data-slot="crt-wipe"] .p4-static .s4 {
+    --x: 10vw;
+    opacity: 0.58;
+  }
+  [data-slot="crt-wipe"] .p4-static .s5 {
+    --x: 7.5vw;
+    opacity: 0.44;
+  }
+  [data-slot="crt-wipe"] .p4-static .s6 {
+    --x: 5vw;
+    opacity: 0.31;
+  }
+  [data-slot="crt-wipe"] .p4-static .s7 {
+    --x: 2.5vw;
+    opacity: 0.18;
+  }
+  [data-slot="crt-wipe"] .p4-static .s8 {
+    --x: 0vw;
+    opacity: 0.07;
+  }
+
+  /* Entering, the overlay (its ground included) is revealed behind the chevrons, its edge
+     the yellow field's own trailing chevron 6vw inside it, so the field's notch is always
+     over the new screen and the old one still shows ahead of the strokes. No fill: the
+     clip is gone once it ends. */
+  [data-slot="overlay"][data-wipe="enter"] {
+    animation: p4-reveal 240ms cubic-bezier(0.45, 0, 0.35, 1);
+  }
+}
+
+@keyframes p4-chev-sweep {
+  from {
+    transform: translateX(-64vw);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+@keyframes p4-reveal {
+  from {
+    clip-path: polygon(-100vw 0, -58vw 0, calc(-58vw + 34vh) 50%, -58vw 100%, -100vw 100%);
+  }
+  to {
+    clip-path: polygon(-100vw 0, 106vw 0, calc(106vw + 34vh) 50%, 106vw 100%, -100vw 100%);
+  }
+}
+@keyframes p4-static {
+  0% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.6;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes p4-confirm-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes p4-band-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes p4-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}

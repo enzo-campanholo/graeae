@@ -22,6 +22,28 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // where one script's shot adds nothing, drop it instead.
 ];
 
+/**
+ * Pairs identical on purpose in one theme only, keyed by the theme. A group passes when
+ * every shot in it is of a theme whose list has a set holding all its states.
+ */
+export const ALLOWED_IN_THEME: Readonly<Record<string, readonly (readonly string[])[]>> = {
+  // Persona 4's owner page and "You" fill the window, opaque (Design Bible §7, Overlays),
+  // so the page they were opened over never shows: over the rooms list or over a room,
+  // they are the same picture.
+  persona4: [
+    ["owner--people", "owner--people-over-list"],
+    ["you--owner", "you--over-list"],
+    // Under reduced motion no wipe plays, so the owner page is at once what it settles to
+    // with one (overlays.capture.ts).
+    ["wipe--owner-opens-settled", "wipe--reduced-motion"],
+  ],
+};
+
+/** The theme a shot is in: the `<theme>` of `.<theme>.<width>x<height>.png`. */
+export function themeOf(file: string): string | undefined {
+  return /\.([a-z0-9-]+)\.\d+x\d+\.png$/.exec(file)?.[1];
+}
+
 /** The state a shot shows: its name without `.<theme>.<width>x<height>.png`. */
 export function stateOf(file: string): string {
   return file.replace(/\.(?:[a-z0-9-]+)\.\d+x\d+\.png$/, "").replace(/\.png$/, "");
@@ -52,7 +74,9 @@ export function duplicateGroups(dir: string, since = 0): Group[] {
     .filter(([, files]) => files.length > 1)
     .map(([hash, files]) => {
       const states = [...new Set(files.map(stateOf))];
-      const expected = states.length === 1 || ALLOWED.some((set) => states.every((state) => set.includes(state)));
+      const allowedIn = (sets: readonly (readonly string[])[] = []) => sets.some((set) => states.every((state) => set.includes(state)));
+      const expected =
+        states.length === 1 || allowedIn(ALLOWED) || files.every((file) => allowedIn(ALLOWED_IN_THEME[themeOf(file) ?? ""]));
       return { hash, files, states, expected };
     })
     .sort((a, b) => b.files.length - a.files.length);
