@@ -59,10 +59,12 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   const bar = busy.getByRole("complementary", { name: "People" });
   await shoot(busy, "bar--hover-row", { redo: () => bar.getByRole("button", { name: /Bia/ }).first().hover() });
   // The filled share button under the pointer and pressed (the pointer leaves before it is
-  // let go, so nothing is clicked).
+  // let go, so nothing is clicked). Pressed is Persona 4's alone: in Dark and Light the
+  // filled button looks the same pressed as hovered.
   const shareScreen = (page: Page) => people(page).getByRole("button", { name: /^(Share|Broadcast) screen$/ });
   await shoot(busy, "bar--hover-share", { redo: (page) => shareScreen(page).hover() });
   await shoot(busy, "bar--pressed-share", {
+    themes: ["persona4"],
     redo: async (page) => {
       await page.mouse.move(1200, 900);
       await page.mouse.up();
