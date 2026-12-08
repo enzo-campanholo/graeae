@@ -160,9 +160,23 @@
     clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%);
     filter: drop-shadow(2px 0 0 var(--p4-white));
   }
+  /* Keyboard focus: a slanted selection plate behind the label, white with a red tab on its
+     left edge, so it reads as the pause menu's selection and never as the chevron cursor
+     (round-1 gate). The chevron and the larger size still mark the current section. */
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a {
+    isolation: isolate;
+  }
   [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible {
-    outline: 3px solid var(--p4-ink);
-    outline-offset: -6px;
+    outline: none;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 8px 6px 8px 14px;
+    z-index: -1;
+    background: linear-gradient(90deg, var(--p4-red) 0 10px, var(--p4-white) 10px);
+    clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    box-shadow: none;
   }
 
   /* The help zone (R01): fits its text, anchored above the meter, so it grows upward. */
@@ -366,14 +380,15 @@
   [data-theme="persona4"] li:nth-child(odd) > [data-slot="owner-row"]::before {
     background: rgb(255 255 127 / 0.55);
   }
-  /* Hover: a yellow band wipes in from the left over the row's own (§5, hover wipe); the
-     picked row keeps its ink bar. */
+  /* Hover: a white band with an ink tab wipes in from the left over the row's own (§5,
+     hover wipe; white, as yellow on the yellow sheet did not show); the picked row keeps
+     its ink bar. */
   [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):not([aria-current="true"])::after {
     content: "";
     position: absolute;
     inset: 3px 0 3px 8px;
     z-index: -1;
-    background: var(--p4-yellow-hi);
+    background: linear-gradient(90deg, var(--p4-ink) 0 6px, rgb(255 255 255 / 0.9) 6px);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
     transform: scaleX(0);
     transform-origin: left;
@@ -418,13 +433,32 @@
   [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] .font-medium {
     color: var(--p4-white);
   }
+  /* Keyboard focus: a 3px ring cut to the row's own slant (one even-odd polygon, as an
+     outline stays square), ink round a white band, yellow inside the picked ink bar. */
   [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):focus-visible {
-    outline: 3px solid var(--p4-ink);
-    outline-offset: -1px;
+    outline: none;
   }
-  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"]:focus-visible {
-    outline-color: var(--p4-yellow);
-    outline-offset: -5px;
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):not([aria-current="true"]):focus-visible::before {
+    background: var(--p4-white);
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 3px 0 3px 8px;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--p4-ink);
+    transform: none;
+    transition: none;
+    clip-path: polygon(
+      evenodd,
+      0 0, 100% 0, calc(100% - 14px) 100%, 0 100%, 0 0,
+      3px 3px, calc(100% - 4px) 3px, calc(100% - 16px) calc(100% - 3px), 3px calc(100% - 3px), 3px 3px
+    );
+  }
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"]:focus-visible::after {
+    inset: 6px 4px 6px 8px;
+    background: var(--p4-yellow);
   }
   [data-theme="persona4"] [data-slot="owner-row"] .font-medium {
     font: 700 17px/1.2 var(--sans);
@@ -589,8 +623,36 @@
     background: linear-gradient(90deg, var(--p4-orange) 0%, var(--p4-amber) 35%, var(--p4-yellow-warm) 70%, var(--p4-yellow) 100%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   }
+  /* A long name goes to a second line on the plate rather than being cut (round-1 gate,
+     "Marisol Albuquerque" at 1366). */
+  [data-theme="persona4"] [data-slot="inspector"] > header h2 {
+    height: auto;
+    min-height: 34px;
+    padding-block: 6px;
+    line-height: 22px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
   [data-theme="persona4"] [data-slot="inspector"] > header p {
     margin-top: 4px;
+  }
+  /* A device's line ("Último uso agora mesmo") wraps under its name instead of being cut. */
+  [data-theme="persona4"] [data-slot="inspector-device"] {
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+  [data-theme="persona4"] [data-slot="inspector-device"] .truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  /* The actions' slabs sit far enough apart that a focus ring never meets a neighbour's hard
+     offset. */
+  [data-theme="persona4"] [data-slot="inspector-actions"] .flex {
+    gap: 16px 18px;
   }
   /* A room's address: Chakra in a pale well. */
   [data-theme="persona4"] [data-slot="inspector"] [data-slot="address-well"] {
@@ -1221,8 +1283,21 @@
     font: 600 16px/1 var(--mono);
     color: var(--p4-ink);
   }
+  /* A projection past the budget: ink on an orange badge, keylined in ink, since orange
+     text on the yellow sheet is under 3:1 (round-1 gate). */
   [data-theme="persona4"] [data-slot="statement"] dd.text-warn {
-    color: var(--p4-orange-deep);
+    margin-block: -4px;
+    padding: 3px 7px;
+    color: var(--p4-ink);
+    background: var(--p4-orange);
+    box-shadow: 0 0 0 2px var(--p4-ink);
+    clip-path: none;
+  }
+  /* The notes under the HUD and the statement, at 12–13px: dark khaki, 6:1 or more on the
+     yellow. */
+  [data-theme="persona4"] [data-slot="usage-note"],
+  [data-theme="persona4"] [data-slot="usage-note"] :is(p, .text-muted-foreground) {
+    color: #5e520c;
   }
   @media (prefers-reduced-motion: reduce) {
     [data-theme="persona4"] [data-slot="big-hud-bar"] > i {

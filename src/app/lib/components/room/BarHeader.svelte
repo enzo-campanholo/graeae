@@ -9,6 +9,7 @@
   import Icon from "$lib/components/Icon.svelte";
   import { heldBack } from "../../hold-back.js";
   import { t } from "../../i18n/index.svelte.js";
+  import { theme } from "../../theme.svelte.js";
   import IconButton from "../IconButton.svelte";
   import YouMenu from "../YouMenu.svelte";
 
@@ -43,7 +44,9 @@
     {#if gear}
       <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
     {/if}
-    <YouMenu name={me} id={meId} owner={gear} />
+    <!-- Under Persona 4 the menu opens out over the stage, level with the avatar: opened
+         downward, it covered the party's "Not here" heading (§7, round-1 gate). -->
+    <YouMenu name={me} id={meId} owner={gear} side={theme.persona4 ? "right" : "bottom"} align={theme.persona4 ? "start" : "end"} offset={theme.persona4 ? 22 : 6} />
   </div>
   {#if name === null}
     <!-- The heading's own line height, so the people do not move when the name arrives. -->

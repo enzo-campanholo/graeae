@@ -154,7 +154,7 @@
             <span data-key="projected"><i></i>{t().owner.usage.legendProjected} {gigabytes(figures.projected)}</span>
           </div>
         </div>
-        <p class="text-muted-foreground text-xs tabular-nums">
+        <p data-slot="usage-note" class="text-muted-foreground text-xs tabular-nums">
           {t().owner.usage.progress(Math.round((figures.used / figures.budget) * 100), month.today, month.days)}
         </p>
       {:else}
@@ -206,7 +206,7 @@
         {@render line("reset", t().owner.usage.nextReset, t().owner.usage.resetAt(day(current.until)))}
       </dl>
 
-      <div class="text-dim grid gap-1 text-xs">
+      <div data-slot="usage-note" class="text-dim grid gap-1 text-xs">
         {#if runsOut}
           <p class="text-muted-foreground">{t().owner.usage.runsOut}</p>
         {/if}

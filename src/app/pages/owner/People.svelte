@@ -347,6 +347,7 @@
                 {@const label = deviceLabel(device.browser, device.os)}
                 {@const asking = device.current && confirmingThis}
                 <li
+                  data-slot="inspector-device"
                   class={[
                     "flex h-item-row items-center gap-3 rounded-md pr-1 pl-2 transition-colors duration-150",
                     asking ? "bg-raised-2" : "hover:bg-raised-2",
@@ -378,6 +379,7 @@
                     </Button>
                   {:else}
                     <Button
+                      data-action="forget"
                       variant="destructive"
                       size="sm"
                       disabled={forgetting === device.id}

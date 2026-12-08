@@ -86,7 +86,8 @@
               </button>
             {/snippet}
           </AlertDialog.Cancel>
-          <button type="button" data-slot="confirm-choice" data-tone={destructive ? "danger" : undefined} disabled={busy} onclick={onconfirm}>
+          <!-- The action is red whatever it does (§7: Remove and Raise alike, each costs something). -->
+          <button type="button" data-slot="confirm-choice" data-tone="danger" disabled={busy} onclick={onconfirm}>
             {action}
           </button>
         </div>
