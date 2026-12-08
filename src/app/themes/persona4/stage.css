@@ -751,16 +751,22 @@
   }
   /* Which of the two shows: on a narrow tile in the grid (under 600px: two columns at
      1366, four at 1920), the caption's, so the prompt never covers the scene's own HUD; on a
-     wider one, focused or in the strip, the picture's. */
+     wider one, focused or in the strip, the picture's. Both ask the tile itself, one
+     measure, so exactly one of the two shows at every width (the picture and the caption
+     measure different boxes: the caption's padding sets them 20px apart). The tile's width
+     is always its own (StageTile.svelte), never its content's, so it can be the container. */
   [data-theme="persona4"] [data-slot="tile-picture"] {
     container-name: p4-picture;
   }
-  @container p4-picture (width < 600px) {
+  [data-theme="persona4"] [data-slot="stage-tile"] {
+    container: p4-tile / inline-size;
+  }
+  @container p4-tile (width < 600px) {
     [data-theme="persona4"] [data-slot="stage-tile"][data-place="grid"] [data-slot="click-for-sound"][data-where="picture"] {
       display: none;
     }
   }
-  @container p4-caption (width >= 600px) {
+  @container p4-tile (width >= 600px) {
     [data-theme="persona4"] [data-slot="click-for-sound"][data-where="caption"] {
       display: none;
     }
