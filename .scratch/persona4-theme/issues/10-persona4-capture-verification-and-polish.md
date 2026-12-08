@@ -162,3 +162,16 @@ Not deployed, per the ticket: the spec's one deploy follows on the integration b
 5. pt-BR mixes "transmitir" and "compartilhar" within one view, in strings outside the Bible's copy table (Opus).
 6. The capture `owner--p4-rooms-picked-pt` shows Rename focused with its tooltip, which a picked-row shot should not (Opus).
 7. Missing evidence, noted and not deducted: Remove focused at the inspector foot; motion clips beyond stills; the rail's avatar menu open (Opus).
+
+**Spec closed: code review, fixes and the one deploy.** After the holistic gate, a two-axis code review of `feat/persona4-theme` against `main` (Standards and Spec; report in `~/.t3/persona4-work/code-review.md`) led to one fix round on `p4/review-fixes`, merged at bdd8fd4 (handoff: `~/.t3/persona4-work/review-fixes/handoff.md`):
+- Reduced-motion guards on the Rooms row's hover slide and the usage meter's hover.
+- Nothing of Persona 4's measuring runs in Dark/Light (observers, listeners, section tabindex); a Seam 2 journey checks it.
+- "Click for sound" is one control at every tile width; the quality chip and You's jump links were confirmed as restyled primitives. The overlay's ground click and the confirm's arrow keys stay, as the Bible and the spec's acceptance require.
+- Journey member names unique; Seam 1 asserts back to `toMatchObject`; tests no longer query internal classes or pseudo-element styles where an observable exists; people.spec's order is back to main's (language.spec keeps ticket 03's one-frame read, without which it misses by 1px).
+- Shared helpers for the channel number and the Persona 4 journeys.
+- ADR 0007: Persona 4's copy overrides may use the TV words the spec names. ADR 0008: Me and the list's `you` carry the member's own id, the one deliberate exception to the spec's "no protocol changes".
+- This ticket's six polish notes fixed (equalizer's fifth column at 1366, Invite heading-to-ring room, baseline ellipsis on the tile caption, inspector tooltips clear of the top edge, pt-BR wording, the picked-row capture).
+
+Tests at bcf590b (bdd8fd4 adds only docs): typecheck and lint clean; `pnpm test` 605 Vitest and 117 Playwright, exit 0; `pnpm perf` 20/20 moves with no flash in both Dark and Persona 4; `pnpm capture` 858 shots, dupes clean; Dark shots byte-identical before and after except run-to-run noise (ports, tokens, the clock's usage marks).
+
+Deployed `feat/persona4-theme` at bdd8fd4 to graeae-test: `Current Version ID: 0670bd2b-3907-48bf-b92c-f6899af2a29e`; it served the release after 2s and the page carries the Persona 4 boot. No ticket names a real-media check. No members were invited, so none to remove; the implementers' worktrees and merged branches are deleted.
