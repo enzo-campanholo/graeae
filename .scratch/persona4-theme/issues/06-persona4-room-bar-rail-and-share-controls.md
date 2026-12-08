@@ -85,3 +85,39 @@ Carried from ticket 01's gate (GPT-6.2 Sol, round 5): an absent member's olive n
   - the upright 16:9 preview, the on-air pair and the rail;
   - the one-line ribbon with its channel;
   - the dialogue boxes in all three places, titles and choices whole, in both locales.
+
+### Round 2 handoff (fix brief 1)
+
+Shots are in `~/.t3/persona4-work/06/round-2/`, with close-ups of each fixed region in `zoom/`. The folder has Dark and Persona 4 for every surface, and Light for the bar's shots. `pnpm pixels dupes` is clean.
+
+- **1. Roster at laptop height.** Under 800px of height the bar's chrome steps down:
+  - ribbon name 24px, "Party" 25px;
+  - rows 40px, absent rows 34px, a tighter foot;
+  - paired thumbnails 90px.
+
+  The list now ends on a clean edge with no fade, so no name is half-faded: Persona 4 sets `--people-fade: none` on the `.people` mask in `Bar.svelte`. New test: in the persona4-bar on-air-pair journey, every member of Party (Owner, Xavi, Wren) is wholly in view at 1366x768 beside two previews. It was red at 0.61 for Xavi before the CSS. See `bar--sharer-notes`, `room--sample-three` and `room--sample-busy` at 1366: the whole party reads, and so does "Not here" with Fê.
+- **2. pt-BR watchers.** The watcher column is 10px in from the card's edge and breaks inside a word where it must. The 90px thumbnail gives it room, and the picture stays 16:9 (`zoom/bar--pt-BR-own-paired…`).
+- **3. Followed slash.** The slash is 7px wide, 1px in from the plate. The row's button starts 18px in, so the slash ends 3px clear of the badge's outer ring.
+- **4. Row tooltips.** A share toggle's tooltip opens out on the stage, as the shortcuts' does (`IconButton onStage` in `PersonRow.svelte`; Dark is unchanged at its 6px offset). See `zoom/bar--hover-toggle…`.
+- **5. RECONNECTING whole.** The tag stacks under the name, as a two-row grid inside the follow button: whole in both languages at both sizes.
+- **6. Focus rings.** The watch chips and Stop use the inside ring that follows the slant (§2.2): an ink band on the field, yellow on the ink card. Stop's 14px box-shadow is gone, so the ring stays on the card. A focused chip keeps its own fill, distinct from the pressed ink one.
+- **7. Dialogue body.** The body is square, with a warm stepped edge: an amber inner keyline, a 3px ink edge, and a 5px orange-deep step down and right. It replaces the rounded white 35% rim. The choice bar, the ▶ cursor and the body text are unchanged.
+- **8. Minor.**
+  - The foot's plain rule is now a slashed strip: ink slashes at the slant's angle over a 2px ink line.
+  - An own preview with no picture shows the stage's channel static with a white glyph.
+- **New evidence:**
+  - the audio switch on and off, each with hover and focus (`bar--audio-*`);
+  - the share button hovered and pressed (pressed is Persona 4's alone; Dark looks the same as hovered);
+  - the pt-BR hand-over on the stage and beside the rail;
+  - rail keyboard focus and the avatar menu from the rail (`bar--rail-focus`, `bar--rail-avatar-open`);
+  - each blink at its other phase (`bar--blink-other`: the red ring turned, the glyph in ink, ON AIR's dot out) and the reduced-motion still (`bar--reduced-motion`);
+  - Light for every shot of `bar.capture.ts`;
+  - a live screen picture in the own preview at 1920 (`bar--own-paired.*.1920x953`);
+  - a 1080p single share (`room--sample-one.*.1920x953`). The bar stays 316px, as the persona4-bar width test checks, so the stage keeps Dark's size.
+- **Bible:** `07-room.md` records these rules in the Watch shortcuts, Person row, Tags, Own share and Screen notice/hand-over rows.
+- **CLAUDE.md:** capture now says three passes.
+- **Known, left as is.** §7 Overlays' confirm still describes its own khaki body, which is ticket 08's. It should take the same stepped edge if 08 agrees.
+- **Tests, on the merge of the feat tip (`098e15a`).**
+  - Typecheck and lint are clean.
+  - Vitest: 604/604.
+  - Playwright: 101/102 in the full run. One media-client loopback check missed by 1ms (sound at 401ms against a ≤400ms bound, `loopback.spec.ts:129`). Re-run alone, the loopback spec passed 14/14. This round changed no media code.
