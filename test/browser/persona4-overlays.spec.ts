@@ -6,8 +6,8 @@ import { settled, SETUP_SECRET } from "./app.ts";
 // that plays as a surface opens, an owner section changes, or a room comes in. The wipe
 // is a picture over the app and nothing more: it never takes a click, a key or the focus,
 // and it is gone a moment later. Everything opens and closes as in every appearance.
-// Journeys share one instance; these name their members Lupe and Dora, whom no other
-// journey uses. The owner and Lupe have Persona 4 stored on this device.
+// Journeys share one instance; these name their members Lupe, Dora, Tito, Nino and Yara,
+// whom no other journey uses. The owner and Lupe have Persona 4 stored on this device.
 
 const opened: BrowserContext[] = [];
 
@@ -360,12 +360,12 @@ test("a confirm open as the appearance turns to Persona 4 shows its cursor on Ca
   const context = await newBrowser(browser, baseURL);
   const owner = await context.newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
-  await join(owner, browser, baseURL, "Rui");
+  await join(owner, browser, baseURL, "Yara");
   await owner.getByRole("link", { name: "Owner page" }).click();
   const panel = owner.getByRole("dialog", { name: "Owner" });
-  await panel.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Rui\b/ }).click();
-  await panel.getByRole("complementary", { name: "Rui" }).getByRole("button", { name: "Remove from graeae" }).click();
-  await expect(owner.getByRole("alertdialog", { name: "Remove Rui from graeae?" })).toBeVisible();
+  await panel.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Yara\b/ }).click();
+  await panel.getByRole("complementary", { name: "Yara" }).getByRole("button", { name: "Remove from graeae" }).click();
+  await expect(owner.getByRole("alertdialog", { name: "Remove Yara from graeae?" })).toBeVisible();
 
   await owner.evaluate(`document.documentElement.classList.remove("dark"); document.documentElement.dataset.theme = "persona4"`);
   await expect.poll(() => cursor(owner)).toEqual(["Cancel"]);
