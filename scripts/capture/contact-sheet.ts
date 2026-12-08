@@ -1,8 +1,11 @@
 // After `pnpm capture`: an `index.html` beside the shots, grouped by surface, with an
 // earlier set beside each shot when `GRAEAE_CAPTURE_AGAINST` names one.
+// Then it fails the capture when two shots of different states are byte-identical (a state
+// the journey never reached), unless scripts/capture/dupes.ts allows the pair.
 
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { describe, duplicateGroups } from "./dupes.ts";
 import { DIR, LABEL, ROOT, THEMES } from "./shoot.ts";
 
 export default function contactSheet() {
@@ -57,4 +60,12 @@ export default function contactSheet() {
 ${sections}
 `,
   );
+
+  // After the sheet is written, so it is there to look at when this fails.
+  const wrong = duplicateGroups(dir).filter((group) => !group.expected);
+  if (wrong.length)
+    throw new Error(
+      `${wrong.length} sets of shots of different states are byte-identical, so one state was not reached when it was shot ` +
+        `(or, if they should match, allow the pair in scripts/capture/dupes.ts):\n${describe(wrong)}`,
+    );
 }

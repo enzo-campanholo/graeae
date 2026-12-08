@@ -46,7 +46,34 @@ export async function applyTheme(page: Page, theme: Theme) {
   }`);
 }
 
+/**
+ * Waits for the page's own animations (a tile's arrival, a panel scaling in) to finish, so
+ * what is shot holds still. Endless animations and scroll-driven ones (the strip's fades,
+ * whose timeline never ends) are not waited for, and one that is paused is not either. An
+ * animation still running after `timeout` ms throws, naming what it is, rather than
+ * leaving the test to its 30-minute timeout.
+ */
+export async function settled(page: Page, timeout = 5_000) {
+  const running: string[] = await page.evaluate(`(async () => {
+    const waiting = document.getAnimations().filter((animation) =>
+      animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity);
+    await Promise.race([
+      Promise.allSettled(waiting.map((animation) => animation.finished)),
+      new Promise((resolve) => setTimeout(resolve, ${timeout})),
+    ]);
+    const name = (animation) => {
+      const target = animation.effect?.target;
+      const selector = target ? target.localName + (target.id ? "#" + target.id : "") + [...target.classList].map((c) => "." + c).join("") : "(no target)";
+      return (animation.animationName ?? animation.transitionProperty ?? "animation") + " on " + selector;
+    };
+    return waiting.filter((animation) => animation.playState === "running" || animation.playState === "pending").map(name);
+  })()`);
+  if (running.length) throw new Error(`Still animating after ${timeout}ms: ${running.join("; ")}`);
+}
+
 export interface ShootOptions {
+  /** The theme the page is left in, instead of the first of THEMES: a journey that is driven in Dark whichever themes it shoots. */
+  rest?: Theme;
   /** Puts back a state that resizing loses, such as the pointer over a tile. */
   redo?: (page: Page) => Promise<void>;
   /**
@@ -63,7 +90,7 @@ export interface ShootOptions {
  * leaves it at the first size, in the first theme. `name` is `<surface>--<state>`, as the
  * contact sheet groups by surface.
  */
-export async function shoot(page: Page, name: string, { redo, sizes, themes }: ShootOptions = {}) {
+export async function shoot(page: Page, name: string, { redo, rest, sizes, themes }: ShootOptions = {}) {
   mkdirSync(DIR, { recursive: true });
   for (const size of sizes ?? SIZES) {
     await page.setViewportSize(size);
@@ -73,6 +100,9 @@ export async function shoot(page: Page, name: string, { redo, sizes, themes }: S
       await page.evaluate("document.fonts.ready");
       // Past the colours' 150ms transitions and any 180–240ms arrival.
       await page.waitForTimeout(350);
+      await settled(page).catch((error: Error) => {
+        throw new Error(`${name}.${theme}.${size.width}x${size.height}: ${error.message}`);
+      });
       await page.screenshot({
         path: join(DIR, `${name}.${theme}.${size.width}x${size.height}.png`),
         animations: "disabled",
@@ -81,6 +111,6 @@ export async function shoot(page: Page, name: string, { redo, sizes, themes }: S
     }
   }
   await page.setViewportSize(SIZES[0]);
-  await applyTheme(page, THEMES[0]!);
+  await applyTheme(page, rest ?? THEMES[0]!);
   if (redo && !sizes && !themes) await redo(page);
 }

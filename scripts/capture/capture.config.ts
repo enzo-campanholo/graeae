@@ -18,7 +18,19 @@
 // `index.html` contact sheet. `GRAEAE_CAPTURE=<label>` names the set (default
 // "current"); `GRAEAE_CAPTURE_AGAINST=<label>` puts an earlier set beside it in the sheet.
 // `GRAEAE_CAPTURE_THEMES` lists the themes to shoot (default "dark,light"; add
-// "persona4"), and `GRAEAE_CAPTURE_DIR` puts the set in another folder.
+// "persona4"), and `GRAEAE_CAPTURE_DIR` puts the set in another folder. Any list works,
+// `persona4` alone included: the journeys are driven in Dark and only their shots are
+// taken in the listed themes (journeys.capture.ts).
+//
+// Two checks fail the capture loudly instead of leaving a bad set to be found later:
+//
+// - After the contact sheet is written, shots of different states that are byte-identical
+//   (a state that was not reached when it was shot) are listed and fail the run;
+//   `scripts/capture/dupes.ts` holds the allowlist of pairs that match on purpose, and
+//   `pnpm pixels dupes <folder>` runs the same check on a folder.
+// - `settled()` in shoot.ts waits for a page's own animations before each shot, for at most
+//   5 seconds, and throws naming the one still running (the animation, its element and the
+//   shot), where it used to be a test timeout of up to 30 minutes.
 
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";

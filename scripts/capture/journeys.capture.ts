@@ -8,7 +8,14 @@ import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/s
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot, SIZES } from "./shoot.ts";
+import { shoot as shootIn, SIZES, type ShootOptions } from "./shoot.ts";
+
+/**
+ * The journey is driven in Dark, whichever themes it shoots (`GRAEAE_CAPTURE_THEMES=persona4`
+ * alone included): each shot is taken in the chosen themes, then the page goes back to Dark
+ * for the next step, which the journey's controls and waits were written against.
+ */
+const shoot = (page: Page, name: string, options: ShootOptions = {}) => shootIn(page, name, { rest: "dark", ...options });
 
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
