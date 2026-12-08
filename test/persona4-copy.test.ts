@@ -32,6 +32,29 @@ describe("Persona 4 copy", () => {
     expect(p4.room.stage.empty.noOneSharing).toBe("Sem sinal ainda.");
   });
 
+  it("in Brazilian Portuguese, says transmitir and no ar wherever the room puts a share into words on screen, never compartilhar or ao vivo", () => {
+    const room = catalogFor("pt-BR", { persona4: true }).room;
+    const shown = [
+      room.handOver.title("screen"),
+      room.handOver.body,
+      room.handOver.action,
+      room.ownShare.handedOver,
+      room.ownShare.failed("screen"),
+      room.ownShare.noteUpload("720p30"),
+      room.ownShare.noteVideoOnly,
+      room.screenNotice.firefox,
+      room.stage.empty.budgetUsedUpOwner,
+      room.stage.empty.budgetUsedUpMember,
+      room.stage.empty.followingHint,
+      room.stage.empty.onlyYouSharing,
+      room.stage.empty.pickShareHint,
+      room.stage.empty.startSharingHint,
+    ];
+    for (const text of shown) expect(text).not.toMatch(/compartilh|ao vivo/i);
+    // Accessible names keep the baseline's meaning (Design Bible §8).
+    expect(room.ownShare.stopLabel("screen")).toBe("Parar de compartilhar sua tela");
+  });
+
   it("counts shares on air, one and many, in both languages", () => {
     const en = catalogFor("en", { persona4: true });
     const pt = catalogFor("pt-BR", { persona4: true });
@@ -74,7 +97,7 @@ describe("Persona 4 copy", () => {
       expect(p4.rooms.noOneHere).toBe(base.rooms.noOneHere);
       expect(p4.room.bar.notHere).toBe(base.room.bar.notHere);
       expect(p4.room.stage.empty.notWatching).toBe(base.room.stage.empty.notWatching);
-      expect(p4.room.handOver.action).toBe(base.room.handOver.action);
+      expect(p4.room.ownShare.stop).toBe(base.room.ownShare.stop);
       expect(p4.room.watchToggle({ name: "Movie Night's Bia", kind: "screen", own: false, watched: true, reconnecting: false })).toBe(
         base.room.watchToggle({ name: "Movie Night's Bia", kind: "screen", own: false, watched: true, reconnecting: false }),
       );
