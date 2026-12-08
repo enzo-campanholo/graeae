@@ -156,7 +156,7 @@ All of this layers cleanly onto graeae's existing Svelte 5, Tailwind CSS, shadcn
 
 ### Parallel execution plan
 
-- Respect the machine's 7.5 GB RAM limit (at most two concurrent agents at once) by organizing work into sequential waves with disjoint ownership:
+- Respect the machine's memory rules (CLAUDE.md, "Working in the repo") by organizing work into sequential waves with disjoint ownership:
   - **Phase 0:** Reference gathering (gitignored), Persona 4 Design Bible, visual HTML prototype, and throwaway Web Audio SFX prototype.
   - **Wave 1 (Foundation):** Theme store, pre-paint boot, Appearance option in "You" and avatar menu, Subtle P4 i18n override layer (`en` and `pt-BR`), tokenized radii/display font, `data-slot` hooks, and typed `Icon` wrapper migrating all 30 icons.
   - **Wave 2 (2 parallel tracks):** (A) Persona 4 tokens, fonts, primitive skinning, overlays/dialogs, and motion/CRT wipes; (B) All 30 custom Persona 4 SVG icons plus Persona 4 variants for mark, loading, and member avatars with deterministic party accents.
@@ -193,13 +193,14 @@ Covered here:
 Prior art: the existing screenshot capture harness and navigation performance harness.
 
 - **Dual-model visual judge gate (required on all visual tickets):** Every visual implementation slice (the visual prototype, themed primitives, custom icon set and brand/avatar variants, room bar and rail, stage and tiles, menus/overlays/CRT transitions, plain and entry pages, and the final full-app pass) must pass two independent read-only visual judges run in parallel via delegation: **GPT 6.2 Sol (high)** and **Opus 5.5 (high)**.
-  - **What judges review:** Real rendered Playwright screenshots (at both `1920x953` and `1366x768`, covering hovered, focused, active, and open menu states) side by side with the gitignored Persona 4 Golden reference screenshots and the Persona 4 Design Bible. Never score from CSS/source code alone. For the icon slice, judges review an icon contact sheet across interactive states; for CRT static wipes and animations, judges review a multi-frame capture strip (start, mid-wipe, settled) alongside motion timing rules.
+  - **What judges review:** Real rendered Playwright screenshots (at both `1920x953` and `1366x768`, covering hovered, focused, active, and open menu states) side by side with the gitignored Persona 4 Golden reference screenshots and the [Persona 4 Design Bible](design-bible/README.md). Never score from CSS/source code alone. For the icon slice, judges review an icon contact sheet across interactive states; for CRT static wipes and animations, judges review a multi-frame capture strip (start, mid-wipe, settled) alongside motion timing rules.
   - **Scoring rubric:** Each judge scores two explicit 0–10 axes:
     1. **Persona 4 Golden authenticity (0–10):** fidelity to authentic Persona 4 Golden palette, typography, menu framing, icon feel, SMPTE television motifs, and motion (explicitly rejecting generic black-and-yellow or Persona 5–in–yellow drift).
     2. **UI craft and usability (0–10):** legibility, contrast, alignment, undistorted 16:9 shares, `en` and `pt-BR` label fit, and clarity at both desktop sizes.
   - **Pass bar and loop:** The implementing agent cannot close or advance a visual ticket until **both** judges score **at least 9/10 on both axes**. Any score below 9 must cite concrete, actionable visual defects tied to specific screenshot regions. After fixing defects, the builder re-captures screenshots and starts fresh judge delegations.
   - **Deadlock circuit breaker:** If the judges still do not both reach 9/10 after **4 fix rounds** (for example, conflicting taste preferences), the builder stops, sets `Status: ready-for-human`, and presents the latest screenshots with both judges' notes so the owner breaks the tie.
-- **Visual capture:** Extend the capture harness so it can shoot every surface and state in Persona 4 mode at both `1920x953` and `1366x768` alongside Dark and Light, generating contact sheets for review against the Persona 4 Design Bible.
+  - **Playbook:** [gate.md](gate.md) holds the evidence checklist, the judge and fix briefs, and the rules for running a round.
+- **Visual capture:** Extend the capture harness so it can shoot every surface and state in Persona 4 mode at both `1920x953` and `1366x768` alongside Dark and Light, generating contact sheets for review against the [Persona 4 Design Bible](design-bible/README.md).
 - **Performance check:** Run the move-timing harness with Persona 4 active to confirm CRT channel-switch wipes and overlays never cause loading-state flashes (`< 300ms`) or navigation regressions.
 - **SFX prototype gate:** Manual listening evaluation of the throwaway Web Audio SFX prototype by the owner before deciding whether SFX is built into the app.
 
@@ -217,4 +218,4 @@ Prior art: the existing screenshot capture harness and navigation performance ha
 
 - **Deferred execution:** No implementation, reference fetching, or prototyping was performed during this planning session. The next session should begin with **Phase 0**: the agent independently researches Persona 4 Golden UI references into a gitignored local folder, writes the Persona 4 Design Bible, builds a standalone visual prototype, and builds a throwaway Web Audio SFX prototype for the owner to audition.
 - **Glossary vs. P4 copy:** Default graeae strictly enforces `GLOSSARY.md` terms in UI copy. The Subtle P4-flavored copy is explicitly scoped to the opt-in Persona 4 appearance only, while domain documentation, code identifiers, and default Dark/Light UI copy continue to follow `GLOSSARY.md` strictly.
-- **RAM constraint:** Remember to run at most two agents at once (subagents and delegates combined) when executing the parallel waves on this 7.5 GB machine.
+- **Memory:** the parallel waves run within the memory rules in CLAUDE.md ("Working in the repo"): one heavy job, and one agent doing heavy work, at a time.

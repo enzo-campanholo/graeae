@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # `bash scripts/heavy.sh '<command>' [args…]`: runs a command that builds the app or drives
-# browsers one at a time on this machine (7.5 GB of RAM), queueing behind whoever holds
-# the lock. package.json runs test, test:browser, capture and perf through it. A command
-# already inside the lock (a brief's own `flock` on the same file, or the pre-push hook
-# under a locked `git push`) runs straight through. Where there is no flock (macOS), it
-# runs unlocked. Extra args are appended to the command, as pnpm appends them to a script.
+# browsers one at a time on this machine (every agent shares one memory slice; see CLAUDE.md),
+# queueing behind whoever holds the lock. package.json runs test, test:browser, capture and
+# perf through it. A command already inside the lock (a brief's own `flock` on the same file,
+# or the pre-push hook under a locked `git push`) runs straight through. Where there is no
+# flock (macOS), it runs unlocked. Extra args are appended to the command, as pnpm appends
+# them to a script.
 set -euo pipefail
 lock="${GRAEAE_HEAVY_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/graeae-heavy.lock}"
 run() { if [ $# -eq 1 ]; then exec bash -c "$1"; else exec bash -c "$1 \"\$@\"" heavy "${@:2}"; fi; }
