@@ -1174,8 +1174,15 @@
     width: 24px;
     height: 10px;
   }
+  /* The key's "used" swatch is the bar's own colour at its level. */
   [data-theme="persona4"] [data-slot="big-hud-legend"] [data-key="used"] i {
     background: var(--p4-chartreuse);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"][data-level="warn"] [data-key="used"] i {
+    background: var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="big-hud-legend"][data-level="stop"] [data-key="used"] i {
+    background: var(--p4-red);
   }
   [data-theme="persona4"] [data-slot="big-hud-legend"] [data-key="projected"] i {
     background: repeating-linear-gradient(-45deg, #d0d0d6 0 3px, transparent 3px 6px);

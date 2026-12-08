@@ -149,7 +149,7 @@
             <div data-slot="big-hud-bar" data-level={level}><i></i><s></s></div>
           </div>
           <div data-slot="big-hud-scale" aria-hidden="true"><span>0</span><span>{gigabytes(figures.budget)}</span></div>
-          <div data-slot="big-hud-legend" aria-hidden="true">
+          <div data-slot="big-hud-legend" data-level={level} aria-hidden="true">
             <span data-key="used"><i></i>{t().owner.usage.legendUsed} {gigabytes(figures.used)}</span>
             <span data-key="projected"><i></i>{t().owner.usage.legendProjected} {gigabytes(figures.projected)}</span>
           </div>
