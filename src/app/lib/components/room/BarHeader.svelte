@@ -40,14 +40,14 @@
 
 <header data-slot="bar-header">
   <div class="flex h-header items-center gap-1">
-    <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><Icon name="panel-left-close" /></IconButton>
+    <IconButton label={t().room.bar.hide} key="[" onStage onclick={oncollapse}><Icon name="panel-left-close" /></IconButton>
     {#if home}
-      <IconButton label={t().common.rooms} href="/"><Icon name="house" /></IconButton>
+      <IconButton label={t().common.rooms} onStage href="/"><Icon name="house" /></IconButton>
     {/if}
     <span class="flex-1"></span>
     <!-- They open over the room, which carries on under them: its shares, watching and sound. -->
     {#if gear}
-      <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
+      <IconButton label={t().common.ownerPage} onStage href="/owner"><Icon name="settings" /></IconButton>
     {/if}
     <YouMenu name={me} id={meId} owner={gear} />
   </div>

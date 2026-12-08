@@ -25,6 +25,14 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // on its own so the invite's failure is in the evidence. They match where the two
   // servers draw the same pixels (Dark).
   ["invite--refused", "nothing-here--stranger"],
+  // Two frames of the bar a second apart under reduced motion (bar.capture.ts): nothing
+  // moves, the first phase of each blink held, which is also what the room at rest
+  // (samples.capture.ts, animations frozen at their start) shows.
+  ["bar--reduced-motion", "bar--reduced-motion-1s", "room--sample-three"],
+  // A frame of the blink in real time (bar.capture.ts) may land on the phase the room at
+  // rest is frozen in; each alone may, but never both, since they are half a blink apart.
+  ["room--sample-three", "bar--blink-now"],
+  ["room--sample-three", "bar--blink-600ms"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];

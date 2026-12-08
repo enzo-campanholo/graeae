@@ -36,6 +36,47 @@ async function shootPhase(page: Page, name: string, at: number) {
   await applyTheme(page, THEMES[0]!);
 }
 
+/**
+ * Two frames of the page in Persona 4 at each size, `gap` ms apart in real time, the
+ * animations running: what a blink does over half its period, or, under reduced motion,
+ * that nothing moves. Skipped when Persona 4 is not among the themes being shot.
+ */
+async function shootTimed(page: Page, first: string, second: string, gap: number) {
+  if (!THEMES.includes("persona4")) return;
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await applyTheme(page, "persona4");
+    await fontsLoaded(page);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: join(DIR, `${first}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
+    await page.waitForTimeout(gap);
+    await page.screenshot({ path: join(DIR, `${second}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
+  }
+  await page.setViewportSize(SIZES[0]);
+  await applyTheme(page, THEMES[0]!);
+}
+
+/** The bar's list of people scrolled to its end. */
+async function toTheEnd(page: Page) {
+  await page.mouse.move(1200, 900);
+  await page.evaluate(`(() => { const list = document.querySelector('[data-slot="bar-people"]'); list.scrollTop = list.scrollHeight; })()`);
+}
+/**
+ * Opens your avatar's menu and picks, under Appearance, the theme the page is being shot
+ * in, as a person would: shoot() only puts the theme on the page, so the menu would tick
+ * the stored choice (the first theme listed) instead. The menu stays open on a pick.
+ */
+async function openMenuInItsTheme(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "You", exact: true }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  const shown: string = await page.evaluate(
+    `document.documentElement.dataset.theme === "persona4" ? "Persona 4" : document.documentElement.classList.contains("dark") ? "Dark" : "Light"`,
+  );
+  await page.getByRole("menuitemradio", { name: shown, exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: shown, exact: true })).toBeChecked();
+  await page.mouse.move(1200, 900);
+}
 const party = /^(Here|Party|Aqui|Equipe)$/;
 /** The bar, so a row is never confused with a stage control of the same name. */
 const people = (page: Page) => page.getByRole("complementary", { name: /^(People|Pessoas)$/ });
@@ -109,9 +150,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   // Your avatar's menu open: the channel stamp steps out from under it.
   await shoot(busy, "bar--avatar-open", {
     redo: async (page) => {
-      await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "You", exact: true }).click();
-      await expect(page.getByRole("menu")).toBeVisible();
+      await openMenuInItsTheme(page);
     },
   });
   await busy.keyboard.press("Escape");
@@ -135,10 +174,14 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   const plain = await openRoom(browser, baseURL, "");
   // At rest it is room--sample-three (samples.capture.ts); this script folds it into the rail.
   // Each blink at its other phase: Duda's red signal turned and her share glyph in ink, and
-  // ON AIR's dot out. Then the still a member who asks for reduced motion gets.
+  // ON AIR's dot out.
   await shootPhase(plain, "bar--blink-other", 0.75);
+  // In real time: two frames 600ms apart (half the glyph's and the signal's 1.2s blink),
+  // so each is caught in both phases. Under reduced motion, two frames a second apart, the
+  // same: nothing moves, the red phase held.
+  await shootTimed(plain, "bar--blink-now", "bar--blink-600ms", 600);
   await plain.emulateMedia({ reducedMotion: "reduce" });
-  await shoot(plain, "bar--reduced-motion", { themes: ["persona4"] });
+  await shootTimed(plain, "bar--reduced-motion", "bar--reduced-motion-1s", 1000);
   await plain.emulateMedia({ reducedMotion: null });
 
   // Folded into the rail.
@@ -153,9 +196,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   // Your avatar's menu, opened from the rail's foot: it opens to the right.
   await shoot(plain, "bar--rail-avatar-open", {
     redo: async (page) => {
-      await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "You", exact: true }).click();
-      await expect(page.getByRole("menu")).toBeVisible();
+      await openMenuInItsTheme(page);
     },
   });
   await plain.keyboard.press("Escape");
@@ -171,6 +212,8 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   // Your screen and webcam both live: two previews, a compact pair on a short window.
   const paired = await openRoom(browser, baseURL, "paired");
   await shoot(paired, "bar--own-paired");
+  // On the laptop the list scrolls: scrolled to its end, Fê whole, and no ▼ tab.
+  await shoot(paired, "bar--own-paired-end", { sizes: [SIZES[1]], redo: toTheEnd });
   await paired.context().close();
 
   // Portuguese: the longer share buttons and headings.
@@ -182,5 +225,6 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   await pt.context().close();
   const ptPaired = await openRoom(browser, baseURL, "paired", "pt-BR");
   await shoot(ptPaired, "bar--pt-BR-own-paired");
+  await shoot(ptPaired, "bar--pt-BR-own-paired-end", { sizes: [SIZES[1]], redo: toTheEnd });
   await ptPaired.context().close();
 });
