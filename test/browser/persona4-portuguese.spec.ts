@@ -17,6 +17,8 @@ test.afterEach(async () => {
 });
 
 const LAPTOP = { width: 1366, height: 768 };
+/** The owner's bar of people, in pt-BR. */
+const pessoas = (page: Page) => page.getByRole("complementary", { name: "Pessoas" });
 const TEODORA = "Teodora Albuquerque Vasconcelos";
 
 async function newBrowser(browser: Browser, baseURL: string | undefined, options: { persona4?: boolean; locale?: string } = {}) {
@@ -132,13 +134,13 @@ test("under Persona 4 in Portuguese on a laptop the pictures stay upright 16:9, 
   const stage = owner.getByRole("main", { name: "Palco" });
   // Persona 4's Portuguese copy, live: the empty stage counts what is on air.
   await expect(stage.getByRole("heading", { name: "5 transmissões no ar" })).toBeVisible();
-  await expect(inBar(owner).getByRole("button", { name: "Transmitir tela" })).toBeVisible();
+  await expect(pessoas(owner).getByRole("button", { name: "Transmitir tela" })).toBeVisible();
   await stage.getByRole("button", { name: "Assistir a tudo" }).click();
   await expect(stage.getByRole("img", { name: /, sem imagem$/ })).toHaveCount(5);
   await settled(owner);
 
   // Every picture upright, 16:9 and uncovered, its set clear of the bar and in the window.
-  const bar = (await inBar(owner).boundingBox())!;
+  const bar = (await pessoas(owner).boundingBox())!;
   for (const picture of await stage.getByRole("img", { name: /, sem imagem$/ }).all()) {
     const { box, bent, uncovered } = await shape(picture);
     expect(bent, "nothing transforms or filters a picture").toBe(false);
@@ -199,11 +201,11 @@ test("under Persona 4 in Portuguese on a laptop the pictures stay upright 16:9, 
 
   // Seguir sistema from the avatar menu: the baseline's look and words, the pictures as they were.
   await owner.mouse.move(0, 0);
-  await inBar(owner).getByRole("button", { name: "Você", exact: true }).click();
+  await pessoas(owner).getByRole("button", { name: "Você", exact: true }).click();
   await owner.getByRole("menu").getByRole("menuitemradio", { name: "Seguir sistema" }).click();
   await expect(owner.locator("html")).not.toHaveAttribute("data-theme");
   await owner.keyboard.press("Escape");
-  await expect(inBar(owner).getByRole("button", { name: "Compartilhar tela" })).toBeVisible(); // base-copy: Seguir sistema is on, so the baseline copy is back
+  await expect(pessoas(owner).getByRole("button", { name: "Compartilhar tela" })).toBeVisible(); // base-copy: Seguir sistema is on, so the baseline copy is back
   await expect(stage.getByRole("img", { name: /, sem imagem$/ })).toHaveCount(5);
   await settled(owner);
   for (const picture of await stage.getByRole("img", { name: /, sem imagem$/ }).all()) {
@@ -219,7 +221,7 @@ test("under Persona 4 the bar's list shows its ▼ tab while a row lies below it
 }) => {
   const { owner, join } = await ownerInRoom(browser, baseURL);
   await join("Joana");
-  await expect(inBar(owner).getByText("Joana", { exact: true })).toBeVisible();
+  await expect(pessoas(owner).getByText("Joana", { exact: true })).toBeVisible();
   await settled(owner);
 
   const list = owner.locator('[data-slot="bar-people"]');
