@@ -119,9 +119,11 @@
 {/snippet}
 
 <style>
-  /* The device sending this share has gone quiet: its icon breathes as a reconnecting avatar does. */
+  /* The device sending this share has gone quiet: its icon breathes as a reconnecting avatar does.
+     A theme that marks it otherwise turns the breathing off through --share-breathing (none)
+     and --share-still (1): these rules are unlayered, so a theme's layer cannot override them. */
   :global(.share-reconnecting) {
-    animation: share-reconnecting 1.6s ease-in-out infinite alternate;
+    animation: var(--share-breathing, share-reconnecting 1.6s ease-in-out infinite alternate);
   }
   @keyframes share-reconnecting {
     to {
@@ -131,7 +133,7 @@
   @media (prefers-reduced-motion: reduce) {
     :global(.share-reconnecting) {
       animation: none;
-      opacity: 0.55;
+      opacity: var(--share-still, 0.55);
     }
   }
 </style>

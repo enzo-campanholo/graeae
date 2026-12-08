@@ -9,7 +9,7 @@ import { settled, SETUP_SECRET } from "./app.ts";
 // sizing promise), its share buttons sit whole inside it in English and Portuguese, a
 // member not here still reads at 4.5:1, your own preview is a plain 16:9 picture, and the
 // folded rail keeps its menu on screen. Journeys share one instance. Its members are Wren, Xavi,
-// Yara, Zeca and Vitor, whom no other journey uses.
+// Yara, Zeca, Vitor and Ugo, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
@@ -406,4 +406,64 @@ test("under Persona 4 the first-time notice and the hand-over offer are dialogue
   } finally {
     await stop.click();
   }
+});
+
+test("under Persona 4 a share whose device has gone quiet keeps its cell whole: only the glyph blinks, and under reduced motion it holds the red phase", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const owner = await (await newBrowser(browser, baseURL)).newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const made = await owner.request.post("/api/owner/invites", { data: { name: "Ugo" } });
+  expect(made.status(), "the invite was refused").toBe(200);
+  const { invite } = (await made.json()) as CreateInviteAnswer;
+
+  // While `online` is false, nothing passes between Ugo's tab and the instance.
+  const ugo = await (await newBrowser(browser, baseURL)).newPage();
+  let online = true;
+  await ugo.routeWebSocket(/\/api\/socket/, (page) => {
+    if (!online) return;
+    const instance = page.connectToServer();
+    page.onMessage((message) => {
+      if (online) instance.send(message);
+    });
+    instance.onMessage((message) => {
+      if (online) page.send(message);
+    });
+    page.onClose((code, reason) => {
+      if (online) void instance.close({ code, reason });
+    });
+  });
+  await ugo.goto(`/invite/${invite.code}`);
+  await ugo.getByRole("button", { name: "Join as Ugo" }).click();
+  await expect(ugo).toHaveURL(owner.url());
+  await ugo.getByRole("complementary", { name: "People" }).getByRole("button", { name: "Broadcast webcam" }).click();
+  const bar = owner.getByRole("complementary", { name: "People" });
+  await expect(bar.getByRole("button", { name: "Watch Ugo's webcam" })).toBeVisible();
+
+  online = false;
+  const cell = bar.getByRole("button", { name: "Watch Ugo's webcam, reconnecting" });
+  await expect(cell).toBeVisible({ timeout: 20_000 });
+  const look = () =>
+    cell.evaluate((button) => ({
+      opacity: getComputedStyle(button).opacity,
+      glyph: getComputedStyle(button.querySelector(".p4-icon") ?? button).color,
+    }));
+  // Across a whole blink (1.2s), the cell never fades; the glyph is red or ink, never between.
+  const seen = [];
+  for (let i = 0; i < 8; i++) {
+    seen.push(await look());
+    await owner.waitForTimeout(200);
+  }
+  for (const { opacity } of seen) expect(opacity, "the cell faded mid-blink").toBe("1");
+  for (const { glyph } of seen) expect(["rgb(212, 1, 0)", "rgb(22, 22, 22)"]).toContain(glyph);
+  // Under reduced motion it holds still in the red phase, the cell whole.
+  await owner.emulateMedia({ reducedMotion: "reduce" });
+  for (let i = 0; i < 2; i++) {
+    expect(await look()).toEqual({ opacity: "1", glyph: "rgb(212, 1, 0)" });
+    await owner.waitForTimeout(600);
+  }
+  online = true;
 });

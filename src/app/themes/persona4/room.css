@@ -466,8 +466,11 @@
     background: var(--p4-pale-2);
     box-shadow: inset 0 0 0 1.5px var(--p4-ink);
     color: var(--p4-ink);
-    animation: none;
-    opacity: 1;
+    /* A reconnecting cell never fades, in motion or under reduced motion: only its glyph
+       blinks (icons.css). PersonRow's breathing is unlayered, so it is turned off here
+       through its custom properties. */
+    --share-breathing: none;
+    --share-still: 1;
   }
   [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]:last-child {
     margin-right: 10px;
