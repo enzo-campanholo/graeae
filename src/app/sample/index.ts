@@ -13,7 +13,11 @@ export { SampleScene };
 const DAY = 86_400_000;
 
 const variant = new URLSearchParams(window.location.search).get("sample");
-const isBusy = variant === "busy";
+// `?sample=busy-long` is `busy` with the longest caption on its narrow tiles: Edu by a
+// long name, his screen video only, and Duda's screen muted.
+const isLong = variant === "busy-long";
+const isBusy = variant === "busy" || isLong;
+const edu = isLong ? "Eduardo Albuquerque Vasconcelos" : "Edu";
 
 const stage: SampleShare[] = [
   { id: "bia-screen", name: "Bia", kind: "screen", scene: "game" },
@@ -28,9 +32,9 @@ const busy: SampleShare[] = (
     { id: "bia-screen", name: "Bia", kind: "screen", scene: "game", sound: { muted: false }, twoQualities: true },
     ...stage.slice(1),
     { id: "duda-webcam", name: "Duda", kind: "webcam", scene: "webcam-2" },
-    { id: "edu-screen", name: "Edu", kind: "screen", scene: "race" },
+    { id: "edu-screen", name: edu, kind: "screen", scene: "race", ...(isLong ? { videoOnly: true } : {}) },
     { id: "caio-webcam", name: "Caio", kind: "webcam", scene: "webcam-2" },
-    { id: "duda-screen", name: "Duda", kind: "screen", scene: "game" },
+    { id: "duda-screen", name: "Duda", kind: "screen", scene: "game", ...(isLong ? { sound: { muted: true } } : {}) },
   ] satisfies SampleShare[]
 ).map((share) => ({ ...share, stoppable: true }));
 
@@ -86,7 +90,7 @@ function build(): Sample {
           screen: isBusy || isTags ? { watched: watched("duda-screen"), reconnecting: true } : null,
           webcam: { watched: watched("duda-webcam"), reconnecting: true },
         },
-        ...(isBusy || isTags ? [{ id: "edu", name: "Edu", followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
+        ...(isBusy || isTags ? [{ id: "edu", name: edu, followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
       ],
       away: isBusy || isTags ? ["Fê"] : ["Edu", "Fê"],
       mine: [
