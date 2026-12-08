@@ -268,24 +268,23 @@ for (const locale of ["en-US", "pt-BR"] as const) {
       await expect(button).toBeVisible();
       await page.mouse.move(0, 0);
       await shoot(page, `invite--long-name${suffix}`);
-      await shoot(page, `invite--long-name-keyboard${suffix}`, { redo: () => tabTo(page, button) });
+      await shoot(page, `invite--long-name-keyboard${suffix}`, {
+        redo: async () => {
+          await page.mouse.move(0, 0);
+          await page.keyboard.press("Shift");
+          await button.focus();
+        },
+      });
 
       // Loading, where these pages show it (past the hold-back, `hold-back.ts`), and an invite
-      // the instance refuses, which is Nothing here. Wordless, so in English only.
+      // the instance refuses, which is Nothing here. Wordless, so in English only. The
+      // invite's loading is setup's (one `Loading` on the night), and this server refuses an
+      // invite's address from the first frame (no `?sample`), so setup's stands for both.
       if (!suffix) {
-        await page.routeWebSocket(/\/api\/socket/, () => {});
-        await page.goto("/");
+        await open(page, "/", "loading");
         await expect(page.locator('[data-slot="channels"] > li').first()).toBeVisible();
         await page.waitForTimeout(1000);
         await shoot(page, "rooms--loading");
-
-        // Never answered, so the page stays loading.
-        await page.route("**/api/invites/**", () => {});
-        await page.goto("/invite/slow");
-        await expect(page.getByRole("status")).toBeVisible();
-        await page.waitForTimeout(1000);
-        await shoot(page, "invite--loading");
-        await page.unroute("**/api/invites/**");
 
         await page.route("**/api/setup", () => {});
         await page.goto("/setup#made-up-secret");

@@ -180,6 +180,10 @@
     padding: 0 26px;
     font-size: 19px;
   }
+  /* Room under a slab for its keyboard ring (10px out) and offset before the next line. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"] + p {
+    margin-top: 8px;
+  }
   /* The keyboard ring's slanted legs run parallel to the slab's only when its offsets are
      scaled by the slab's own height: primitives.css assumes a 36px slab, these are taller. */
   [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"]:focus-visible {
