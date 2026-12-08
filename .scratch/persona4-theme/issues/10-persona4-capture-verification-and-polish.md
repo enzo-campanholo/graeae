@@ -26,3 +26,5 @@ Status: ready-for-agent
 4. **Pointer and keyboard rows in that menu look the same.** GPT, `room--sample-hover-quality-menu.persona4.1366x768.png` (x 397–509, y 443–473): pointer over `720P` "gets the same filled yellow row as keyboard-over `1080P` (y 413–443 in `-quality-menu-keyboard`)". The chartreuse diamond still marks `AUTO`. §7 asks for yellow under the cursor; "a lighter pointer treatment would better preserve §9's distinction without changing the chartreuse selection marker or the keyboard bar."
 
 Evidence both round-5 judges missed, for this ticket's capture pass: a long member name against the longest pt-BR tags on a narrow tile (where the ellipsis lands), and motion (the 140ms strip fade, the pill's ticking square, the set stepping down when the note opens, and its stillness under reduced motion).
+
+**From ticket 09's visual gate (Opus, round 1, outside 09's scope).** On the Rooms list page, the header's owner gear is a bare glyph rather than a skill tile (`persona4-work/09/round-1/rooms--busy*.persona4.*`). Check it against [Bible §7 Room](../design-bible/07-room.md)'s header controls in the full-app pass.
