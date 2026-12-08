@@ -40,3 +40,48 @@ Carried from ticket 01's gate (GPT-6.2 Sol, round 5): an absent member's olive n
   - the locator check. `pnpm lint` runs `scripts/check-locators.ts`, which fails a locator in `scripts/capture/` or a Persona 4 test under `test/browser/` that names an element by baseline copy Persona 4 rewords ("Share screen" is "Broadcast screen"). The bar specs and captures select exactly such copy, so each locator either uses Persona 4's wording or carries a `// base-copy: <why>` comment where its page really is still in Dark.
 - **To pick it up:** start a fresh branch from the new `feat/persona4-theme` tip, `git apply --3way ~/.t3/persona4-work/06/wip-on-b3524d5.patch`, resolve the conflicts, then make `pnpm typecheck`, `pnpm lint` and `pnpm test` pass before building on it.
 - **Capture now runs in two passes** (`scripts/capture/run.sh`), and fails when two shots of different states are byte-identical (one was shot before its state was reached; the allowlist is in `scripts/capture/dupes.ts`). New bar shots must each reach their state. [gate.md](../gate.md)'s evidence checklist has the capture command and the `pnpm pixels dupes` check.
+
+**Handoff, round 1 (implementer).** Evidence is in `~/.t3/persona4-work/06/round-1/` (contact sheet `index.html`, Dark beside Persona 4, at 1920x953 and 1366x768; close-ups in `zoom/`). `pnpm pixels dupes` on it is clean.
+
+- **Where each state is.** The bar at rest is the samples' shots: `room--sample-busy` (busy), `room--sample-one` (following Caio) and `room--sample-three` (Duda reconnecting, Edu and Fê not here). `bar--*` holds everything else:
+  - hover: `hover-row`, `hover-tile`, `hover-shortcut`, `hover-toggle`, `hover-followed`, `hover-stop`, `rail-hover`, `notice-choice-hover`;
+  - keyboard focus: `focus-tile`, `focus-shortcut`, `focus-row`, `focus-toggle`, `focus-share`, `focus-stop`, `focus-followed` (a yellow ring on the followed row's ink), `notice-choice-focus` (the ▶ cursor);
+  - `avatar-open` (the stamp hides under the menu), `long-name` (40 characters: one line, an ellipsis);
+  - own shares: `own-paired` (the compact pair, on-air buttons side by side on the laptop), `sharer-notes` (48 fps note and the quiet software note), `member-following`;
+  - the rail: `rail`, `rail-followed`;
+  - the notice and the hand-over in the foot and beside the rail (`notice-*`, `handover-*`). The empty-stage notice is the journeys' `room--stage-notice`; the empty-stage hand-over is `handover-stage`;
+  - pt-BR: `pt-BR-busy`, `pt-BR-rail`, `pt-BR-own-paired`, `pt-BR-notice-foot|stage|rail`, `pt-BR-handover-foot`.
+- **Built.** `src/app/themes/persona4/room.css` styles the bar, rail and share controls through `data-slot` hooks added to the room components. Markup is otherwise unchanged; the one exception is the row tag's `·`, now its own span. Dark and Light rules are untouched; compare the Dark shots.
+  - the ribbon with its CH stamp; the channel comes from `/api/rooms`, so it is the room's place in your list;
+  - skill-tile header buttons, the Party heading with its count pill, and slab watch shortcuts;
+  - party-plate rows with the ink-and-yellow-slash follow;
+  - share cells (watched cyan on ink; reconnecting white with a red keyline);
+  - the own-share card (ON AIR, kind, Stop, watchers under the preview, notes);
+  - stacked slab share buttons;
+  - the notice and hand-over as dialogue boxes (nameplate, khaki body, stacked choice bar) in all three places;
+  - the rail.
+- **Changed in the Bible.**
+  - `02-colour.md`: `--p4-absent` #5E5000 for members not here (5.2:1; `--p4-dim` stays for disabled controls).
+  - `07-room.md`:
+    - the candy edge runs inside the bar's 316px;
+    - rows start 14px in, and a tag gives way to a short name;
+    - the sharer note has an amber edge;
+    - the share buttons are 36px under 800px of height, and the on-air pair sits side by side there;
+    - the dialogue's choices stack, with the offset ink in the foot and orange-deep elsewhere;
+    - a long nameplate title wraps rather than ending in an ellipsis.
+- **Capture changes.**
+  - `bar-journeys` runs in a third pass of `scripts/capture/run.sh`, on a fresh instance: the journeys leave the month's budget spent. CLAUDE.md still says capture "runs in two passes".
+  - Shots that duplicated the samples' and journeys' were dropped.
+  - `dupes.ts` allows `bar--hover-followed` = `room--sample-one` in Dark, where the followed row already wears hover's background.
+- **Known, left as is.**
+  - At 1366x768 with an own share, the roster scrolls the members not here under the fold; Dark shows them. Nothing is lost, the list scrolls.
+  - With two share cells beside it, the RECONNECTING tag ends in an ellipsis (`room--sample-busy` at 1366); the broken red ring still says it.
+  - The stage Standby's fixed CH-01 is ticket 07's.
+  - The own-share kind label is `aria-hidden`: the preview's and Stop's names already say it.
+- **For ticket 08:** the CH stamp sits inside `room-ribbon`, under `bar-header`, and hides while the avatar menu is open (`bar-header:has([data-dropdown-menu-trigger][aria-expanded="true"])`).
+- **Tests:** `test/browser/persona4-bar.spec.ts` (4 journeys, Seam 2) covers:
+  - the bar's width and fit in en and pt-BR, and contrast for members not here;
+  - keyboard focus showing on the followed row;
+  - the upright 16:9 preview, the on-air pair and the rail;
+  - the one-line ribbon with its channel;
+  - the dialogue boxes in all three places, titles and choices whole, in both locales.
