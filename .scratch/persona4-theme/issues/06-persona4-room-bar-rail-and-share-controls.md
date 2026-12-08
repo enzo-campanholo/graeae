@@ -121,3 +121,25 @@ Shots are in `~/.t3/persona4-work/06/round-2/`, with close-ups of each fixed reg
   - Typecheck and lint are clean.
   - Vitest: 604/604.
   - Playwright: 101/102 in the full run. One media-client loopback check missed by 1ms (sound at 401ms against a ≤400ms bound, `loopback.spec.ts:129`). Re-run alone, the loopback spec passed 14/14. This round changed no media code.
+
+### Round 3 handoff (fix brief 2)
+
+Shots are in `~/.t3/persona4-work/06/round-3/`, with close-ups in `zoom/`. The folder has Dark and Persona 4 for every surface, and Light for every shot of `bar.capture.ts`. `pnpm pixels dupes` is clean.
+
+- **1. The reconnecting cell never fades.**
+  - The cause: `PersonRow`'s breathing (opacity to 0.4, and 0.55 under reduced motion) is an unlayered component style, so it beat Persona 4's `animation: none` in its layer. It now runs through `--share-breathing` and `--share-still`, which Persona 4 sets to `none` and `1`. Dark and Light are unchanged.
+  - In Duda's cell (1366 x252–281 y235–262), `room--sample-three`, `bar--blink-now` and both reduced-motion frames all show white #FFFFFF with #D40100 red. `bar--blink-other` and `bar--blink-600ms` show the same cell with an ink #161616 glyph.
+  - New test in persona4-bar: Ugo's share goes quiet, and over a whole blink the cell's opacity stays 1 and its glyph is red or ink. Under reduced motion it holds red. It was red at opacity 0.98 before the fix.
+- **2. The audio switch's focus.** The switch takes the inside ring Stop has, in yellow on the ink, inside its own slant and clear of Stop. The old rule drew no visible ring. See `zoom/bar--audio-*-focus…`.
+- **3. The list cuts between whole rows.**
+  - `Bar.svelte` measures where the list's top and bottom edges run through a row or heading, and marks when more lies below. Persona 4 clips the list in to the nearest whole row and puts an ink ▼ tab on the foot's strip while more lies below. Dark and Light ignore both and keep their fade.
+  - New test check (in the on-air-pair journey): at 1366 x 560/590/620/650/680, at rest and scrolled 25px, no row shows in part. Hit tests probe each row's top and bottom. It was red before the change (Owner cut at the top).
+  - New shots: `bar--own-paired-end` and `bar--pt-BR-own-paired-end` at 1366, scrolled to the end.
+- **4. The slash is 7px measured across:** a 10px box slanted 3px. Sampled on Caio's row at 1920, yellow runs x11–17, then 4px of ink before the badge's ring.
+- **5. The header tiles' tooltips** open out on the stage, level with the tile, clear of the ribbon (`onStage` in `BarHeader`).
+- **The "Dark" tick (Opus's check).** It was the capture's setup, not a product bug. The page stores the first theme listed, and `shoot()` only puts the theme on the page. The two avatar-menu shots now pick the appearance shot in from the menu, as a person would, so it ticks Persona 4 in Persona 4.
+- **Timed evidence:**
+  - `bar--blink-now` and `bar--blink-600ms` are real-time frames 600ms apart, half the 1.2s blink.
+  - `bar--reduced-motion` and `bar--reduced-motion-1s` are a second apart and identical.
+  - `dupes.ts` allows the reduced pair with `room--sample-three`, and each blink frame alone with it, but not both blink frames together.
+- **Bible:** `07-room.md` records these rules in the Bar header, Person row, Share toggles and Own share rows.
