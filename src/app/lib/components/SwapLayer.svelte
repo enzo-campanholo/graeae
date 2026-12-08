@@ -22,7 +22,7 @@
   $effect(() => gate.mounted());
 </script>
 
-<div class={shown ? "shown" : "on-its-way"} inert={!shown || covered} aria-hidden={shown ? undefined : "true"}>
+<div class={shown ? "shown" : "on-its-way"} inert={!shown || covered} aria-hidden={shown ? undefined : "true"} data-covered={covered || undefined}>
   {@render children()}
 </div>
 

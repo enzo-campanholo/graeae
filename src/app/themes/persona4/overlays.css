@@ -60,6 +60,14 @@
     box-shadow: none;
     overflow: hidden;
   }
+  /* The page under an overlay is never in sight once it opens, so its loading states stay
+     hidden while it is covered: opened in a new tab, the room under You or the owner page
+     boots first, and its loading mark and skeletons would start to fade in during the
+     moments before the overlay wipes in, then go as the room arrives. Dark keeps them,
+     since its page under stays in sight, dimmed. */
+  [data-theme="persona4"] [data-covered] .held-back {
+    visibility: hidden;
+  }
   /* Owner: the stage ground, scanlines over a vignette (§2). */
   [data-theme="persona4"] [data-slot="overlay-panel"][data-size="wide"] {
     background:
