@@ -128,9 +128,10 @@
 {#if connecting && stream && theme.persona4}
   <div data-slot="tile-no-signal" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
 {/if}
-<!-- Outside the blocks above, so one fade carries it from the click to the first frame. -->
+<!-- Outside the blocks above, so one fade carries it from the click to the first frame.
+     Persona 4 also has the loading screen's large set, which it shows on a wide picture. -->
 {#if connecting}
-  <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
-    <span class="grid" {@attach heldBack}><Mark loading /></span>
+  <div data-slot="tile-connecting" class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+    <span class="grid" {@attach heldBack}><Mark loading />{#if theme.persona4}<Mark size="lg" loading />{/if}</span>
   </div>
 {/if}

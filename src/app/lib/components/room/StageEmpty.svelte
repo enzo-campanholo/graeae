@@ -64,6 +64,35 @@
   } = $props();
 
   const labels = $derived(shareLabels(sharing));
+
+  // The panel a share button opens hangs under the buttons, out of the flow, its height its
+  // words' (the browser's notice, the hand-over offer, each locale). Persona 4's standby set
+  // makes room for it as it does for the cards, from this measure, so the panel's buttons
+  // stay above the window's bottom.
+  let choices = $state<HTMLElement | null>(null);
+  let note = $state(0);
+
+  $effect(() => {
+    const host = choices;
+    if (!host) return;
+    const panel = () => host.querySelector<HTMLElement>(':scope > [data-slot="foot-panel"]');
+    const sized = new ResizeObserver(() => (note = panel()?.offsetHeight ?? 0));
+    // A panel opened, closed or swapped: watch the one there is.
+    const watch = () => {
+      sized.disconnect();
+      const box = panel();
+      note = box?.offsetHeight ?? 0;
+      if (box) sized.observe(box);
+    };
+    const added = new MutationObserver(watch);
+    added.observe(host, { childList: true });
+    watch();
+    return () => {
+      added.disconnect();
+      sized.disconnect();
+      note = 0;
+    };
+  });
 </script>
 
 {#if usedUp}
@@ -98,6 +127,8 @@
     style:--rows-short={Math.max(1, Math.ceil((shares.length + 1) / 4))}
     style:--pick-rows={Math.max(1, Math.ceil(shares.length / 5))}
     style:--pick-rows-short={Math.max(1, Math.ceil(shares.length / 4))}
+    style:--p4-note={note ? `${note}px` : undefined}
+    data-notice={note ? "" : undefined}
   >
     <Standby signal="bars" />
     <div class="grid gap-1">
@@ -142,7 +173,7 @@
       {/if}
     {:else}
       <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. -->
-      <div data-slot="stage-choices" class="relative flex gap-3">
+      <div bind:this={choices} data-slot="stage-choices" class="relative flex gap-3">
         <StageChoice
           label={labels.screen}
           icon="monitor"

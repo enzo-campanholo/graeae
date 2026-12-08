@@ -8,7 +8,7 @@ import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/s
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot as shootIn, SIZES, type ShootOptions } from "./shoot.ts";
+import { shoot as shootIn, SIZES, THEMES, type ShootOptions } from "./shoot.ts";
 
 /**
  * The journey is driven in Dark, whichever themes it shoots: each shot is taken in the
@@ -40,6 +40,17 @@ async function newBrowser(browser: Browser, baseURL: string | undefined): Promis
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 const hereOf = (page: Page) => page.getByRole("region", { name: "Here", exact: true }); // base-copy: the journey is driven in Dark between shots
+
+/**
+ * Turns `page`'s browser language to `locale` and back, for a state's pt-BR shot: the same
+ * tab, so the state shot is the same one. A second tab of the same member would take the
+ * room from the first.
+ */
+const speak = (page: Page, locale: string) =>
+  page.evaluate(`{
+    Object.defineProperty(navigator, "languages", { get: () => [${JSON.stringify(locale)}], configurable: true });
+    window.dispatchEvent(new Event("languagechange"));
+  }`);
 
 async function shareWebcam(page: Page) {
   await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: the journey is driven in Dark between shots
@@ -108,7 +119,14 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await stageOf(owner).getByRole("button", { name: "Share screen" }).click(); // base-copy: the journey is driven in Dark between shots
   const stageNotice = stageOf(owner).getByRole("dialog", { name: "Before you pick" });
   await expect(stageNotice).toBeVisible();
+  // The set steps down for the notice, which can bring a card under the pointer: off it.
+  await owner.mouse.move(0, 0);
   await shoot(owner, "room--stage-notice");
+  // The same note in Brazilian Portuguese, the longer copy.
+  await speak(owner, "pt-BR");
+  await expect(owner.getByRole("main", { name: "Palco" }).getByRole("dialog", { name: "Antes de escolher" })).toBeVisible();
+  await shoot(owner, "room--stage-notice-ptbr");
+  await speak(owner, "en");
   await stageNotice.getByRole("button", { name: "Cancel" }).click();
   // Sharing alone: the stage says only you are, then the webcam stops again.
   await shareWebcam(owner);
@@ -333,14 +351,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     owner.evaluate((bytes) => ((globalThis as unknown as Fake).graeaeFakeMedia.bytes = bytes), Math.ceil(budget * share * GIGABYTE - before));
   const strip = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "usage budget" });
 
-  // Each strip in Brazilian Portuguese too, the longer copy: the same tab, its browser's
-  // language turned to Portuguese and back, so the state shot is the same one. A second
-  // tab of the same member would take the room from the first.
-  const speak = (page: Page, locale: string) =>
-    page.evaluate(`{
-      Object.defineProperty(navigator, "languages", { get: () => [${JSON.stringify(locale)}], configurable: true });
-      window.dispatchEvent(new Event("languagechange"));
-    }`);
+  // Each strip in Brazilian Portuguese too, the longer copy.
   const inPortuguese = async (page: Page, name: string, past: RegExp) => {
     await speak(page, "pt-BR");
     await expect(page.getByRole("main", { name: "Palco" }).getByRole("status").filter({ hasText: "orçamento de uso" })).toHaveText(past);
@@ -366,29 +377,41 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(strip(owner)).toHaveText(/past 95%/, { timeout: 15_000 });
   await inPortuguese(owner, "room--budget-95-owner-ptbr", /passou de 95%/);
   // Both lanes at once: Duda's line goes dead under the 95% warning, on her empty stage, then
-  // again while she watches everything. Over the grid, a cut for each size, each shot
-  // checked to still hold the grid: the state does not last through every shot.
+  // again while she watches everything. The grid does not always last through a cut (it
+  // can go while the line is dead), so over the grid each size and theme is its own cut,
+  // the grid held for a moment before the line goes, and checked again once shot: a cut
+  // that lost it is cut again.
   await expect(strip(duda)).toHaveText(/past 95%/, { timeout: 15_000 });
   const dudaStage = stageOf(duda);
-  const cut = async (name: string, { grid = false, sizes = SIZES }: { grid?: boolean; sizes?: readonly (typeof SIZES)[number][] } = {}) => {
-    if (grid) {
-      if ((await dudaStage.getByRole("figure").count()) === 0) await dudaStage.getByRole("button", { name: "Watch everything" }).click({ timeout: 20_000 });
-      await expect(dudaStage.getByRole("figure")).not.toHaveCount(0);
+  const tiles = dudaStage.getByRole("figure");
+  const cut = async (name: string, options: Pick<ShootOptions, "sizes" | "themes"> & { grid?: boolean } = {}) => {
+    const { grid = false, ...only } = options;
+    for (let attempt = 1; ; attempt++) {
+      if (grid)
+        await expect(async () => {
+          if ((await tiles.count()) === 0) await dudaStage.getByRole("button", { name: "Watch everything" }).click({ timeout: 5_000 });
+          await expect(tiles).not.toHaveCount(0);
+          await duda.waitForTimeout(2_000);
+          await expect(tiles).not.toHaveCount(0, { timeout: 100 });
+        }).toPass({ timeout: 40_000 });
+      dudaLine.online = false;
+      await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
+      await duda.mouse.move(0, 0);
+      // Before the shot and after it: a grid there at both ends was there for it.
+      let held = true;
+      const holds = async () => void (held &&= (await tiles.count()) > 0);
+      await shoot(duda, name, { ...only, redo: grid ? holds : undefined });
+      if (grid) await holds();
+      dudaLine.online = true;
+      // Up to an unanswered heartbeat, the refusal check and the longest retry before the
+      // next socket: about 14 seconds idle, more with four busy browsers.
+      await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 45_000 });
+      if (held) return;
+      if (attempt === 3) throw new Error(`${name}: the grid went during the shot, three times`);
     }
-    dudaLine.online = false;
-    await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
-    await duda.mouse.move(0, 0);
-    await shoot(duda, name, {
-      sizes,
-      redo: grid ? () => expect(dudaStage.getByRole("figure"), `${name}: the grid went`).not.toHaveCount(0, { timeout: 1_000 }) : undefined,
-    });
-    dudaLine.online = true;
-    // Up to an unanswered heartbeat, the refusal check and the longest retry before the
-    // next socket: about 14 seconds idle, more with four busy browsers.
-    await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 45_000 });
   };
   await cut("room--reconnecting-budget");
-  for (const size of SIZES) await cut("room--reconnecting-budget-grid", { grid: true, sizes: [size] });
+  for (const size of SIZES) for (const theme of THEMES) await cut("room--reconnecting-budget-grid", { grid: true, sizes: [size], themes: [theme] });
   await reach(1.02);
   await expect(stageOf(owner).getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
   await shoot(owner, "room--budget-used-up-owner");

@@ -99,3 +99,34 @@ Carried from ticket 01's gate (GPT-6.2 Sol, round 5): the prototype's empty stag
   - reconnecting under a 95% warning, on the empty stage and over the grid (`room--reconnecting-budget`, `-grid`)
 
   The busy sample's Bia screen now offers two qualities, so the hovered narrow tile carries the quality picker.
+
+**Handoff (ticket 07, fix round 3 of the dual-judge gate; written in fix round 4, as it was missing).** Round 3 fixed every defect in the round-3 verdicts (`~/.t3/persona4-work/07/round-3/judge-*.md`). Its screenshots are in `~/.t3/persona4-work/07/round-4/`, with `index.html` and the close-ups in `zoom/`. The [§2.2](../design-bible/02-colour.md#22-contrast-wcag-22) and [§7 Stage](../design-bible/07-stage.md) rows say what the rules became.
+
+- **Narrow tiles' controls on one line.** Under 600px (two columns at 1366, three or four anywhere) `QualityChoice` folds its three values into one chartreuse `AUTO ▾` chip that opens them in a menu: an ink plate keyed in white, with a yellow cursor bar and a chartreuse diamond on the chosen value. So a four-column tile keeps mute, the volume (28px), hear only, quality, focus, fullscreen and stop watching on one line. A row of captions reserves at most the HUD's line and one more, and the busy grid's row gap went from about 110px back to about 50px. Wider tiles keep the segments, as do Dark and Light.
+- **The 2×2 follow ring.** A grid of two or more with nothing over it starts 29px down, so the followed set's ring stands 12px under the window's top at 1920x953. Its tiles centre in what is left (`safe center`).
+- **Captions level.** Each line of a caption hangs from its top, so the ribbons in a row stand level whatever sits beside them.
+- **Choice-card keyboard rings.** A pick's ring stands 9px out, clearing its 6px offset by 3px. Watch everything's stands 14px out, outside its key and offset. Neither card loses its offset under focus.
+- **Evidence.** pt-BR budget strips (`room--budget-*-ptbr`), the narrow quality menu (`room--sample-hover-quality-menu`), and a 1366 reconnecting-over-grid cut that is no longer a duplicate. In Persona 4 at 1366 that cut still showed the empty stage; fix round 4 fixes it.
+- **Checks.** In `persona4-stage.spec.ts`, the 1920 journey checks that a height-limited grid keeps the follow ring 8px or more under the window's top, and that the captions in a row stand level. The laptop journey checks three things: the top row's captions are one height at rest; a four-column tile's controls (its chip among them, with no segments) sit on one line; and the chip opens its three values and takes the one chosen.
+
+**Handoff (ticket 07, fix round 4 of the dual-judge gate).** Every finding in the round-4 verdicts (`~/.t3/persona4-work/07/round-4/judge-*.md`) is fixed. The new screenshots are in `~/.t3/persona4-work/07/round-5/`: `index.html` shows every state at both sizes, Dark beside Persona 4, and `zoom/` holds a close-up of each fixed region. The judges were not run, by request. The [§7 Stage](../design-bible/07-stage.md) rows for Empty stage, Hover controls, "Click for sound" and No picture yet say what the rules are now.
+
+- **The first-time notice on the empty stage fits.** `StageEmpty` measures the panel that a press of Broadcast screen or Broadcast webcam opens under the cards (the notice, or the hand-over offer, in any locale) and hangs `data-notice` and `--p4-note` on the standby. While the panel is open, Persona 4's set steps down by the panel's height plus 12px, as it does 56px for the reconnecting lane, and set, cards and panel stand centred together. The panel's look is unchanged: it belongs to ticket 06. A new journey in `persona4-stage.spec.ts` opens the notice at 1366x768 and 1920x953 with nothing scrolled. It checks that the last button ends 12px or more above the window's bottom, and that the set stays in the window above the cards. Without the fix it fails at 1366 (the button ends at 807 on a 768 window). It must reset the scroll first: the notice's way on takes focus, which scrolls it into sight.
+- **The quality chip's strip stays while its menu is open.** The strip shows while its chip is `aria-expanded="true"`, as well as on `:hover` and `:focus-within`, which the portalled menu defeats. The chip shows its yellow open state, with the menu hanging from it. The laptop journey checks that the strip's opacity is 1 with the pointer on a menu row.
+- **Click for sound in the caption** has a 6px bottom margin, so its offset stands 6px clear of the controls' hairline under it.
+- **The connecting mark on wide pictures.** Under Persona 4, a picture 600px or wider shows the loading screen's 52px set on the static while it connects. A narrower one keeps the 22px set (`WatchedPicture` renders both; `stage.css` shows one by the picture's container width).
+- **New evidence.**
+  - The reconnecting-over-grid cut is now taken once per size and theme. The grid is held for 2 seconds before the line goes, and checked before and after the shot; a cut that lost it is taken again.
+  - The notice in pt-BR (`room--stage-notice-ptbr`).
+  - Keyboard focus on the quality chip (`room--sample-hover-quality-keyboard`). The open menu with the pointer on a row (`room--sample-hover-quality-menu`), and opened from the keyboard with the cursor on a row (`-quality-menu-keyboard`). The menu in pt-BR (`-quality-menu-ptbr`).
+  - Not added: a long member name against full pt-BR tags (optional in the brief).
+- **Round 5 and its gaps.**
+  - Round 5 holds 372 shots plus `index.html`. `pnpm pixels dupes` is clean: the only identical pair is the allowlisted `appearance--you-rest-en` = `you--sample`.
+  - `zoom/` holds 12 close-ups:
+    - the notice in en and pt-BR at both sizes;
+    - the quality chip under the keyboard, and its menu under the pointer and under the keyboard, at 1366;
+    - the menu in pt-BR, and at 1920;
+    - Click for sound's gap over the strip;
+    - the reconnecting-over-grid cut at both sizes.
+  - **No shot shows the 52px connecting mark.** The fake media server has no control that holds a share in connecting, and the grid's tiles are past it by the time they are shot (their kind's glyph shows). The rule is in the code and the Bible.
+  - **In the en 1366 notice shot, Broadcast webcam is in its hover (paper) state.** The set steps down when the notice opens, which moves the card under the pointer left there by the click. The capture now moves the pointer to the corner before that shot, from round 6 on.

@@ -146,6 +146,20 @@
   [data-theme="persona4"] [data-slot="tile-no-signal"] > svg {
     filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 0.55));
   }
+  /* On its way, the loading mark on the static: the small set on a narrow picture (under
+     600px), the loading screen's large one (52px) on a wider one, where the small set would
+     read as a speck. */
+  [data-theme="persona4"] [data-slot="tile-connecting"] [data-slot="mark"][data-size="lg"] {
+    display: none;
+  }
+  @container p4-picture (width >= 600px) {
+    [data-theme="persona4"] [data-slot="tile-connecting"] [data-slot="mark"][data-size="md"] {
+      display: none;
+    }
+    [data-theme="persona4"] [data-slot="tile-connecting"] [data-slot="mark"][data-size="lg"] {
+      display: block;
+    }
+  }
 
   /* In the strip: a slimmer set, a little taller than the grey thumbnails so a whole caption
      fits under it. Three marks, each its own shape and colour, so any two read apart:
@@ -399,7 +413,11 @@
     background: #2c2c33;
     clip-path: polygon(9.6px 0, 100% 0, 100% 100%, 1px 100%);
   }
-  [data-theme="persona4"] [data-slot="stage-tile"]:is(:hover, :focus-within) [data-slot="tile-controls"] {
+  /* Held while the quality chip's menu is open: the menu is portalled out of the tile, so
+     neither the pointer on it nor the keyboard in it keeps the tile hovered or focused, and
+     the chip it hangs from must stay to show whose menu it is. */
+  [data-theme="persona4"] [data-slot="stage-tile"]:is(:hover, :focus-within) [data-slot="tile-controls"],
+  [data-theme="persona4"] [data-slot="tile-controls"]:has([data-slot="quality-chip"][aria-expanded="true"]) {
     opacity: 1;
   }
   @media (hover: none) {
@@ -541,7 +559,7 @@
     letter-spacing: 0.02em;
     text-transform: uppercase;
   }
-  [data-theme="persona4"] [data-slot="quality-chip"]:is(:hover, [data-state="open"]) {
+  [data-theme="persona4"] [data-slot="quality-chip"]:is(:hover, [aria-expanded="true"]) {
     background: var(--p4-yellow);
   }
   [data-theme="persona4"] [data-slot="quality-chip"]:focus-visible {
@@ -683,6 +701,8 @@
     flex: none;
     order: 1;
     height: 30px;
+    /* Its 4px offset clear of the controls' line under it by 6px (with the caption's 4px gap). */
+    margin-bottom: 6px;
     margin-left: auto;
     padding-left: 12px;
     font-size: 15px;
@@ -859,13 +879,21 @@
   [data-theme="persona4"] [data-slot="standby"] {
     /* What stands under the set: its title and hint, the cards, and room to spare. */
     --p4-cards: calc(var(--rows, 1) * 154px);
-    --p4-under: calc(60px + 22px + 72px + 20px + var(--p4-cards) + 24px);
+    --p4-under: calc(60px + 22px + 72px + 20px + var(--p4-cards) + var(--p4-note-room, 0px) + 24px);
     gap: 0;
     justify-items: center;
     max-width: 100%;
   }
   [data-theme="persona4"] [data-slot="standby"]:not(:has([data-slot="stage-choices"])) {
     --p4-under: calc(60px + 22px + 72px + 70px);
+  }
+  /* A share button's panel open under the cards (the first-time notice, the hand-over offer):
+     the set steps down by the panel's height and the 12px above it (StageEmpty measures
+     it), and the whole stands centred with it, so the panel's buttons stay above the
+     window's bottom with the same room to spare as the cards. */
+  [data-theme="persona4"] [data-slot="standby"][data-notice] {
+    --p4-note-room: calc(12px + var(--p4-note));
+    padding-bottom: var(--p4-note-room);
   }
   [data-theme="persona4"] [data-slot="standby-set"] {
     position: relative;
@@ -1261,7 +1289,7 @@
   @media (max-height: 820px) {
     [data-theme="persona4"] [data-slot="standby"] {
       --p4-cards: calc(var(--rows-short, 1) * 130px);
-      --p4-under: calc(50px + 14px + 60px + 14px + var(--p4-cards) + 36px);
+      --p4-under: calc(50px + 14px + 60px + 14px + var(--p4-cards) + var(--p4-note-room, 0px) + 36px);
     }
     [data-theme="persona4"] [data-slot="standby"]:not(:has([data-slot="stage-choices"])) {
       --p4-under: calc(50px + 14px + 60px + 60px);

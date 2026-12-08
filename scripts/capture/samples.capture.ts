@@ -38,17 +38,35 @@ test("the room, with pictures", async ({ page }) => {
   // The hover pill on a picture.
   const tile = stage.getByRole("figure").first();
   await shoot(page, "room--sample-hover", { redo: () => tile.hover() });
-  // Its quality, folded into a chip on a narrow tile, opened: Persona 4 alone, as Dark and
-  // Light keep the segments, with no chip to open.
+  // Its quality, folded into a chip on a narrow tile: Persona 4 alone, as Dark and Light keep
+  // the segments, with no chip to open. The chip under the keyboard; opened, the pointer on
+  // its last row; opened from the keyboard, the cursor on its middle row.
+  const chip = tile.getByRole("button", { name: /^Quality of / });
+  await shoot(page, "room--sample-hover-quality-keyboard", {
+    themes: ["persona4"],
+    redo: () => tabTo(page, chip),
+  });
   await shoot(page, "room--sample-hover-quality-menu", {
     themes: ["persona4"],
     redo: async () => {
       await page.keyboard.press("Escape");
       await tile.hover();
-      await tile.getByRole("button", { name: /^Quality of / }).click();
+      await chip.click();
+      await page.getByRole("menuitemradio", { name: "720p" }).hover();
+    },
+  });
+  await shoot(page, "room--sample-hover-quality-menu-keyboard", {
+    themes: ["persona4"],
+    redo: async () => {
+      await page.keyboard.press("Escape");
+      await tabTo(page, chip);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("menuitemradio", { name: "720p" })).toBeVisible();
+      await page.keyboard.press("ArrowDown");
     },
   });
   await page.keyboard.press("Escape");
+  await page.evaluate("document.activeElement?.blur()");
 
   // One share focused, the rest in the strip beneath it.
   await tile.hover();
@@ -148,6 +166,16 @@ test.describe("in Brazilian Portuguese", () => {
     await expect(stage.getByRole("figure")).toHaveCount(7);
     const first = stage.getByRole("figure").first();
     await shoot(page, "room--sample-hover-ptbr", { redo: () => first.hover() });
+    await shoot(page, "room--sample-hover-quality-menu-ptbr", {
+      themes: ["persona4"],
+      redo: async () => {
+        await page.keyboard.press("Escape");
+        await first.hover();
+        await first.getByRole("button", { name: /^Qualidade / }).click();
+        await page.getByRole("menuitemradio", { name: "720p" }).hover();
+      },
+    });
+    await page.keyboard.press("Escape");
     await first.hover();
     await first.getByRole("button", { name: /^Focar / }).click();
     await page.mouse.move(0, 0);

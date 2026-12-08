@@ -112,7 +112,7 @@ interface PageNode {
   parentElement: PageNode | null;
 }
 interface PageGlobals {
-  getComputedStyle(node: PageNode): { transform: string; filter: string; rotate: string; scale: string; fontSize: string };
+  getComputedStyle(node: PageNode): { transform: string; filter: string; rotate: string; scale: string; fontSize: string; opacity: string };
   document: { elementFromPoint(x: number, y: number): unknown };
 }
 
@@ -353,6 +353,12 @@ test("under Persona 4 on a laptop the tiles clear the bar and the window, and a 
   const menu = owner.getByRole("menu");
   await expect(menu.getByRole("menuitemradio")).toHaveText(["Auto", "1080p", "720p"]);
   await expect(menu.getByRole("menuitemradio", { name: "Auto" })).toBeChecked();
+  // The menu is outside the tile, and the pointer on it, but the controls stay, the chip it
+  // hangs from among them.
+  await menu.getByRole("menuitemradio", { name: "720p" }).hover();
+  await expect
+    .poll(() => mila.locator('[data-slot="tile-controls"]').evaluate((element) => (globalThis as unknown as PageGlobals).getComputedStyle(element as unknown as PageNode).opacity))
+    .toBe("1");
   await menu.getByRole("menuitemradio", { name: "720p" }).click();
   await expect(menu).toHaveCount(0);
   await mila.hover();
@@ -379,4 +385,37 @@ test("under Persona 4 on a laptop the tiles clear the bar and the window, and a 
   expect(thumbnail.controls.length, "the strip tile offers its controls").toBeGreaterThanOrEqual(2);
   for (const control of thumbnail.controls)
     for (const part of thumbnail.text) expect(overlaps(control, part), "a control covers the strip's caption").toBe(false);
+});
+
+test("under Persona 4 the empty stage keeps the first-time notice and its buttons in the window, on a laptop and on a monitor", async ({
+  browser,
+  baseURL,
+}) => {
+  const { owner } = await ownerInRoom(browser, baseURL, { width: 1366, height: 768 });
+  const stage = stageOf(owner);
+  await expect(stage.getByRole("heading", { name: "No signal yet." })).toBeVisible();
+  // Pressed on the empty stage, the first screen share asks there, under the cards.
+  await stage.getByRole("button", { name: "Broadcast screen" }).click();
+  const notice = stage.getByRole("dialog", { name: "Before you pick" });
+  await expect(notice).toBeVisible();
+  for (const size of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 953 },
+  ]) {
+    await owner.setViewportSize(size);
+    await settled(owner);
+    // As the room opens, with nothing scrolled: the focus the notice's way on takes would
+    // scroll it into sight, but the room should show it without.
+    await notice.evaluate((element) => {
+      for (let node = element as unknown as { scrollTop: number; parentElement: unknown } | null; node; node = node.parentElement as typeof node)
+        node.scrollTop = 0;
+    });
+    // Its last button whole, with room under it, and the standby set above the cards.
+    const last = (await notice.getByRole("button").last().boundingBox())!;
+    expect(last.y + last.height, `at ${size.width}x${size.height} the notice's last button is in the window`).toBeLessThanOrEqual(size.height - 12);
+    const set = (await stage.locator('[data-slot="standby-set"]').boundingBox())!;
+    const cards = (await stage.getByRole("button", { name: "Broadcast screen" }).boundingBox())!;
+    expect(set.y, `at ${size.width}x${size.height} the set stays in the window`).toBeGreaterThanOrEqual(0);
+    expect(set.y + set.height, `at ${size.width}x${size.height} the set stands over the cards`).toBeLessThan(cards.y);
+  }
 });
