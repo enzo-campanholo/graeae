@@ -207,7 +207,7 @@ Prior art: the existing screenshot capture harness and navigation performance ha
 ## Out of Scope
 
 - Shipping copyrighted Atlus / Fontworks assets: commercial fonts (`FOT-Skip`, `FOT-Chiaro`), ripped game sprites, character portraits, official logos, or game audio files, or committing game reference screenshots to the public git repository.
-- Any backend, Worker, Durable Object, SQLite schema, or WebSocket protocol changes (theme preference stays strictly per device in browser storage).
+- Any backend, Worker, Durable Object, SQLite schema, or WebSocket protocol changes (theme preference stays strictly per device in browser storage). The one deliberate exception is the member's own id on `Me` and the list's `you`, additive, for party colours keyed by identity ([ADR 0008](../../docs/adr/0008-me-carries-the-members-id-for-persona4.md)).
 - A separate "Persona 4 Light" variant or mixing Persona 4 geometry with Dark/Light modes.
 - Reusing or polishing the earlier Midnight Broadcast reference sketch.
 - Shipping Web Audio SFX without first passing the throwaway prototype evaluation.
