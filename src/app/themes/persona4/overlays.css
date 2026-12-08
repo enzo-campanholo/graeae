@@ -137,8 +137,44 @@
     paint-order: stroke fill;
     filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
   }
+  /* A long name is squeezed across to end inside the warm centre (fit-label.ts sets --fit),
+     the current one tightened first; its height, and so the hierarchy, stays. */
+  [data-theme="persona4"] [data-slot="owner-nav-label"] {
+    position: relative;
+    scale: var(--fit, 1) 1;
+    transform-origin: 0 50%;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"] [data-slot="owner-nav-label"] {
+    letter-spacing: -0.035em;
+  }
+  /* Pointer hover: the label steps right and a short white bar, ink-keyed, sweeps in under
+     it. Lighter than focus's plate and nothing like the current's chevron (§9). */
   [data-theme="persona4"] [data-slot="owner-nav"] nav a:hover {
     translate: 8px 0;
+  }
+  [data-theme="persona4"] [data-slot="owner-nav-label"]::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 10%;
+    bottom: -3px;
+    z-index: -1;
+    height: 7px;
+    background: var(--p4-white);
+    box-shadow: 0 0 0 2px var(--p4-ink);
+    clip-path: polygon(4px -2px, calc(100% + 2px) -2px, calc(100% - 2px) calc(100% + 2px), -2px calc(100% + 2px));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--p4-snap) var(--p4-ease-snap);
+  }
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a:not([aria-current="page"]):hover [data-slot="owner-nav-label"]::before {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] [data-slot="owner-nav"] nav a,
+    [data-theme="persona4"] [data-slot="owner-nav-label"]::before {
+      transition: none;
+    }
   }
   [data-theme="persona4"] [data-slot="owner-nav"] nav a[aria-current="page"] {
     font-size: 66px;
@@ -169,14 +205,15 @@
   [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible {
     outline: none;
   }
-  [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible::after {
+  /* The plate hugs the label (round-2 gate: across the whole band it blanked the stripes),
+     starting clear of the current chevron, its red tab a narrow edge. */
+  [data-theme="persona4"] [data-slot="owner-nav"] nav a:focus-visible [data-slot="owner-nav-label"]::after {
     content: "";
     position: absolute;
-    inset: 8px 6px 8px 14px;
+    inset: -5px -20px -5px -14px;
     z-index: -1;
-    background: linear-gradient(90deg, var(--p4-red) 0 22px, var(--p4-white) 22px);
-    clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-    box-shadow: none;
+    background: linear-gradient(90deg, var(--p4-red) 0 10px, var(--p4-white) 10px);
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   }
 
   /* The help zone (R01): fits its text, anchored above the meter, so it grows upward. */
@@ -650,10 +687,10 @@
     overflow: visible;
     text-overflow: clip;
   }
-  /* The actions' slabs sit far enough apart that a focus ring never meets a neighbour's hard
-     offset. */
+  /* The actions' slabs sit far enough apart that a focus ring (10px out) keeps its own 7px
+     clear of a neighbour's 6px hard offset, beside it or above it. */
   [data-theme="persona4"] [data-slot="inspector-actions"] .flex {
-    gap: 16px 18px;
+    gap: 26px 28px;
   }
   /* A room's address: Chakra in a pale well. */
   [data-theme="persona4"] [data-slot="inspector"] [data-slot="address-well"] {

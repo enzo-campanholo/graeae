@@ -281,6 +281,43 @@ test("under Persona 4 a confirm is a dialogue box: Cancel holds the cursor, the 
   expect(await wipes(owner)).toHaveLength(wipesBefore);
 });
 
+// How far the current section's label runs past the warm centre of the owner page's band,
+// in px (0 or less: it ends inside), as drawn.
+const LABEL_OVERRUN = `(() => {
+  const nav = document.querySelector("[data-slot=owner-nav]");
+  const warmEnd = nav.getBoundingClientRect().right - parseFloat(getComputedStyle(nav, "::before").right);
+  return nav.querySelector("a[aria-current=page] [data-slot=owner-nav-label]").getBoundingClientRect().right - warmEnd;
+})()`;
+
+for (const [locale, size] of [
+  ["pt-BR", { width: 1366, height: 768 }],
+  ["pt-BR", { width: 1920, height: 953 }],
+  ["en", { width: 1366, height: 768 }],
+] as const) {
+  test(`under Persona 4 in ${locale} at ${size.width}x${size.height} each current section's name stays inside the band's warm centre`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await newBrowser(browser, baseURL, { persona4: true, locale });
+    const owner = await context.newPage();
+    await owner.setViewportSize(size);
+    await owner.goto(`/setup#${SETUP_SECRET}`);
+    await expect(owner.locator("html")).toHaveAttribute("lang", locale === "en" ? "en" : "pt-BR");
+    for (const section of ["people", "invites", "rooms", "usage"]) {
+      await owner.goto(`/owner/${section}`);
+      const current = owner.locator(`[data-slot=owner-nav] a[href="/owner/${section}"][aria-current=page]`);
+      await expect(current).toBeVisible();
+      await expect.poll(() => owner.evaluate(LABEL_OVERRUN) as Promise<number>, { message: section }).toBeLessThanOrEqual(-6);
+      // And it stays the largest name in the band, by a clear step.
+      const sizes = (await owner.evaluate(
+        `[...document.querySelectorAll("[data-slot=owner-nav] [data-slot=owner-nav-label]")].map((label) => label.getBoundingClientRect().height)`,
+      )) as number[];
+      const currentHeight = (await current.locator("[data-slot=owner-nav-label]").boundingBox())!.height;
+      for (const height of sizes.filter((height) => height !== currentHeight)) expect(currentHeight).toBeGreaterThan(height * 1.3);
+    }
+  });
+}
+
 // The choices of the open confirm that show the cursor (its ▶), by their words.
 const CURSOR = `[...document.querySelectorAll("[role=alertdialog] [data-slot=confirm-choice]")]
   .filter((choice) => getComputedStyle(choice, "::before").opacity === "1")

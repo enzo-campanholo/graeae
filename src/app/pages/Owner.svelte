@@ -31,6 +31,7 @@
   import OwnerRooms from "./owner/Rooms.svelte";
   import Usage from "./owner/Usage.svelte";
   import { channelSwitch } from "../themes/persona4/wipe.svelte.js";
+  import { fitToWarmCentre } from "../themes/persona4/fit-label.js";
 
   let { section }: { section: OwnerSection } = $props();
 
@@ -100,7 +101,7 @@
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
-            <Icon name={sectionIcons[key]} /><span data-slot="owner-nav-label">{t().owner.sections[key].label}</span>
+            <Icon name={sectionIcons[key]} /><span data-slot="owner-nav-label" use:fitToWarmCentre>{t().owner.sections[key].label}</span>
           </a>
         {/each}
       </nav>
