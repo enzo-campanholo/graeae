@@ -1447,11 +1447,16 @@
   }
   [data-theme="persona4"] [data-slot="confirm-choice"]:focus {
     outline: none;
+  }
+  /* The cursor: drawn on the choice that holds it (ConfirmDialog.svelte), focused or not, so
+     the box shows it from the moment it opens, whether by pointer, key or untick. */
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-cursor] {
+    outline: none;
     color: var(--p4-yellow);
     background: var(--p4-ink);
     text-decoration: none;
   }
-  [data-theme="persona4"] [data-slot="confirm-choice"]:focus::before {
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-cursor]::before {
     opacity: 1;
   }
   [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"] {
@@ -1461,7 +1466,7 @@
     background: rgb(212 1 0 / 0.12);
     text-decoration-color: var(--p4-red);
   }
-  [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"]:focus {
+  [data-theme="persona4"] [data-slot="confirm-choice"][data-tone="danger"][data-cursor] {
     color: var(--p4-white);
     background: var(--p4-red);
   }

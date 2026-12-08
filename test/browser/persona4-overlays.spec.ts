@@ -248,6 +248,7 @@ test("under Persona 4 a confirm is a dialogue box: Cancel holds the cursor, the 
   await expect(confirmRemove).toBeFocused();
   await owner.keyboard.press("ArrowRight");
   await expect(confirmRemove).toBeFocused();
+  await expect.poll(() => cursor(owner)).toEqual(["Remove"]);
   await owner.keyboard.press("ArrowLeft");
   await expect(cancel).toBeFocused();
 
@@ -271,6 +272,59 @@ test("under Persona 4 a confirm is a dialogue box: Cancel holds the cursor, the 
 
   // A confirm plays no wipe.
   expect(await wipes(owner)).toHaveLength(wipesBefore);
+});
+
+// The choices of the open confirm that show the cursor (its ▶), by their words.
+const CURSOR = `[...document.querySelectorAll("[role=alertdialog] [data-slot=confirm-choice]")]
+  .filter((choice) => getComputedStyle(choice, "::before").opacity === "1")
+  .map((choice) => choice.textContent.trim())`;
+const cursor = (page: Page) => page.evaluate(CURSOR) as Promise<string[]>;
+
+test("under Persona 4 a confirm opened by pointer shows one cursor, on Cancel, whatever the pointer then clicks in the box", async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await ownerInRoom(browser, baseURL);
+  await join(owner, browser, baseURL, "Nino");
+  await owner.getByRole("link", { name: "Owner page" }).click();
+  const panel = ownerDialog(owner);
+  await panel.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Nino\b/ }).click();
+  const inspector = panel.getByRole("complementary", { name: "Nino" });
+
+  // An untick asks first, and its confirm opens with the cursor on Cancel.
+  await inspector.getByRole("checkbox", { name: /^First room/ }).click();
+  const untick = owner.getByRole("alertdialog", { name: "Remove Nino from First room?" });
+  await expect(untick).toBeVisible();
+  await expect.poll(() => cursor(owner)).toEqual(["Cancel"]);
+
+  // A click on the box's words leaves it there, as the game's choice box never loses its cursor.
+  await untick.getByRole("heading").click();
+  await expect.poll(() => cursor(owner)).toEqual(["Cancel"]);
+  await untick.getByRole("button", { name: "Cancel" }).click();
+  await expect(untick).toHaveCount(0);
+
+  // The raise, from Usage's Save.
+  await ownerNav(owner).getByRole("link", { name: "Usage" }).click();
+  const budget = panel.getByRole("form", { name: "Usage budget" });
+  await budget.getByRole("spinbutton").fill("2000");
+  await budget.getByRole("button", { name: "Save" }).click();
+  await expect(owner.getByRole("alertdialog")).toBeVisible();
+  await expect.poll(() => cursor(owner)).toEqual(["Cancel"]);
+});
+
+test("a confirm open as the appearance turns to Persona 4 shows its cursor on Cancel", async ({ browser, baseURL }) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await join(owner, browser, baseURL, "Rui");
+  await owner.getByRole("link", { name: "Owner page" }).click();
+  const panel = owner.getByRole("dialog", { name: "Owner" });
+  await panel.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Rui\b/ }).click();
+  await panel.getByRole("complementary", { name: "Rui" }).getByRole("button", { name: "Remove from graeae" }).click();
+  await expect(owner.getByRole("alertdialog", { name: "Remove Rui from graeae?" })).toBeVisible();
+
+  await owner.evaluate(`document.documentElement.classList.remove("dark"); document.documentElement.dataset.theme = "persona4"`);
+  await expect.poll(() => cursor(owner)).toEqual(["Cancel"]);
 });
 
 test("under Persona 4 You is a config screen: its tabs jump to a section and follow the keyboard, and the help line says what the current one does", async ({

@@ -35,12 +35,34 @@
   } = $props();
 
   let cancel = $state<HTMLButtonElement | null>(null);
+  // The choice that holds the cursor. It is drawn whether or not the focus is on it, as the
+  // game's choice box never loses its cursor: a click on the box's words takes the focus to
+  // the box but leaves the cursor where it was. It follows the focus between the choices.
+  let cursor = $state<"cancel" | "action">("cancel");
+
+  $effect.pre(() => {
+    if (open) cursor = "cancel";
+  });
+
+  // Cancel takes the focus whenever the Persona 4 choices appear in an open confirm: as it
+  // opens, and also when the appearance turns to Persona 4 under one already open, whose
+  // grey buttons (and the focus with them) are gone.
+  $effect(() => {
+    if (!cancel || !open) return;
+    const choices = cancel.parentElement;
+    if (!choices?.contains(document.activeElement)) cancel.focus();
+  });
 
   function onOpenAutoFocus(event: Event) {
     if (!theme.persona4) return;
     event.preventDefault();
     // Once the box is in place, as Bits UI's own focus waits a tick.
     setTimeout(() => cancel?.focus());
+  }
+
+  function onchoicesfocusin(event: FocusEvent) {
+    const choice = (event.target as HTMLElement).dataset.choice;
+    if (choice === "cancel" || choice === "action") cursor = choice;
   }
 
   // ←/→ walk the choices and stop at the ends, as the game's choice bar does.
@@ -78,16 +100,32 @@
       </div>
       {#if theme.persona4}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div data-slot="confirm-choices" onkeydown={onchoiceskeydown}>
+        <div data-slot="confirm-choices" onkeydown={onchoiceskeydown} onfocusin={onchoicesfocusin}>
           <AlertDialog.Cancel>
             {#snippet child({ props })}
-              <button {...props} bind:this={cancel} type="button" data-slot="confirm-choice" disabled={busy}>
+              <button
+                {...props}
+                bind:this={cancel}
+                type="button"
+                data-slot="confirm-choice"
+                data-choice="cancel"
+                data-cursor={cursor === "cancel" || undefined}
+                disabled={busy}
+              >
                 {t().common.cancel}
               </button>
             {/snippet}
           </AlertDialog.Cancel>
           <!-- The action is red whatever it does (§7: Remove and Raise alike, each costs something). -->
-          <button type="button" data-slot="confirm-choice" data-tone="danger" disabled={busy} onclick={onconfirm}>
+          <button
+            type="button"
+            data-slot="confirm-choice"
+            data-choice="action"
+            data-cursor={cursor === "action" || undefined}
+            data-tone="danger"
+            disabled={busy}
+            onclick={onconfirm}
+          >
             {action}
           </button>
         </div>
