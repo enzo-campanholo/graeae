@@ -29,7 +29,9 @@
   [data-theme="persona4"] :is([data-slot="bar"], [data-slot="rail"]) {
     --p4-candy-edge: 14px;
     position: relative;
-    isolation: isolate;
+    /* Its own stacking context (for the halftone behind it), raised over the stage's, so
+       the panel the rail opens beside it, over the stage, stays on top and takes clicks. */
+    z-index: 20;
     /* Out to the window's top and bottom, as the stage runs. */
     margin-block: -8px;
     padding-block: 8px 9px;

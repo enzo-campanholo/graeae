@@ -343,4 +343,8 @@ test("under Persona 4 the first-time notice is a dialogue box whose choices sit 
   await expect(noticePt).toBeVisible();
   await settled(vitor);
   await expectPanelChoicesWhole(vitor, noticePt);
+  // Beside the rail it sits over the stage, so its choices take the pointer (a click fails
+  // on a panel the stage paints over).
+  await noticePt.getByRole("button", { name: "Cancelar" }).click({ timeout: 5_000 });
+  await expect(noticePt).toBeHidden();
 });
