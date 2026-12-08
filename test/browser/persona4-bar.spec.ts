@@ -1,12 +1,14 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
+import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { settled, SETUP_SECRET } from "./app.ts";
 
 // The room's bar and folded rail under Persona 4: a party roster and a broadcast desk that
 // keep every promise the bar makes in Dark and Light. It stays 316px wide (the 1080p
 // sizing promise), its share buttons sit whole inside it in English and Portuguese, a
 // member not here still reads at 4.5:1, your own preview is a plain 16:9 picture, and the
-// folded rail keeps its menu on screen. Journeys share one instance. Its members are Wren,
+// folded rail keeps its menu on screen. Journeys share one instance. Its members are Wren, Xavi,
 // Yara, Zeca and Vitor, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
@@ -229,7 +231,7 @@ test("under Persona 4 the bar keeps its width, its share buttons fit in English 
   expect(focused.equals(atRest), "keyboard focus on the followed row does not show").toBe(false);
 });
 
-test("under Persona 4 your own preview is an upright 16:9 picture, and the folded rail keeps its buttons and its menu on screen", async ({
+test("under Persona 4 your own preview is an upright 16:9 picture, the whole party reads beside two of them on a laptop, and the folded rail keeps its buttons and its menu on screen", async ({
   browser,
   baseURL,
 }) => {
@@ -270,6 +272,26 @@ test("under Persona 4 your own preview is an upright 16:9 picture, and the folde
   }
   const [screenBox, webcamBox] = [await box(onAir[0]!), await box(onAir[1]!)];
   expect(Math.abs(screenBox.y - webcamBox.y), "the on-air pair sits on one row").toBeLessThan(1);
+
+  // Xavi here too, and the 48 fps note under the pair: on the laptop the whole party still
+  // reads, none of it under the foot, as in Dark.
+  await joinAs(owner, browser, baseURL, "Xavi");
+  await wren.evaluate(() => {
+    const fake = (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia;
+    const each = { powerEfficientEncoder: false, qualityLimitationReason: "none" };
+    const entries: StatsEntry[] = [
+      { type: "media-source", kind: "video", framesPerSecond: 48 },
+      { type: "outbound-rtp", kind: "video", rid: "f", active: true, ...each },
+      { type: "outbound-rtp", kind: "video", rid: "h", active: true, ...each },
+    ];
+    for (let i = 0; i < 5; i++) fake.stats("screen", entries, i * 2000);
+  });
+  await expect(bar.getByText(/Capturing at 48 fps/)).toBeVisible();
+  await settled(wren);
+  const party = bar.getByRole("region", { name: "Party", exact: true });
+  for (const row of [party.getByRole("button", { name: /^Owner/ }), party.getByRole("button", { name: /^Xavi/ }), party.getByRole("link", { name: /^Wren/ })]) {
+    await expect(row, "a member of the party is cut off at the foot").toBeInViewport({ ratio: 1 });
+  }
   await wren.setViewportSize({ width: 1920, height: 953 });
 
   // Folded: the rail is 64px, both share buttons sit in it, and the avatar menu opens on screen.

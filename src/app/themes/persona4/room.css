@@ -194,7 +194,9 @@
 
   /* ---------- People headings ---------- */
 
+  /* The list scrolls on a clean edge, the foot's strip, never a fade over a half-read name. */
   [data-theme="persona4"] [data-slot="bar-people"] {
+    --people-fade: none;
     padding-top: 4px;
   }
   [data-theme="persona4"] [data-slot="people-heading"][data-lead] {
@@ -297,9 +299,26 @@
     border-radius: 0;
     color: inherit;
   }
-  /* The follow button and your own link start 14px in, clear of the followed row's slash. */
+  /* The follow button and your own link start 18px in: the followed row's 7px slash (at 1px)
+     ends 3px clear of the badge's outer ring (6.5px out). */
   [data-theme="persona4"] [data-slot="person-row"] :is(button, a):not([data-slot]) {
-    padding-left: 14px;
+    padding-left: 18px;
+  }
+  /* Reconnecting: the tag goes under the name, so RECONNECTING (RECONECTANDO) is always
+     whole beside any name and two share cells; the badge spans both lines. */
+  [data-theme="persona4"] [data-slot="person-row"] button:has(> [data-tag="reconnecting"]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: 10px;
+    row-gap: 1px;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] button:has(> [data-tag="reconnecting"]) > [data-slot="avatar"] {
+    grid-row: 1 / span 2;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] button:has(> [data-tag="reconnecting"]) > span:not([data-slot]) {
+    max-width: none;
+    line-height: 1;
   }
   /* The name before its tag: a short name stays whole and the tag gives way, so "Duda"
      beside RECONNECTING is never "D…"; a long one still truncates, at most 60% wide. */
@@ -369,7 +388,7 @@
     position: absolute;
     top: 2px;
     bottom: 2px;
-    left: 3px;
+    left: 1px;
     width: 7px;
     z-index: -1;
     pointer-events: none;
@@ -384,7 +403,7 @@
      for 4.5:1 on every yellow of the field (5.2:1 at its deepest). */
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] {
     height: 38px;
-    padding-left: 14px;
+    padding-left: 18px;
     color: var(--p4-absent);
   }
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] > span {
@@ -411,6 +430,10 @@
     color: var(--p4-yellow);
   }
   [data-theme="persona4"] [data-slot="row-tag"][data-tag="reconnecting"] {
+    justify-self: start;
+    max-width: 100%;
+    margin-left: 0;
+    padding: 1px 4px 0;
     border-color: var(--p4-red);
     background: var(--p4-red);
     color: var(--p4-white);
@@ -625,8 +648,9 @@
     }
     [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-watchers"] {
       align-self: start;
-      padding: 0 8px 0 10px;
+      padding: 0 10px;
       white-space: normal;
+      overflow-wrap: anywhere;
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 5;
@@ -728,6 +752,51 @@
       svg {
       width: 16px;
       height: 16px;
+    }
+  }
+  /* A short window (a 1366x768 laptop): the people get Dark's rows back. The ribbon, the
+     Party heading and the rows step down to Dark's heights, the card's head and margins
+     tighten, and two previews side by side are 90px thumbnails, with room beside them for
+     who is watching in either language. At 1080p nothing changes. */
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="room-ribbon"] {
+      margin: 0 0 11px;
+    }
+    [data-theme="persona4"] [data-slot="room-ribbon"] h1 {
+      padding-block: 5px;
+      font-size: 24px;
+    }
+    [data-theme="persona4"] [data-slot="people-heading"][data-lead] {
+      height: 36px;
+    }
+    [data-theme="persona4"] [data-slot="people-heading"][data-lead] h2 > span:first-child {
+      font-size: 25px;
+    }
+    [data-theme="persona4"] [data-slot="people-heading"]:not([data-lead]) h2 {
+      height: 32px;
+      font-size: 17px;
+    }
+    [data-theme="persona4"] [data-slot="person-row"] {
+      height: var(--row);
+    }
+    [data-theme="persona4"] [data-slot="person-row"][data-person="away"] {
+      height: 34px;
+    }
+    [data-theme="persona4"] [data-slot="bar-foot"] {
+      padding-top: 10px;
+    }
+    [data-theme="persona4"] [data-slot="own-share"] {
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+    }
+    [data-theme="persona4"] [data-slot="own-head"] {
+      height: 28px;
+    }
+    [data-theme="persona4"] [data-slot="own-watchers"] {
+      padding-top: 6px;
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] {
+      --own-thumb: 90px;
     }
   }
   /* The rail's: square slab chips, a little wider than tall so the slant reads. */

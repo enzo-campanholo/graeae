@@ -22,6 +22,7 @@
 
 <style>
   .people {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    /* Persona 4 cuts the list on a clean edge instead (--people-fade: none). */
+    mask-image: var(--people-fade, linear-gradient(to bottom, #000 calc(100% - 16px), transparent));
   }
 </style>

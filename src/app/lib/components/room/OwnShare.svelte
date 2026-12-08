@@ -123,7 +123,8 @@
   @media (max-height: 800px) {
     .preview.paired {
       justify-self: start;
-      height: 112px;
+      /* Persona 4 steps it down further (--own-thumb), so its roster keeps Dark's rows. */
+      height: var(--own-thumb, 112px);
     }
   }
 </style>

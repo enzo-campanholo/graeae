@@ -105,6 +105,7 @@
     label={t().room.watchToggle({ name, kind, own, watched: share.watched, reconnecting: !!share.reconnecting })}
     size="icon-xs"
     side="right"
+    onStage
     pressed={share.watched}
     signal={share.reconnecting ? "reconnecting" : undefined}
     class={[share.watched ? "text-eye hover:text-eye" : "text-faint", share.reconnecting && "share-reconnecting"].filter(Boolean).join(" ")}
