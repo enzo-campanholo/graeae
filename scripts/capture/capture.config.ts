@@ -41,11 +41,15 @@ export default defineConfig({
   outputDir: "../../test-results/capture",
   globalTeardown: "./contact-sheet.ts",
   timeout: 300_000,
+  // A busy room of six browsers runs close to an agent's memory cap on this machine, where
+  // every load is slow: a longer wait than a test's, and no trace (its snapshots of every
+  // page stay in memory the whole journey) unless `GRAEAE_CAPTURE_TRACE` asks for one.
+  expect: { timeout: 15_000 },
   use: {
     headless: true,
     locale: "en-US",
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
-    trace: "retain-on-failure",
+    trace: process.env.GRAEAE_CAPTURE_TRACE ? "retain-on-failure" : "off",
   },
   projects: [
     {

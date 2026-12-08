@@ -73,6 +73,8 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await stranger.goto("/somewhere-else");
   await expect(stranger.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await shoot(stranger, "nothing-here--stranger");
+  // Done with: each browser kept open adds a renderer under the agent's memory cap.
+  await stranger.context().close();
 
   // Setup. This instance has every secret, so the answer gains two missing ones, as a
   // deploy without them would say; the owner is made all the same.
@@ -288,12 +290,12 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(admin.getByRole("link", { name: /Late shift/ })).toBeVisible();
   await shoot(admin, "rooms--list");
   await admin.getByRole("link", { name: "Owner page" }).click();
-  await expect(admin.getByRole("dialog", { name: "Owner" }).getByRole("heading", { name: "People" })).toBeVisible();
+  await expect(admin.getByRole("dialog", { name: "Owner" }).getByRole("heading", { name: "People" })).toBeVisible({ timeout: 20_000 });
   await shoot(admin, "owner--people-over-list");
   await admin.keyboard.press("Escape");
   await admin.getByRole("button", { name: "You", exact: true }).click();
   await admin.getByRole("menuitem", { name: "You" }).click();
-  await expect(admin.getByRole("dialog", { name: "You" }).getByLabel("Your devices").getByRole("listitem")).not.toHaveCount(0);
+  await expect(admin.getByRole("dialog", { name: "You" }).getByLabel("Your devices").getByRole("listitem")).not.toHaveCount(0, { timeout: 20_000 });
   await shoot(admin, "you--over-list");
   await admin.keyboard.press("Escape");
   await expect(admin.getByRole("dialog", { name: "You" })).toHaveCount(0);
@@ -301,6 +303,8 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await fe.goto(link);
   await expect(fe.getByRole("button", { name: "Join as Fê" })).toBeVisible();
   await shoot(fe, "invite--fresh");
+  // Done with: one browser fewer under the agent's memory cap, as the room stays busy.
+  await fe.context().close();
 
   // Last, as it stops watching for everyone: the usage budget's strips and the stopped stage.
   const before = ((await (await ownerContext.request.get("/api/owner/usage")).json()) as UsageAnswer).used;
@@ -370,7 +374,9 @@ test("every state of the room and the owner page the samples lack", async ({ bro
       redo: grid ? () => expect(dudaStage.getByRole("figure"), `${name}: the grid went`).not.toHaveCount(0, { timeout: 1_000 }) : undefined,
     });
     dudaLine.online = true;
-    await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 20_000 });
+    // Up to an unanswered heartbeat, the refusal check and the longest retry before the
+    // next socket: about 14 seconds idle, more with four busy browsers.
+    await expect(duda.getByText("Reconnecting…")).toBeHidden({ timeout: 45_000 });
   };
   await cut("room--reconnecting-budget");
   for (const size of SIZES) await cut("room--reconnecting-budget-grid", { grid: true, sizes: [size] });

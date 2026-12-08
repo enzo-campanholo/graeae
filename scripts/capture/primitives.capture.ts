@@ -106,17 +106,20 @@ for (const language of LANGUAGES) {
     await avatar.focus();
     await room.keyboard.press("Enter");
     await expect(menu).toBeVisible();
-    // Down to the first appearance (not the chosen one), then on to the chosen one, the last.
-    const arrowTo = async (attribute: string, value: string) => {
-      for (let step = 0; step < 8; step++) {
-        if ((await room.evaluate(`document.activeElement?.getAttribute("${attribute}")`)) === value) return;
-        await room.keyboard.press("ArrowDown");
-      }
+    // Down to an appearance neither chosen nor the pointer's (the menu draws the keyboard's
+    // item as the pointer's), then to the chosen one, above or below it: Dark comes first,
+    // so a set whose first theme is dark has it chosen there.
+    const arrowTo = async (test: string) => {
+      for (const key of ["ArrowDown", "ArrowUp"])
+        for (let step = 0; step < 8; step++) {
+          if (await room.evaluate(`(() => { const item = document.activeElement; return !!item && (${test}); })()`)) return;
+          await room.keyboard.press(key);
+        }
     };
-    await arrowTo("role", "menuitemradio");
-    await expect(menu.getByRole("menuitemradio").first()).toBeFocused();
+    await arrowTo(`item.getAttribute("aria-checked") === "false" && item.textContent.trim() !== ${JSON.stringify(language.light)}`);
+    await expect(menu.getByRole("menuitemradio", { checked: false }).filter({ hasNotText: language.light }).first()).toBeFocused();
     await shoot(room, `appearance--menu-keyboard-${language.tag}`);
-    await arrowTo("aria-checked", "true");
+    await arrowTo(`item.getAttribute("aria-checked") === "true"`);
     await expect(menu.getByRole("menuitemradio", { checked: true })).toBeFocused();
     await shoot(room, `appearance--menu-keyboard-checked-${language.tag}`);
     await room.keyboard.press("Escape");
