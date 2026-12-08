@@ -248,10 +248,10 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   dudaLine.online = false;
   await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
   await shoot(duda, "room--reconnecting-pill");
-  // The pill's tick in motion: two phases of its eight-step turn, then two frames under
-  // reduced motion, where it holds still.
-  await shootPhase(duda, "room--reconnecting-pill-tick-3of8", 0.3);
-  await shootPhase(duda, "room--reconnecting-pill-tick-6of8", 0.7);
+  // The pill's tick in motion: its square turns 45° a step, so it has two looks, upright
+  // (the shot above, animations at their start) and a diamond, held here at its first step;
+  // then two frames under reduced motion, where it holds still, upright.
+  await shootPhase(duda, "room--reconnecting-pill-tick-diamond", 0.15);
   await duda.emulateMedia({ reducedMotion: "reduce" });
   await shootTimed(duda, "room--reconnecting-pill-reduced-motion", "room--reconnecting-pill-reduced-motion-450ms", 450);
   await duda.emulateMedia({ reducedMotion: null });
