@@ -6,7 +6,7 @@ Spec: [User Stories — Web Audio SFX](../spec.md#web-audio-sfx-prototype-gated)
 
 Blocked by: None (can start immediately)
 
-Status: ready-for-human
+Status: resolved
 
 - [ ] Standalone throwaway HTML page synthesizes all four candidate UI cues (hover/move tick, confirm chime/snap, cancel/back swipe, CRT static channel pop) using only the Web Audio API with zero `.mp3`/`.wav` assets
 - [ ] Includes a simple volume control, rapid-trigger test (simulating moving down a menu list), and a background audio test track toggle so the owner can judge how subtle the cues feel alongside someone else's shared game audio
@@ -25,3 +25,5 @@ Status: ready-for-human
 Checked in Chromium with Playwright: every cue, the sequence, the rapid and stress tests with the track playing, and the menu keys all ran with no console errors. Live nodes peaked at 80 and went back to 0 once sound stopped.
 
 Still needed: the owner's go/no-go after listening. Record it here, then unblock ticket 11 or close it as `wontfix`.
+
+**Owner's decision (2026-12-08): no-go for now; menu sounds are future work.** The owner listened to the prototype and does not like how the cues sound as they are. No SFX enters this spec: ticket 11 closes as `wontfix`, deferred rather than rejected. The prototype stays in `sfx-prototype/` as the starting point if menu sounds come back as a later effort, which would begin with a new listening round.
