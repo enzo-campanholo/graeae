@@ -44,3 +44,47 @@ Notes for others:
 - **Ticket 06:** the avatar menu hides any stamp under `[data-slot=bar-header]` or `[data-slot=room-ribbon]` while it is open; the room ribbon's CH-01 stamp needs to live under one of those. The menu (6px under the avatar, 34px items) now covers the "Not here" heading entirely instead of half; with 06's 42px party rows it should end clear of it.
 - **Ticket 07's tooltip note:** tooltips keep the §7 ink chip already in `primitives.css`; nothing changed here.
 - **Self-critique pass:** the Usage key's "used" swatch stayed lime while the bar turned amber or red past a line. It now takes the bar's colour; the Usage shots were taken again. `zoom/` holds the wipe strip (owner opens at start, mid, end and settled; section change and room entry at mid; reduced motion), the confirm's cursor on Cancel, the HUD past 80% and past 95%, the invite rows' actions, You's Appearance focus and the avatar menu by keyboard. `pnpm pixels dupes` on the folder lists only allowlisted pairs.
+
+**Fix round 1 handoff (gate round 2).** Evidence: `~/.t3/persona4-work/08/round-2/` (Dark beside Persona 4, `index.html`). `zoom/` has one close-up per fixed region, numbered by the brief's items (`1-`…`5-`), plus the motion frames (`6-`) and You's (`7-`). `pnpm pixels dupes` on the folder: only allowlisted pairs.
+
+Fixed, in the brief's order:
+1. **Usage contrast.** A projection past the budget is ink on an orange badge keylined in ink (`zoom/1-*`). The notes under the HUD and the statement are `#5E520C`: 7.2:1 measured on the yellow (`pnpm pixels contrast`).
+2. **Owner nav and rows.**
+   - Hover is a white band with a 6px ink tab, wiping in (`2-row-hover-*`).
+   - Nav focus is a slanted white selection plate with a red tab, behind the label. It is no outline and no chevron; the chevron and the larger size still mark the current section (`2-nav-focus-*`).
+   - Row focus is a 3px ring cut to the row's slant (an even-odd clip-path polygon on `::after`): ink round a white band, yellow inside the picked ink bar (`2-row-focus-ring*`).
+3. **People inspector in pt-BR.**
+   - The nameplate wraps a long name to two lines.
+   - A device's "Último uso…" line wraps under its name.
+   - The foot's slabs sit 16–18px apart, so Remove's focus ring is clear of "Deixar entrar de novo"'s offset (`3-*`).
+4. **Avatar menu.** In the room's bar header it opens to the right of the avatar, out over the stage, top level with the avatar and 22px from it. It no longer covers the party or "Not here"/"Ausentes" (`4-*`). This is placement only (`YouMenu` gained `align` and `offset` props); the bar is untouched. The list of rooms and the rail open as before.
+5. **Action colours.**
+   - The Persona 4 confirm's action is always red text, white on red under the cursor, so Raise matches Remove (`5-raise-*`).
+   - The inspector's device Forget is You's white ink-keyed text slab (`data-action="forget"`, `5-inspector-forget-white-slab`).
+
+New evidence (all in `scripts/capture/overlays.capture.ts`):
+- **You:**
+  - the inline Forget ask: `you--p4-forget-ask`, `-pt`;
+  - the device-link card: `you--p4-device-link`, `-pt`;
+  - segmented hover: `you--p4-segment-hover`.
+- **Owner:**
+  - Usage field hover and focus, Save focus and hover: `owner--p4-usage-field-*`, `-save-*`;
+  - focus on the current nav item: `owner--p4-nav-focus-current`;
+  - focus on the picked row: `owner--p4-people-focus-picked`;
+  - Rooms picked, copy hover, rename focus, renaming, en and pt-BR: `owner--p4-rooms-*`;
+  - Invites' pending-row controls in pt-BR: `owner--p4-invites-focus-pt`.
+- **Confirms:** the Raise confirm with the cursor on Raise, and in pt-BR: `confirm--p4-raise-*`.
+- **Motion:**
+  - You opening at start/mid/end/settled: `wipe--you-opens-*`;
+  - room entry with Lupe's webcam on air: `wipe--room-live-*`;
+  - a watched picture as You opens over it: `wipe--watching-you-opens-start|mid`;
+  - entrance mid-frames: `confirm--p4-entrance-mid`, `avatar-menu--p4-entrance-mid`, `owner--p4-stagger-mid`, `owner--p4-hover-wipe-mid`;
+  - their reduced-motion stills: `*-reduced-motion`, taken at the same moment and already settled.
+- **A dupes allowlist entry:** "You" settled after its wipe = opened under reduced motion = at rest.
+
+Notes:
+- **The watched picture on the fakes.**
+  - The fake media server sends no frames, so the watched tile is its own teal ground with a camera glyph. `wipe--watching-you-opens-start` shows the tile untouched ahead of the chevrons, and the static only behind them.
+  - Room entry can't show a watched picture: the picture arrives after the 240ms wipe has gone.
+  - I didn't drive the samples' server for this: a real picture under a wipe would need a stage sample that plays one, which no sample does yet.
+- **Bible:** `07-overlays.md` (the avatar menu row, the choreography line, and a new "Fix round 1" list) and `05-motion.md` (the hover band) now hold the rules these fixes changed.
