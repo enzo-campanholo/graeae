@@ -6,13 +6,13 @@ Spec: [Testing Decisions](../spec.md#testing-decisions).
 
 Blocked by: 05, 06, 07, 08, 09
 
-Status: ready-for-agent
+Status: resolved
 
-- [ ] Screenshot capture harness supports capturing Persona 4 across every surface and state at both 1920x953 and 1366x768 with a generated contact sheet
-- [ ] Comprehensive Seam 2 browser journeys verify Persona 4 end-to-end in both English and Brazilian Portuguese: switching from avatar menu and "You", reload persistence with no flash, live bilingual copy switching, room bar & rail collapse, watching/focusing shares with undistorted 16:9 aspect ratio and non-overlapping controls, overlays & dialogs, reduced motion, and clean return to Dark/Light/Match system
-- [ ] Navigation performance check (`pnpm perf`) passes with Persona 4 active (no loading-state flashes or regressions from CRT wipes or overlays)
-- [ ] `pnpm typecheck`, `pnpm lint`, and `pnpm test` all pass with zero regressions in default Dark/Light journeys
-- [ ] Holistic dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review the full-app Persona 4 contact sheet across all surfaces at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([every section](../design-bible/README.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
+- [x] Screenshot capture harness supports capturing Persona 4 across every surface and state at both 1920x953 and 1366x768 with a generated contact sheet
+- [x] Comprehensive Seam 2 browser journeys verify Persona 4 end-to-end in both English and Brazilian Portuguese: switching from avatar menu and "You", reload persistence with no flash, live bilingual copy switching, room bar & rail collapse, watching/focusing shares with undistorted 16:9 aspect ratio and non-overlapping controls, overlays & dialogs, reduced motion, and clean return to Dark/Light/Match system
+- [x] Navigation performance check (`pnpm perf`) passes with Persona 4 active (no loading-state flashes or regressions from CRT wipes or overlays)
+- [x] `pnpm typecheck`, `pnpm lint`, and `pnpm test` all pass with zero regressions in default Dark/Light journeys
+- [x] Holistic dual-judge visual gate passed in round 1 (`~/.t3/persona4-work/10/round-1/`): GPT 6.2 Sol 9.4 / 9.2, Opus 5.5 9 / 9: both GPT 6.2 Sol (high) and Opus 5.5 (high) review the full-app Persona 4 contact sheet across all surfaces at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([every section](../design-bible/README.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
 ## Comments
 
@@ -146,3 +146,19 @@ Evidence both round-5 judges missed, for this ticket's capture pass: a long memb
 - The covered page's hidden loading states are Persona 4 only (see Perf).
 
 Bible: §4 (the equalizer), §7 Stage (the glyph, the narrow caption with a tag, the pill lane, the quality menu rows, the standby's channel), §7 Room (the ▼ tab, the heading's cut), §7 Pages and marks (the count, the dead channel, the loading tiles, the gear), and §7 Overlays ("Polish (ticket 10)": the inspector's head, tooltips and foot, Remove's hover, the pt-BR nav, the page under).
+
+**Closing note (ticket 10).** The holistic dual-judge gate passed in round 1 and the ticket is resolved. Scores are Persona 4 Golden authenticity / UI craft: GPT 6.2 Sol 9.4 / 9.2, Opus 5.5 9 / 9. Verdicts: `~/.t3/persona4-work/10/round-1/judge-gpt.md` and `judge-opus.md`.
+
+Tests at the closing commit 0ed3980: `pnpm typecheck` and `pnpm lint` clean; `pnpm test` 604 Vitest and 115 Playwright. `pnpm perf` with Persona 4: 20 moves, no loading-state flash, and clean at `GRAEAE_PERF_RTT=60` after the fix.
+
+Not deployed, per the ticket: the spec's one deploy follows on the integration branch (`feat/persona4-theme`), after the code review.
+
+**The judges' non-blocking notes go to the code-review fix round that follows.**
+
+1. At 1366 the Rooms-list equalizer's fifth column fades into the field, so four read; keep the fade but let all five read (both).
+2. Invite pt-BR long name under keyboard focus: the heading's "g" nearly meets the CTA's focus ring; about 6-8px more room above the ring (GPT).
+3. The stage tile's truncated long name at 1366 ("Ed...") uses a mid-height ellipsis rather than the baseline one the Rooms list uses (Opus); consider a full-name reveal on the caption (GPT).
+4. The inspector's Copy link and Rename tooltips touch the window's top edge at 1366, cutting their 2px ink rim to 1px (Opus).
+5. pt-BR mixes "transmitir" and "compartilhar" within one view, in strings outside the Bible's copy table (Opus).
+6. The capture `owner--p4-rooms-picked-pt` shows Rename focused with its tooltip, which a picked-row shot should not (Opus).
+7. Missing evidence, noted and not deducted: Remove focused at the inspector foot; motion clips beyond stills; the rail's avatar menu open (Opus).
