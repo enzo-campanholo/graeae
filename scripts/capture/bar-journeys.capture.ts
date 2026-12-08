@@ -6,7 +6,7 @@
 // listed is stored, as a member's choice, so Persona 4's copy shows with it.
 
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import type { CreateInviteAnswer, RoomsAnswer } from "../../src/shared/api.ts";
+import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
@@ -49,12 +49,6 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   const ownerContext = await newBrowser(browser, baseURL);
   const owner = await ownerContext.newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
-  // Setup lands in the only room, or on the list once journeys.capture.ts has made a second.
-  await expect(owner).not.toHaveURL(/\/setup/);
-  const { rooms } = (await (await ownerContext.request.get("/api/rooms")).json()) as RoomsAnswer;
-  const first = rooms.find((each) => each.name === "First room");
-  expect(first, "the first room is gone").toBeDefined();
-  await owner.goto(`/r/${first!.address}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const room = owner.url();
   const stage = stageOf(owner);
