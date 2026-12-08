@@ -33,6 +33,10 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // rest is frozen in; each alone may, but never both, since they are half a blink apart.
   ["room--sample-three", "bar--blink-now"],
   ["room--sample-three", "bar--blink-600ms"],
+  // The reconnecting pill under reduced motion (journeys.capture.ts), two frames 450ms
+  // apart: nothing moves, so they match each other and the pill shot with its animations
+  // frozen at their start.
+  ["room--reconnecting-pill", "room--reconnecting-pill-reduced-motion", "room--reconnecting-pill-reduced-motion-450ms"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];

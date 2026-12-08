@@ -8,7 +8,7 @@ import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/s
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot as shootIn, SIZES, THEMES, type ShootOptions } from "./shoot.ts";
+import { shoot as shootIn, shootPhase, shootTimed, SIZES, THEMES, type ShootOptions } from "./shoot.ts";
 
 /**
  * The journey is driven in Dark, whichever themes it shoots: each shot is taken in the
@@ -248,6 +248,13 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   dudaLine.online = false;
   await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
   await shoot(duda, "room--reconnecting-pill");
+  // The pill's tick in motion: two phases of its eight-step turn, then two frames under
+  // reduced motion, where it holds still.
+  await shootPhase(duda, "room--reconnecting-pill-tick-3of8", 0.3);
+  await shootPhase(duda, "room--reconnecting-pill-tick-6of8", 0.7);
+  await duda.emulateMedia({ reducedMotion: "reduce" });
+  await shootTimed(duda, "room--reconnecting-pill-reduced-motion", "room--reconnecting-pill-reduced-motion-450ms", 450);
+  await duda.emulateMedia({ reducedMotion: null });
   await expect(hereOf(owner).getByRole("button", { name: /^Duda/ })).toContainText("· reconnecting", { timeout: 20_000 });
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--member-reconnecting");

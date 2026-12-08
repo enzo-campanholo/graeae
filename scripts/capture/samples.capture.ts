@@ -180,6 +180,14 @@ test.describe("in Brazilian Portuguese", () => {
     await first.getByRole("button", { name: /^Focar / }).click();
     await page.mouse.move(0, 0);
     await shoot(page, "room--sample-focus-ptbr");
+
+    // A long name cut on a narrow tile beside the longest tags, "sem som" and "só imagem".
+    await open(page, "/r/den", "busy-long");
+    await expect(stage.getByRole("figure")).toHaveCount(7);
+    await page.mouse.move(0, 0);
+    await shoot(page, "room--sample-long-ptbr");
+    const eduardo = stage.getByRole("figure").filter({ hasText: "Eduardo" });
+    await shoot(page, "room--sample-long-hover-ptbr", { redo: () => eduardo.hover() });
   });
 });
 

@@ -8,53 +8,8 @@
 //   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
 //     pnpm capture --project bar --project bar-journeys
 
-import { join } from "node:path";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { applyTheme, DIR, fontsLoaded, shoot, SIZES, THEMES } from "./shoot.ts";
-
-/**
- * The page in Persona 4 at each size with every animation held at `at` of its first cycle
- * (0 to 1): shoot() freezes an animation at its start, which shows one phase of a blink
- * only. Skipped when Persona 4 is not among the themes being shot.
- */
-async function shootPhase(page: Page, name: string, at: number) {
-  if (!THEMES.includes("persona4")) return;
-  for (const size of SIZES) {
-    await page.setViewportSize(size);
-    await applyTheme(page, "persona4");
-    await fontsLoaded(page);
-    await page.waitForTimeout(350);
-    // As strings: the capture scripts are typed without the DOM's library.
-    await page.evaluate(`for (const animation of document.getAnimations()) {
-      animation.pause();
-      animation.currentTime = (Number(animation.effect?.getTiming().duration) || 0) * ${at};
-    }`);
-    await page.screenshot({ path: join(DIR, `${name}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
-    await page.evaluate(`document.getAnimations().forEach((animation) => animation.play())`);
-  }
-  await page.setViewportSize(SIZES[0]);
-  await applyTheme(page, THEMES[0]!);
-}
-
-/**
- * Two frames of the page in Persona 4 at each size, `gap` ms apart in real time, the
- * animations running: what a blink does over half its period, or, under reduced motion,
- * that nothing moves. Skipped when Persona 4 is not among the themes being shot.
- */
-async function shootTimed(page: Page, first: string, second: string, gap: number) {
-  if (!THEMES.includes("persona4")) return;
-  for (const size of SIZES) {
-    await page.setViewportSize(size);
-    await applyTheme(page, "persona4");
-    await fontsLoaded(page);
-    await page.waitForTimeout(350);
-    await page.screenshot({ path: join(DIR, `${first}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
-    await page.waitForTimeout(gap);
-    await page.screenshot({ path: join(DIR, `${second}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
-  }
-  await page.setViewportSize(SIZES[0]);
-  await applyTheme(page, THEMES[0]!);
-}
+import { shoot, shootPhase, shootTimed, SIZES, THEMES } from "./shoot.ts";
 
 /** The bar's list of people scrolled to its end. */
 async function toTheEnd(page: Page) {
@@ -214,6 +169,14 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   await shoot(paired, "bar--own-paired");
   // On the laptop the list scrolls: scrolled to its end, Fê whole, and no ▼ tab.
   await shoot(paired, "bar--own-paired-end", { sizes: [SIZES[1]], redo: toTheEnd });
+  // Scrolled partway: the rows cut whole at either edge, and the ▼ tab while one lies below.
+  await shoot(paired, "bar--own-paired-partway", {
+    sizes: [SIZES[1]],
+    redo: async (page) => {
+      await page.mouse.move(1200, 900);
+      await page.evaluate(`(() => { const list = document.querySelector('[data-slot="bar-people"]'); list.scrollTop = Math.round((list.scrollHeight - list.clientHeight) / 2); })()`);
+    },
+  });
   await paired.context().close();
 
   // Portuguese: the longer share buttons and headings.
