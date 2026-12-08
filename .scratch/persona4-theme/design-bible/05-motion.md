@@ -32,4 +32,4 @@ Measured at 10 fps off R28, R29 and R39, and the 1080p60 menu capture:
 
 **Reduced motion:** every animation and transition goes to `none` and the wipe never mounts.
 
-**Lists (ticket 08):** a section's rows (owner rows, the usage statement, You's rows) come in one after another as the section mounts, each over 180ms (`--p4-ease-snap`) from `translateX(-16px)` and transparent, 24ms behind the one above, the first eight only; an owner row's hover is a yellow band wiping in from the left (`scaleX`, 140ms). Both go under reduced motion.
+**Lists (ticket 08):** a section's rows (owner rows, the usage statement, You's rows) come in one after another as the section mounts, each over 180ms (`--p4-ease-snap`) from `translateX(-16px)` and transparent, 24ms behind the one above, the first eight only; an owner row's hover is a white band with a 6px ink tab wiping in from the left (`scaleX`, 140ms; a yellow band on the yellow sheet did not show, gate round 1). Both go under reduced motion.

@@ -174,7 +174,7 @@
     position: absolute;
     inset: 8px 6px 8px 14px;
     z-index: -1;
-    background: linear-gradient(90deg, var(--p4-red) 0 10px, var(--p4-white) 10px);
+    background: linear-gradient(90deg, var(--p4-red) 0 22px, var(--p4-white) 22px);
     clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
     box-shadow: none;
   }
