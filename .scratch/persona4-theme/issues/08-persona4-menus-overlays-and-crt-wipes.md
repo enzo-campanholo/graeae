@@ -88,3 +88,48 @@ Notes:
   - Room entry can't show a watched picture: the picture arrives after the 240ms wipe has gone.
   - I didn't drive the samples' server for this: a real picture under a wipe would need a stage sample that plays one, which no sample does yet.
 - **Bible:** `07-overlays.md` (the avatar menu row, the choreography line, and a new "Fix round 1" list) and `05-motion.md` (the hover band) now hold the rules these fixes changed.
+
+**Fix round 2 handoff (gate round 3).** Evidence: `~/.t3/persona4-work/08/round-3/` (Dark beside Persona 4, `index.html`). `zoom/` has one close-up per fixed region, numbered by the brief's items (`1-`…`7-`), plus the avatar menu's new placements (`8-`). `pnpm pixels dupes` on the folder: only allowlisted pairs. The branch has `feat/persona4-theme` at 098e15a (ticket 09) merged in.
+
+1. **A confirm's cursor, however it opened.**
+   - What was wrong: the cursor was `:focus`, and the journey's shots are driven in Dark, then flipped to Persona 4. The flip swapped the grey buttons for the choice bar, and the focus went with them.
+   - The cursor is now a state, `data-cursor`, on the choice that holds it. It is drawn whether or not the focus is there, so a click on the box's words no longer takes it away, and it follows the focus between the choices.
+   - Cancel also takes the focus whenever the choice bar appears in an open confirm.
+   - Shots, all with the ▶ ink plate on Cancel:
+     - `owner--untick-confirm`, `owner--removal-modal` and `owner--raise-confirm`, at both sizes;
+     - new: `confirm--p4-untick-pointer`, `-pt`, opened by a pointer click on the checkbox.
+   - `confirm--p4-raise` and `confirm--p4-remove` are opened by pointer too (Save's and Remove's clicks).
+   - Close-ups: `1-*`.
+2. **The picked room's number.**
+   - The number is now ink on the yellow tile, **15.22:1** (`2-picked-room-channel-tile-pt-1366`).
+   - With ticket 09 in, the room is now 3rd (an odd row), which showed an older bug: the odd rows' pale banding beat the picked ink bar. The banding now skips the picked row.
+   - The owner's tile is now ticket 09's little screen from the list of rooms (`pages.css` already reached it), so a room wears one number plate wherever it is listed.
+3. **Reduced-motion hover.**
+   - What was wrong: the rule that turns the band's transition off under reduced motion was less specific than the band's own rule (its `:not([aria-current])`), so the wipe still played and the still caught it mid-way.
+   - Under reduced motion the finished white band and its ink tab are there at once: `#FEFDEE` at the row's far end (`3-*`).
+   - New test: under reduced motion, no transition runs on hover.
+4. **Rename.**
+   - At every size the name takes the inspector's whole width, with Save and Cancel under it: "Movie night" is whole in pt-BR at 1366 (`4-rename-pt-1366`).
+   - The address wraps rather than being cut, in the well and in the rename's note (`4-address-well-pt-1366`).
+5. **Device link.**
+   - A paper card with a 2px ink keyline and a 6px hard ink offset.
+   - The link is in Chakra, in a white well, at 8.46:1 (`5-*`).
+6. **Owner nav.**
+   - The current name ends at least 8px inside the warm centre: "Pessoas" at 1366 and 1920, and "Convites" and "Invites" too.
+     - It is tracked to -0.035em, then squeezed across, never down: `fit-label.ts` measures the warm centre the band's `::before` draws and sets `--fit`.
+     - Its height stays, so it is still more than 1.3× the other labels.
+     - New tests: pt-BR at both sizes and en at 1366, every section.
+   - The focus plate hugs the label and starts clear of the chevron, with a narrow red tab: `6-nav-focus-plate-1366`, `6-nav-focus-current-1920`.
+   - Hover: the label steps right and a white bar with an ink keyline sweeps in under it (`6-nav-hover-1366`). The current label takes no bar.
+   - The nav's font-size and step transitions are now off under reduced motion as well.
+7. **Remove's ring.**
+   - The foot's slabs are now 26px apart in a column and 28px in a row. The ring, 10px out, keeps well over 7px clear of "Deixar entrar de novo"'s offset (`7-inspector-remove-ring-gap-pt-1366`).
+   - `owner--p4-people-pt` is shot with the focus back on Remove after Escape.
+
+New evidence:
+- the avatar menu from the list of rooms (`avatar-menu--p4-list`: down from the avatar at the top right);
+- the avatar menu from the folded rail (`avatar-menu--p4-rail`: right, over the stage; `8-*`).
+
+A dupes allowlist entry: under reduced motion, People reached from Invites is now the same picture as the owner page opened there. With the nav's own transitions now off too, nothing differs.
+
+Bible: `07-overlays.md` has the confirm's cursor rule, the nav focus line and the inspector's foot gap rewritten, and a new "Fix round 2" list (the nav label fit and hover, Rooms, the device link, the reduced-motion specificity).
