@@ -81,3 +81,61 @@ Status: ready-for-agent
   - a row's on-air tag moved to the name's line, so present names get the full width;
   - card paragraphs wrap balanced, so pt-BR's remember line leaves no word alone.
   Close-ups in `zoom/` show a focused row with its tile, a hovered row, the heading with its stamp, the equalizer, the card's band, the invite's button under the pointer, setup's secrets and focused button, the small standby set and the night's glints.
+
+**Handoff (ticket 09, round 2).** This round follows fix brief 1 (round 1: GPT 8.5/8.3, Opus 8.5/8.5). The screenshots are in `~/.t3/persona4-work/09/round-2/` (`index.html`, Dark beside Persona 4, both sizes; a close-up of each fixed region in `zoom/`). The Bible records the changes: [§7, Pages and marks](../design-bible/07-pages-and-marks.md) (both rows), [§4](../design-bible/04-geometry.md) (the equalizer's scale; the needle flare, new) and [§8](../design-bible/08-copy.md) (the `CH-00` stamp).
+
+**Fixed, in the brief's order.**
+
+1. **Long room names.**
+   - From 1600px wide the column grows to `min(1040px, 70vw)`, so at 1920 "Sunday movie night with the whole crew and their cousins" fits on one line.
+   - Where a name still cannot fit (1366), it takes a second line, with the on-air plate pinned to the first. Past two lines it is cut.
+   - The type size and the bold count are unchanged. Rows are `min-height`, so a two-line row grows.
+2. **Invite keyboard ring.** `primitives.css` scales the ring's slant by a 36px slab. The card's slabs are 54px and 42px tall, so their rings now scale by their own height (`--p4-h`, in `pages.css`). Both legs run parallel at an even width, and the orange offset stays. The slab's line below has 8px more room, so the ring never touches it.
+3. **The ellipsis.** "P4 Ellipsis" is a `@font-face` with Chakra Petch's 700 file for U+2026 only. It leads the room name's and present line's font stacks, so a cut ends on baseline dots.
+4. **Missing secrets.** They are upright Chakra tags in ink on pale-2, with a 2px ink keyline and a red lamp each. There is no slant and no yellow on ink.
+5. **The glints.** They are redrawn as needle flares: a 1 : 0.6 vertical axis and hairline arms, in four sizes (190/96/52, and 22–26px). The two big ones sit in opposite corners.
+6. **The night's interference.**
+   - The streaks and scanlines are one faint layer, masked so they fade out towards the middle.
+   - Most of the ground is now the flat gradient, with the vignette kept.
+7. **The equalizer.** It is `clamp(530px, 33.9vw, 650px)` wide with the SVG's own aspect: 120×38 lozenges at 1920 and about 100×32 at 1366. The left fade is kept.
+8. **Idle rows.**
+   - At rest a channel is only its slanted pale face: no keyline, no offset, 10px apart.
+   - Hover adds the 2px ink keyline, a 6px offset, the white face, the lift and the underline.
+   - Keyboard focus is the ink plate on its orange offset.
+   - The silhouette, the tiles and the two states' contrast are unchanged.
+9. **Polish.**
+   - Nothing here's band has `CH-00` at the right.
+   - The tiles' grey ring is now a 1.5px white keyline.
+   - Both card buttons are italic Barlow 800. The invite keeps the name's case; setup's is in capitals.
+   - The row names were already M PLUS Rounded 1c 800 (`--display`), as §7 says.
+
+**Evidence the round-1 judges missed** (each `.dark.` and `.persona4.` at both sizes):
+
+- `invite--long-name` and `invite--long-name-keyboard`, each also `-ptbr`. The name is "Maria Eduarda de Albuquerque Vasconcelos", 40 characters, the limit. Past about 26 characters the label sets on two balanced lines of an 80px slab (`data-long` on the button; the slab's slant and ring scale with it).
+- `rooms--empty` and `rooms--empty-ptbr`. With no room, Persona 4 shows one dashed dead channel ("CH --", "No channels yet" / "Nenhum canal ainda"). Dark still shows only the heading; see `## Not yet known`.
+- `rooms--many` and `rooms--many-ptbr`: 14 rooms, more than the window holds.
+- `rooms--sample-ptbr`.
+- `invite--refused`: an invite the instance refuses is Nothing here, by design. The pair is allowed in `scripts/capture/dupes.ts`, since the Dark shots match `nothing-here--stranger`.
+- `rooms--loading` (`?sample=loading`) shows three fainter channel faces. `setup--working` shows the bare `Loading` mark on the night. The invite's loading is the same component, and the samples' server refuses an invite address from the first frame, so `setup--working` stands for both.
+
+**Checks.**
+
+- `pnpm test`: 604/604 Workers tests and 97/97 Playwright tests.
+- `pnpm typecheck` and `pnpm lint` are clean.
+- Dark: the shared pages changed only by data attributes, the `?sample` variants and a Persona-4-only branch.
+- `pnpm capture` (Dark and Persona 4): 488 shots, exit 0. `pnpm pixels dupes` finds only the allowed pairs.
+
+**Close-ups in `zoom/`**, all Persona 4:
+
+| Fix | Shot and region |
+| --- | --- |
+| 1, long name | `rooms--busy-hover` 1920, one line; `rooms--busy-keyboard` 1366, two lines |
+| 2, ring | `invite--entry-keyboard` 1366; `invite--long-name-keyboard-ptbr` 1366 |
+| 4, tags | `setup--secrets-missing` 1920, at 3× |
+| 5, flares | `nothing-here--stranger` 1920, the top-left and bottom-right flares |
+| 6, streaks | `nothing-here--stranger` 1920, the left edge |
+| 7, equalizer | `rooms--busy` 1920 and 1366, at 1× (the whole block) |
+| 8, rows | `rooms--busy-hover` 1920 (idle around hover); `rooms--busy-keyboard` 1366 (focus over idle) |
+| 9, polish | Nothing here's band (`CH-00`); a tile at 4×; setup's italic button |
+
+No captured state cuts a name, since every sample name fits in two lines. So the ellipsis (fix 3) has no close-up; only a 41+ character name or a long present list in a narrow window would show it.
