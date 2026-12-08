@@ -328,10 +328,10 @@
     border-radius: 0;
     color: inherit;
   }
-  /* The follow button and your own link start 21px in: the followed row's slash, 7px wide
-     measured across (a 10px box slanted 3px, at 1px), ends 3.5px clear of the badge's outer ring (6.5px out). */
+  /* The follow button and your own link start 18px in: the followed row's slash, 7px wide
+     measured across (a 10px box slanted 3px, at 1px), leaves 4px of ink before the badge's ring. */
   [data-theme="persona4"] [data-slot="person-row"] :is(button, a):not([data-slot]) {
-    padding-left: 21px;
+    padding-left: 18px;
   }
   /* Reconnecting: the tag goes under the name, so RECONNECTING (RECONECTANDO) is always
      whole beside any name and two share cells; the badge spans both lines. */
@@ -432,7 +432,7 @@
      for 4.5:1 on every yellow of the field (5.2:1 at its deepest). */
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] {
     height: 38px;
-    padding-left: 21px;
+    padding-left: 18px;
     color: var(--p4-absent);
   }
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] > span {
