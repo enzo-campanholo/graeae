@@ -100,7 +100,7 @@ test("a member picks Persona 4 from the avatar menu, and the room is Persona 4 a
 
   // Dark first, as ever, with none of Persona 4's typefaces fetched.
   const bar = nina.getByRole("complementary", { name: "People" });
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible(); // base-copy: this page is on the baseline copy
   await expect(html).toHaveClass(/\bdark\b/);
   const dark = await looks(nina);
   expect((await persona4Fonts(nina)).fetched).toBe(false);
@@ -232,7 +232,7 @@ test("under Persona 4 the browser tab shows the TV mark, from the first load on,
   const iconSays = (href: string) => nina.evaluate(`fetch(${JSON.stringify(href)}).then((answer) => answer.text())`) as Promise<string>;
 
   const bar = nina.getByRole("complementary", { name: "People" });
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible(); // base-copy: this page is on the baseline copy
   const sisters = await tabIcon();
   expect(sisters).not.toBeNull();
 

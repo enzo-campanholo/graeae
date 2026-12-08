@@ -50,11 +50,11 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined, viewpo
     await expect(page).toHaveURL(room);
     await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
     if (shares.webcam) {
-      await inBar(page).getByRole("button", { name: "Share webcam" }).click();
+      await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: this page is on the baseline copy
       await expect(page.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
     }
     if (shares.screen) {
-      await inBar(page).getByRole("button", { name: "Share screen" }).click();
+      await inBar(page).getByRole("button", { name: "Share screen" }).click(); // base-copy: this page is on the baseline copy
       await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
       await expect(page.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
     }

@@ -49,9 +49,9 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
 
   // Dark, as ever: the glossary's words and no stamps.
   const bar = tais.getByRole("complementary", { name: "People" });
-  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
-  await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible(); // base-copy: this page is on the baseline copy
   await expectNoStamps(tais);
 
   // Persona 4 from the avatar menu: the room rewords at once, and the stage is a TV.
@@ -85,9 +85,9 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   // Escuro: the Portuguese glossary's words, and every stamp gone.
   await youPt.getByRole("radiogroup", { name: "Aparência" }).getByRole("radio", { name: "Escuro" }).click();
   await expect(tais.locator("html")).not.toHaveAttribute("data-theme");
-  await expect(barPt.getByRole("region", { name: "Aqui", exact: true })).toBeVisible();
-  await expect(barPt.getByRole("button", { name: "Compartilhar tela" })).toBeVisible();
-  await expect(tais.getByRole("heading", { name: "Ninguém está compartilhando ainda." })).toBeVisible();
+  await expect(barPt.getByRole("region", { name: "Aqui", exact: true })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(barPt.getByRole("button", { name: "Compartilhar tela" })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(tais.getByRole("heading", { name: "Ninguém está compartilhando ainda." })).toBeVisible(); // base-copy: this page is on the baseline copy
   await expectNoStamps(tais);
 
   // Persona 4 again in Portuguese, then back to English and Light: each in one step.
@@ -97,8 +97,8 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   await expect(bar.getByRole("region", { name: "Party", exact: true })).toBeVisible();
   await expect(tais.getByRole("heading", { name: "No signal yet.", exact: true })).toBeVisible();
   await you.getByRole("radiogroup", { name: "Appearance" }).getByRole("radio", { name: "Light" }).click();
-  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
-  await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible();
+  await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible(); // base-copy: this page is on the baseline copy
+  await expect(tais.getByRole("heading", { name: "No one is sharing yet." })).toBeVisible(); // base-copy: this page is on the baseline copy
   await expectNoStamps(tais);
 });

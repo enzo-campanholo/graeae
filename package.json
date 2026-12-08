@@ -14,7 +14,7 @@
     "deploy": "node scripts/deploy.mjs",
     "typecheck": "wrangler types --check && tsc -b && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings",
     "types:generate": "wrangler types",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-locators.ts",
     "test": "bash scripts/heavy.sh 'vite build --mode fake-media && vitest run && playwright test'",
     "test:browser": "bash scripts/heavy.sh 'vite build --mode fake-media && playwright test'",
     "capture": "bash scripts/heavy.sh 'vite build --mode fake-media && playwright test -c scripts/capture/capture.config.ts'",
