@@ -306,6 +306,8 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(raise).toBeVisible();
   await shoot(owner, "owner--raise-confirm");
   await raise.getByRole("button", { name: "Cancel" }).click();
+  // Gone before Escape, or a confirm still closing takes the key and the owner page stays.
+  await expect(raise).toHaveCount(0);
 
   await owner.keyboard.press("Escape");
   await expect(owner.getByRole("dialog", { name: "Owner" })).toHaveCount(0);

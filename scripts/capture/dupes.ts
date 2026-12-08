@@ -37,6 +37,10 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // apart: nothing moves, so they match each other and the pill shot with its animations
   // frozen at their start.
   ["room--reconnecting-pill", "room--reconnecting-pill-reduced-motion", "room--reconnecting-pill-reduced-motion-450ms"],
+  // 30% into the CRT wipe (overlays.capture.ts) the chevrons have revealed nothing of the
+  // overlay yet: opening the owner page and opening You both show the same room under the
+  // same chevrons, the menu and its tooltip already gone.
+  ["wipe--owner-opens-start", "wipe--you-opens-start"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];

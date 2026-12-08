@@ -338,6 +338,22 @@
       padding-right: 20px;
     }
   }
+  /* A narrow caption (four columns at 1366) with a tag has no room for the name, the kind's
+     word and the tag on one ribbon: "SÓ VÍDEO" or "SEM SOM" ran past the ribbon's end with
+     the name down to its first letter. The kind keeps its glyph, as in the strip (the
+     picture's name still says it), so the tag stays whole inside the ribbon and the name
+     keeps more of itself. */
+  @container p4-caption (width < 260px) {
+    [data-theme="persona4"] [data-slot="tile-kind"]:has([data-slot="tile-tag"]) [data-slot="tile-kind-word"] {
+      display: none;
+    }
+    /* Its nameplate's padding tightens too, on every narrow caption so a row's plates match:
+       the 18px right still holds the 12px slant, and the name gets 16px more. */
+    [data-theme="persona4"] [data-slot="tile-name"] {
+      min-width: calc(12px + 18px + 1.4em);
+      padding: 0 18px 0 12px;
+    }
+  }
 
   /* In the strip the caption is two lines, kept the same on every thumbnail: the ribbon
      (the name, the kind's glyph, the tags at the 12px floor), then the controls' line. */

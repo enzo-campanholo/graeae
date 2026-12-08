@@ -543,6 +543,11 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await shoot(owner, "you--p4-segment-hover", {
     redo: () => you.getByRole("radiogroup", { name: "Appearance" }).getByRole("radio", { name: "Light" }).hover(),
   });
+  // The same hover on a resting row, the keyboard's focus nowhere in it: Language's segments.
+  await owner.evaluate(`document.activeElement?.blur()`);
+  await shoot(owner, "you--p4-segment-hover-resting", {
+    redo: () => you.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { checked: false }).first().hover(),
+  });
   await owner.mouse.move(0, 0);
 
   // You's devices: the inline ask before forgetting this device, then the link for another.
@@ -593,6 +598,9 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await expect(menu).toHaveCount(0);
   // One size at a time, opened afresh for each, as for the keyboard's.
   for (const size of SIZES) {
+    // Opened by the pointer alone: the avatar, left focused by the keyboard, would hand its
+    // :focus-visible on to the item the menu focuses, and draw the keyboard's bar.
+    await owner.evaluate("document.activeElement?.blur()");
     await avatar.click();
     await expect(menu).toBeVisible();
     await speak(owner, "pt-BR");

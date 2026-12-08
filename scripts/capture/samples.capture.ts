@@ -51,6 +51,9 @@ test("the room, with pictures", async ({ page }) => {
     redo: async () => {
       await page.keyboard.press("Escape");
       await tile.hover();
+      // Opened by the pointer alone: the chip, left focused by the keyboard, would hand its
+      // :focus-visible on to the row the menu focuses, and draw the keyboard's bar.
+      await page.evaluate("document.activeElement?.blur()");
       await chip.click();
       await page.getByRole("menuitemradio", { name: "720p" }).hover();
     },
@@ -171,6 +174,7 @@ test.describe("in Brazilian Portuguese", () => {
       redo: async () => {
         await page.keyboard.press("Escape");
         await first.hover();
+        await page.evaluate("document.activeElement?.blur()");
         await first.getByRole("button", { name: /^Qualidade / }).click();
         await page.getByRole("menuitemradio", { name: "720p" }).hover();
       },
