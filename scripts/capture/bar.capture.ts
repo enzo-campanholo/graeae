@@ -12,6 +12,8 @@ import { expect, test, type Browser, type Locator, type Page } from "@playwright
 import { shoot, THEMES } from "./shoot.ts";
 
 const party = /^(Here|Party|Aqui|Equipe)$/;
+/** The bar, so a row is never confused with a stage control of the same name. */
+const people = (page: Page) => page.getByRole("complementary", { name: /^(People|Pessoas)$/ });
 
 async function openRoom(browser: Browser, baseURL: string | undefined, variant: string, locale = "en-US"): Promise<Page> {
   const context = await browser.newContext({ baseURL, locale, viewport: { width: 1920, height: 953 } });
@@ -59,7 +61,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   await shoot(busy, "bar--hover-shortcut", {
     redo: (page) => page.getByRole("group", { name: "Watch" }).getByRole("button").first().hover(),
   });
-  await shoot(busy, "bar--focus-row", { redo: focus((page) => page.getByRole("button", { name: "Bia", exact: true })) });
+  await shoot(busy, "bar--focus-row", { redo: focus((page) => people(page).getByRole("button", { name: "Bia", exact: true })) });
   await shoot(busy, "bar--focus-toggle", { redo: focus((page) => page.getByRole("complementary", { name: "People" }).getByRole("button", { name: /^(Stop watching|Watch) Bia's webcam$/ })) });
   await shoot(busy, "bar--hover-stop", { redo: (page) => stop(page).hover() });
   await shoot(busy, "bar--focus-stop", { redo: focus(stop) });
@@ -78,12 +80,12 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   const one = await openRoom(browser, baseURL, "one");
   // At rest it is room--sample-one (samples.capture.ts).
   await shoot(one, "bar--hover-toggle", { redo: (page) => page.getByRole("button", { name: "Watch Bia's screen" }).hover() });
-  await shoot(one, "bar--hover-followed", { redo: (page) => page.getByRole("button", { name: "Caio", exact: true }).hover() });
+  await shoot(one, "bar--hover-followed", { redo: (page) => people(page).getByRole("button", { name: "Caio", exact: true }).hover() });
   await shoot(one, "bar--focus-followed", {
     redo: async (page) => {
       await page.mouse.move(1200, 900);
       await page.keyboard.press("Shift");
-      await page.getByRole("button", { name: "Caio", exact: true }).focus();
+      await people(page).getByRole("button", { name: "Caio", exact: true }).focus();
     },
   });
   await one.context().close();

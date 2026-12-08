@@ -312,9 +312,11 @@
   [data-theme="persona4"] [data-slot="person-row"] :is(button, a):focus-visible {
     outline-offset: -3px;
   }
-  /* On the followed row's ink plate the ring is yellow, so focus still reads apart from follow. */
+  /* On the followed row's ink plate the ring is yellow and wholly on the plate (inset 2px),
+     so focus still reads apart from follow. */
   [data-theme="persona4"] [data-slot="person-row"][data-person="followed"] button:focus-visible {
     outline-color: var(--p4-yellow);
+    outline-offset: -6px;
   }
 
   /* Present (and you): a pale plate that starts under the badge's centre, a 3px orange
