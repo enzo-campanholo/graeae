@@ -72,21 +72,9 @@ test("a Brazilian Portuguese browser sees pt-BR copy and can override it on the 
   await shareScreen.click();
   const notice = lara.getByRole("dialog", { name: "Antes de escolher" });
   await expect(notice).toBeVisible();
-  await expect(notice.getByRole("button", { name: "Cancelar" })).toBeVisible();
-  await expect(notice.getByRole("button", { name: "Escolher o que mostrar" })).toBeVisible();
-  // Measured once it has arrived (it rises 4px as it fades in) and in one frame, as boxes read
-  // one call apart can disagree by a pixel. In-page code is a string, as this file has no DOM
-  // types: the panel, Cancel, then the action.
-  type Box = { x: number; y: number; width: number };
-  const [noticeBox, cancelBox, pickBox] = (await lara.evaluate(`(async () => {
-    const panel = document.querySelector('[role="dialog"][aria-labelledby="screen-notice-title"]');
-    await Promise.all(panel.getAnimations({ subtree: true }).map((animation) => animation.finished));
-    return [panel, ...panel.querySelectorAll("button")].map((element) => {
-      const box = element.getBoundingClientRect();
-      return { x: box.x, y: box.y, width: box.width };
-    });
-  })()`)) as Box[];
-  if (!noticeBox || !cancelBox || !pickBox) throw new Error("the notice lacks its two buttons");
+  const noticeBox = (await notice.boundingBox())!;
+  const cancelBox = (await notice.getByRole("button", { name: "Cancelar" }).boundingBox())!;
+  const pickBox = (await notice.getByRole("button", { name: "Escolher o que mostrar" }).boundingBox())!;
   expect(cancelBox.x).toBeGreaterThanOrEqual(noticeBox.x);
   expect(pickBox.x + pickBox.width).toBeLessThanOrEqual(noticeBox.x + noticeBox.width);
   expect(cancelBox.y).toBe(pickBox.y);

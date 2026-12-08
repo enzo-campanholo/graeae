@@ -29,6 +29,7 @@
   import { theme } from "$lib/theme.svelte.js";
   import StageChoice from "./StageChoice.svelte";
   import Standby from "./Standby.svelte";
+  import { channelNumber } from "../../../themes/persona4/channel.js";
 
   let {
     shares,
@@ -67,18 +68,19 @@
   } = $props();
 
   const labels = $derived(shareLabels(sharing));
-  const stamp = $derived(`CH-${String(channel ?? 1).padStart(2, "0")}`);
+  const stamp = $derived(`CH-${channelNumber(channel ?? 1)}`);
 
   // The panel a share button opens hangs under the buttons, out of the flow, its height its
   // words' (the browser's notice, the hand-over offer, each locale). Persona 4's standby set
   // makes room for it as it does for the cards, from this measure, so the panel's buttons
-  // stay above the window's bottom.
+  // stay above the window's bottom. Other appearances hang the panel as it comes, so only
+  // Persona 4 measures it.
   let choices = $state<HTMLElement | null>(null);
   let note = $state(0);
 
   $effect(() => {
     const host = choices;
-    if (!host) return;
+    if (!host || !theme.persona4) return;
     const panel = () => host.querySelector<HTMLElement>(':scope > [data-slot="foot-panel"]');
     const sized = new ResizeObserver(() => (note = panel()?.offsetHeight ?? 0));
     // A panel opened, closed or swapped: watch the one there is.

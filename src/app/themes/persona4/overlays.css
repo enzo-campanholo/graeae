@@ -261,6 +261,11 @@
     background: var(--p4-ink-2);
     box-shadow: 5px 5px 0 var(--p4-yellow);
   }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] [data-slot="owner-nav"] [data-slot="usage-meter"] {
+      transition: none;
+    }
+  }
   [data-theme="persona4"] [data-slot="usage-meter"] > div:first-child {
     font: italic 800 16px/1 var(--p4-cond);
     text-transform: uppercase;
@@ -1136,8 +1141,10 @@
     [data-theme="persona4"] [data-slot="owner-row"] {
       min-height: 52px;
     }
+    /* 24px above: a picked room's Copy link and Rename tooltips open over the card's top
+       edge, and keep their 2px ink rim whole inside the window. */
     [data-theme="persona4"] [data-slot="owner-sheet"] [data-slot="inspector"] {
-      margin: 20px 22px 70px 12px;
+      margin: 24px 22px 70px 12px;
     }
     [data-theme="persona4"] [data-slot="prompt"] {
       right: 26px;

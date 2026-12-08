@@ -2,11 +2,12 @@
 // "Convites", "Invites") would run past the band's warm centre into its cool stripes
 // (Design Bible §7, Owner). This squeezes a name across, never down, just enough to end
 // GAP px inside the warm centre, which the band's ::before draws. A name that fits is left
-// alone; under any other appearance the band has no warm centre and nothing changes.
+// alone. Only Persona 4 attaches it: under any other appearance the band has no warm
+// centre, and nothing is measured.
 
 const GAP = 8;
 
-/** A Svelte action for an owner band label: keeps `--fit` (its horizontal scale) up to date. */
+/** A Svelte attachment for an owner band label: keeps `--fit` (its horizontal scale) up to date, and takes it away when detached. */
 export function fitToWarmCentre(label: HTMLElement) {
   const nav = label.closest<HTMLElement>("[data-slot=owner-nav]");
   if (!nav) return;
@@ -29,10 +30,9 @@ export function fitToWarmCentre(label: HTMLElement) {
   link?.addEventListener("transitionend", fit);
   fit();
 
-  return {
-    destroy() {
-      resized.disconnect();
-      link?.removeEventListener("transitionend", fit);
-    },
+  return () => {
+    resized.disconnect();
+    link?.removeEventListener("transitionend", fit);
+    label.style.removeProperty("--fit");
   };
 }

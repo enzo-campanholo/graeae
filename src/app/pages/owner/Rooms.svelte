@@ -30,6 +30,7 @@
   import { theme } from "$lib/theme.svelte.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
+  import { channelNumber } from "../../themes/persona4/channel.js";
   import { removalFromRoom } from "./removal.js";
 
   const NAME_MAX = 40;
@@ -47,6 +48,10 @@
   /** What the inspector shows: "new" for the form, or the address of the room picked. */
   let picked = $state("new");
   const chosen = $derived(rooms.find((room) => room.address === picked) ?? null);
+  /** Where the picked room's Copy link and Rename tooltips open. Under Persona 4 both open
+   * above, lined up with the trigger's right edge: inside the card's keyline and off the
+   * address they would cover below. */
+  const tips = $derived(theme.persona4 ? ({ side: "top", align: "end" } as const) : ({ side: "bottom", align: "center" } as const));
 
   function pick(address: string) {
     picked = address;
@@ -256,7 +261,7 @@
               {#if theme.persona4}
                 {@const live = liveShares(room)}
                 <!-- A channel tile, the name over the address, and an On air tag while shares are live. -->
-                <span data-slot="channel-tile" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span data-slot="channel-tile" aria-hidden="true">{channelNumber(index + 1)}</span>
                 <span data-slot="owner-row-who">
                   <b>{room.name}</b>
                   <span>/r/{room.address}</span>
@@ -343,19 +348,15 @@
             </span>
             <IconButton
               label={justCopied === room.address ? t().common.copied : t().common.copyLink}
-              side={theme.persona4 ? "top" : "bottom"}
-              align={theme.persona4 ? "end" : "center"}
+              {...tips}
               class="hover:bg-raised-2"
               onclick={() => copyLink(room)}
             >
               {#if justCopied === room.address}<Icon name="check" />{:else}<Icon name="copy" />{/if}
             </IconButton>
-            <!-- Under Persona 4 both tooltips open above, lined up with the trigger's right edge:
-                 inside the card's keyline and off the address they would cover below. -->
             <IconButton
               label={t().owner.rooms.rename}
-              side={theme.persona4 ? "top" : "bottom"}
-              align={theme.persona4 ? "end" : "center"}
+              {...tips}
               class="hover:bg-raised-2"
               onclick={() => startRenaming(room)}><Icon name="pencil" /></IconButton
             >

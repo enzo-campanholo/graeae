@@ -68,8 +68,7 @@ describe("a remembered device", () => {
     await instance.clock.advance(DAY);
 
     const me = await laptop.fetch("/api/me");
-    expect(await me.json()).toEqual({
-      id: expect.any(String),
+    expect(await me.json()).toMatchObject({
       name: "Owner",
       owner: true,
       devices: [

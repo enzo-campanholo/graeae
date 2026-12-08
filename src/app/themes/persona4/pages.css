@@ -432,6 +432,12 @@
     --p4-ew: 2px;
     transform: translate(3px, 3px);
   }
+  /* With reduced motion the row lifts and presses at once, with no slide (Bible §1.5). */
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="persona4"] [data-slot="channel"] {
+      transition: none;
+    }
+  }
   [data-theme="persona4"] [data-slot="channel"]:focus-visible {
     --p4-o: var(--p4-offset);
     --p4-ew: 0px;

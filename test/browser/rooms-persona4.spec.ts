@@ -1,28 +1,19 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { SETUP_SECRET } from "./app.ts";
+import { browsers } from "./persona4.ts";
 
 // The list of rooms under Persona 4: a channel directory, working as the list always has
 // (Design Bible §7, Pages and marks). It needs the two rooms rooms.spec.ts leaves, so it
-// runs after it as its own project (see playwright.config.ts). It adds no member.
+// runs after it and the People journey, as its own project (see playwright.config.ts). It
+// adds no member.
 
-const opened: BrowserContext[] = [];
-
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
-
-async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL });
-  opened.push(context);
-  return context;
-}
+const newBrowser = browsers();
 
 test("under Persona 4 the list of rooms is a channel directory that counts what is on air, and each channel still leads into its room", async ({
   browser,
   baseURL,
 }) => {
-  const ownerContext = await newBrowser(browser, baseURL);
-  await ownerContext.addInitScript(`localStorage.setItem("graeae:theme", "persona4")`);
+  const ownerContext = await newBrowser(browser, baseURL, { theme: "persona4" });
   const owner = await ownerContext.newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner).toHaveURL(/\/$/);
@@ -64,4 +55,17 @@ test("under Persona 4 the list of rooms is a channel directory that counts what 
   await owner.goBack();
   await first.click();
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+});
+
+test("under Persona 4 with reduced motion a channel lifts under the pointer at once, with no slide", async ({ browser, baseURL }) => {
+  const owner = await (await newBrowser(browser, baseURL, { theme: "persona4", reducedMotion: "reduce" })).newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "Channels" })).toBeVisible();
+  await owner.getByRole("link", { name: /Late nights/ }).hover();
+  // The link's colour still eases, as it does in every theme; only Persona 4's slide is gone.
+  expect(
+    await owner.evaluate(
+      `document.getAnimations().filter((a) => a instanceof CSSTransition && a.transitionProperty === "transform").map((a) => a.effect?.target?.localName)`,
+    ),
+  ).toEqual([]);
 });

@@ -142,6 +142,13 @@ test("under Persona 4 with reduced motion no wipe ever mounts and the owner page
       `document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.transitionProperty + " on " + a.effect?.target?.dataset?.slot + a.effect?.pseudoElement)`,
     ),
   ).toEqual([]);
+  // So is the usage meter's hover at the band's foot.
+  await ownerDialog(owner).locator('[data-slot="usage-meter"]').hover();
+  expect(
+    await owner.evaluate(
+      `document.getAnimations().filter((a) => a instanceof CSSTransition && a.effect?.target?.dataset?.slot === "usage-meter").map((a) => a.transitionProperty)`,
+    ),
+  ).toEqual([]);
   await ownerNav(owner).getByRole("link", { name: "Usage" }).click();
   await expect(ownerDialog(owner).getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
   // A confirm arrives still too: its box and the band behind it (colours may still fade).

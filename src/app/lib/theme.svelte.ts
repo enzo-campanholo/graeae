@@ -25,10 +25,10 @@ const root = document.documentElement;
 class ThemeChoice {
   current = $state<Theme>(stored());
   /** Whether the root is drawn as Persona 4: the choice, or whatever set the attribute (`pnpm capture` does). */
-  #drawn = $state(root.dataset.theme === "persona4");
+  #rootIsPersona4 = $state(root.dataset.theme === "persona4");
 
   constructor() {
-    new MutationObserver(() => (this.#drawn = root.dataset.theme === "persona4")).observe(root, {
+    new MutationObserver(() => (this.#rootIsPersona4 = root.dataset.theme === "persona4")).observe(root, {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
@@ -36,7 +36,7 @@ class ThemeChoice {
 
   /** Whether Persona 4 is the appearance, for the few components that change their markup with it. */
   get persona4() {
-    return this.#drawn;
+    return this.#rootIsPersona4;
   }
 
   set(theme: Theme) {

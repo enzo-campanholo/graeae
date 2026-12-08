@@ -37,19 +37,20 @@ export default defineConfig({
       testMatch: "rooms.spec.ts",
       dependencies: ["chromium"],
     },
-    // The list of rooms under Persona 4 uses the two rooms the one before leaves.
-    {
-      name: "several rooms, Persona 4",
-      use: { browserName: "chromium" },
-      testMatch: "rooms-persona4.spec.ts",
-      dependencies: ["several rooms"],
-    },
-    // The People journey uses the second room the ones before make.
+    // The People journey uses the second room the one before makes.
     {
       name: "people",
       use: { browserName: "chromium" },
       testMatch: "people.spec.ts",
-      dependencies: ["several rooms, Persona 4"],
+      dependencies: ["several rooms"],
+    },
+    // The list of rooms under Persona 4 uses the two rooms rooms.spec.ts leaves, after
+    // every baseline journey, so their order is as it was before Persona 4.
+    {
+      name: "several rooms, Persona 4",
+      use: { browserName: "chromium" },
+      testMatch: "rooms-persona4.spec.ts",
+      dependencies: ["people"],
     },
     // The real media client against a stand-in media server, on no app (test/loopback).
     {

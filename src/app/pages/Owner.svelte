@@ -101,7 +101,7 @@
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
-            <Icon name={sectionIcons[key]} /><span data-slot="owner-nav-label" use:fitToWarmCentre>{t().owner.sections[key].label}</span>
+            <Icon name={sectionIcons[key]} /><span data-slot="owner-nav-label" {@attach theme.persona4 ? fitToWarmCentre : undefined}>{t().owner.sections[key].label}</span>
           </a>
         {/each}
       </nav>

@@ -189,10 +189,15 @@
     row?.focus({ preventScroll: true });
   }
 
-  function onrowfocus(event: FocusEvent) {
-    const row = (event.target as HTMLElement).closest<HTMLElement>("[data-slot=you-row]");
-    const key = row?.id.replace(/^you-/, "");
-    if (key && (YOU_SECTIONS as readonly string[]).includes(key)) current = key as YouSection;
+  /** Attached under Persona 4 alone: the focus entering a section's row makes it current. */
+  function followFocus(rows: HTMLElement) {
+    const onfocusin = (event: FocusEvent) => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>("[data-slot=you-row]");
+      const key = row?.id.replace(/^you-/, "");
+      if (key && (YOU_SECTIONS as readonly string[]).includes(key)) current = key as YouSection;
+    };
+    rows.addEventListener("focusin", onfocusin);
+    return () => rows.removeEventListener("focusin", onfocusin);
   }
 </script>
 
@@ -232,7 +237,7 @@
       </nav>
     {/if}
 
-    <div data-slot="you-rows" data-ground class="contents" onfocusin={onrowfocus}>
+    <div data-slot="you-rows" data-ground class="contents" {@attach theme.persona4 ? followFocus : undefined}>
       <Section id="you-name" title={t().you.displayName.title} description={t().you.displayName.description}>
         <form class="grid gap-2" onsubmit={saveName}>
           <div class="flex gap-1.5">

@@ -13,6 +13,7 @@
   import { theme } from "../../theme.svelte.js";
   import IconButton from "../IconButton.svelte";
   import Stamp from "../Stamp.svelte";
+  import { channelNumber } from "../../../themes/persona4/channel.js";
   import YouMenu from "../YouMenu.svelte";
 
   let {
@@ -63,7 +64,7 @@
          stamped at its top right (decoration: the stamp is hidden from assistive technology). -->
     <div data-slot="room-ribbon">
       <h1 class="px-2 text-xl font-medium wrap-break-word" title={theme.persona4 ? name : undefined}>{name}</h1>
-      {#if channel}<Stamp text={`CH-${String(channel).padStart(2, "0")}`} />{/if}
+      {#if channel}<Stamp text={`CH-${channelNumber(channel)}`} />{/if}
     </div>
   {/if}
 </header>

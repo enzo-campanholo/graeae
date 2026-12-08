@@ -1,52 +1,32 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs as join, type NewBrowserOptions } from "./persona4.ts";
 
 // The Persona 4 appearance: a fourth choice beside Dark, Light and Match system, kept on
 // this device and drawn from the first frame. Journeys share one instance. Its members
-// are Nina and Otto, whom no other journey uses.
+// are Nina and Hedda, whom no other journey uses.
 
-const opened: BrowserContext[] = [];
+const newBrowser = browsers();
 
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
+// What the page looks like on the frame before its first paint: the boot script has run
+// and the stylesheet has loaded (both block rendering), the app has not.
+const FIRST_FRAME = `
+  requestAnimationFrame(() => {
+    const root = document.documentElement;
+    globalThis.firstFrame = {
+      theme: root.dataset.theme ?? null,
+      dark: root.classList.contains("dark"),
+      background: getComputedStyle(root).backgroundColor,
+    };
+    globalThis.firstIcon = document.querySelector("link[rel=icon]")?.href ?? null;
+  });
+`;
 
-async function newBrowser(
-  browser: Browser,
-  baseURL: string | undefined,
-  options: { locale?: string; colorScheme?: "light" | "dark" } = {},
-): Promise<Page> {
-  const context = await browser.newContext({ baseURL, ...options });
-  opened.push(context);
-  // What the page looks like on the frame before its first paint: the boot script has run
-  // and the stylesheet has loaded (both block rendering), the app has not. In-page code
-  // is a string here, as these files have no DOM types.
-  await context.addInitScript(`
-    requestAnimationFrame(() => {
-      const root = document.documentElement;
-      globalThis.firstFrame = {
-        theme: root.dataset.theme ?? null,
-        dark: root.classList.contains("dark"),
-        background: getComputedStyle(root).backgroundColor,
-      };
-      globalThis.firstIcon = document.querySelector("link[rel=icon]")?.href ?? null;
-    });
-  `);
-  return context.newPage();
-}
+const newPage = async (browser: Browser, baseURL: string | undefined, options: NewBrowserOptions = {}) =>
+  (await newBrowser(browser, baseURL, { ...options, init: [FIRST_FRAME, ...(options.init ?? [])] })).newPage();
 
-async function joinAs(owner: Page, browser: Browser, baseURL: string | undefined, name: string, locale?: string) {
-  const made = await owner.request.post("/api/owner/invites", { data: { name } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
-  const page = await newBrowser(browser, baseURL, { locale });
-  await page.goto(`/invite/${invite.code}`);
-  // "Join as Nina", or "Entrar como Nina" in pt-BR.
-  await page.getByRole("button", { name: new RegExp(` ${name}$`) }).click();
-  await expect(page).toHaveURL(owner.url());
-  return page;
-}
+const joinAs = async (owner: Page, browser: Browser, baseURL: string | undefined, name: string, locale?: string) =>
+  join(owner, await newBrowser(browser, baseURL, { locale, init: [FIRST_FRAME] }), name);
 
 interface Looks {
   background: string;
@@ -92,7 +72,7 @@ test("a member picks Persona 4 from the avatar menu, and the room is Persona 4 a
   browser,
   baseURL,
 }) => {
-  const owner = await newBrowser(browser, baseURL);
+  const owner = await newPage(browser, baseURL);
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const nina = await joinAs(owner, browser, baseURL, "Nina");
@@ -144,43 +124,37 @@ test("on the You page Persona 4 is the fourth appearance, reached by the keyboar
   browser,
   baseURL,
 }) => {
-  const owner = await newBrowser(browser, baseURL);
+  const owner = await newPage(browser, baseURL);
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const made = await owner.request.post("/api/owner/invites", { data: { name: "Otto" } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
   // A system set to light, so Match system draws Light.
-  const otto = await newBrowser(browser, baseURL, { colorScheme: "light" });
-  await otto.goto(`/invite/${invite.code}`);
-  await otto.getByRole("button", { name: "Join as Otto" }).click();
-  await expect(otto).toHaveURL(owner.url());
-  const html = otto.locator("html");
+  const hedda = await join(owner, await newBrowser(browser, baseURL, { colorScheme: "light", init: [FIRST_FRAME] }), "Hedda");
+  const html = hedda.locator("html");
 
-  const bar = otto.getByRole("complementary", { name: "People" });
+  const bar = hedda.getByRole("complementary", { name: "People" });
   await bar.getByRole("button", { name: "You", exact: true }).click();
-  await otto.getByRole("menu").getByRole("menuitem", { name: "You" }).click();
-  const you = otto.getByRole("dialog", { name: "You" });
+  await hedda.getByRole("menu").getByRole("menuitem", { name: "You" }).click();
+  const you = hedda.getByRole("dialog", { name: "You" });
   const appearance = you.getByRole("radiogroup", { name: "Appearance" });
   await expect(appearance.getByRole("radio")).toHaveText(["Dark", "Light", "Match system", "Persona 4"]);
 
   // How Light and Match system look before Persona 4 has ever been on.
   await appearance.getByRole("radio", { name: "Light" }).click();
   await expect(html).not.toHaveClass(/\bdark\b/);
-  const light = await looks(otto);
+  const light = await looks(hedda);
   await appearance.getByRole("radio", { name: "Match system" }).click();
   await expect(appearance.getByRole("radio", { name: "Match system" })).toHaveAttribute("aria-checked", "true");
-  const system = await looks(otto);
-  expect((await persona4Fonts(otto)).fetched).toBe(false);
+  const system = await looks(hedda);
+  expect((await persona4Fonts(hedda)).fetched).toBe(false);
 
   // The arrow key moves the choice on from Match system to Persona 4, and it takes at once.
   await appearance.getByRole("radio", { name: "Match system" }).focus();
-  await otto.keyboard.press("ArrowRight");
+  await hedda.keyboard.press("ArrowRight");
   const persona4Radio = appearance.getByRole("radio", { name: "Persona 4" });
   await expect(persona4Radio).toHaveAttribute("aria-checked", "true");
   await expect(persona4Radio).toBeFocused();
   await expect(html).toHaveAttribute("data-theme", "persona4");
-  const persona4 = await looks(otto);
+  const persona4 = await looks(hedda);
   expect(persona4.background).not.toBe(light.background);
   expect(persona4.font).toContain("M PLUS 1p");
 
@@ -188,19 +162,19 @@ test("on the You page Persona 4 is the fourth appearance, reached by the keyboar
   await appearance.getByRole("radio", { name: "Light" }).click();
   await expect(html).not.toHaveAttribute("data-theme");
   await expect(html).not.toHaveClass(/\bdark\b/);
-  expect(await looks(otto)).toEqual(light);
+  expect(await looks(hedda)).toEqual(light);
   await persona4Radio.click();
-  expect(await looks(otto)).toEqual(persona4);
+  expect(await looks(hedda)).toEqual(persona4);
   await appearance.getByRole("radio", { name: "Match system" }).click();
   await expect(html).not.toHaveAttribute("data-theme");
-  expect(await looks(otto)).toEqual(system);
+  expect(await looks(hedda)).toEqual(system);
 });
 
 test("in Portuguese the appearances read Escuro, Claro, Seguir sistema and Persona 4, on the You page and in the avatar menu", async ({
   browser,
   baseURL,
 }) => {
-  const owner = await newBrowser(browser, baseURL);
+  const owner = await newPage(browser, baseURL);
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const nina = await joinAs(owner, browser, baseURL, "Nina", "pt-BR");
@@ -224,7 +198,7 @@ test("under Persona 4 the browser tab shows the TV mark, from the first load on,
   browser,
   baseURL,
 }) => {
-  const owner = await newBrowser(browser, baseURL);
+  const owner = await newPage(browser, baseURL);
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const nina = await joinAs(owner, browser, baseURL, "Nina");
@@ -254,4 +228,109 @@ test("under Persona 4 the browser tab shows the TV mark, from the first load on,
   await bar.getByRole("button", { name: "You", exact: true }).click();
   await nina.getByRole("menu").getByRole("menuitemradio", { name: "Dark" }).click();
   await expect.poll(tabIcon).toBe(sisters);
+});
+
+// Every observer the page has watching an element, and every listener on an element, as
+// they are made and until they are taken down, so a journey can see what an appearance
+// leaves running where.
+const WATCH_HOOKS = `
+  const live = new Set();
+  globalThis.hooks = live;
+  for (const Kind of [ResizeObserver, MutationObserver]) {
+    const { observe, disconnect } = Kind.prototype;
+    Kind.prototype.observe = function (target, options) {
+      live.add({ kind: Kind.name, by: this, target });
+      return observe.call(this, target, options);
+    };
+    Kind.prototype.disconnect = function () {
+      for (const hook of live) if (hook.by === this) live.delete(hook);
+      return disconnect.call(this);
+    };
+  }
+  const { unobserve } = ResizeObserver.prototype;
+  ResizeObserver.prototype.unobserve = function (target) {
+    for (const hook of live) if (hook.by === this && hook.target === target) live.delete(hook);
+    return unobserve.call(this, target);
+  };
+  const { addEventListener, removeEventListener } = EventTarget.prototype;
+  EventTarget.prototype.addEventListener = function (type, listener, options) {
+    if (this instanceof Element) live.add({ kind: type, by: listener, target: this });
+    return addEventListener.call(this, type, listener, options);
+  };
+  EventTarget.prototype.removeEventListener = function (type, listener, options) {
+    for (const hook of live) if (hook.kind === type && hook.by === listener && hook.target === this) live.delete(hook);
+    return removeEventListener.call(this, type, listener, options);
+  };
+`;
+
+/** The observers and listeners of `kinds` live on `scope` or anything in it, by kind. */
+const hooksIn = (scope: Locator, kinds: string[]) =>
+  scope.evaluate((element, kinds) => {
+    const hooks = (globalThis as unknown as { hooks: Set<{ kind: string; target: unknown }> }).hooks;
+    const node = element as unknown as { contains(node: unknown): boolean };
+    return [...hooks].filter((hook) => kinds.includes(hook.kind) && node.contains(hook.target)).map((hook) => hook.kind).sort();
+  }, kinds);
+
+const MEASURES = ["MutationObserver", "ResizeObserver", "scroll", "transitionend"];
+
+test("outside Persona 4 the bar, the stage, the owner page and You run nothing of its measuring and take no focus stops for it, and leaving it leaves none behind", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await (await newBrowser(browser, baseURL, { init: [WATCH_HOOKS] })).newPage();
+  await page.goto(`/setup#${SETUP_SECRET}`);
+  await expect(page.getByRole("heading", { name: "First room" })).toBeVisible();
+  const html = page.locator("html");
+  await expect(html).toHaveClass(/\bdark\b/);
+  const bar = page.getByRole("complementary", { name: "People" });
+  const stage = page.getByRole("main", { name: "Stage" });
+  const ownerPage = page.getByRole("dialog", { name: "Owner" });
+  const you = page.getByRole("dialog", { name: "You" });
+  /** What Persona 4's measuring leaves on the elements it measures: edges, counts, a fit. */
+  const marks = (scope: Locator) => scope.locator("[data-more], [data-notice], [style*='--people-cut'], [style*='--p4-note'], [style*='--fit']");
+
+  /** In Dark: nothing measures the bar's list, the stage's panel, the owner page's band or You's sections. */
+  async function expectNothingRunning() {
+    expect(await hooksIn(bar, MEASURES)).toEqual([]);
+    await expect(marks(bar)).toHaveCount(0);
+    // A share button's panel hangs on the empty stage, which Persona 4 makes room for.
+    await stage.getByRole("button", { name: "Share screen" }).click(); // base-copy: Dark
+    await expect(page.getByRole("dialog", { name: "Before you pick" })).toBeVisible();
+    expect(await hooksIn(stage, MEASURES)).toEqual([]);
+    await expect(marks(stage)).toHaveCount(0);
+    await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("link", { name: "Owner page" }).click();
+    await expect(ownerPage.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+    expect(await hooksIn(ownerPage, MEASURES)).toEqual([]);
+    await expect(marks(ownerPage)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Owner · you" }).click();
+    await expect(you.getByRole("radiogroup", { name: "Appearance" })).toBeVisible();
+    // Its sections are no stops of their own, and nothing follows the focus through them.
+    await expect(you.locator("section[tabindex]")).toHaveCount(0);
+    expect(await hooksIn(you, ["focusin"])).toEqual([]);
+  }
+
+  await expectNothingRunning();
+
+  // Persona 4 picked here: You's sections take the focus its tabs jump to, and the bar,
+  // the owner page's band and the stage's panel are measured.
+  await you.getByRole("radiogroup", { name: "Appearance" }).getByRole("radio", { name: "Persona 4" }).click();
+  await expect(html).toHaveAttribute("data-theme", "persona4");
+  await expect(you.locator("section[tabindex]")).toHaveCount(4);
+  expect(await hooksIn(you, ["focusin"])).toEqual(["focusin"]);
+  await page.keyboard.press("Escape");
+  await expect(you).toHaveCount(0);
+  expect(await hooksIn(bar, MEASURES)).toEqual(expect.arrayContaining(["MutationObserver", "ResizeObserver", "scroll"]));
+  await page.getByRole("link", { name: "Owner page" }).click();
+  await expect(ownerPage.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+  expect(await hooksIn(ownerPage, MEASURES)).toEqual(expect.arrayContaining(["ResizeObserver", "transitionend"]));
+  await page.keyboard.press("Escape");
+
+  // Back to Dark from the avatar menu: every one of them is taken down, and its marks with it.
+  await bar.getByRole("button", { name: "You", exact: true }).click();
+  await page.getByRole("menu").getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.keyboard.press("Escape");
+  await expectNothingRunning();
 });

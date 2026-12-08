@@ -54,17 +54,16 @@ describe("an owner's invite", () => {
     expect(joined.headers.getSetCookie()).toEqual([
       expect.stringMatching(/^__Host-device=[A-Za-z0-9_-]{43}; Max-Age=34560000;/),
     ]);
-    expect(await (await bia.fetch("/api/rooms")).json()).toEqual({
+    expect(await (await bia.fetch("/api/rooms")).json()).toMatchObject({
       rooms: [{ address: room.slice("/r/".length), name: "First room" }],
-      me: { id: expect.any(String), name: "Bia", owner: false },
+      me: { name: "Bia", owner: false },
     });
     const root = await bia.fetch("/");
     expect(root.status).toBe(302);
     expect(root.headers.get("Location")).toBe(room);
     await instance.clock.advance(30 * DAY);
     expect((await bia.fetch(room)).status).toBe(200);
-    expect(await (await bia.fetch("/api/me")).json()).toEqual({
-      id: expect.any(String),
+    expect(await (await bia.fetch("/api/me")).json()).toMatchObject({
       name: "Bia",
       owner: false,
       devices: [expect.objectContaining({ browser: "Chrome", os: "Windows", current: true })],

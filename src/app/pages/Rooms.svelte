@@ -13,6 +13,7 @@
   import { holdUntil } from "$lib/swap.svelte.js";
   import { redirect } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
+  import { channelNumber } from "../themes/persona4/channel.js";
 
   // The page's one connection to the list, for as long as it shows it.
   let client = $state<ListClient | null>(null);
@@ -44,7 +45,7 @@
    * wholly in view before the ellipsis are counted into `data-hidden` ("+3"), which the theme
    * prints after the cut line (pages.css). Re-measured as the row's width changes.
    */
-  function countCut(names: readonly string[]) {
+  function countHiddenNames(names: readonly string[]) {
     return (element: HTMLElement) => {
       const line = element.querySelector<HTMLElement>('[data-slot="channel-names"]');
       const text = line?.firstChild;
@@ -107,11 +108,11 @@
             >
               {#if theme.persona4}
                 <!-- The channel's tile: its number down the list, a fixed width so every name lines up. -->
-                <span data-slot="channel-tile" aria-hidden="true"><small>CH</small>{String(i + 1).padStart(2, "0")}</span>
+                <span data-slot="channel-tile" aria-hidden="true"><small>CH</small>{channelNumber(i + 1)}</span>
               {/if}
               <span class="grid min-w-0 flex-1 gap-0.5" data-slot="channel-text">
                 <span class="truncate font-medium" data-slot="channel-name">{room.name}</span>
-                <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]} data-slot="channel-present" data-empty={room.present.length ? undefined : ""} {@attach theme.persona4 && room.present.length ? countCut(room.present) : undefined}>
+                <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]} data-slot="channel-present" data-empty={room.present.length ? undefined : ""} {@attach theme.persona4 && room.present.length ? countHiddenNames(room.present) : undefined}>
                   {#if theme.persona4 && room.present.length}<span data-slot="channel-names">{andList(room.present)}</span>{:else}{room.present.length ? andList(room.present) : t().rooms.noOneHere}{/if}
                 </span>
               </span>
