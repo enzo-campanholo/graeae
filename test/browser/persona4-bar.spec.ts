@@ -3,38 +3,24 @@ import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
 import { settled, SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs as join } from "./persona4.ts";
 
 // The room's bar and folded rail under Persona 4: a party roster and a broadcast desk that
 // keep every promise the bar makes in Dark and Light. It stays 316px wide (the 1080p
 // sizing promise), its share buttons sit whole inside it in English and Portuguese, a
 // member not here still reads at 4.5:1, your own preview is a plain 16:9 picture, and the
-// folded rail keeps its menu on screen. Journeys share one instance. Its members are Wren, Xavi,
-// Ilda, Zeca, Vitor and Ugo, whom no other journey uses.
+// folded rail keeps its menu on screen. Journeys share one instance. Its members are Bram, Cyra,
+// Ilda, Zeca, Vitor and Dag, whom no other journey uses.
 
-const opened: BrowserContext[] = [];
-
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
+const opening = browsers();
 
 /** A maximised 1080p window, with Persona 4 already this device's appearance. */
-async function newBrowser(browser: Browser, baseURL: string | undefined, locale = "en-US"): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL, locale, viewport: { width: 1920, height: 953 } });
-  await context.addInitScript(() => localStorage.setItem("graeae:theme", "persona4"));
-  opened.push(context);
-  return context;
+function newBrowser(browser: Browser, baseURL: string | undefined, locale = "en-US"): Promise<BrowserContext> {
+  return opening(browser, baseURL, { theme: "persona4", locale, viewport: { width: 1920, height: 953 } });
 }
 
 async function joinAs(owner: Page, browser: Browser, baseURL: string | undefined, name: string, locale?: string) {
-  const made = await owner.request.post("/api/owner/invites", { data: { name } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
-  const page = await (await newBrowser(browser, baseURL, locale)).newPage();
-  await page.goto(`/invite/${invite.code}`);
-  // "Join as Wren", or "Entrar como Ilda" in pt-BR.
-  await page.getByRole("button", { name: new RegExp(` ${name}$`) }).click();
-  await expect(page).toHaveURL(owner.url());
-  return page;
+  return join(owner, await newBrowser(browser, baseURL, locale), name);
 }
 
 /**
@@ -262,10 +248,10 @@ test("under Persona 4 your own preview is an upright 16:9 picture, the whole par
   const owner = await (await newBrowser(browser, baseURL)).newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const wren = await joinAs(owner, browser, baseURL, "Wren");
-  const bar = wren.getByRole("complementary", { name: "People" });
+  const bram = await joinAs(owner, browser, baseURL, "Bram");
+  const bar = bram.getByRole("complementary", { name: "People" });
 
-  // Wren's webcam: the preview at the foot is 16:9, and nothing around it is slanted or skewed.
+  // Bram's webcam: the preview at the foot is 16:9, and nothing around it is slanted or skewed.
   await bar.getByRole("button", { name: "Broadcast webcam" }).click();
   await expect(bar.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   const preview = bar.getByRole("img", { name: /webcam/i });
@@ -284,10 +270,10 @@ test("under Persona 4 your own preview is an upright 16:9 picture, the whole par
   });
   expect(turned, "the preview or something around it is transformed").toEqual([]);
 
-  // Wren's screen too, on a laptop: the two "on air" buttons sit side by side, whole.
-  await wren.setViewportSize({ width: 1366, height: 768 });
+  // Bram's screen too, on a laptop: the two "on air" buttons sit side by side, whole.
+  await bram.setViewportSize({ width: 1366, height: 768 });
   await bar.getByRole("button", { name: "Broadcast screen" }).click();
-  await wren.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+  await bram.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
   await expect(bar.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   const onAir = [bar.getByRole("button", { name: "Screen on air" }), bar.getByRole("button", { name: "Webcam on air" })];
   for (const button of onAir) {
@@ -297,10 +283,10 @@ test("under Persona 4 your own preview is an upright 16:9 picture, the whole par
   const [screenBox, webcamBox] = [await box(onAir[0]!), await box(onAir[1]!)];
   expect(Math.abs(screenBox.y - webcamBox.y), "the on-air pair sits on one row").toBeLessThan(1);
 
-  // Xavi here too, and the 48 fps note under the pair: on the laptop the whole party still
+  // Cyra here too, and the 48 fps note under the pair: on the laptop the whole party still
   // reads, none of it under the foot, as in Dark.
-  await joinAs(owner, browser, baseURL, "Xavi");
-  await wren.evaluate(() => {
+  await joinAs(owner, browser, baseURL, "Cyra");
+  await bram.evaluate(() => {
     const fake = (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia;
     const each = { powerEfficientEncoder: false, qualityLimitationReason: "none" };
     const entries: StatsEntry[] = [
@@ -311,35 +297,35 @@ test("under Persona 4 your own preview is an upright 16:9 picture, the whole par
     for (let i = 0; i < 5; i++) fake.stats("screen", entries, i * 2000);
   });
   await expect(bar.getByText(/Capturing at 48 fps/)).toBeVisible();
-  await settled(wren);
+  await settled(bram);
   const party = bar.getByRole("region", { name: "Party", exact: true });
-  for (const row of [party.getByRole("button", { name: /^Owner/ }), party.getByRole("button", { name: /^Xavi/ }), party.getByRole("link", { name: /^Wren/ })]) {
+  for (const row of [party.getByRole("button", { name: /^Owner/ }), party.getByRole("button", { name: /^Cyra/ }), party.getByRole("link", { name: /^Bram/ })]) {
     await expect(row, "a member of the party is cut off at the foot").toBeInViewport({ ratio: 1 });
   }
   // On a shorter window the list scrolls, and its visible edge falls between whole rows:
   // no row shows in part, at any height or scroll.
   for (const height of [560, 590, 620, 650, 680]) {
-    await wren.setViewportSize({ width: 1366, height });
-    await settled(wren);
-    await expect.poll(() => rowsShownInPart(wren), { message: `rows cut by the list's edge at 1366x${height}` }).toEqual([]);
-    await wren.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollBy(0, 25));
-    await settled(wren);
-    await expect.poll(() => rowsShownInPart(wren), { message: `rows cut by the list's edge at 1366x${height}, scrolled` }).toEqual([]);
-    await wren.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollTo(0, 0));
+    await bram.setViewportSize({ width: 1366, height });
+    await settled(bram);
+    await expect.poll(() => rowsShownInPart(bram), { message: `rows cut by the list's edge at 1366x${height}` }).toEqual([]);
+    await bram.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollBy(0, 25));
+    await settled(bram);
+    await expect.poll(() => rowsShownInPart(bram), { message: `rows cut by the list's edge at 1366x${height}, scrolled` }).toEqual([]);
+    await bram.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollTo(0, 0));
   }
-  await wren.setViewportSize({ width: 1920, height: 953 });
+  await bram.setViewportSize({ width: 1920, height: 953 });
 
   // Folded: the rail is 64px, both share buttons sit in it, and the avatar menu opens on screen.
-  await wren.getByRole("button", { name: "Hide the bar" }).click();
-  const rail = wren.getByRole("complementary", { name: "People" });
-  await expect(wren.getByRole("button", { name: "Show the bar" })).toBeVisible();
+  await bram.getByRole("button", { name: "Hide the bar" }).click();
+  const rail = bram.getByRole("complementary", { name: "People" });
+  await expect(bram.getByRole("button", { name: "Show the bar" })).toBeVisible();
   expect((await box(rail)).width).toBe(64);
   await expectInside(rail.getByRole("button", { name: "Screen on air" }), rail);
   await expectInside(rail.getByRole("button", { name: "Webcam on air" }), rail);
   await rail.getByRole("button", { name: "You", exact: true }).click();
-  const menu = wren.getByRole("menu");
+  const menu = bram.getByRole("menu");
   await expect(menu).toBeVisible();
-  await expectInside(menu, wren.locator("body"));
+  await expectInside(menu, bram.locator("body"));
 });
 
 test("under Persona 4 the room's name rides one ribbon with its channel, the room's place in the list, and a long name ends in an ellipsis inside the bar", async ({
@@ -451,14 +437,14 @@ test("under Persona 4 a share whose device has gone quiet keeps its cell whole: 
   const owner = await (await newBrowser(browser, baseURL)).newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const made = await owner.request.post("/api/owner/invites", { data: { name: "Ugo" } });
+  const made = await owner.request.post("/api/owner/invites", { data: { name: "Dag" } });
   expect(made.status(), "the invite was refused").toBe(200);
   const { invite } = (await made.json()) as CreateInviteAnswer;
 
-  // While `online` is false, nothing passes between Ugo's tab and the instance.
-  const ugo = await (await newBrowser(browser, baseURL)).newPage();
+  // While `online` is false, nothing passes between Dag's tab and the instance.
+  const dag = await (await newBrowser(browser, baseURL)).newPage();
   let online = true;
-  await ugo.routeWebSocket(/\/api\/socket/, (page) => {
+  await dag.routeWebSocket(/\/api\/socket/, (page) => {
     if (!online) return;
     const instance = page.connectToServer();
     page.onMessage((message) => {
@@ -471,20 +457,22 @@ test("under Persona 4 a share whose device has gone quiet keeps its cell whole: 
       if (online) void instance.close({ code, reason });
     });
   });
-  await ugo.goto(`/invite/${invite.code}`);
-  await ugo.getByRole("button", { name: "Join as Ugo" }).click();
-  await expect(ugo).toHaveURL(owner.url());
-  await ugo.getByRole("complementary", { name: "People" }).getByRole("button", { name: "Broadcast webcam" }).click();
+  await dag.goto(`/invite/${invite.code}`);
+  await dag.getByRole("button", { name: "Join as Dag" }).click();
+  await expect(dag).toHaveURL(owner.url());
+  await dag.getByRole("complementary", { name: "People" }).getByRole("button", { name: "Broadcast webcam" }).click();
   const bar = owner.getByRole("complementary", { name: "People" });
-  await expect(bar.getByRole("button", { name: "Watch Ugo's webcam" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Watch Dag's webcam" })).toBeVisible();
 
   online = false;
-  const cell = bar.getByRole("button", { name: "Watch Ugo's webcam, reconnecting" });
+  const cell = bar.getByRole("button", { name: "Watch Dag's webcam, reconnecting" });
   await expect(cell).toBeVisible({ timeout: 20_000 });
+  // The reconnecting is in the cell's name (above); the blink is only seen, so its colours
+  // are read from the glyph's style.
   const look = () =>
     cell.evaluate((button) => {
       const page = globalThis as unknown as { getComputedStyle(node: unknown): { opacity: string; color: string } };
-      const glyph = (button as unknown as { querySelector(selector: string): unknown }).querySelector(".p4-icon") ?? button;
+      const glyph = (button as unknown as { querySelector(selector: string): unknown }).querySelector("svg") ?? button;
       return { opacity: page.getComputedStyle(button).opacity, glyph: page.getComputedStyle(glyph).color };
     });
   // Across a whole blink (1.2s), the cell never fades; the glyph is red or ink, never between.

@@ -1,7 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { inBar, settled, SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs } from "./persona4.ts";
 
 // The stage under Persona 4: the same watching as every appearance, on a broadcast wall.
 // The media on every side is fake, so these cover what the owner sees and where it sits,
@@ -9,19 +8,10 @@ import { inBar, settled, SETUP_SECRET } from "./app.ts";
 // Lena and Odin, whom no other journey uses. The owner has Persona 4 stored on this
 // device; the members keep the default appearance.
 
-const opened: BrowserContext[] = [];
+const opening = browsers();
 
-test.afterEach(async () => {
-  // Pages first, so each member leaves cleanly and their shares end before the next journey.
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
-
-async function newBrowser(browser: Browser, baseURL: string | undefined, persona4 = false): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL });
-  if (persona4) await context.addInitScript(`localStorage.setItem("graeae:theme", "persona4")`);
-  opened.push(context);
-  return context;
+function newBrowser(browser: Browser, baseURL: string | undefined, persona4 = false): Promise<BrowserContext> {
+  return opening(browser, baseURL, { theme: persona4 ? "persona4" : undefined });
 }
 
 /** The owner, under Persona 4, in the first room, and a way to bring members into it. */
@@ -34,20 +24,10 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined, viewpo
   await expect(owner.locator("html")).toHaveAttribute("data-theme", "persona4");
   const room = owner.url();
 
-  /** A member joins from their own browser and shares what they are told to; `twoQualities`, a screen at two qualities. */
+  /** A member joins from their own browser and shares what they are told to; `twoQualities`, a screen at two qualities (src/app/lib/media/fake-control.ts). */
   async function join(name: string, shares: { webcam?: boolean; screen?: boolean; twoQualities?: boolean } = { webcam: true }): Promise<Page> {
-    const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
-    expect(made.status(), "the invite was refused").toBe(200);
-    const { invite } = (await made.json()) as CreateInviteAnswer;
-    const context = await newBrowser(browser, baseURL);
-    if (shares.twoQualities)
-      await context.addInitScript(() => {
-        (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { twoQualities: true };
-      });
-    const page = await context.newPage();
-    await page.goto(`/invite/${invite.code}`);
-    await page.getByRole("button", { name: `Join as ${name}` }).click();
-    await expect(page).toHaveURL(room);
+    const context = await opening(browser, baseURL, { init: shares.twoQualities ? [`globalThis.graeaeFakeMedia = { twoQualities: true }`] : [] });
+    const page = await joinAs(owner, context, name, room);
     await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
     if (shares.webcam) {
       await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: a member in their own browser, still in Dark

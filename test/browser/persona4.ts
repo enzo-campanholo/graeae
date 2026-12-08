@@ -36,16 +36,16 @@ export function browsers() {
 }
 
 /**
- * `name` joins from `context` by an invite the owner makes, and lands where the owner is.
- * "Join as Nina", or "Entrar como Nina" in pt-BR.
+ * `name` joins from `context` by an invite the owner makes, and lands in `room`: by default
+ * where the owner is. "Join as Nina", or "Entrar como Nina" in pt-BR.
  */
-export async function joinAs(owner: Page, context: BrowserContext, name: string): Promise<Page> {
+export async function joinAs(owner: Page, context: BrowserContext, name: string, room: string | RegExp = owner.url()): Promise<Page> {
   const made = await owner.request.post("/api/owner/invites", { data: { name } });
   expect(made.status(), "the invite was refused").toBe(200);
   const { invite } = (await made.json()) as CreateInviteAnswer;
   const page = await context.newPage();
   await page.goto(`/invite/${invite.code}`);
   await page.getByRole("button", { name: new RegExp(` ${name}$`) }).click();
-  await expect(page).toHaveURL(owner.url());
+  await expect(page).toHaveURL(room);
   return page;
 }

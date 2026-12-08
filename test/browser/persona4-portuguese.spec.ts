@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { inBar, settled, SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs } from "./persona4.ts";
 
 // Persona 4 end to end in Brazilian Portuguese, on a laptop: the stage's pictures stay
 // upright 16:9 with their pt-BR captions and controls apart, focused as in the grid, the
@@ -9,23 +9,15 @@ import { inBar, settled, SETUP_SECRET } from "./app.ts";
 // Albuquerque Vasconcelos, Bento, Caetano and Joana, whom no other journey uses. The owner
 // has Persona 4 stored on this device; the members keep the default appearance and English.
 
-const opened: BrowserContext[] = [];
-
-test.afterEach(async () => {
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
+const opening = browsers();
 
 const LAPTOP = { width: 1366, height: 768 };
 /** The owner's bar of people, in pt-BR. */
 const pessoas = (page: Page) => page.getByRole("complementary", { name: "Pessoas" });
 const TEODORA = "Teodora Albuquerque Vasconcelos";
 
-async function newBrowser(browser: Browser, baseURL: string | undefined, options: { persona4?: boolean; locale?: string } = {}) {
-  const context = await browser.newContext({ baseURL, locale: options.locale ?? "en-US", viewport: LAPTOP });
-  if (options.persona4) await context.addInitScript(`localStorage.setItem("graeae:theme", "persona4")`);
-  opened.push(context);
-  return context;
+function newBrowser(browser: Browser, baseURL: string | undefined, options: { persona4?: boolean; locale?: string } = {}) {
+  return opening(browser, baseURL, { theme: options.persona4 ? "persona4" : undefined, locale: options.locale ?? "en-US", viewport: LAPTOP });
 }
 
 /** The owner, under Persona 4 and in pt-BR, in the first room, and a way to bring members into it. */
@@ -39,13 +31,7 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
   const room = owner.url();
 
   async function join(name: string, shares: { webcam?: boolean; screen?: boolean } = {}): Promise<Page> {
-    const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
-    expect(made.status(), "the invite was refused").toBe(200);
-    const { invite } = (await made.json()) as CreateInviteAnswer;
-    const page = await (await newBrowser(browser, baseURL)).newPage();
-    await page.goto(`/invite/${invite.code}`);
-    await page.getByRole("button", { name: `Join as ${name}` }).click();
-    await expect(page).toHaveURL(room);
+    const page = await joinAs(owner, await newBrowser(browser, baseURL), name, room);
     if (shares.webcam) {
       await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: a member in their own browser, in Dark
       await expect(page.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
@@ -225,9 +211,8 @@ test("under Persona 4 the bar's list shows its ▼ tab while a row lies below it
   await settled(owner);
 
   const list = owner.locator('[data-slot="bar-people"]');
-  /** The ▼ tab: Persona 4 draws it on the foot's strip, as decoration. */
-  const tab = () =>
-    owner.locator('[data-slot="bar-foot"]').evaluate((element) => (globalThis as unknown as PageGlobals).getComputedStyle(element as unknown as PageNode, "::after").content);
+  /** Whether the list says more lies below: `data-more`, the mark the ▼ tab on the foot's strip is drawn from (room.css). */
+  const tab = () => list.evaluate((element) => element.hasAttribute("data-more"));
   /** How far the list's last row ends above (+) or below (−) its visible bottom. */
   const room = () =>
     list.evaluate((element) => {
@@ -246,9 +231,9 @@ test("under Persona 4 the bar's list shows its ▼ tab while a row lies below it
   const spare = await room();
   expect(spare, "the last row ends just above the list's edge").toBeGreaterThan(1);
   expect(spare).toBeLessThan(8);
-  await expect.poll(tab, "every row is in view, yet the list says more is below").toBe("none");
+  await expect.poll(tab, "every row is in view, yet the list says more is below").toBe(false);
 
   // The last row below the edge: the tab.
   await owner.setViewportSize({ width: LAPTOP.width, height: owner.viewportSize()!.height - 60 });
-  await expect.poll(tab, "a row is below, yet the list does not say so").not.toBe("none");
+  await expect.poll(tab, "a row is below, yet the list does not say so").toBe(true);
 });

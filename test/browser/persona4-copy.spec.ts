@@ -1,22 +1,16 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs } from "./persona4.ts";
 
 // Persona 4's copy: a few words in a broadcast voice, in English and in Brazilian
 // Portuguese, with decorative stamps beside them. Appearance and language switch it live,
 // in either order, and every other appearance reads exactly as before. Journeys share one
 // instance. Its member is Tais, whom no other journey uses.
 
-const opened: BrowserContext[] = [];
-
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
+const opening = browsers();
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<Page> {
-  const context = await browser.newContext({ baseURL });
-  opened.push(context);
-  return context.newPage();
+  return (await opening(browser, baseURL)).newPage();
 }
 
 /** A stamp is decoration: on the page, but hidden from the accessibility tree. */
@@ -39,13 +33,7 @@ test("Persona 4 rewords the room live in English and Portuguese, with stamps bes
   const owner = await newBrowser(browser, baseURL);
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const made = await owner.request.post("/api/owner/invites", { data: { name: "Tais" } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
-  const tais = await newBrowser(browser, baseURL);
-  await tais.goto(`/invite/${invite.code}`);
-  await tais.getByRole("button", { name: "Join as Tais" }).click();
-  await expect(tais).toHaveURL(owner.url());
+  const tais = await joinAs(owner, await opening(browser, baseURL), "Tais");
 
   // Dark, as ever: the glossary's words and no stamps.
   const bar = tais.getByRole("complementary", { name: "People" });

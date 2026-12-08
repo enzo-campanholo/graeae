@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { settled, SETUP_SECRET } from "./app.ts";
+import { browsers, joinAs } from "./persona4.ts";
 
 // The owner page, "You" and the confirms under Persona 4, and the CRT channel-switch wipe
 // that plays as a surface opens, an owner section changes, or a room comes in. The wipe
@@ -9,12 +9,7 @@ import { settled, SETUP_SECRET } from "./app.ts";
 // Journeys share one instance; these name their members Lupe, Dora, Tito, Nino and Yara,
 // whom no other journey uses. The owner and Lupe have Persona 4 stored on this device.
 
-const opened: BrowserContext[] = [];
-
-test.afterEach(async () => {
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
+const opening = browsers();
 
 // Every wipe the page mounts, as it mounts and goes: when (on the page's clock), whether
 // it lets clicks through, and whether the middle of the window still hit-tests to the app
@@ -64,16 +59,17 @@ async function expectWipesClean(page: Page, count: number) {
   }
 }
 
-async function newBrowser(
+function newBrowser(
   browser: Browser,
   baseURL: string | undefined,
   options: { persona4?: boolean; reducedMotion?: "reduce"; locale?: string } = {},
 ): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL, reducedMotion: options.reducedMotion, locale: options.locale });
-  if (options.persona4) await context.addInitScript(`localStorage.setItem("graeae:theme", "persona4")`);
-  await context.addInitScript(WATCH_WIPES);
-  opened.push(context);
-  return context;
+  return opening(browser, baseURL, {
+    theme: options.persona4 ? "persona4" : undefined,
+    reducedMotion: options.reducedMotion,
+    locale: options.locale,
+    init: [WATCH_WIPES],
+  });
 }
 
 /** The owner, under Persona 4, in the first room. */
@@ -86,14 +82,9 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined, option
   return owner;
 }
 
-/** A member, invited by the owner, joined from their own browser. */
+/** A member, invited by the owner, joined from their own browser, in a room (the owner may still be on their way to one). */
 async function join(owner: Page, browser: Browser, baseURL: string | undefined, name: string, options: { persona4?: boolean } = {}) {
-  const made = await owner.request.post("/api/owner/invites", { data: { name } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
-  const page = await (await newBrowser(browser, baseURL, options)).newPage();
-  await page.goto(`/invite/${invite.code}`);
-  await page.getByRole("button", { name: `Join as ${name}` }).click();
+  const page = await joinAs(owner, await newBrowser(browser, baseURL, options), name, /\/r\//);
   await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
   return page;
 }
@@ -289,7 +280,9 @@ test("under Persona 4 a confirm is a dialogue box: Cancel holds the cursor, the 
 });
 
 // How far the current section's label runs past the warm centre of the owner page's band,
-// in px (0 or less: it ends inside), as drawn.
+// in px (0 or less: it ends inside), as drawn. The warm centre is the band's `::before`
+// and nothing else: a picture with no element, name or mark of its own, so its edge is
+// read from its style. What is asked is purely visual (does the name sit on the warm part).
 const LABEL_OVERRUN = `(() => {
   const nav = document.querySelector("[data-slot=owner-nav]");
   const warmEnd = nav.getBoundingClientRect().right - parseFloat(getComputedStyle(nav, "::before").right);
@@ -325,9 +318,9 @@ for (const [locale, size] of [
   });
 }
 
-// The choices of the open confirm that show the cursor (its ▶), by their words.
-const CURSOR = `[...document.querySelectorAll("[role=alertdialog] [data-slot=confirm-choice]")]
-  .filter((choice) => getComputedStyle(choice, "::before").opacity === "1")
+// The choices of the open confirm that hold the cursor, by their words: `data-cursor`, the
+// mark its ▶ is drawn from (overlays.css). The ▶ is decoration, so nothing names it.
+const CURSOR = `[...document.querySelectorAll("[role=alertdialog] [data-slot=confirm-choice][data-cursor]")]
   .map((choice) => choice.textContent.trim())`;
 const cursor = (page: Page) => page.evaluate(CURSOR) as Promise<string[]>;
 

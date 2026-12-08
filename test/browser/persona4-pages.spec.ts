@@ -1,27 +1,19 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-/** The appearances, as `graeae:theme` stores them (src/app/lib/theme.svelte.ts). */
-type Theme = "dark" | "light" | "system" | "persona4";
 import { SETUP_SECRET } from "./app.ts";
+import { browsers, type NewBrowserOptions } from "./persona4.ts";
 
 // The pages outside a room under Persona 4: Nothing here, the invite and setup, each on its
 // night backdrop, which only Persona 4 mounts (Design Bible §7, Pages and marks), and each
 // working exactly as in every other appearance. The list of rooms needs a second room, so
-// its journey is rooms-persona4.spec.ts. These name their member Pia, whom no other
+// its journey is rooms-persona4.spec.ts. These name their member Lua, whom no other
 // journey uses.
 
-const opened: BrowserContext[] = [];
+const opening = browsers();
 
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
-});
-
-async function newBrowser(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL });
-  if (theme) await context.addInitScript(`localStorage.setItem("graeae:theme", ${JSON.stringify(theme)})`);
-  opened.push(context);
-  return context;
+function newBrowser(browser: Browser, baseURL: string | undefined, theme?: NewBrowserOptions["theme"]): Promise<BrowserContext> {
+  return opening(browser, baseURL, { theme });
 }
 
 const BACKDROP = '[data-slot="p4-backdrop"]';
@@ -81,20 +73,20 @@ test("under Persona 4 the invite stands on the night, names the member as they w
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const room = owner.url();
-  const made = await ownerContext.request.post("/api/owner/invites", { data: { name: "Pia" } });
+  const made = await ownerContext.request.post("/api/owner/invites", { data: { name: "Lua" } });
   expect(made.status(), "the invite was refused").toBe(200);
   const { invite } = (await made.json()) as CreateInviteAnswer;
 
   // In Dark, the plain column, with nothing of the night in the page.
   const glance = await (await newBrowser(browser, baseURL, "dark")).newPage();
   await glance.goto(`/invite/${invite.code}`);
-  await expect(glance.getByRole("button", { name: "Join as Pia" })).toBeVisible();
+  await expect(glance.getByRole("button", { name: "Join as Lua" })).toBeVisible();
   await expect(glance.locator(BACKDROP)).toHaveCount(0);
   await glance.context().close();
 
   const page = await (await newBrowser(browser, baseURL, "persona4")).newPage();
   await page.goto(`/invite/${invite.code}`);
-  const join = page.getByRole("button", { name: "Join as Pia" });
+  const join = page.getByRole("button", { name: "Join as Lua" });
   await expect(join).toBeVisible();
   await expect(page.locator(BACKDROP)).toHaveCount(1);
   // The name keeps its own case on the slab, as everywhere in Persona 4 (Bible §3).
@@ -102,7 +94,7 @@ test("under Persona 4 the invite stands on the night, names the member as they w
   await expect(page.getByText("graeae will remember this browser as yours.")).toBeVisible();
   await join.click();
   await expect(page).toHaveURL(room);
-  await expect(page.getByRole("link", { name: "Pia · you" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lua · you" })).toBeVisible();
   await expect(page.locator(BACKDROP)).toHaveCount(0);
 });
 
@@ -147,7 +139,7 @@ test("under Persona 4 the invite's keyboard ring runs unbroken down both legs of
   const page = await (await newBrowser(browser, baseURL, "persona4")).newPage();
   await page.setViewportSize({ width: 1366, height: 768 });
   // A name of 40 characters, the most a member may have, sets on the taller two-line slab.
-  for (const name of ["Pia", "Pia Eduarda de Albuquerque Vasconcelos"]) {
+  for (const name of ["Lua", "Lua Eduarda de Albuquerque Vasconcelos"]) {
     const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
     expect(made.status(), "the invite was refused").toBe(200);
     const { invite } = (await made.json()) as CreateInviteAnswer;
