@@ -214,6 +214,19 @@ test("under Persona 4 the bar keeps its width, its share buttons fit in English 
   await expect(barPt.getByRole("region", { name: "Equipe", exact: true })).toBeVisible();
   expect((await box(barPt)).width).toBe(316);
   await expectShareButtonsFit(barPt, [/^Transmitir tela$/, /^Transmitir webcam$/]);
+
+  // She follows the owner: the keyboard's ring still shows on the followed row's ink.
+  const followed = barPt.getByRole("button", { name: /^Owner/ });
+  await followed.click();
+  await expect(followed).toHaveAttribute("aria-pressed", "true");
+  await yara.mouse.move(1200, 900);
+  await followed.blur();
+  await settled(yara);
+  const atRest = await followed.screenshot({ animations: "disabled" });
+  await yara.keyboard.press("Shift");
+  await followed.focus();
+  const focused = await followed.screenshot({ animations: "disabled" });
+  expect(focused.equals(atRest), "keyboard focus on the followed row does not show").toBe(false);
 });
 
 test("under Persona 4 your own preview is an upright 16:9 picture, and the folded rail keeps its buttons and its menu on screen", async ({
