@@ -16,6 +16,8 @@
     owner = false,
     side = "bottom",
     large = false,
+    align = "end",
+    offset = 6,
   }: {
     /** Your display name, or null while it is still loading: then a plain person icon. */
     name: string | null;
@@ -26,6 +28,10 @@
     side?: "bottom" | "right";
     /** The rail's size. */
     large?: boolean;
+    /** Which end of the trigger the menu lines up with. */
+    align?: "start" | "end";
+    /** Its distance from the trigger, in pixels. */
+    offset?: number;
   } = $props();
 
   const itemClass =
@@ -54,8 +60,8 @@
     <DropdownMenu.Content
       data-slot="avatar-menu"
       {side}
-      align="end"
-      sideOffset={6}
+      {align}
+      sideOffset={offset}
       class="bg-raised text-fg shadow-lift z-50 grid w-56 gap-0.5 rounded-xl p-1"
     >
       <div class="flex items-center gap-2.5 p-2">

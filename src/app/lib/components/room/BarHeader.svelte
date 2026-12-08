@@ -49,7 +49,9 @@
     {#if gear}
       <IconButton label={t().common.ownerPage} onStage href="/owner"><Icon name="settings" /></IconButton>
     {/if}
-    <YouMenu name={me} id={meId} owner={gear} />
+    <!-- Under Persona 4 the menu opens out over the stage, level with the avatar: opened
+         downward, it covered the party's "Not here" heading (§7, round-1 gate). -->
+    <YouMenu name={me} id={meId} owner={gear} side={theme.persona4 ? "right" : "bottom"} align={theme.persona4 ? "start" : "end"} offset={theme.persona4 ? 22 : 6} />
   </div>
   {#if name === null}
     <!-- The heading's own line height, so the people do not move when the name arrives. -->

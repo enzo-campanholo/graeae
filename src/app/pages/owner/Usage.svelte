@@ -8,6 +8,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
   import { day, dollars, gigabytes, wholeNumber } from "$lib/words.js";
   import { holdUntil } from "$lib/swap.svelte.js";
@@ -113,18 +114,28 @@
 {#if !current || !figures}
   <div class="grid h-40 place-items-center"><Loading /></div>
 {:else}
-  <div class="owner-columns">
-    <section class="grid gap-3" aria-labelledby="usage-month">
+  <div data-slot="owner-columns" class="owner-columns">
+    <section data-slot="owner-list" data-list="statement" class="grid gap-3" aria-labelledby="usage-month">
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
         <span id="usage-month">{t().owner.usage.thisMonth}</span>
         <span class="text-dim tabular-nums">{t().owner.usage.period(day(current.since), day(current.until))}</span>
       </h2>
 
-      <div class="grid gap-2">
-        <div class="relative">
-          <!-- The fill is the month so far; the faint stretch beyond it, where the month is heading. -->
+      {#if theme.persona4}
+        <!-- Persona 4's big HUD bar (R42): solid is used so far, hatched the projection to the
+             month's end, a Now pole where they meet, and flags on the 80% and 95% lines. Near a
+             line, the Now flag rises a row so the two never cover each other. -->
+        {@const nearLine = [0.8, 0.95].some((line) => Math.abs(usedShare - line) < 0.12)}
+        <div data-slot="big-hud" class="grid">
+          <div data-slot="big-hud-head">
+            <b>{t().owner.meter.title}</b>
+            <span>{t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}</span>
+          </div>
           <div
-            class="bg-raised-2 relative h-1 overflow-hidden rounded-full"
+            data-slot="big-hud-track"
+            data-near={nearLine || undefined}
+            style:--v="{usedShare * 100}%"
+            style:--p="{projectedShare * 100}%"
             role="meter"
             aria-label={t().owner.meter.ariaLabel}
             aria-valuemin={0}
@@ -132,31 +143,59 @@
             aria-valuenow={figures.used}
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
-            <div
-              class={["absolute inset-y-0 left-0 rounded-full opacity-30", runsOut ? "bg-warn" : "bg-soft"]}
-              style:width="{projectedShare * 100}%"
-            ></div>
-            <div
-              class={[
-                "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
-                { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level],
-              ]}
-              style:width="{usedShare * 100}%"
-            ></div>
+            <span data-slot="big-hud-now" aria-hidden="true"><span>{t().owner.usage.now}</span></span>
+            <span data-slot="big-hud-mark" data-at="80" aria-hidden="true"><span>{gigabytes(figures.budget * 0.8)}</span></span>
+            <span data-slot="big-hud-mark" data-at="95" aria-hidden="true"><span>{gigabytes(figures.budget * 0.95)}</span></span>
+            <div data-slot="big-hud-bar" data-level={level}><i></i><s></s></div>
           </div>
-          <!-- Today, as far along the track as the month is gone: a fill short of it is a budget that lasts. -->
-          <span
-            class="bg-fg absolute -top-1.5 h-4 w-0.5 rounded-full"
-            style:left="calc({month.gone * 100}% - 1px)"
-            aria-hidden="true"
-          ></span>
+          <div data-slot="big-hud-scale" aria-hidden="true"><span>0</span><span>{gigabytes(figures.budget)}</span></div>
+          <div data-slot="big-hud-legend" data-level={level} aria-hidden="true">
+            <span data-key="used"><i></i>{t().owner.usage.legendUsed} {gigabytes(figures.used)}</span>
+            <span data-key="projected"><i></i>{t().owner.usage.legendProjected} {gigabytes(figures.projected)}</span>
+          </div>
         </div>
-        <p class="text-muted-foreground text-xs tabular-nums">
+        <p data-slot="usage-note" class="text-muted-foreground text-xs tabular-nums">
           {t().owner.usage.progress(Math.round((figures.used / figures.budget) * 100), month.today, month.days)}
         </p>
-      </div>
+      {:else}
+        <div class="grid gap-2">
+          <div class="relative">
+            <!-- The fill is the month so far; the faint stretch beyond it, where the month is heading. -->
+            <div
+              class="bg-raised-2 relative h-1 overflow-hidden rounded-full"
+              role="meter"
+              aria-label={t().owner.meter.ariaLabel}
+              aria-valuemin={0}
+              aria-valuemax={figures.budget}
+              aria-valuenow={figures.used}
+              aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
+            >
+              <div
+                class={["absolute inset-y-0 left-0 rounded-full opacity-30", runsOut ? "bg-warn" : "bg-soft"]}
+                style:width="{projectedShare * 100}%"
+              ></div>
+              <div
+                class={[
+                  "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
+                  { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level],
+                ]}
+                style:width="{usedShare * 100}%"
+              ></div>
+            </div>
+            <!-- Today, as far along the track as the month is gone: a fill short of it is a budget that lasts. -->
+            <span
+              class="bg-fg absolute -top-1.5 h-4 w-0.5 rounded-full"
+              style:left="calc({month.gone * 100}% - 1px)"
+              aria-hidden="true"
+            ></span>
+          </div>
+          <p class="text-muted-foreground text-xs tabular-nums">
+            {t().owner.usage.progress(Math.round((figures.used / figures.budget) * 100), month.today, month.days)}
+          </p>
+        </div>
+      {/if}
 
-      <dl class="grid">
+      <dl data-slot="statement" class="grid">
         {@render line("used", t().owner.usage.usedSoFar, gigabytes(figures.used), "text-fg text-base font-medium", true)}
         {@render line("projected", t().owner.usage.projected, gigabytes(figures.projected), runsOut ? "text-warn" : "text-soft")}
         {@render line("budget", t().owner.usage.usageBudget, gigabytes(figures.budget))}
@@ -167,7 +206,7 @@
         {@render line("reset", t().owner.usage.nextReset, t().owner.usage.resetAt(day(current.until)))}
       </dl>
 
-      <div class="text-dim grid gap-1 text-xs">
+      <div data-slot="usage-note" class="text-dim grid gap-1 text-xs">
         {#if runsOut}
           <p class="text-muted-foreground">{t().owner.usage.runsOut}</p>
         {/if}
@@ -179,7 +218,7 @@
 
     <Inspector label={t().owner.usage.settingsLabel}>
       <form class="grid gap-3" aria-label={t().owner.usage.usageBudget} onsubmit={saveBudget} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.usageBudget}</h2>
+        <h2 data-slot="inspector-heading" class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.usageBudget}</h2>
         <div class="grid gap-1.5">
           <label for="usage-budget-gb" class="text-muted-foreground text-xs">{t().owner.usage.gbPerMonth}</label>
           <div class="flex items-center gap-1.5">
@@ -235,7 +274,7 @@
       />
 
       <form class="grid gap-3" aria-label={t().owner.usage.resetDayHeading} onsubmit={save} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.resetDayHeading}</h2>
+        <h2 data-slot="inspector-heading" class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.resetDayHeading}</h2>
         <div class="grid gap-1.5">
           <label for="usage-reset-day" class="text-muted-foreground text-xs">{t().owner.usage.dayOfMonth}</label>
           <div class="flex items-center gap-1.5">

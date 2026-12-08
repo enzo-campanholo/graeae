@@ -71,6 +71,14 @@ export const en: Messages = {
   },
   you: {
     title: "You",
+    sectionsLabel: "Sections",
+    nameTab: "Name",
+    help: {
+      name: "Type a new name, then save it.",
+      devices: "Forget a browser you no longer use, or add another.",
+      appearance: "Pick how graeae looks in this browser.",
+      language: "Pick the language graeae uses here.",
+    },
     displayName: {
       title: "Display name",
       description: "The name everyone in your rooms sees.",
@@ -231,18 +239,22 @@ export const en: Messages = {
       people: {
         label: "People",
         description: "Everyone you have let in, with their rooms, devices and last visit.",
+        help: "Everyone you have let in, and what they can reach.",
       },
       invites: {
         label: "Invites",
         description: "Invite someone by name, and see the invites nobody has used yet.",
+        help: "Let someone new into graeae.",
       },
       rooms: {
         label: "Rooms",
         description: "Rename a room or make a new one. A room's address never changes.",
+        help: "The rooms everyone meets in.",
       },
       usage: {
         label: "Usage",
         description: "What members have watched this month, against your usage budget.",
+        help: "How much watching is left this month.",
       },
     },
     meter: {
@@ -256,6 +268,7 @@ export const en: Messages = {
       hereNowCount: (count) => `${count} here now`,
       hereNow: "Here now",
       noDevice: "No device",
+      deviceCount: (count) => `${count} ${count === 1 ? "device" : "devices"}`,
       ownerTag: "owner",
       stillStopping: (name) => `Still trying to stop what ${name} was sharing and watching.`,
       removedNote: (name) => `You removed ${name} from graeae. Their devices are forgotten.`,
@@ -312,6 +325,9 @@ export const en: Messages = {
     },
     usage: {
       thisMonth: "This month",
+      now: "Now",
+      legendUsed: "Used",
+      legendProjected: "Projected",
       period: (since, until) => `${since} to ${until}`,
       progress: (pct, today, days) => `Members have used ${pct}% of the usage budget by day ${today} of ${days}.`,
       usedSoFar: "Used so far",

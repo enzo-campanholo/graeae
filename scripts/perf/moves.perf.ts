@@ -8,6 +8,9 @@ import { SETUP_SECRET } from "../../test/browser/app.ts";
 
 const RTT = Number(process.env.GRAEAE_PERF_RTT ?? 0);
 const FLASH_MS = 300;
+// `GRAEAE_PERF_THEME=persona4` (or dark, light) stores that appearance for the owner first,
+// so every move runs under it: Persona 4's CRT wipes included, which must not count as loading.
+const THEME = process.env.GRAEAE_PERF_THEME;
 
 type Interval = { kind: "loading" | "skeleton"; from: number; to: number | null };
 
@@ -29,6 +32,7 @@ async function slow(context: BrowserContext, page: Page) {
 async function newContext(browser: import("@playwright/test").Browser, baseURL?: string) {
   const context = await browser.newContext({ baseURL, viewport: { width: 1920, height: 953 } });
   await context.addInitScript({ path: RECORDER });
+  if (THEME) await context.addInitScript(`localStorage.setItem("graeae:theme", ${JSON.stringify(THEME)})`);
   // Sockets are outside Chromium's emulated latency: each message waits half a round trip.
   if (RTT)
     await context.routeWebSocket(/\/api\/socket/, (socket) => {
@@ -91,7 +95,8 @@ test("moving around the app", async ({ browser, baseURL }) => {
     () => setup.getByRole("heading", { name: "First room" }),
   );
   const room = setup.url();
-  const here = (page: Page) => page.getByRole("region", { name: "Here", exact: true });
+  // Persona 4 calls the room's people its party.
+  const here = (page: Page) => page.getByRole("region", { name: THEME === "persona4" ? "Party" : "Here", exact: true });
 
   const reload = await fresh();
   flashes += await move(

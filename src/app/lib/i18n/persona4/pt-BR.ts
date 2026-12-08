@@ -35,4 +35,12 @@ export const persona4PtBR: Rewording<Messages> = {
       },
     },
   },
+  // The band says what the section is (`help`), so the sheet's lead says what to do there.
+  owner: {
+    sections: {
+      people: {
+        description: "Escolha alguém para mudar suas salas, ver seus dispositivos, deixar voltar ou remover.",
+      },
+    },
+  },
 };

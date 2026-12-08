@@ -11,6 +11,15 @@
         "reason": "agent: scripts/real-media/content.html is stand-in shared content (a friend's text document), not graeae's UI"
       },
       {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/themes/persona4/overlays.css"
+        ],
+        "createdAt": "2026-12-08T05:51:22.399Z",
+        "reason": "Design Bible §7 Devices: a 3px ink left rule on square P4 ledger rows (no radius), the game's list edge, not a card accent"
+      },
+      {
         "rule": "design-system-font",
         "value": "p4 ellipsis",
         "createdAt": "2026-12-08T10:28:26.818Z",

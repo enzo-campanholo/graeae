@@ -86,6 +86,14 @@ export const ptBR: Messages = {
   },
   you: {
     title: "Você",
+    sectionsLabel: "Seções",
+    nameTab: "Nome",
+    help: {
+      name: "Digite um novo nome e salve.",
+      devices: "Esqueça um navegador que você não usa mais, ou adicione outro.",
+      appearance: "Escolha como o graeae aparece neste navegador.",
+      language: "Escolha o idioma que o graeae usa aqui.",
+    },
     displayName: {
       title: "Nome de exibição",
       description: "O nome que todo mundo vê nas suas salas.",
@@ -253,18 +261,22 @@ export const ptBR: Messages = {
       people: {
         label: "Pessoas",
         description: "Todo mundo que você deixou entrar, com suas salas, dispositivos e última visita.",
+        help: "Todo mundo que você deixou entrar, e o que cada um alcança.",
       },
       invites: {
         label: "Convites",
         description: "Convide alguém pelo nome e veja os convites que ninguém usou ainda.",
+        help: "Deixe alguém novo entrar no graeae.",
       },
       rooms: {
         label: "Salas",
         description: "Renomeie uma sala ou crie uma nova. O endereço de uma sala nunca muda.",
+        help: "As salas onde todo mundo se encontra.",
       },
       usage: {
         label: "Uso",
         description: "O que os membros assistiram neste mês, em relação ao seu orçamento de uso.",
+        help: "Quanto ainda dá para assistir neste mês.",
       },
     },
     meter: {
@@ -278,6 +290,7 @@ export const ptBR: Messages = {
       hereNowCount: (count) => `${count} aqui agora`,
       hereNow: "Aqui agora",
       noDevice: "Sem dispositivo",
+      deviceCount: (count) => `${count} ${count === 1 ? "dispositivo" : "dispositivos"}`,
       ownerTag: "dono",
       stillStopping: (name) => `Ainda tentando encerrar o que ${name} estava compartilhando e assistindo.`,
       removedNote: (name) => `Você removeu ${name} do graeae. Os dispositivos dessa pessoa foram esquecidos.`,
@@ -334,6 +347,9 @@ export const ptBR: Messages = {
     },
     usage: {
       thisMonth: "Este mês",
+      now: "Agora",
+      legendUsed: "Usado",
+      legendProjected: "Projetado",
       period: (since, until) => `${since} a ${until}`,
       progress: (pct, today, days) => `Os membros usaram ${pct}% do orçamento de uso até o dia ${today} de ${days}.`,
       usedSoFar: "Usado até agora",
