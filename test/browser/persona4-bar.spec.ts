@@ -57,18 +57,49 @@ async function expectInside(inner: Locator, outer: Locator) {
  * plate is a pseudo-element offset to the right.)
  */
 function labelCut(locator: Locator): Promise<boolean> {
-  // Strings, as these files have no DOM types (test/browser/app.ts).
-  return locator.evaluate(`(element) => {
-    const range = document.createRange();
+  return locator.evaluate((target) => {
+    const page = globalThis as unknown as PageGlobals;
+    const element = target as unknown as PageNode;
+    const range = page.document.createRange();
     range.selectNodeContents(element);
     const content = range.getBoundingClientRect();
     const outer = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
+    const style = page.getComputedStyle(element);
     const left = outer.left + parseFloat(style.paddingLeft) - 1;
     const right = outer.right - parseFloat(style.paddingRight) + 1;
     const spills = content.left < left || content.right > right;
     return spills || [...element.querySelectorAll("*")].some((each) => each.scrollWidth > each.clientWidth + 1);
-  }`);
+  });
+}
+
+// These run in the page; the tests' own types have no DOM, so they name what they use.
+interface PageRect {
+  left: number;
+  right: number;
+  top: number;
+}
+interface PageNode {
+  tagName: string;
+  className: string;
+  parentElement: PageNode | null;
+  scrollWidth: number;
+  clientWidth: number;
+  getBoundingClientRect(): PageRect;
+  querySelectorAll(selector: string): Iterable<PageNode>;
+}
+interface PageGlobals {
+  document: {
+    createRange(): { selectNodeContents(node: PageNode): void; getBoundingClientRect(): PageRect; getClientRects(): Iterable<PageRect> };
+  };
+  getComputedStyle(node: PageNode): {
+    paddingLeft: string;
+    paddingRight: string;
+    textOverflow: string;
+    transform: string;
+    rotate: string;
+    scale: string;
+    translate: string;
+  };
 }
 
 /** Each share button whole inside the bar, apart from the other, and its label not cut short. */
@@ -100,11 +131,11 @@ async function expectPanelChoicesWhole(page: Page, panel: Locator) {
   for (const choice of choices) {
     await expectInside(choice, panel);
     expect(await labelCut(choice), "a choice's label is cut short").toBe(false);
-    const lines: number = await choice.evaluate(`(element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
+    const lines = await choice.evaluate((target) => {
+      const range = (globalThis as unknown as PageGlobals).document.createRange();
+      range.selectNodeContents(target as unknown as PageNode);
       return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
-    }`);
+    });
     expect(lines, "a choice's label wraps").toBe(1);
     boxes.push(await box(choice));
   }
@@ -198,24 +229,39 @@ test("under Persona 4 your own preview is an upright 16:9 picture, and the folde
   const preview = bar.getByRole("img", { name: /webcam/i });
   const shape = await box(preview);
   expect(Math.abs(shape.width / shape.height - 16 / 9)).toBeLessThan(0.02);
-  const turned: string[] = await preview.evaluate(`(element) => {
-    const found = [];
-    for (let at = element; at; at = at.parentElement) {
-      const style = getComputedStyle(at);
+  const turned = await preview.evaluate((target) => {
+    const page = globalThis as unknown as PageGlobals;
+    const found: string[] = [];
+    for (let at: PageNode | null = target as unknown as PageNode; at; at = at.parentElement) {
+      const style = page.getComputedStyle(at);
       if (style.transform !== "none" || style.rotate !== "none" || style.scale !== "none" || style.translate !== "none") {
-        found.push(at.tagName + "." + at.className + ": " + style.transform + " " + style.rotate + " " + style.scale);
+        found.push(`${at.tagName}.${at.className}: ${style.transform} ${style.rotate} ${style.scale}`);
       }
     }
     return found;
-  }`);
+  });
   expect(turned, "the preview or something around it is transformed").toEqual([]);
+
+  // Wren's screen too, on a laptop: the two "on air" buttons sit side by side, whole.
+  await wren.setViewportSize({ width: 1366, height: 768 });
+  await bar.getByRole("button", { name: "Broadcast screen" }).click();
+  await wren.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+  await expect(bar.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
+  const onAir = [bar.getByRole("button", { name: "Screen on air" }), bar.getByRole("button", { name: "Webcam on air" })];
+  for (const button of onAir) {
+    await expectInside(button, bar);
+    expect(await labelCut(button), "an on-air button's label is cut short").toBe(false);
+  }
+  const [screenBox, webcamBox] = [await box(onAir[0]!), await box(onAir[1]!)];
+  expect(Math.abs(screenBox.y - webcamBox.y), "the on-air pair sits on one row").toBeLessThan(1);
+  await wren.setViewportSize({ width: 1920, height: 953 });
 
   // Folded: the rail is 64px, both share buttons sit in it, and the avatar menu opens on screen.
   await wren.getByRole("button", { name: "Hide the bar" }).click();
   const rail = wren.getByRole("complementary", { name: "People" });
   await expect(wren.getByRole("button", { name: "Show the bar" })).toBeVisible();
   expect((await box(rail)).width).toBe(64);
-  await expectInside(rail.getByRole("button", { name: "Broadcast screen" }), rail);
+  await expectInside(rail.getByRole("button", { name: "Screen on air" }), rail);
   await expectInside(rail.getByRole("button", { name: "Webcam on air" }), rail);
   await rail.getByRole("button", { name: "You", exact: true }).click();
   const menu = wren.getByRole("menu");
@@ -246,9 +292,11 @@ test("under Persona 4 the room's name rides one ribbon with its channel, the roo
     await expect(heading).toHaveText(long);
     await expect(stamp).toHaveText("CH-01");
     await expectInside(heading, bar);
-    const oneLine: boolean = await heading.evaluate(
-      `(element) => element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === "ellipsis"`,
-    );
+    const oneLine = await heading.evaluate((target) => {
+      const element = target as unknown as PageNode;
+      const style = (globalThis as unknown as PageGlobals).getComputedStyle(element);
+      return element.scrollWidth > element.clientWidth && style.textOverflow === "ellipsis";
+    });
     expect(oneLine, "the long name is cut by an ellipsis on one line").toBe(true);
     expect((await box(heading)).height, "the ribbon stays one line high").toBeLessThan(48);
   } finally {

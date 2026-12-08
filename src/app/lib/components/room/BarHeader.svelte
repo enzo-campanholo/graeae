@@ -5,7 +5,8 @@
   // the home icon (back to the list of rooms, for a member with more than one room); on the
   // right your avatar, a menu with the way to "You", beside the gear (the owner page, for
   // the owner). A long name wraps, balanced, rather than being cut (a name is at most 40
-  // characters), and a word too long for the line breaks inside it.
+  // characters), and a word too long for the line breaks inside it. Under Persona 4 it rides
+  // a one-line ribbon instead and ends in an ellipsis, the whole name in its title.
   import Icon from "$lib/components/Icon.svelte";
   import { heldBack } from "../../hold-back.js";
   import { t } from "../../i18n/index.svelte.js";

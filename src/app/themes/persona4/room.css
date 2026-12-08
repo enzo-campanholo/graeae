@@ -696,6 +696,31 @@
     [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-notes"] {
       padding-top: 6px;
     }
+    /* Both shares live: the two buttons only say so ("Screen on air", "Webcam on air"), so
+       they sit side by side and the people keep the rows Dark gives them. */
+    [data-theme="persona4"] [data-slot="bar-foot"]:has([data-slot="own-share"][data-paired]) [data-slot="share-buttons"]:not([data-compact]) {
+      flex-direction: row;
+      gap: 10px;
+    }
+    [data-theme="persona4"]
+      [data-slot="bar-foot"]:has([data-slot="own-share"][data-paired])
+      [data-slot="share-buttons"]:not([data-compact])
+      [data-slot="button"] {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      gap: 6px;
+      padding-inline: 8px;
+      font-size: 14px;
+    }
+    [data-theme="persona4"]
+      [data-slot="bar-foot"]:has([data-slot="own-share"][data-paired])
+      [data-slot="share-buttons"]:not([data-compact])
+      [data-slot="button"]
+      svg {
+      width: 16px;
+      height: 16px;
+    }
   }
   /* The rail's: square slab chips, a little wider than tall so the slant reads. */
   [data-theme="persona4"] [data-slot="share-buttons"][data-compact] {

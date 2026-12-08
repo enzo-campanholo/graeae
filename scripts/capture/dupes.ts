@@ -18,6 +18,9 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // state of the Appearance controls (primitives, which stores the first theme). They match
   // when that theme is Dark, the plain page's default.
   ["appearance--you-rest-en", "you--sample"],
+  // The followed row under the pointer: in Dark the followed row already wears the hover's
+  // background, so on a window too short for the row's tooltip the two match.
+  ["bar--followed", "bar--hover-followed"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];

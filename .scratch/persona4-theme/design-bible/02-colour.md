@@ -17,7 +17,8 @@ The colours were sampled from the 1080p and 4K references (3×3 averages). Token
 | `--p4-ink-2` | `#222222` | Config tab bar (R12–14 `#222`/`#464646`) |
 | `--p4-ink-3` | `#3C3C3C` | Bezel hairline (disabled controls are olive, [§4](04-geometry.md)) |
 | `--p4-ink-soft` | `#5E4B00` | Secondary text on yellow (7.4:1 on `--p4-yellow`) |
-| `--p4-dim` | `#7A6A10` | Absent members, "Not here" (4.6:1 on yellow) |
+| `--p4-dim` | `#7A6A10` | Disabled controls (4.6:1 on yellow; only 3.8:1 on the field's deepest yellow, `#FFC906`, so never text on the bar) |
+| `--p4-absent` | `#5E5000` | Absent members and "Not here" on the bar (5.2:1 on `#FFC906`, the field's deepest yellow) |
 | `--p4-white` | `#FFFFFF` | Outlines, labels on ink |
 | `--p4-paper` | `#FFFDF0` | Inspector card |
 | `--p4-orange` | `#FF7A00` | Nameplate start, active tab, present-row foot and avatar ring, the inspector's hard offset on the dark ground (R16, R12) |
@@ -64,6 +65,7 @@ Party colours never mean a state.
 | white on ink | 18.2 |
 | `--p4-ink-soft` on yellow | 7.4 |
 | `--p4-dim` on yellow | 4.6 |
+| `--p4-absent` on the field's deepest yellow | 5.2 |
 | red `#D40100` on yellow | 4.65 (used only at ≥ 18px bold) |
 | white on red | 5.5 |
 | nameplate brown on orange | 4.7 |
