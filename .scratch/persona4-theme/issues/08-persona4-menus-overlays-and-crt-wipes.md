@@ -6,16 +6,16 @@ Spec: [Menus, overlays, and dialogs](../spec.md#menus-overlays-and-dialogs), [Mo
 
 Blocked by: 03, 04
 
-Status: ready-for-agent
+Status: resolved
 
-- [ ] Owner overlay renders as a Persona 4 Pause Menu: slanted stacked navigation links with yellow selection wipe and active indicator, beveled P4 usage meter at the foot, framed content panel, bold header banner, tilted inspector panel, and Persona 4 styling across all four sections (People, Invites, Rooms, Usage statement and settings) preserving 80% warning and 95% stop semantics
-- [ ] "You" overlay renders as a Persona 4 System/Config menu: angled section headers, bold segmented controls (Appearance and Language), framed device rows with inline forget confirmation, and styled device-invite link card
-- [ ] Avatar dropdown menu and tooltips render as sharp Persona 4 command popups with zero clipping or stacking-context bugs from skewed ancestors
-- [ ] Confirmation modals (member removal and raising the usage budget) render as Persona 4 choice/dialogue boxes with focus safely on Cancel and clear destructive styling on Remove
-- [ ] Snappy Persona 4 menu choreography (diagonal slide/snap entrances, staggered list reveals, sliding yellow hover wipes) and brief (~200–250ms) non-blocking CRT television static wipes play on overlay open, owner section swap, and room entry without blocking input or triggering loading-state flashes
-- [ ] Under `prefers-reduced-motion: reduce`, all Persona 4 menu animations, hover wipes, and CRT static transitions reduce cleanly to instant state changes
-- [ ] Escape, backdrop click, close button, browser Back, and focus return continue to work identically across overlays and dialogs
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of Owner (all 4 sections + inspector), "You", avatar menu, confirm dialog, and a multi-frame capture strip of the CRT static wipe (start / mid-wipe / settled) at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Overlays](../design-bible/07-overlays.md), [§5](../design-bible/05-motion.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
+- [x] Owner overlay renders as a Persona 4 Pause Menu: slanted stacked navigation links with yellow selection wipe and active indicator, beveled P4 usage meter at the foot, framed content panel, bold header banner, tilted inspector panel, and Persona 4 styling across all four sections (People, Invites, Rooms, Usage statement and settings) preserving 80% warning and 95% stop semantics
+- [x] "You" overlay renders as a Persona 4 System/Config menu: angled section headers, bold segmented controls (Appearance and Language), framed device rows with inline forget confirmation, and styled device-invite link card
+- [x] Avatar dropdown menu and tooltips render as sharp Persona 4 command popups with zero clipping or stacking-context bugs from skewed ancestors
+- [x] Confirmation modals (member removal and raising the usage budget) render as Persona 4 choice/dialogue boxes with focus safely on Cancel and clear destructive styling on Remove
+- [x] Snappy Persona 4 menu choreography (diagonal slide/snap entrances, staggered list reveals, sliding yellow hover wipes) and brief (~200–250ms) non-blocking CRT television static wipes play on overlay open, owner section swap, and room entry without blocking input or triggering loading-state flashes
+- [x] Under `prefers-reduced-motion: reduce`, all Persona 4 menu animations, hover wipes, and CRT static transitions reduce cleanly to instant state changes
+- [x] Escape, backdrop click, close button, browser Back, and focus return continue to work identically across overlays and dialogs
+- [x] Dual-judge visual gate passed in round 3 (`~/.t3/persona4-work/08/round-3/`): GPT 6.2 Sol 9.2 / 9.1, Opus 5.5 9.2 / 9: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of Owner (all 4 sections + inspector), "You", avatar menu, confirm dialog, and a multi-frame capture strip of the CRT static wipe (start / mid-wipe / settled) at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Overlays](../design-bible/07-overlays.md), [§5](../design-bible/05-motion.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
 ## Comments
 
@@ -133,3 +133,19 @@ New evidence:
 A dupes allowlist entry: under reduced motion, People reached from Invites is now the same picture as the owner page opened there. With the nav's own transitions now off too, nothing differs.
 
 Bible: `07-overlays.md` has the confirm's cursor rule, the nav focus line and the inspector's foot gap rewritten, and a new "Fix round 2" list (the nav label fit and hover, Rooms, the device link, the reduced-motion specificity).
+
+**Closing note (ticket 08).** The dual-judge gate passed in round 3 and the ticket is resolved. Gate history (scores are Persona 4 Golden authenticity / UI craft):
+
+| Round | GPT 6.2 Sol | Opus 5.5 |
+|---|---|---|
+| 1 | 8.5 / 8.0 | 9 / 8 |
+| 2 | 8.8 / 8.5 | 9 / 8.5 |
+| 3 | 9.2 / 9.1 | 9.2 / 9 |
+
+Verdicts: `~/.t3/persona4-work/08/round-3/judge-gpt.md` and `judge-opus.md`.
+
+Tests at the closing code commit 1cceb84: `pnpm typecheck` and `pnpm lint` clean; `pnpm test` 604 Vitest and 108 Playwright, exit 0.
+
+Not deployed, per the ticket: the deploy is once, at the end of the spec, on the integration branch (`feat/persona4-theme`).
+
+The judges' non-blocking notes went to ticket 10 (its comment "From ticket 08's visual gate (round 3, non-blocking)").

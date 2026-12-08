@@ -37,3 +37,13 @@ Evidence both round-5 judges missed, for this ticket's capture pass: a long memb
 2. The loading skeleton is a generic grey one, not Persona 4's.
 3. The empty list's dashed box ("No channels yet") is upright, not slanted.
 4. A cut present list ends in an ellipsis but does not say how many people are hidden.
+
+**From ticket 08's visual gate (round 3, non-blocking).** Ticket 08 passed with these left, for the full-app pass. Verdicts: `~/.t3/persona4-work/08/round-3/judge-gpt.md` and `judge-opus.md`.
+
+1. Remove's focus ring sits 1px above the inspector card's bottom keyline at 1366 pt-BR, reading as a double line; about 8px more foot padding (Opus).
+2. At 1920 the Rename button's focus plate and its tooltip run past the inspector card's right keyline into the orange offset: `owner--p4-rooms-rename-focus.persona4.1920x953` (1832,30; 65×52) (both).
+3. The Copy-link tooltip covers the end of the room's address it copies: `owner--p4-rooms-copy-hover.persona4.1366x768` (1227,70; 97×35); open it above the trigger or away from the well (both).
+4. At 1366 the address well wraps mid-code ("…htr5zds" / "gqq") with about 90px free beside it; let the well take the full width (Opus).
+5. Remove's hover tint drops the red label from 4.86:1 to 3.92:1: `confirm--p4-remove-hover.persona4.1366x768` (899,464; 76×21); a paler tint or a darker red (GPT).
+6. The current "Convites" in the owner nav looks condensed beside the other labels: `owner--p4-invites-focus-pt.persona4.1366x768` (59,87; 159×49); trade a little height for less compression (GPT).
+7. Missing evidence for the holistic pass: a You segmented button hovered on a resting pale row (not inside the focused row); `avatar-menu--p4-pointer-pt` shows a keyboard bar on "Claro", so its opening input is unclear; timing over time for the entrances (stills only).
