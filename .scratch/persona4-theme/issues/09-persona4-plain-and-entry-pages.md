@@ -139,3 +139,50 @@ Status: ready-for-agent
 | 9, polish | Nothing here's band (`CH-00`); a tile at 4×; setup's italic button |
 
 No captured state cuts a name, since every sample name fits in two lines. So the ellipsis (fix 3) has no close-up; only a 41+ character name or a long present list in a narrow window would show it.
+
+**Handoff (ticket 09, round 3).** This round follows fix brief 2 (round 2: GPT 9.2/8.8, Opus 9.0/8.5). The screenshots are in `~/.t3/persona4-work/09/round-3/` (`index.html`, Dark beside Persona 4, both sizes; close-ups in `zoom/`). The Bible records the changes in [§4](../design-bible/04-geometry.md) (Equalizer, Needle flare) and [§7](../design-bible/07-pages-and-marks.md) (both rows).
+
+**Fixed, in the brief's order.**
+
+1. **The invite's keyboard ring is one unbroken band.**
+   - *Cause.* The ring is the button's box-shadow, cut by its clip-path into a parallelogram band. A box-shadow is never painted inside the element's own box. The base slab's 6px slant keeps its legs outside the box. The card's slabs slant 9, 12 and 18px, so the top of the left leg and the foot of the right one fell inside the box and were simply missing: rows 0–11 of the 54px slab, and more of the 80px one.
+   - *Fix.* The focused card button also fills its box in the ring's colour (`background: var(--ring)`, in `pages.css`). The same clip-path then cuts one continuous band from box and shadow alike, and the plate covers the rest of the box.
+   - *Test.* A new browser check in `test/browser/persona4-pages.spec.ts` screenshots the focused Join slab at 1366, for "Pia" and a 38-character name, and requires a ring leg, then field, then the plate on every row of the slab, on each side.
+     - It failed first, on the old build: left leg rows 0–11, right leg rows 42–53.
+     - It passes now.
+   - *Verified.* A script read both legs on every slab row of all eight Persona 4 invite keyboard shots (entry and long name, each in English and pt-BR, at both sizes): both legs are whole in each.
+     - On round 2's shots the same script finds the judges' breaks.
+     - `pnpm pixels sample` at the judges' coordinates (x551–559/y441–446 and x806–814/y486–493 on the entry, x490–498/y428–435 and x869–876/y486–492 on the long pt-BR name) now finds ink `#161616` where it found only field.
+2. **The equalizer is clear of the rows.**
+   - The block now ends 24px short of the rows' right edge: `--p4-col-half`, half the column's content, is 336px at 1366 and `(min(1040px, 70vw) − 48px) / 2` from 1600px.
+   - Its left columns are cut off where the window is too narrow, so the lozenges keep §4's scale (about 100×32 at 1366, 120×38 at 1920).
+   - At 1366 that shows three columns and a faded fourth.
+   - At 1920 it is about 416px wide rather than 650px, because the wider column would otherwise run over its left columns. The rest of the scale is unchanged.
+   - `rooms--busy-keyboard-ptbr` and `rooms--many-end` at both sizes show it beside the rows.
+3. **The tile keyline is inside the ink.** It is a 1.5px white keyline 2px inside the tile's ink edge (`inset 0 0 0 2px ink, inset 0 0 0 3.5px white`), as R41's screen has it.
+4. **Polish (optional; done, since it was cheap).**
+   - Each equalizer column's top lozenge, its cap, is solid `#FDF956` (R11) over a fainter body (`#FFF98A` at 60%), so the stacks read as levels.
+   - The needle flares are near square: 0.9 as wide as tall, against R31's 167×170. They are hard white with no halo.
+
+**New evidence.**
+
+- **An ellipsis that renders.** Room names are capped at 40 characters (`DISPLAY_NAME_MAX`), which fit in two lines at both sizes, so a member can never see a cut room name. The cut a member does see is a crowd on the present line. The `many` sample's first room has 19 people, so `rooms--many` ends that line on "…", on the baseline (close-up at 1366).
+- **`rooms--many-end`** (and `-ptbr`): the 14-room list scrolled to its end, the last rows beside the equalizer.
+
+**Checks.**
+
+- `pnpm typecheck` and `pnpm lint` are clean.
+- `pnpm test`: 604/604 Workers tests; 97 browser and loopback tests, of which 96 passed in the full run.
+  - The one failure was the media client's loopback "sound is steered smoothly": 11.25ms against its 10ms tolerance.
+  - It touches no page or style and passed when rerun alone.
+- `pnpm capture` (Dark and Persona 4): 496 shots, exit 0. `pnpm pixels dupes` finds only the allowed pairs.
+
+**Close-ups in `zoom/`**, all Persona 4:
+
+| Fix | Shot and region |
+| --- | --- |
+| 1, ring | the Join slab with both legs: `invite--entry-keyboard` and `invite--long-name-keyboard-ptbr`, each at 1366 and 1920 |
+| 2, equalizer | `rooms--many-end` at 1366 and 1920; `rooms--busy-keyboard-ptbr` at 1366 |
+| 3, tile | `rooms--busy-hover` 1920, at 4× |
+| 4, flare | `nothing-here--stranger` 1920, the top-left flare |
+| Ellipsis | `rooms--many` 1366, the first room's present line |
