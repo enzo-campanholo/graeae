@@ -17,7 +17,7 @@
     "lint": "eslint . && node scripts/check-locators.ts",
     "test": "bash scripts/heavy.sh 'vite build --mode fake-media && vitest run && playwright test'",
     "test:browser": "bash scripts/heavy.sh 'vite build --mode fake-media && playwright test'",
-    "capture": "bash scripts/heavy.sh 'vite build --mode fake-media && playwright test -c scripts/capture/capture.config.ts'",
+    "capture": "bash scripts/heavy.sh 'vite build --mode fake-media && bash scripts/capture/run.sh'",
     "perf": "bash scripts/heavy.sh 'vite build --mode fake-media && playwright test -c scripts/perf/perf.config.ts'",
     "real-media": "node scripts/real-media/member.ts",
     "logs": "node scripts/logs/pull.ts",

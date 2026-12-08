@@ -29,8 +29,13 @@
 //   `scripts/capture/dupes.ts` holds the allowlist of pairs that match on purpose, and
 //   `pnpm pixels dupes <folder>` runs the same check on a folder.
 // - `settled()` in shoot.ts waits for a page's own animations before each shot, for at most
-//   5 seconds, and throws naming the one still running (the animation, its element and the
+//   10 seconds, and throws naming the one still running (the animation, its element and the
 //   shot), where it used to be a test timeout of up to 30 minutes.
+//
+// `pnpm capture` runs in two passes (run.sh), the samples' dev server for the first three
+// projects and the journeys' preview server for the last, so the idle dev server is not
+// held through the journey; given arguments, such as `--project journeys`, it is one run
+// of them, with only the servers those projects use.
 
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -86,24 +91,24 @@ export default defineConfig({
     },
   ],
   webServer: [
-    {
+    ...(needs("samples", "primitives", "marks") ? [{
       command: `pnpm exec vite dev --mode fake-media --port ${samples} --strictPort`,
       port: samples,
       cwd: ROOT_DIR,
       reuseExistingServer: false,
       env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    },
-    {
+      stdout: "ignore" as const,
+      stderr: "pipe" as const,
+    }] : []),
+    ...(needs("journeys") ? [{
       command: `pnpm exec vite preview --port ${journeys} --strictPort`,
       port: journeys,
       cwd: ROOT_DIR,
       reuseExistingServer: false,
       env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    },
+      stdout: "ignore" as const,
+      stderr: "pipe" as const,
+    }] : []),
   ],
 });
 
@@ -117,4 +122,10 @@ function freePort(): Promise<number> {
       server.close(() => resolve(port));
     });
   });
+}
+
+/** Whether any of `names` is among the projects this run was asked for (all, when none was). */
+function needs(...names: string[]): boolean {
+  const asked = process.argv.flatMap((arg, i, all) => (arg === "--project" ? [all[i + 1]!] : arg.startsWith("--project=") ? [arg.slice(10)] : []));
+  return asked.length === 0 || names.some((name) => asked.includes(name));
 }

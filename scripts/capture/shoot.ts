@@ -47,13 +47,25 @@ export async function applyTheme(page: Page, theme: Theme) {
 }
 
 /**
+ * Waits for the page's fonts, for at most `timeout` ms: `document.fonts.ready` alone has
+ * no end if a font never arrives. Throws naming the faces still loading.
+ */
+export async function fontsLoaded(page: Page, timeout = 10_000) {
+  const loading: string[] = await page.evaluate(`(async () => {
+    await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, ${timeout}))]);
+    return [...document.fonts].filter((face) => face.status === "loading").map((face) => face.family + " " + face.weight);
+  })()`);
+  if (loading.length) throw new Error(`Fonts still loading after ${timeout}ms: ${loading.join(", ")}`);
+}
+
+/**
  * Waits for the page's own animations (a tile's arrival, a panel scaling in) to finish, so
  * what is shot holds still. Endless animations and scroll-driven ones (the strip's fades,
  * whose timeline never ends) are not waited for, and one that is paused is not either. An
  * animation still running after `timeout` ms throws, naming what it is, rather than
  * leaving the test to its 30-minute timeout.
  */
-export async function settled(page: Page, timeout = 5_000) {
+export async function settled(page: Page, timeout = 10_000) {
   const running: string[] = await page.evaluate(`(async () => {
     const waiting = document.getAnimations().filter((animation) =>
       animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity);
@@ -97,7 +109,9 @@ export async function shoot(page: Page, name: string, { redo, rest, sizes, theme
     for (const theme of THEMES.filter((theme) => !themes || themes.includes(theme))) {
       await applyTheme(page, theme);
       if (redo) await redo(page);
-      await page.evaluate("document.fonts.ready");
+      await fontsLoaded(page).catch((error: Error) => {
+        throw new Error(`${name}.${theme}.${size.width}x${size.height}: ${error.message}`);
+      });
       // Past the colours' 150ms transitions and any 180–240ms arrival.
       await page.waitForTimeout(350);
       await settled(page).catch((error: Error) => {
