@@ -54,6 +54,13 @@ test("under Persona 4 the list of rooms is a channel directory that counts what 
   await late.focus();
   await owner.keyboard.press("Enter");
   await expect(owner.getByRole("heading", { name: "Late nights" })).toBeVisible();
+  // The empty stage's standby set carries the room's own channel, the number the bar's
+  // ribbon gives it: the second channel, not the first. Both are decoration, so read from
+  // the page rather than by role.
+  const ribbon = owner.locator('[data-slot="room-ribbon"] [data-slot="stamp"]');
+  const standby = owner.locator('[data-slot="standby-channel"]');
+  await expect(ribbon).toHaveText("CH-02");
+  await expect(standby).toHaveText("CH-02");
   await owner.goBack();
   await first.click();
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();

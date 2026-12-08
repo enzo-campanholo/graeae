@@ -37,6 +37,7 @@
     following = null,
     usedUp = false,
     owner = false,
+    channel = null,
     oneverything,
     onwatch,
     onscreen,
@@ -53,6 +54,8 @@
     following?: string | null;
     /** The month's usage budget is used up: watching has stopped. */
     usedUp?: boolean;
+    /** The room's 1-based place in your list of rooms, which the standby set's chin reads (CH-01 until it is known). */
+    channel?: number | null;
     /** You are the owner, who can raise the usage budget. */
     owner?: boolean;
     oneverything?: () => void;
@@ -64,6 +67,7 @@
   } = $props();
 
   const labels = $derived(shareLabels(sharing));
+  const stamp = $derived(`CH-${String(channel ?? 1).padStart(2, "0")}`);
 
   // The panel a share button opens hangs under the buttons, out of the flow, its height its
   // words' (the browser's notice, the hand-over offer, each locale). Persona 4's standby set
@@ -97,7 +101,7 @@
 
 {#if usedUp}
   <div data-slot="standby" class="grid justify-items-center gap-3 text-center">
-    <Standby signal="off-air" />
+    <Standby signal="off-air" channel={stamp} />
     <div class="grid max-w-[46ch] gap-1">
       <p data-slot="standby-title" class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
       <p class="text-muted-foreground text-balance">
@@ -113,7 +117,7 @@
   </div>
 {:else if following}
   <div data-slot="standby" class="grid gap-1 text-center">
-    <Standby signal="static" />
+    <Standby signal="static" channel={stamp} />
     <p data-slot="standby-title" class="text-soft font-medium">{t().room.stage.empty.followingIdle(following)}</p>
     <p class="text-muted-foreground">{t().room.stage.empty.followingHint}</p>
   </div>
@@ -130,7 +134,7 @@
     style:--p4-note={note ? `${note}px` : undefined}
     data-notice={note ? "" : undefined}
   >
-    <Standby signal="bars" />
+    <Standby signal="bars" channel={stamp} />
     <div class="grid gap-1">
       <h2 data-slot="standby-title" class="text-fg text-base font-medium text-balance">
         {#if shares.length}

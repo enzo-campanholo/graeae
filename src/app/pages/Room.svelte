@@ -505,6 +505,7 @@
             sharing={shareButtons}
             following={client?.following ? nameOf(client.following) : null}
             usedUp={budget === "used up"}
+            {channel}
             owner={view?.people.you.owner ?? false}
             oneverything={() => client?.pick("everything")}
             onwatch={(share) => toggle(share.member, share.kind)}
