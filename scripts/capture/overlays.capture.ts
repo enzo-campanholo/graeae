@@ -488,8 +488,21 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
 
   await nav.getByRole("link", { name: "People" }).click();
   await row("Marisol Albuquerque").click();
-  await ownerDialog.getByRole("complementary", { name: "Marisol Albuquerque" }).getByRole("button", { name: "Remove from graeae" }).click();
+  const marisol = ownerDialog.getByRole("complementary", { name: "Marisol Albuquerque" });
   const confirm = owner.getByRole("alertdialog");
+  // An untick asks first: the confirm as the pointer opens it, its cursor on Cancel. (The
+  // raise above and the removal below open by pointer too: Save's and Remove's clicks.)
+  await marisol.getByRole("checkbox", { name: /^First room/ }).click();
+  await expect(confirm).toBeVisible();
+  await owner.mouse.move(0, 0);
+  await shoot(owner, "confirm--p4-untick-pointer");
+  await speak(owner, "pt-BR");
+  await shoot(owner, "confirm--p4-untick-pointer-pt");
+  await speak(owner, "en-US");
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
+
+  await marisol.getByRole("button", { name: "Remove from graeae" }).click();
   await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
   await owner.mouse.move(0, 0);
   await shoot(owner, "confirm--p4-remove");
@@ -501,20 +514,10 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await speak(owner, "pt-BR");
   await shoot(owner, "confirm--p4-remove-pt");
   await speak(owner, "en-US");
+  // Escape gives the focus back to Remove, its ring beside the slab before it.
   await owner.keyboard.press("Escape");
   await expect(confirm).toHaveCount(0);
-  // An untick asks first: the confirm as the pointer opens it, its cursor on Cancel. (The
-  // raise and the removal above open by pointer too: Save's and Remove's clicks.)
-  const marisol = ownerDialog.getByRole("complementary", { name: "Marisol Albuquerque" });
-  await marisol.getByRole("checkbox", { name: /^First room/ }).click();
-  await expect(confirm).toBeVisible();
-  await owner.mouse.move(0, 0);
-  await shoot(owner, "confirm--p4-untick-pointer");
-  await speak(owner, "pt-BR");
-  await shoot(owner, "confirm--p4-untick-pointer-pt");
-  await speak(owner, "en-US");
-  await confirm.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirm).toHaveCount(0);
+  await expect(marisol.getByRole("button", { name: "Remove from graeae" })).toBeFocused();
   await speak(owner, "pt-BR");
   await owner.mouse.move(0, 0);
   await shoot(owner, "owner--p4-people-pt");

@@ -156,13 +156,13 @@
     content: "";
     position: absolute;
     left: 2px;
-    right: 10%;
-    bottom: -3px;
+    right: 0;
+    bottom: -11px;
     z-index: -1;
-    height: 7px;
+    height: 8px;
     background: var(--p4-white);
     box-shadow: 0 0 0 2px var(--p4-ink);
-    clip-path: polygon(4px -2px, calc(100% + 2px) -2px, calc(100% - 2px) calc(100% + 2px), -2px calc(100% + 2px));
+    clip-path: polygon(6px -2px, calc(100% + 2px) -2px, calc(100% - 4px) calc(100% + 2px), -2px calc(100% + 2px));
     transform: scaleX(0);
     transform-origin: left;
     transition: transform var(--p4-snap) var(--p4-ease-snap);
@@ -414,7 +414,8 @@
     z-index: -1;
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   }
-  [data-theme="persona4"] li:nth-child(odd) > [data-slot="owner-row"]::before {
+  /* Not the picked row: its ink bar holds whatever its place in the list. */
+  [data-theme="persona4"] li:nth-child(odd) > [data-slot="owner-row"]:not([aria-current="true"])::before {
     background: rgb(255 255 127 / 0.55);
   }
   /* Hover: a white band with an ink tab wipes in from the left over the row's own (§5,
@@ -548,19 +549,9 @@
   [data-theme="persona4"] [data-slot="owner-row"][aria-current="true"] [data-slot="owner-row-who"] b {
     color: var(--p4-white);
   }
-  /* Rooms: an ink channel tile with a yellow Chakra number; a red On air tag. */
-  [data-theme="persona4"] [data-slot="channel-tile"] {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 32px;
-    font: 700 16px/1 var(--mono);
-    letter-spacing: 0.04em;
-    color: var(--p4-yellow);
-    background: var(--p4-ink);
-    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
-  }
+  /* Rooms: the channel tile is the list of rooms' little screen (pages.css), so a room
+     wears one number plate wherever it is listed; picked, it turns yellow with an ink
+     number on the ink bar. A red On air tag. */
   [data-theme="persona4"] [data-slot="owner-row"][aria-current="true"] [data-slot="channel-tile"] {
     color: var(--p4-ink);
     background: var(--p4-yellow);
