@@ -9,6 +9,18 @@
  * carry none of it.
  */
 
+/* M PLUS draws "…" at mid-height (as Japanese does), so a cut name would end "wh···": the
+   ellipsis alone comes from Chakra Petch, whose dots sit on the baseline. Fetched only
+   when a Persona 4 rule names the family, as every face in fonts.css. */
+@font-face {
+  font-family: "P4 Ellipsis";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("./fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+2026;
+}
+
 @layer persona4 {
   /* ----- The night: R31's and R37's deep blue, glints and faint interference ----- */
 
@@ -22,22 +34,28 @@
   [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="night"] {
     background:
       radial-gradient(ellipse 75% 65% at 50% 46%, transparent 40%, rgb(5 0 48 / 0.6) 100%),
-      repeating-linear-gradient(0deg, rgb(150 228 240 / 0.05) 0 1px, transparent 1px 4px),
       linear-gradient(180deg, var(--p4-night-a), var(--p4-night-b));
   }
-  /* The channel's streaks, faint over the night: interference, not snow. */
+  /* The channel's interference, barely there: faint scanlines and streaks that fade out
+     towards the middle, so most of the ground is R31's quiet flat blue and the glints carry
+     it. Strong interference belongs to a set's glass, not to the night. */
   [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="night"]::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--p4-streaks) 0 0 / 720px 405px;
-    opacity: 0.16;
+    background:
+      repeating-linear-gradient(0deg, rgb(150 228 240 / 0.025) 0 1px, transparent 1px 4px),
+      var(--p4-streaks) 0 0 / 720px 405px;
+    opacity: 0.55;
+    mask: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 35%, rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0.3) 100%);
   }
+  /* R31's needle flares: a long vertical axis, a shorter cross, every arm tapering to a
+     hairline, with a soft glow. */
   [data-theme="persona4"] [data-slot="p4-backdrop"] > svg {
     position: absolute;
     translate: -50% -50%;
     fill: var(--p4-white);
-    filter: drop-shadow(0 0 5px rgb(170 200 255 / 0.6));
+    filter: drop-shadow(0 0 4px rgb(170 200 255 / 0.7));
   }
 
   /* ----- The entry card ----- */
@@ -126,23 +144,47 @@
     width: 84px;
     height: 84px;
   }
-  /* The invite's Join: the big slab, a member's name in its own case (§3). */
+  /* The card's buttons share one style, the ribbon's italic Barlow: the invite's Join is the
+     big slab, a member's name in its own case (§3); setup's is smaller, in capitals. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"] {
+    font-style: italic;
+    font-weight: 800;
+  }
   [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"][data-size="lg"] {
     --s: 12px;
+    --p4-h: 54;
     min-width: 260px;
     height: 54px;
     padding: 0 34px;
     font-size: 25px;
-    font-weight: 800;
-    font-style: italic;
     letter-spacing: 0.02em;
     text-transform: none;
   }
+  /* A long name (up to 40 characters) goes on two balanced lines of a taller slab, at the
+     same slant, rather than running out of the card. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"][data-size="lg"][data-long] {
+    --s: 18px;
+    --p4-h: 80;
+    max-width: 100%;
+    height: 80px;
+    padding: 0 36px;
+    font-size: 23px;
+    line-height: 1.08;
+    white-space: normal;
+    text-wrap: balance;
+  }
   [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"]:not([data-size="lg"]) {
     --s: 9px;
+    --p4-h: 42;
     height: 42px;
     padding: 0 26px;
-    font-size: 18px;
+    font-size: 19px;
+  }
+  /* The keyboard ring's slanted legs run parallel to the slab's only when its offsets are
+     scaled by the slab's own height: primitives.css assumes a 36px slab, these are taller. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"]:focus-visible {
+    --p4-ring-in: calc(var(--s) * 7 / var(--p4-h));
+    --p4-ring-out: calc(var(--s) * 10 / var(--p4-h));
   }
 
   /* Setup: the file and the missing secrets in the broadcast face. */
@@ -159,16 +201,29 @@
     justify-content: center;
     gap: 8px 10px;
   }
+  /* Data, not controls: upright tags in ink on pale, keylined, each with a red lamp for
+     what is missing. Yellow on ink is selection and the primary slab's (§2.1). */
   [data-theme="persona4"] [data-slot="missing-secrets"] > li {
-    padding: 6px 14px 5px;
-    border-radius: 0;
-    background: var(--p4-ink);
-    color: var(--p4-yellow);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 4px 9px;
+    border: 2px solid var(--p4-ink);
+    border-radius: 3px;
+    background: var(--p4-pale-2);
+    color: var(--p4-ink);
     font-family: var(--mono);
     font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    letter-spacing: 0.04em;
+  }
+  [data-theme="persona4"] [data-slot="missing-secrets"] > li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--p4-red);
   }
 
   /* Nothing here: the empty stage's standby set (§4, Standby CRT), small, showing bars. */
@@ -201,21 +256,28 @@
   /* ----- The list of rooms: a channel directory on the field ----- */
 
   /* The field's one decoration: the equalizer's pale lozenges at the bottom right (§4,
-     Equalizer), fading in from the left, beside the column rather than under it. */
+     Equalizer), fading in from the left as R11's do. At §4's scale: 120×38 lozenges in a
+     block about 650px wide at 1920, about 100×32 at 1366. */
   [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"]::after {
     content: "";
     position: absolute;
     right: 24px;
     bottom: 24px;
-    width: 300px;
-    height: 132px;
+    width: clamp(530px, 33.9vw, 650px);
+    aspect-ratio: 640 / 280;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E")
       right bottom / contain no-repeat;
     mask: linear-gradient(90deg, transparent, #000 45%);
   }
+  /* The column grows with a wide window, so a long room name has room on one line. */
   [data-theme="persona4"] [data-slot="plain-page"] {
     position: relative;
     z-index: 1;
+  }
+  @media (min-width: 1600px) {
+    [data-theme="persona4"] [data-slot="plain-page"] {
+      max-width: min(1040px, 70vw);
+    }
   }
   [data-theme="persona4"] [data-slot="plain-home"] {
     gap: 10px;
@@ -283,21 +345,25 @@
      (the face). Under the pointer it whitens and lifts (§9: hover never draws the cursor);
      under the keyboard it is the selection pair, ink with yellow over an orange offset. */
   [data-theme="persona4"] [data-slot="channels"] {
-    gap: 14px;
+    gap: 10px;
     margin: 0;
     padding-right: 6px;
   }
+  /* At rest a channel is only its slanted pale face, so the six read as one list on the
+     field (R11's rows are bare until the cursor lands); the keyline and the hard offset
+     come with the pointer and the keyboard. */
   [data-theme="persona4"] [data-slot="channel"] {
     --s: 16px;
-    --p4-o: var(--p4-offset);
-    --p4-ew: 2px;
+    --p4-o: 0px;
+    --p4-ew: 0px;
     --p4-edge: var(--p4-ink);
     --p4-face: var(--p4-pale-2);
     position: relative;
     isolation: isolate;
-    height: 76px;
+    height: auto;
+    min-height: 76px;
     gap: 18px;
-    padding: 0 34px 0 24px;
+    padding: 10px 34px 10px 24px;
     border-radius: 0;
     background: transparent;
     color: var(--p4-ink);
@@ -333,15 +399,18 @@
   }
   [data-theme="persona4"] [data-slot="channel"]:hover {
     --p4-o: 6px;
+    --p4-ew: 2px;
     --p4-face: var(--p4-white);
     background: transparent;
     transform: translate(-2px, -2px);
   }
   [data-theme="persona4"] [data-slot="channel"]:active {
     --p4-o: 1px;
+    --p4-ew: 2px;
     transform: translate(3px, 3px);
   }
   [data-theme="persona4"] [data-slot="channel"]:focus-visible {
+    --p4-o: var(--p4-offset);
     --p4-ew: 0px;
     --p4-edge: var(--p4-orange-deep);
     --p4-face: var(--p4-ink);
@@ -364,7 +433,7 @@
     height: 50px;
     border-radius: 9px / 8px;
     background: var(--p4-ink);
-    box-shadow: inset 0 0 0 2px #4a4a4a;
+    box-shadow: inset 0 0 0 1.5px var(--p4-white);
     color: var(--p4-yellow);
     font-family: var(--mono);
     font-size: 23px;
@@ -387,13 +456,22 @@
     color: var(--p4-ink-soft);
   }
 
+  /* A long name takes a second line before it is cut; the ellipsis, when it comes, sits on
+     the baseline ("P4 Ellipsis", above). */
   [data-theme="persona4"] [data-slot="channel-name"] {
-    font-family: var(--display);
+    display: -webkit-box;
+    overflow: hidden;
+    font-family: "P4 Ellipsis", var(--display);
     font-size: 20px;
     font-weight: 800;
     line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   [data-theme="persona4"] [data-slot="channel-present"] {
+    font-family: "P4 Ellipsis", var(--sans);
     color: var(--p4-ink-soft);
     font-size: 14px;
     font-weight: 700;
@@ -463,7 +541,23 @@
   [data-theme="persona4"] [data-slot="live-tag"] {
     grid-column: 3;
     grid-row: 1;
+    align-self: start;
     justify-self: end;
+    margin-top: 1px;
+  }
+  /* No channels: one dead row, its face a dashed outline on the field and its tile dark. */
+  [data-theme="persona4"] [data-slot="channels-none"] {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 18px;
+    min-height: 76px;
+    padding: 10px 34px 10px 24px;
+    border: 2px dashed color-mix(in srgb, var(--p4-ink) 45%, transparent);
+    color: var(--p4-ink-soft);
+  }
+  [data-theme="persona4"] [data-slot="channels-none"] > [data-slot="channel-tile"] {
+    color: var(--p4-dim);
   }
   [data-theme="persona4"] [data-slot="channel"]:hover [data-slot="channel-name"] {
     text-decoration: underline 2px;
@@ -475,7 +569,7 @@
       font-size: 46px;
     }
     [data-theme="persona4"] [data-slot="channel"] {
-      height: 70px;
+      min-height: 70px;
     }
     [data-theme="persona4"] [data-slot="channels"] {
       gap: 12px;

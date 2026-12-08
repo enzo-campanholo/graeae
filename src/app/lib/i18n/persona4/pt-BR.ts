@@ -8,6 +8,7 @@ import type { Messages } from "../types.ts";
 export const persona4PtBR: Rewording<Messages> = {
   rooms: {
     title: "Canais",
+    none: "Nenhum canal ainda",
     sharesLive: (count) => `${count} ${count === 1 ? "transmissão" : "transmissões"} no ar`,
   },
   room: {

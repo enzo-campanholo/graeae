@@ -34,6 +34,8 @@
     };
   });
 
+  const joinAs = $derived(known.state === "loaded" ? t().invite.joinAs(known.data.name) : "");
+
   async function join() {
     if (sample) return;
     joining = true;
@@ -56,7 +58,8 @@
     <!-- Persona 4's title over the card: the name on the tab, drawn large; the button says the rest. -->
     {#if theme.persona4}<p data-slot="entry-title" aria-hidden="true">graeae</p>{/if}
     <div class="grid justify-items-center gap-3">
-      <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>{t().invite.joinAs(known.data.name)}</Button>
+      <!-- `data-long`: a label past about 26 characters, which Persona 4's big slab sets on two lines. -->
+      <Button size="lg" class="min-w-48" data-long={joinAs.length > 26 || undefined} disabled={joining} onclick={join}>{joinAs}</Button>
       <p class="text-muted-foreground max-w-72 text-xs">{t().invite.remember}</p>
     </div>
   </EntryPage>

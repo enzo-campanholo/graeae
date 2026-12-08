@@ -12,7 +12,7 @@
 
 <PageTitle title={t().common.pageTitle(t().nothingHere.title)} />
 
-<EntryPage class="gap-5" stamps={[{ text: "NO SIGNAL", tone: "on-air" }]}>
+<EntryPage class="gap-5" stamps={[{ text: "NO SIGNAL", tone: "on-air" }, { text: "CH-00" }]}>
   {#if theme.persona4}<Standby signal="bars" channel="CH-00" />{:else}<Mark size="lg" />{/if}
   <div class="grid justify-items-center gap-1.5">
     <h1 class="text-base font-medium">{t().nothingHere.title}</h1>

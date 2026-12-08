@@ -18,6 +18,10 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // state of the Appearance controls (primitives, which stores the first theme). They match
   // when that theme is Dark, the plain page's default.
   ["appearance--you-rest-en", "you--sample"],
+  // An invite the instance refuses shows Nothing here, as a stranger's address does: shot
+  // on its own so the invite's failure is in the evidence. They match where the two
+  // servers draw the same pixels (Dark).
+  ["invite--refused", "nothing-here--stranger"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];

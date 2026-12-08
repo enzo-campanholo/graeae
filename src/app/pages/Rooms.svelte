@@ -56,6 +56,13 @@
           </li>
         {/each}
       {:else}
+        {#if rooms.length === 0 && theme.persona4}
+          <!-- Persona 4's empty directory: one dead channel where the list would be. -->
+          <li data-slot="channels-none">
+            <span data-slot="channel-tile" aria-hidden="true"><small>CH</small>--</span>
+            <span data-slot="channel-name">{t().rooms.none}</span>
+          </li>
+        {/if}
         {#each rooms as room, i (room.address)}
           <li>
             <a
