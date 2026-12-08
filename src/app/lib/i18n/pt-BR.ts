@@ -81,6 +81,7 @@ export const ptBR: Messages = {
   rooms: {
     title: "Salas",
     noOneHere: "Ninguém aqui",
+    none: "Nenhuma sala ainda",
     sharesLive: (count) => `${count} ${count === 1 ? "compartilhamento" : "compartilhamentos"} ao vivo`,
   },
   you: {

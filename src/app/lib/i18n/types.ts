@@ -57,6 +57,8 @@ export interface Messages {
   rooms: {
     title: string;
     noOneHere: string;
+    /** A member with access to no room, on the list (shown under Persona 4 only for now). */
+    none: string;
     sharesLive: (count: number) => string;
   };
   you: {

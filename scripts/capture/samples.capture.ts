@@ -196,3 +196,116 @@ test("the plain pages, with made-up data", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Join as / })).toBeVisible();
   await shoot(page, "invite--sample");
 });
+
+// The pages outside a room (Persona 4's ticket 09), in English and Portuguese: the list of
+// rooms at its busiest, under the pointer and the keyboard; the invite, setup with secrets
+// missing and Nothing here, each with its button under the pointer and the keyboard.
+for (const locale of ["en-US", "pt-BR"] as const) {
+  const suffix = locale === "pt-BR" ? "-ptbr" : "";
+  test.describe(`the pages outside a room, ${locale}`, () => {
+    test.use({ locale });
+
+    test("the list of rooms, the invite, setup and Nothing here", async ({ page }) => {
+      await open(page, "/", "busy");
+      const rows = page.getByRole("main").getByRole("link");
+      await expect(rows).toHaveCount(6);
+      await page.mouse.move(0, 0);
+      await shoot(page, `rooms--busy${suffix}`);
+      await shoot(page, `rooms--busy-hover${suffix}`, { redo: () => rows.nth(2).hover() });
+      await shoot(page, `rooms--busy-keyboard${suffix}`, { redo: () => tabTo(page, rows.nth(0)) });
+      await page.evaluate("document.activeElement?.blur()");
+
+      const button = page.getByRole("main").getByRole("button");
+      await open(page, "/invite/sample");
+      await expect(button).toBeVisible();
+      await page.mouse.move(0, 0);
+      // In English the invite at rest is the plain pages' invite--sample.
+      if (suffix) await shoot(page, `invite--entry${suffix}`);
+      await shoot(page, `invite--entry-hover${suffix}`, { redo: () => button.hover() });
+      await shoot(page, `invite--entry-keyboard${suffix}`, { redo: () => tabTo(page, button) });
+
+      // Setup on the samples' server: the answer is made up, two secrets missing.
+      await page.route("**/api/setup", (route) => route.fulfill({ json: { to: "/r/den", missing: ["TURN_KEY_ID", "TURN_KEY_TOKEN"] } }));
+      await page.goto("/setup?sample#made-up-secret");
+      await expect(button).toBeVisible();
+      await page.mouse.move(0, 0);
+      // In English setup at rest is the journeys' setup--secrets-missing.
+      if (suffix) await shoot(page, `setup--missing${suffix}`);
+      await shoot(page, `setup--missing-hover${suffix}`, { redo: () => button.hover() });
+      // A key pressed, then the focus put on the button, so it shows its keyboard ring: Tab
+      // alone, from this page's one control, leaves the page.
+      await shoot(page, `setup--missing-keyboard${suffix}`, {
+        redo: async () => {
+          await page.mouse.move(0, 0);
+          await page.keyboard.press("Shift");
+          await button.focus();
+        },
+      });
+      await page.unroute("**/api/setup");
+
+      await open(page, "/somewhere-else");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // In English it is the journeys' nothing-here--stranger.
+      if (suffix) await shoot(page, `nothing-here--entry${suffix}`);
+
+      // The list with access to no room, and with more rooms than the window holds; the
+      // sample list in Portuguese (in English it is rooms--sample, above).
+      await open(page, "/", "empty");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await shoot(page, `rooms--empty${suffix}`);
+      await open(page, "/", "many");
+      await expect(rows).toHaveCount(14);
+      await page.mouse.move(0, 0);
+      await shoot(page, `rooms--many${suffix}`);
+      // Scrolled to its end: the last rows beside the equalizer, which stays clear of them.
+      await shoot(page, `rooms--many-end${suffix}`, {
+        redo: async () => {
+          await rows.last().evaluate((row) => row.scrollIntoView({ block: "end", behavior: "instant" }));
+          await page.evaluate("window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })");
+        },
+      });
+      if (suffix) {
+        await open(page, "/");
+        await expect(rows).toHaveCount(3);
+        await shoot(page, `rooms--sample${suffix}`);
+      }
+
+      // The invite for the longest display name there can be, at rest and under the keyboard.
+      await open(page, "/invite/sample", "long-name");
+      await expect(button).toBeVisible();
+      await page.mouse.move(0, 0);
+      await shoot(page, `invite--long-name${suffix}`);
+      await shoot(page, `invite--long-name-keyboard${suffix}`, {
+        redo: async () => {
+          await page.mouse.move(0, 0);
+          await page.keyboard.press("Shift");
+          await button.focus();
+        },
+      });
+
+      // Loading, where these pages show it (past the hold-back, `hold-back.ts`), and an invite
+      // the instance refuses, which is Nothing here. Wordless, so in English only. The
+      // invite's loading is setup's (one `Loading` on the night), and this server refuses an
+      // invite's address from the first frame (no `?sample`), so setup's stands for both.
+      if (!suffix) {
+        await open(page, "/", "loading");
+        await expect(page.locator('[data-slot="channels"] > li').first()).toBeVisible();
+        await page.waitForTimeout(1000);
+        await shoot(page, "rooms--loading");
+
+        await page.route("**/api/setup", () => {});
+        await page.goto("/setup#made-up-secret");
+        await expect(page.getByRole("status")).toBeVisible();
+        await page.waitForTimeout(1000);
+        await shoot(page, "setup--working");
+        await page.unroute("**/api/setup");
+
+        await page.route("**/api/invites/**", (route) => route.fulfill({ status: 404, body: "" }));
+        await page.goto("/invite/gone");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await shoot(page, "invite--refused");
+        await page.unroute("**/api/invites/**");
+      }
+    });
+  });
+}

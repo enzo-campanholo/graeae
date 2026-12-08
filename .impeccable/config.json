@@ -18,6 +18,12 @@
         ],
         "createdAt": "2026-12-08T05:51:22.399Z",
         "reason": "Design Bible §7 Devices: a 3px ink left rule on square P4 ledger rows (no radius), the game's list edge, not a card accent"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "p4 ellipsis",
+        "createdAt": "2026-12-08T10:28:26.818Z",
+        "reason": "An alias of Chakra Petch (already in §3) for U+2026 only, so M PLUS's mid-height ellipsis is replaced by a baseline one"
       }
     ]
   }

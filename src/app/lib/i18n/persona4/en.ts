@@ -9,6 +9,7 @@ import type { Messages } from "../types.ts";
 export const persona4En: Rewording<Messages> = {
   rooms: {
     title: "Channels",
+    none: "No channels yet",
     sharesLive: (count) => `${count} ${count === 1 ? "share" : "shares"} on air`,
   },
   room: {

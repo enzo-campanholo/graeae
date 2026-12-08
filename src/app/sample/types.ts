@@ -52,7 +52,8 @@ export interface SampleRoom {
 
 export interface Sample {
   room: SampleRoom;
-  rooms: { address: string; name: string; present: string[]; live: number }[];
+  /** The list of rooms, or null while it loads (`?sample=loading`). */
+  rooms: { address: string; name: string; present: string[]; live: number }[] | null;
   you: MeAnswer;
   invite: { name: string };
   owner: { used: number; budget: number };

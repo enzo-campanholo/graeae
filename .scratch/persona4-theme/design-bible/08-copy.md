@@ -15,6 +15,6 @@ Persona 4 copy is an opt-in overlay; the default copy and `GLOSSARY.md` stay unt
 | Budget used up (stamp) | OFF AIR (visual stamp, `aria-hidden`) | — |
 | Budget past 80% / 95% (stamps) | CAUTION · 80% / WARNING · 95% (visual stamps, `aria-hidden`) | — |
 
-Stamps (`CH-01`, `ON AIR`, `OFF AIR`, `CAUTION · 80%`, `WARNING · 95%`, `TV`) are decorative and `aria-hidden`. Accessible names keep the baseline meaning.
+Stamps (`CH-01`, `ON AIR`, `OFF AIR`, `CAUTION · 80%`, `WARNING · 95%`, `TV`, and on the pages outside a room `INVITE`, `SYSTEM`, `STANDBY`, `NO SIGNAL`, `CH-00` and the list's `CH 01` tiles) are decorative and `aria-hidden`. Accessible names keep the baseline meaning.
 
 "No signal yet." is only true when nobody shares; with shares live the empty stage counts them instead. In pt-BR every visible string is localized, including meta lines (device counts, "há 3 dias", "faltam 6 dias", amounts as "US$ 0,00" and "1.000 GB").

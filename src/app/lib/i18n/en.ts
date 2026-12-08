@@ -66,6 +66,7 @@ export const en: Messages = {
   rooms: {
     title: "Rooms",
     noOneHere: "No one here",
+    none: "No rooms yet",
     sharesLive: (count) => `${count} ${count === 1 ? "share" : "shares"} live`,
   },
   you: {
