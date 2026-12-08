@@ -267,8 +267,9 @@
      Equalizer), fading in from the left as R11's do, each stack's cap brighter than its
      body, as a level. At §4's scale: 120×38 lozenges at 1920, about 100×32 at 1366. Like
      R11's, it stays clear of the list: the block ends 24px short of the rows' right edge
-     (half the column's content, `--p4-col-half`, out from the middle), its left columns cut
-     off where the window is too narrow for all five, the lozenges at their full scale. */
+     (half the column's content, `--p4-col-half`, out from the middle), its lozenges shrinking
+     to keep all five columns in that room (R11 has five), and its left columns cut
+     off only where the five would shrink under 70% of that scale. */
   [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"] {
     --p4-eq: clamp(530px, 33.9vw, 650px);
     --p4-col-half: calc((var(--plain) - 48px) / 2);
@@ -278,10 +279,14 @@
     position: absolute;
     right: 24px;
     bottom: 24px;
-    width: min(var(--p4-eq), calc(50vw - var(--p4-col-half) - 48px));
-    height: calc(var(--p4-eq) * 280 / 640);
+    /* Room for it beside the rows; the lozenges shrink to fit all five columns there, down to
+       70% of §4's scale, below which the left columns are cut off instead. */
+    --p4-eq-room: min(var(--p4-eq), calc(50vw - var(--p4-col-half) - 48px));
+    --p4-eq-size: max(var(--p4-eq-room), calc(var(--p4-eq) * 0.7));
+    width: var(--p4-eq-room);
+    height: calc(var(--p4-eq-size) * 280 / 640);
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.6'%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3Cg fill='%23FDF956'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E")
-      right bottom / var(--p4-eq) auto no-repeat;
+      right bottom / var(--p4-eq-size) auto no-repeat;
     mask: linear-gradient(90deg, transparent, #000 45%);
   }
   /* The column grows with a wide window, so a long room name has room on one line. */
@@ -505,6 +510,32 @@
   [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-present"] {
     color: var(--p4-hp);
   }
+  /* A crowd longer than its line ends on the ellipsis, then says how many it left out
+     ("+3", Rooms.svelte counts them) in Chakra, an ink count as the bar's people count. */
+  [data-theme="persona4"] [data-slot="channel-present"]:has(> [data-slot="channel-names"]) {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  [data-theme="persona4"] [data-slot="channel-names"] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-theme="persona4"] [data-slot="channel-present"][data-hidden]::after {
+    content: attr(data-hidden) / "";
+    flex: none;
+    padding: 3px 8px 2px;
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+    font: 600 12px/1 var(--mono);
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-present"][data-hidden]::after {
+    background: var(--p4-yellow);
+    color: var(--p4-ink);
+  }
   [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-present"][data-empty] {
     color: color-mix(in srgb, var(--p4-yellow) 60%, var(--p4-ink));
   }
@@ -564,7 +595,9 @@
     justify-self: end;
     margin-top: 1px;
   }
-  /* No channels: one dead row, its face a dashed outline on the field and its tile dark. */
+  /* No channels: one dead row, its face a dashed outline on the field, slanted as the live
+     rows' faces are (`--s`: 16px over 76px, about 12°), its tile dark. The row leans; its
+     contents stand upright again. */
   [data-theme="persona4"] [data-slot="channels-none"] {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);
@@ -574,6 +607,10 @@
     padding: 10px 34px 10px 24px;
     border: 2px dashed color-mix(in srgb, var(--p4-ink) 45%, transparent);
     color: var(--p4-ink-soft);
+    transform: skewX(-12deg);
+  }
+  [data-theme="persona4"] [data-slot="channels-none"] > * {
+    transform: skewX(12deg);
   }
   [data-theme="persona4"] [data-slot="channels-none"] > [data-slot="channel-tile"] {
     color: var(--p4-dim);
@@ -590,6 +627,23 @@
   }
   [data-theme="persona4"] [data-slot="channels"] > li[aria-hidden="true"] > span {
     background: color-mix(in srgb, var(--p4-ink) 14%, transparent);
+  }
+  /* Each with its channel tile still to come: a faint ink tile where the number will be. */
+  [data-theme="persona4"] [data-slot="channels"] > li[aria-hidden="true"] {
+    position: relative;
+  }
+  [data-theme="persona4"] [data-slot="channels"] > li[aria-hidden="true"]::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 24px;
+    width: 56px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--p4-ink) 22%, transparent);
+  }
+  [data-theme="persona4"] [data-slot="plain-nav"] {
+    gap: 8px;
   }
   [data-theme="persona4"] [data-slot="channel"]:hover [data-slot="channel-name"] {
     text-decoration: underline 2px;

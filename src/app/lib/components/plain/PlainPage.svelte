@@ -46,7 +46,7 @@
     >
       <Mark />graeae
     </a>
-    <nav class="flex items-center gap-1">
+    <nav data-slot="plain-nav" class="flex items-center gap-1">
       {#if gear}
         <IconButton label={t().common.ownerPage} href="/owner"><Icon name="settings" /></IconButton>
       {/if}

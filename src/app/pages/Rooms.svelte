@@ -39,6 +39,41 @@
   );
   const gear = $derived(!!sample || !!list?.you.owner);
 
+  /**
+   * Under Persona 4 a crowd longer than its line says how many it leaves out: the names not
+   * wholly in view before the ellipsis are counted into `data-hidden` ("+3"), which the theme
+   * prints after the cut line (pages.css). Re-measured as the row's width changes.
+   */
+  function countCut(names: readonly string[]) {
+    return (element: HTMLElement) => {
+      const line = element.querySelector<HTMLElement>('[data-slot="channel-names"]');
+      const text = line?.firstChild;
+      if (!line || !(text instanceof Text)) return;
+      const measure = () => {
+        if (line.scrollWidth <= line.clientWidth + 1) return element.removeAttribute("data-hidden");
+        // The ellipsis takes the line's last em or so: a name reaching into it is cut too.
+        const edge = line.getBoundingClientRect().left + line.clientWidth - 14;
+        const range = document.createRange();
+        let from = 0;
+        let hidden = 0;
+        for (const name of names) {
+          const at = text.data.indexOf(name, from);
+          if (at < 0) continue;
+          from = at + name.length;
+          range.setStart(text, at);
+          range.setEnd(text, from);
+          if (range.getBoundingClientRect().right > edge) hidden++;
+        }
+        if (hidden) element.dataset.hidden = `+${hidden}`;
+        else element.removeAttribute("data-hidden");
+      };
+      const sized = new ResizeObserver(measure);
+      sized.observe(line);
+      measure();
+      return () => sized.disconnect();
+    };
+  }
+
   // A member with one room never sees this page: the move goes on into the room.
   holdUntil(() => !!sample || refused || (list !== null && list.rooms.length !== 1));
 </script>
@@ -76,8 +111,8 @@
               {/if}
               <span class="grid min-w-0 flex-1 gap-0.5" data-slot="channel-text">
                 <span class="truncate font-medium" data-slot="channel-name">{room.name}</span>
-                <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]} data-slot="channel-present" data-empty={room.present.length ? undefined : ""}>
-                  {room.present.length ? andList(room.present) : t().rooms.noOneHere}
+                <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]} data-slot="channel-present" data-empty={room.present.length ? undefined : ""} {@attach theme.persona4 && room.present.length ? countCut(room.present) : undefined}>
+                  {#if theme.persona4 && room.present.length}<span data-slot="channel-names">{andList(room.present)}</span>{:else}{room.present.length ? andList(room.present) : t().rooms.noOneHere}{/if}
                 </span>
               </span>
               {#if room.live > 0}

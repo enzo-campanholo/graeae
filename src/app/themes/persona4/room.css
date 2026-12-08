@@ -78,13 +78,14 @@
     gap: 8px;
     padding-inline: 2px;
   }
-  /* The icon commands (§4, Skill tile): an orange tile with a white keyline and an ink
+  /* The icon commands (§4, Skill tile), in the bar's header, the rail's and a plain page's
+     (the owner's gear on the list of rooms): an orange tile with a white keyline and an ink
      edge, the glyph white and centred; hover white with an ink glyph; pressed ink with a
      yellow glyph. The tile is the slab's back plate, rounded instead of cut. */
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"] {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"] {
     color: var(--p4-white);
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]::before {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]::before {
     inset: 2px;
     border-radius: 6px;
     clip-path: none;
@@ -95,23 +96,23 @@
       inset 0 0 0 2px var(--p4-white),
       inset 0 -4px 0 2px rgb(120 30 0 / 0.25);
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]::after {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]::after {
     display: none;
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:hover {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]:hover {
     color: var(--p4-ink);
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:hover::before {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]:hover::before {
     background: var(--p4-white);
     box-shadow:
       0 0 0 2px var(--p4-ink),
       inset 0 0 0 2px var(--p4-white),
       inset 0 -4px 0 2px rgb(22 22 22 / 0.12);
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:active {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]:active {
     color: var(--p4-yellow);
   }
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:active::before {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]:active::before {
     background: var(--p4-ink);
     box-shadow:
       0 0 0 2px var(--p4-ink),
@@ -119,7 +120,7 @@
   }
   /* The keyboard: a 3px ink ring a pixel clear of the tile's edge, inside the 8px between
      the tiles, so it never touches a neighbour. */
-  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:focus-visible {
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"], [data-slot="plain-nav"]) [data-slot="button"][data-variant="ghost"]:focus-visible {
     clip-path: none;
     box-shadow: none;
     outline: 3px solid var(--ring);
