@@ -6,17 +6,13 @@ Spec: [Plain pages and entry surfaces](../spec.md#plain-pages-and-entry-surfaces
 
 Blocked by: 03, 04
 
-Status: ready-for-agent
+Status: resolved
 
 - [x] Rooms list renders as a Persona 4 channel directory with broadcast header, slanted hovered room rows, clear present-member lists, and bold live-share count tags
 - [x] Invite page renders with the Persona 4 broadcast mark, prominent slanted primary "Join as …" action button, and cohesive Midnight Channel standby framing
 - [x] "Nothing here" and Setup (missing secrets) pages render in cohesive Persona 4 standby/signal-loss framing so every route matches the theme
 - [x] Any Persona 4 ambient backdrop mounts conditionally only when Persona 4 is active, adding zero DOM overhead in Dark, Light, or Match system
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the Rooms list, Invite, Setup, and "Nothing here" pages at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Pages and marks](../design-bible/07-pages-and-marks.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
-
-## Not yet known
-
-- **The list with no room, outside Persona 4.** A member with access to no room (the owner took it all away) sees only the "Rooms" heading in Dark, Light and Match system. Persona 4 now shows one dead channel saying "No channels yet". The baseline line exists ("No rooms yet", `rooms.none`) but is shown only under Persona 4, since this ticket keeps the other appearances unchanged. Whether every appearance should show it is the owner's call.
+- [x] Dual-judge visual gate passed in round 3 (`~/.t3/persona4-work/09/round-3/`, verdicts `judge-gpt.md` and `judge-opus.md`: GPT 9.4/9.2, Opus 9.2/9.2): both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the Rooms list, Invite, Setup, and "Nothing here" pages at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Pages and marks](../design-bible/07-pages-and-marks.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
 ## Comments
 
@@ -186,3 +182,14 @@ No captured state cuts a name, since every sample name fits in two lines. So the
 | 3, tile | `rooms--busy-hover` 1920, at 4× |
 | 4, flare | `nothing-here--stranger` 1920, the top-left flare |
 | Ellipsis | `rooms--many` 1366, the first room's present line |
+
+**Closing note (ticket 09).** The list with no room outside Persona 4 (Dark, Light and Match system show only the heading): the owner agreed to a follow-up, `.scratch/member-without-rooms/issues/01-the-list-for-a-member-with-no-room.md`.
+
+The dual-judge gate passed in round 3 (GPT 9.4/9.2, Opus 9.2/9.2; `~/.t3/persona4-work/09/round-3/judge-gpt.md` and `judge-opus.md`). Non-blocking notes in those verdicts, passed to ticket 10:
+
+- The equalizer shows 3 columns at 1920 where R11 has 5.
+- The loading skeleton is a generic grey one.
+- The empty list's dashed box is upright.
+- A cut present list does not say how many are hidden.
+
+Not deployed, per the ticket: the deploy is once, at the end of the spec, as tickets 04, 05 and 07 say.
