@@ -9,6 +9,12 @@
         "value": "georgia",
         "createdAt": "2026-11-20T14:32:32.261Z",
         "reason": "agent: scripts/real-media/content.html is stand-in shared content (a friend's text document), not graeae's UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "p4 ellipsis",
+        "createdAt": "2026-12-08T10:28:26.818Z",
+        "reason": "An alias of Chakra Petch (already in §3) for U+2026 only, so M PLUS's mid-height ellipsis is replaced by a baseline one"
       }
     ]
   }

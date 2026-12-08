@@ -96,11 +96,39 @@ function build(): Sample {
       stage: onStage,
       picked: variant === "none" ? "nothing" : isBusy ? "everything" : null,
     },
-    rooms: [
-      { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
-      { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
-      { address: "quiet", name: "Quiet room", present: [], live: 0 },
-    ],
+    // `?sample=busy` on the list: six rooms, a full one, a long name, one with people and no shares.
+    // `?sample=empty`: access to no room. `?sample=many`: more rooms than the window holds.
+    // `?sample=loading`: no list yet, so the page shows its loading rows.
+    rooms:
+      variant === "loading"
+        ? null
+        : variant === "empty"
+          ? []
+          : variant === "many"
+            ? ["The den", "Late shift", "Quiet room", "Racing", "Study hall", "Movie club", "Retro games", "Music", "Book club", "Speedruns", "Board games", "Cooking", "Art corner", "Late late show"].map((name, i) => ({
+                address: `room-${i + 1}`,
+                name,
+                // The first room's crowd is more than its line holds, so it ends on an ellipsis.
+                present:
+                  i === 0
+                    ? ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil", "Helô", "Iara", "Juca", "Lia", "Malu", "Nando", "Otto", "Pri", "Rafa", "Sol", "Teo", "Vivi", "Zeca"]
+                    : i % 3 === 0 ? ["Bia", "Caio"] : i % 3 === 1 ? ["Edu"] : [],
+                live: i % 4 === 0 ? 2 : 0,
+              }))
+            : isBusy
+              ? [
+                { address: "den", name: "The den", present: ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil", "Helô", "Iara", "Juca"], live: 7 },
+                { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+                { address: "crew", name: "Sunday movie night with the whole crew and their cousins", present: ["Caio", "Duda"], live: 2 },
+                { address: "quiet", name: "Quiet room", present: [], live: 0 },
+                { address: "racing", name: "Racing", present: ["Gil"], live: 0 },
+                { address: "study", name: "Study hall", present: [], live: 0 },
+              ]
+              : [
+                { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
+                { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+                { address: "quiet", name: "Quiet room", present: [], live: 0 },
+              ],
     you: {
       id: "marta",
       name: "Marta",
@@ -112,7 +140,8 @@ function build(): Sample {
       ],
       home: "/",
     },
-    invite: { name: "Bia" },
+    // `?sample=long-name`: the longest display name there can be (40 characters).
+    invite: { name: variant === "long-name" ? "Maria Eduarda de Albuquerque Vasconcelos" : "Bia" },
     owner: { used: 312, budget: 1000 },
   };
 }

@@ -30,3 +30,10 @@ Evidence both round-5 judges missed, for this ticket's capture pass: a long memb
 **From ticket 09's visual gate (Opus, round 1, outside 09's scope).** On the Rooms list page, the header's owner gear is a bare glyph rather than a skill tile (`persona4-work/09/round-1/rooms--busy*.persona4.*`). Check it against [Bible §7 Room](../design-bible/07-room.md)'s header controls in the full-app pass.
 
 **From ticket 06's visual gate (GPT, round 1, outside 06's scope; ticket 06's implementer saw it too).** The empty stage's standby set carries a hard-coded **CH-01** (`persona4-work/06/round-1/room--sample-none.persona4.1366x768.png`, x578–637, y400–423) while the bar's stamp says **CH-03** for the same room. The standby's channel should be the room's own number, as the bar and the list of rooms number it ([Bible §7 Stage](../design-bible/07-stage.md), empty stage).
+
+**From ticket 09's visual gate (round 3, non-blocking).** Ticket 09 passed with these left, for the full-app pass. Verdicts: `~/.t3/persona4-work/09/round-3/judge-gpt.md` and `judge-opus.md`.
+
+1. The equalizer shows 3 columns at 1920 where R11 has 5 (it is kept clear of the rows; [Bible §4](../design-bible/04-geometry.md)).
+2. The loading skeleton is a generic grey one, not Persona 4's.
+3. The empty list's dashed box ("No channels yet") is upright, not slanted.
+4. A cut present list ends in an ellipsis but does not say how many people are hidden.

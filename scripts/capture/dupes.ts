@@ -21,6 +21,10 @@ export const ALLOWED: readonly (readonly string[])[] = [
   // The followed row under the pointer (bar.capture.ts) and the same room at rest
   // (samples.capture.ts): in Dark the followed row already wears the hover's background.
   ["room--sample-one", "bar--hover-followed"],
+  // An invite the instance refuses shows Nothing here, as a stranger's address does: shot
+  // on its own so the invite's failure is in the evidence. They match where the two
+  // servers draw the same pixels (Dark).
+  ["invite--refused", "nothing-here--stranger"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why;
   // where one script's shot adds nothing, drop it instead.
 ];
