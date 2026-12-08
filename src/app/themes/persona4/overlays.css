@@ -413,7 +413,8 @@
   [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(7) { animation-delay: 144ms; }
   [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="statement"] > div, [data-slot="you-row"]):nth-child(n + 8) { animation-delay: 168ms; }
   @media (prefers-reduced-motion: reduce) {
-    [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])::after {
+    /* As specific as the hover band itself (its :not), or its wipe would still play. */
+    [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"]):not([aria-current="true"])::after {
       transition: none;
     }
     [data-theme="persona4"] :is([data-slot="owner-list"] li, [data-slot="owner-new"], [data-slot="statement"] > div, [data-slot="you-row"]) {
@@ -427,7 +428,7 @@
     inset: 2px 0 2px 4px;
     background: var(--p4-ink);
   }
-  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] :is(span, p):not([data-slot="avatar"]) {
+  [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] :is(span, p):not([data-slot="avatar"], [data-slot="channel-tile"]) {
     color: var(--p4-hp);
   }
   [data-theme="persona4"] :is([data-slot="owner-row"], [data-slot="owner-new"])[aria-current="true"] .font-medium {

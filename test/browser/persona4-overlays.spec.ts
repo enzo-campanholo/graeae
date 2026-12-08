@@ -135,6 +135,13 @@ test("under Persona 4 with reduced motion no wipe ever mounts and the owner page
   await expect(ownerDialog(owner).getByRole("heading", { name: "People", level: 1 })).toBeVisible();
   // Nothing in the owner page moves as it arrives.
   expect(await owner.evaluate(`document.getAnimations().filter((a) => a.effect?.target?.closest?.("[role=dialog]")).length`)).toBe(0);
+  // A row's hover band is there whole at once, with no wipe in.
+  await ownerDialog(owner).getByRole("region", { name: "Members" }).getByRole("button").first().hover();
+  expect(
+    await owner.evaluate(
+      `document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.transitionProperty + " on " + a.effect?.target?.dataset?.slot + a.effect?.pseudoElement)`,
+    ),
+  ).toEqual([]);
   await ownerNav(owner).getByRole("link", { name: "Usage" }).click();
   await expect(ownerDialog(owner).getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
   // A confirm arrives still too: its box and the band behind it (colours may still fade).
