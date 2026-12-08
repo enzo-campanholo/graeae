@@ -91,9 +91,20 @@ export default defineConfig({
       testMatch: "journeys.capture.ts",
       use: { browserName: "chromium", baseURL: `http://localhost:${journeys}` },
     },
+    // The room's bar and rail: with the samples' pictures, then through real journeys.
+    {
+      name: "bar",
+      testMatch: "bar.capture.ts",
+      use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
+    },
+    {
+      name: "bar-journeys",
+      testMatch: "bar-journeys.capture.ts",
+      use: { browserName: "chromium", baseURL: `http://localhost:${journeys}` },
+    },
   ],
   webServer: [
-    ...(needs("samples", "primitives", "marks") ? [{
+    ...(needs("samples", "primitives", "marks", "bar") ? [{
       command: `pnpm exec vite dev --mode fake-media --port ${samples} --strictPort`,
       port: samples,
       cwd: ROOT_DIR,
@@ -102,7 +113,7 @@ export default defineConfig({
       stdout: "ignore" as const,
       stderr: "pipe" as const,
     }] : []),
-    ...(needs("journeys") ? [{
+    ...(needs("journeys", "bar-journeys") ? [{
       command: `pnpm exec vite preview --port ${journeys} --strictPort`,
       port: journeys,
       cwd: ROOT_DIR,

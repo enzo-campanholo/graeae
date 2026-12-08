@@ -1,8 +1,9 @@
 // What `$sample` resolves to under `pnpm dev`: the sample, when the address carries
 // `?sample`. `?sample=one` follows Caio, whose one share fills the stage, `?sample=none`
-// watches nothing, and `?sample=busy` watches seven shares. Each is a state the room can
-// really be in: only members here share, and a followed member's shares are all that is
-// watched.
+// watches nothing, and `?sample=busy` watches seven shares. `?sample=paired` is the default
+// with your screen live beside your webcam, so both previews share the foot. Each is a
+// state the room can really be in: only members here share, and a followed member's
+// shares are all that is watched.
 
 import SampleScene from "./SampleScene.svelte";
 import type { Sample, SampleModule, SampleShare } from "./types.ts";
@@ -88,7 +89,10 @@ function build(): Sample {
         ...(isBusy || isTags ? [{ id: "edu", name: "Edu", followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
       ],
       away: isBusy || isTags ? ["Fê"] : ["Edu", "Fê"],
-      mine: [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
+      mine: [
+        ...(variant === "paired" ? [{ kind: "screen" as const, watchers: ["Caio"], scene: "race" as const }] : []),
+        { kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" },
+      ],
       stage: onStage,
       picked: variant === "none" ? "nothing" : isBusy ? "everything" : null,
     },

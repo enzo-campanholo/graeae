@@ -63,11 +63,11 @@
   ]}
   {onkeydown}
 >
-  <div class="grid gap-1">
-    <h2 {id} class="text-fg text-sm font-medium">{title}</h2>
-    <p class="text-soft text-sm text-pretty">{@render children()}</p>
+  <div data-slot="panel-text" class="grid gap-1">
+    <h2 {id} data-slot="panel-title" class="text-fg text-sm font-medium">{title}</h2>
+    <p data-slot="panel-body" class="text-soft text-sm text-pretty">{@render children()}</p>
   </div>
-  <div class="flex flex-wrap items-center justify-end gap-1.5">
+  <div data-slot="panel-choices" class="flex flex-wrap items-center justify-end gap-1.5">
     <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={oncancel}>{t().common.cancel}</Button>
     <Button bind:ref={go} variant="secondary" size="sm" class="bg-raised-2 text-fg" onclick={oncontinue}>
       {action}

@@ -17,6 +17,7 @@
   import { watchersLine } from "$lib/words.js";
   import IconButton from "../IconButton.svelte";
   import Stamp from "../Stamp.svelte";
+  import { theme } from "$lib/theme.svelte.js";
   import SharerNote from "./SharerNote.svelte";
 
   let {
@@ -57,17 +58,18 @@
   });
 </script>
 
-<figure class="grid">
-  <div class={["preview bg-letterbox relative aspect-video overflow-hidden rounded-lg", paired && "paired"]}>
+<figure data-slot="own-share" data-kind={kind} data-paired={paired || undefined} class="grid">
+  <div data-slot="own-preview" class={["preview bg-letterbox relative aspect-video overflow-hidden rounded-lg", paired && "paired"]}>
     {@render children?.()}
   </div>
-  <figcaption class="text-muted-foreground grid px-0.5 text-xs">
-    <div class="flex h-control-lg items-center justify-between gap-2">
+  <figcaption data-slot="own-caption" class="text-muted-foreground grid px-0.5 text-xs">
+    <div data-slot="own-head" class="flex h-control-lg items-center justify-between gap-2">
       {#if !stopping}<Stamp text="ON AIR" tone="on-air" />{/if}
-      <span class="me-auto truncate" title={line.map((part) => part.text).join("")}>
-        {#each line as part, i (i)}{#if part.name}<span class="text-soft font-medium">{part.text}</span>{:else}{part.text}{/if}{/each}
-      </span>
-      <span class="flex shrink-0 items-center gap-1">
+      <!-- Persona 4's card heads the preview with the kind, as the stage's captions do; the
+           preview's and Stop's names already say it, so it is not read out again. -->
+      {#if theme.persona4}<span data-slot="own-kind" aria-hidden="true">{t().room.shareKind(kind)}</span>{/if}
+      {#if theme.persona4}<span class="me-auto"></span>{:else}{@render watching()}{/if}
+      <span data-slot="own-actions" class="flex shrink-0 items-center gap-1">
         {#if audio}
           <IconButton
             label={t().room.ownShare.audioToggle(kind, audio === "on")}
@@ -85,7 +87,9 @@
         </Button>
       </span>
     </div>
-    <div class="grid" aria-live="polite">
+    <!-- Persona 4's card has its head over the preview and who is watching under it. -->
+    {#if theme.persona4}{@render watching()}{/if}
+    <div data-slot="own-notes" class="grid" aria-live="polite">
       {#if notes?.at48 && !dismissed.at48}
         <SharerNote label={t().room.ownShare.note48Dismiss} ondismiss={() => (dismissed.at48 = true)}>
           {t().room.ownShare.note48}
@@ -105,6 +109,12 @@
     </div>
   </figcaption>
 </figure>
+
+{#snippet watching()}
+  <span data-slot="own-watchers" class="me-auto truncate" title={line.map((part) => part.text).join("")}>
+    {#each line as part, i (i)}{#if part.name}<span class="text-soft font-medium">{part.text}</span>{:else}{part.text}{/if}{/each}
+  </span>
+{/snippet}
 
 <style>
   /* On a short window (a 1366x768 laptop), two full-width previews and their notes would

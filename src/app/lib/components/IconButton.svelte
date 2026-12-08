@@ -16,6 +16,7 @@
     side = "bottom",
     onStage = false,
     pressed,
+    signal,
     disabled = false,
     class: className,
     children,
@@ -31,6 +32,8 @@
     /** In the bar: under Persona 4 the tooltip opens out on the stage instead (out-on-stage.ts). */
     onStage?: boolean;
     pressed?: boolean;
+    /** A share in trouble: under Persona 4 its glyph blinks red (themes/persona4/icons.css). */
+    signal?: "reconnecting";
     disabled?: boolean;
     class?: string;
     children: Snippet;
@@ -53,6 +56,7 @@
         aria-label={label}
         aria-keyshortcuts={key}
         aria-pressed={pressed}
+        data-signal={signal}
         {disabled}
       >
         {@render children()}

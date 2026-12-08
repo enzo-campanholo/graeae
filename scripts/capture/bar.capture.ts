@@ -1,0 +1,127 @@
+// The room's bar and folded rail with the made-up data of `?sample`, whose own shares draw
+// pictures, under `vite dev --mode fake-media` (see capture.config.ts): busy, a followed
+// member, a reconnecting one, members not here, your own screen and webcam side by side
+// (the compact pair under 800px of height), hover and keyboard focus, Portuguese, and the
+// rail. The panels that ask before a share starts are in bar-journeys.capture.ts. The
+// first theme listed is stored, as a member's choice, so Persona 4's copy shows with it:
+//
+//   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
+//     pnpm capture --project bar --project bar-journeys
+
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { shoot, THEMES } from "./shoot.ts";
+
+const party = /^(Here|Party|Aqui|Equipe)$/;
+
+async function openRoom(browser: Browser, baseURL: string | undefined, variant: string, locale = "en-US"): Promise<Page> {
+  const context = await browser.newContext({ baseURL, locale, viewport: { width: 1920, height: 953 } });
+  await context.addInitScript((theme) => localStorage.setItem("graeae:theme", theme), THEMES[0]!);
+  const page = await context.newPage();
+  await page.goto(`/r/den?sample${variant ? `=${variant}` : ""}`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("region", { name: party })).toBeVisible();
+  await page.mouse.move(1200, 900);
+  return page;
+}
+
+test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
+  const busy = await openRoom(browser, baseURL, "busy");
+  await shoot(busy, "bar--busy");
+
+  // Under the pointer: a present member's row, a share toggle, the filled share button.
+  const bar = busy.getByRole("complementary", { name: "People" });
+  await shoot(busy, "bar--hover-row", { redo: () => bar.getByRole("button", { name: /Bia/ }).first().hover() });
+  // The keyboard on the filled share button and on a watch shortcut.
+  await shoot(busy, "bar--focus-share", {
+    redo: async (page) => {
+      await page.mouse.move(1200, 900);
+      await page.keyboard.press("Shift");
+      await bar.getByRole("button", { name: /^(Share|Broadcast) screen$/ }).focus();
+    },
+  });
+  await shoot(busy, "bar--focus-shortcut", {
+    redo: async (page) => {
+      await page.keyboard.press("Shift");
+      await page.getByRole("group", { name: "Watch" }).getByRole("button").first().focus();
+    },
+  });
+  // Each control family under the pointer and the keyboard: the header's tiles, a shortcut,
+  // a row, a share toggle, your share's Stop.
+  const focus = (target: (page: Page) => Locator) => async (page: Page) => {
+    await page.mouse.move(1200, 900);
+    await page.keyboard.press("Shift");
+    await target(page).focus();
+  };
+  const hide = (page: Page) => page.getByRole("button", { name: "Hide the bar" });
+  const stop = (page: Page) => page.getByRole("button", { name: "Stop sharing your webcam" });
+  await shoot(busy, "bar--hover-tile", { redo: (page) => hide(page).hover() });
+  await shoot(busy, "bar--focus-tile", { redo: focus(hide) });
+  await shoot(busy, "bar--hover-shortcut", {
+    redo: (page) => page.getByRole("group", { name: "Watch" }).getByRole("button").first().hover(),
+  });
+  await shoot(busy, "bar--focus-row", { redo: focus((page) => page.getByRole("button", { name: "Bia", exact: true })) });
+  await shoot(busy, "bar--focus-toggle", { redo: focus((page) => page.getByRole("button", { name: /^(Stop watching|Watch) Bia's webcam$/ })) });
+  await shoot(busy, "bar--hover-stop", { redo: (page) => stop(page).hover() });
+  await shoot(busy, "bar--focus-stop", { redo: focus(stop) });
+  // Your avatar's menu open: the channel stamp steps out from under it.
+  await shoot(busy, "bar--avatar-open", {
+    redo: async (page) => {
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "You", exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  });
+  await busy.keyboard.press("Escape");
+  await busy.context().close();
+
+  // Following Caio: the slash selection on his row, and a share toggle under the pointer.
+  const one = await openRoom(browser, baseURL, "one");
+  await shoot(one, "bar--followed");
+  await shoot(one, "bar--hover-toggle", { redo: (page) => page.getByRole("button", { name: "Watch Bia's screen" }).hover() });
+  await shoot(one, "bar--hover-followed", { redo: (page) => page.getByRole("button", { name: "Caio", exact: true }).hover() });
+  await shoot(one, "bar--focus-followed", {
+    redo: async (page) => {
+      await page.mouse.move(1200, 900);
+      await page.keyboard.press("Shift");
+      await page.getByRole("button", { name: "Caio", exact: true }).focus();
+    },
+  });
+  await one.context().close();
+
+  // Duda reconnecting, Edu and Fê not here.
+  const plain = await openRoom(browser, baseURL, "");
+  await shoot(plain, "bar--reconnecting-absent");
+
+  // Folded into the rail.
+  await plain.getByRole("button", { name: "Hide the bar" }).click();
+  await expect(plain.getByRole("button", { name: "Show the bar" })).toBeVisible();
+  await plain.mouse.move(1200, 900);
+  await shoot(plain, "bar--rail");
+  await shoot(plain, "bar--rail-hover", {
+    redo: (page) => page.getByRole("button", { name: /^Follow Bia/ }).hover(),
+  });
+  await plain.getByRole("button", { name: "Show the bar" }).click();
+  await plain.context().close();
+
+  const followedRail = await openRoom(browser, baseURL, "one");
+  await followedRail.getByRole("button", { name: "Hide the bar" }).click();
+  await followedRail.mouse.move(1200, 900);
+  await shoot(followedRail, "bar--rail-followed");
+  await followedRail.context().close();
+
+  // Your screen and webcam both live: two previews, a compact pair on a short window.
+  const paired = await openRoom(browser, baseURL, "paired");
+  await shoot(paired, "bar--own-paired");
+  await paired.context().close();
+
+  // Portuguese: the longer share buttons and headings.
+  const pt = await openRoom(browser, baseURL, "busy", "pt-BR");
+  await shoot(pt, "bar--pt-BR-busy");
+  await pt.getByRole("button", { name: "Ocultar a barra" }).click();
+  await pt.mouse.move(1200, 900);
+  await shoot(pt, "bar--pt-BR-rail");
+  await pt.context().close();
+  const ptPaired = await openRoom(browser, baseURL, "paired", "pt-BR");
+  await shoot(ptPaired, "bar--pt-BR-own-paired");
+  await ptPaired.context().close();
+});

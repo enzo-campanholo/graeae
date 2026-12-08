@@ -63,7 +63,7 @@
     >
       <Avatar {name} {id} />
       <span class="truncate font-medium">{name}</span>
-      <span class="text-dim -ml-1 shrink-0">· {t().room.bar.youTag}</span>
+      <span data-slot="row-tag" data-tag="you" class="text-dim -ml-1 shrink-0"><span data-slot="tag-dot">·</span> {t().room.bar.youTag}</span>
     </a>
     {#if screen}
       {@render shareIcon("screen", screen, true)}
@@ -89,7 +89,7 @@
     >
       <Avatar {name} {id} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
       <span class="truncate font-medium">{name}</span>
-      {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
+      {#if reconnecting}<span data-slot="row-tag" data-tag="reconnecting" class="text-dim -ml-1 shrink-0"><span data-slot="tag-dot">·</span> {t().room.bar.reconnectingTag}</span>{/if}
     </button>
     {#if screen}
       {@render shareIcon("screen", screen, false)}
@@ -106,6 +106,7 @@
     size="icon-xs"
     side="right"
     pressed={share.watched}
+    signal={share.reconnecting ? "reconnecting" : undefined}
     class={[share.watched ? "text-eye hover:text-eye" : "text-faint", share.reconnecting && "share-reconnecting"].filter(Boolean).join(" ")}
     onclick={(event) => {
       // A double-click is one click: its second would take the share straight off again.

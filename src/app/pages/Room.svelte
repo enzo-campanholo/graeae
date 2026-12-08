@@ -27,6 +27,9 @@
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import { Hearing } from "$lib/hearing.js";
+  import { getJson } from "$lib/api.js";
+  import { theme } from "$lib/theme.svelte.js";
+  import type { RoomsAnswer } from "../../shared/api.ts";
   import { language, t } from "$lib/i18n/index.svelte.js";
   import { isShortcut } from "$lib/keys.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
@@ -59,6 +62,28 @@
   const name = $derived(room?.name ?? view?.room.name ?? null);
   const owner = $derived(room?.gear ?? view?.people.you.owner ?? false);
   holdUntil(() => !!sample || refused || view !== null);
+
+  // Under Persona 4 the room's name carries its channel, its place in your list of rooms
+  // (Design Bible §4, Location ribbon). Decoration only, so it is fetched only then, again
+  // when your access changes, and nothing waits on it; the samples' room is channel 3.
+  let channel = $state<number | null>(null);
+  const access = $derived(view?.people.you.rooms);
+  $effect(() => {
+    if (sample) {
+      channel = 3;
+      return;
+    }
+    const address = params.room ?? "";
+    if (!theme.persona4 || access === undefined) return;
+    let gone = false;
+    void getJson<RoomsAnswer>("/api/rooms").then((answer) => {
+      const place = answer ? answer.rooms.findIndex((each) => each.address === address) + 1 : 0;
+      if (!gone) channel = place || null;
+    });
+    return () => {
+      gone = true;
+    };
+  });
 
   // The bar's people: those present first, then, dimmed, those with access who are not.
   // Each group is in alphabetical order, and your own row closes the present ones.
@@ -364,6 +389,7 @@
             {meId}
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
+            {channel}
             oncollapse={() => fold(true)}
           />
         {/snippet}
@@ -427,7 +453,7 @@
 
         {#snippet foot()}
           {#each room?.mine ?? [] as share (share.kind)}
-            <OwnShare kind={share.kind} watchers={share.watchers}>
+            <OwnShare kind={share.kind} watchers={share.watchers} paired={(room?.mine.length ?? 0) > 1}>
               <SampleScene scene={share.scene} />
             </OwnShare>
           {/each}

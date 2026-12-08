@@ -36,7 +36,7 @@
 </script>
 
 <aside data-slot="rail" class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
-  <div class="grid h-header place-items-center">
+  <div data-slot="rail-head" class="grid h-header place-items-center">
     <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><Icon name="panel-left-open" /></IconButton>
   </div>
   <ul class="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3">

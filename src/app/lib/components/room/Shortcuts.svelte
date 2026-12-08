@@ -20,7 +20,7 @@
   ];
 </script>
 
-<div class="flex items-center gap-0.5" role="group" aria-label={t().room.shortcuts.groupLabel}>
+<div data-slot="shortcuts" class="flex items-center gap-0.5" role="group" aria-label={t().room.shortcuts.groupLabel}>
   {#each shortcuts as shortcut (shortcut.what)}
     {@const lit = shortcut.what === picked}
     <IconButton

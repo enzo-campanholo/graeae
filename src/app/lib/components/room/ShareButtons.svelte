@@ -43,7 +43,7 @@
 </script>
 
 {#if compact}
-  <div class="grid gap-1.5" data-ring="inside">
+  <div data-slot="share-buttons" data-compact class="grid gap-1.5" data-ring="inside">
     <IconButton
       label={screenLabel}
       key={keyed ? "S" : undefined}
@@ -70,7 +70,7 @@
   </div>
 {:else}
   <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows in longer locales. -->
-  <div class="flex flex-wrap gap-1.5" data-ring="inside">
+  <div data-slot="share-buttons" class="flex flex-wrap gap-1.5" data-ring="inside">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. Persona 4
          also prints the key on the button's face (Design Bible §7), hidden from the

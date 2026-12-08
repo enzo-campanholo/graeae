@@ -1,0 +1,854 @@
+/*
+ * The room's bar and folded rail under Persona 4 (ticket 06, Design Bible §7, Room): a
+ * party roster and a broadcast desk on the yellow field.
+ *
+ * - The bar keeps its 316px (the 1080p promise) and the rail its 64px. Each runs the field
+ *   from the window's top to its bottom, a halftone fading in at the foot, and ends in a
+ *   14px candy edge inside its own width, so the stage's gutter and every set keep their
+ *   place.
+ * - The header's commands are skill tiles; the room's name rides a location ribbon with
+ *   its channel stamped at the top right, the screen's one rotated plate.
+ * - "Party" is the bar's one outlined display heading. Present members sit on party
+ *   plates, the followed one on the ink slash selection; members not here are flat grey.
+ * - A share toggle is a 30x28 cell: pale with ink (live), ink with cyan (watched), white
+ *   with red (reconnecting, the glyph blinking red and ink), never faded.
+ * - Your own share is an ink card on an orange offset: ON AIR, the kind, the audio switch
+ *   and Stop over the preview, who is watching under it. The preview itself stays a plain
+ *   16:9 rectangle (§1, §9).
+ * - The share buttons are 42px slabs, stacked one per row in every locale.
+ * - The panels a share button opens first are dialogue boxes: nameplate title, khaki
+ *   body, and a choice bar whose choices stack, so no label ever wraps beside another.
+ *
+ * Nothing here transforms, filters or contains an ancestor of a portal trigger: slants are
+ * clip-paths and pseudo-elements, and the one rotated plate is the stamp itself.
+ */
+
+@layer persona4 {
+  /* ---------- The ground: field, halftone, candy edge ---------- */
+
+  [data-theme="persona4"] :is([data-slot="bar"], [data-slot="rail"]) {
+    --p4-candy-edge: 14px;
+    position: relative;
+    isolation: isolate;
+    /* Out to the window's top and bottom, as the stage runs. */
+    margin-block: -8px;
+    padding-block: 8px 9px;
+    padding-right: calc(var(--p4-candy-edge) + 8px);
+    background: var(--p4-field);
+  }
+  [data-theme="persona4"] [data-slot="rail"] {
+    padding-right: var(--p4-candy-edge);
+  }
+  /* The halftone, fading in towards the foot (§4). */
+  [data-theme="persona4"] :is([data-slot="bar"], [data-slot="rail"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle, rgb(249 89 0 / 0.32) 1.1px, transparent 1.7px) 0 0 / 7px 7px;
+    mask: linear-gradient(180deg, transparent 45%, #000 100%);
+  }
+  /* The candy edge where the bar meets the stage: R01's band in 2px stripes (§2.3). */
+  [data-theme="persona4"] :is([data-slot="bar"], [data-slot="rail"])::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--p4-candy-edge);
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      #d40100 0 2px,
+      #f5ebef 2px 4px,
+      #fed30a 4px 6px,
+      #fe7d01 6px 8px,
+      #00a635 8px 10px,
+      #31dcfd 10px 12px,
+      #fe91b8 12px 14px
+    );
+  }
+
+  /* ---------- Header: skill tiles and the avatar ---------- */
+
+  [data-theme="persona4"] [data-slot="bar-header"] > div:first-child {
+    gap: 8px;
+    padding-inline: 2px;
+  }
+  /* The icon commands (§4, Skill tile): an orange tile with a white keyline and an ink
+     edge, the glyph white and centred; hover white with an ink glyph; pressed ink with a
+     yellow glyph. The tile is the slab's back plate, rounded instead of cut. */
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"] {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]::before {
+    inset: 2px;
+    border-radius: 6px;
+    clip-path: none;
+    transform: none;
+    background: var(--p4-tile);
+    box-shadow:
+      0 0 0 2px var(--p4-ink),
+      inset 0 0 0 2px var(--p4-white),
+      inset 0 -4px 0 2px rgb(120 30 0 / 0.25);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]::after {
+    display: none;
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:hover {
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:hover::before {
+    background: var(--p4-white);
+    box-shadow:
+      0 0 0 2px var(--p4-ink),
+      inset 0 0 0 2px var(--p4-white),
+      inset 0 -4px 0 2px rgb(22 22 22 / 0.12);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:active {
+    color: var(--p4-yellow);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:active::before {
+    background: var(--p4-ink);
+    box-shadow:
+      0 0 0 2px var(--p4-ink),
+      inset 0 0 0 2px var(--p4-yellow);
+  }
+  /* The keyboard: a 3px ink ring a pixel clear of the tile's edge, inside the 8px between
+     the tiles, so it never touches a neighbour. */
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail-head"]) [data-slot="button"][data-variant="ghost"]:focus-visible {
+    clip-path: none;
+    box-shadow: none;
+    outline: 3px solid var(--ring);
+    outline-offset: 1px;
+    border-radius: 6px;
+  }
+  /* Your avatar, the menu's trigger: bare at rest; under the pointer, the keyboard or with
+     its menu open, a white halo round the badge. */
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail"]) [data-dropdown-menu-trigger] {
+    background: transparent;
+    border-radius: 50%;
+  }
+  [data-theme="persona4"]
+    :is([data-slot="bar-header"], [data-slot="rail"])
+    [data-dropdown-menu-trigger]:is(:hover, [aria-expanded="true"])
+    [data-slot="avatar"] {
+    box-shadow:
+      inset 0 0 0 4px var(--p4-badge-ring),
+      0 0 0 2px var(--p4-ink),
+      0 0 0 5px var(--p4-white),
+      0 0 0 6.5px var(--p4-ink);
+  }
+  [data-theme="persona4"] :is([data-slot="bar-header"], [data-slot="rail"]) [data-dropdown-menu-trigger]:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* ---------- The room's name: a location ribbon (§4) ---------- */
+
+  [data-theme="persona4"] [data-slot="room-ribbon"] {
+    position: relative;
+    margin: 4px 0 16px;
+    padding-right: 22px;
+  }
+  [data-theme="persona4"] [data-slot="room-ribbon"] h1 {
+    display: block;
+    padding: 8px 34px 8px 14px;
+    background: var(--p4-ink);
+    color: var(--p4-white);
+    font: italic 800 27px/1 var(--p4-cond);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+  }
+  /* The orange-to-yellow strip under it, offset 6px. */
+  [data-theme="persona4"] [data-slot="room-ribbon"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 12px;
+    bottom: -7px;
+    height: 5px;
+    background: linear-gradient(90deg, var(--p4-orange-deep), var(--p4-orange) 40%, var(--p4-yellow-warm));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  /* The channel: white with an ink step, rotated −6° (the screen's one rotated plate). */
+  [data-theme="persona4"] [data-slot="room-ribbon"] [data-slot="stamp"] {
+    position: absolute;
+    top: -9px;
+    right: 4px;
+    z-index: 1;
+    padding: 4px 7px 3px 8px;
+    clip-path: none;
+    box-shadow: 2px 2px 0 var(--p4-ink);
+    rotate: -6deg;
+  }
+  /* The avatar menu opens over the stamp: the stamp steps out rather than peek above it. */
+  [data-theme="persona4"] [data-slot="bar-header"]:has([data-dropdown-menu-trigger][aria-expanded="true"]) [data-slot="room-ribbon"] [data-slot="stamp"] {
+    visibility: hidden;
+  }
+
+  /* ---------- People headings ---------- */
+
+  [data-theme="persona4"] [data-slot="bar-people"] {
+    padding-top: 4px;
+  }
+  [data-theme="persona4"] [data-slot="people-heading"][data-lead] {
+    height: 46px;
+    padding: 0 2px 0 10px;
+  }
+  [data-theme="persona4"] [data-slot="people-heading"] h2 {
+    align-items: center;
+    gap: 10px;
+  }
+  /* "Party": outlined M PLUS Rounded 900, title case, the bar's one display heading. */
+  [data-theme="persona4"] [data-slot="people-heading"][data-lead] h2 > span:first-child {
+    color: var(--p4-ink);
+    font: 900 30px/1 var(--display);
+    letter-spacing: -0.01em;
+    -webkit-text-stroke: 0.15em var(--p4-white);
+    paint-order: stroke fill;
+    filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
+  }
+  /* The count: Chakra, yellow on an ink pill. */
+  [data-theme="persona4"] [data-slot="people-count"] {
+    padding: 4px 9px 3px;
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+    font: 600 13px/1 var(--mono);
+    clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  }
+  /* "Not here": Barlow 800 italic capitals, in the absent olive. */
+  [data-theme="persona4"] [data-slot="people-heading"]:not([data-lead]) h2 {
+    height: 38px;
+    justify-content: flex-start;
+    padding: 0 10px 0 12px;
+    color: var(--p4-absent);
+    font: italic 800 19px/1 var(--p4-cond);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  [data-theme="persona4"] [data-slot="people-heading"]:not([data-lead]) [data-slot="people-count"] {
+    background: var(--p4-absent);
+    color: var(--p4-pale-2);
+    font-style: normal;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Watch shortcuts: slab chips ---------- */
+
+  [data-theme="persona4"] [data-slot="shortcuts"] {
+    gap: 8px;
+  }
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"] {
+    --s: 5px;
+    --p4-o: 0px;
+    --p4-ew: 2px;
+    --p4-edge: var(--p4-ink);
+    --p4-face: var(--p4-pale-2);
+    width: 34px;
+    height: 28px;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"]::before,
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"]::after {
+    transform: none;
+  }
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"]:hover {
+    --p4-o: 0px;
+    --p4-edge: var(--p4-ink);
+    --p4-face: var(--p4-white);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"][aria-pressed="true"] {
+    --p4-face: var(--p4-ink);
+    color: var(--p4-yellow);
+  }
+  /* The keyboard: a rectangle a pixel out, inside the 8px between the chips. */
+  [data-theme="persona4"] [data-slot="shortcuts"] [data-slot="button"]:focus-visible {
+    clip-path: none;
+    box-shadow: none;
+    outline: 3px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* ---------- Person rows: party cards ---------- */
+
+  [data-theme="persona4"] [data-slot="person-row"] {
+    position: relative;
+    isolation: isolate;
+    height: 42px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="person-row"]:hover {
+    background: transparent;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="person-row"] + [data-slot="person-row"] {
+    margin-top: 2px;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] :is(button, a) {
+    border-radius: 0;
+    padding-left: 14px;
+    color: inherit;
+  }
+  /* The name before its tag: a short name stays whole and the tag gives way, so "Duda"
+     beside RECONNECTING is never "D…"; a long one still truncates, at most 60% wide. */
+  [data-theme="persona4"] [data-slot="person-row"] :is(button, a) > span:not([data-slot]) {
+    flex-shrink: 0;
+    max-width: 60%;
+    font: 700 15px/1.2 var(--sans);
+  }
+  /* The follow button and your own link: the ring inside, on the plate. */
+  [data-theme="persona4"] [data-slot="person-row"] :is(button, a):focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Present (and you): a pale plate that starts under the badge's centre, a 3px orange
+     foot, cut on the right (§4, Party plate); the badge carries an orange outer ring. */
+  [data-theme="persona4"] [data-slot="person-row"]:is([data-person="present"], [data-person="you"])::before {
+    content: "";
+    position: absolute;
+    inset: 4px 4px 4px 28px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(0deg, var(--p4-orange) 0 3px, transparent 3px),
+      linear-gradient(90deg, var(--p4-white) 0%, rgb(255 253 222 / 0.95) 55%, rgb(255 249 160 / 0.75) 100%);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="person-row"]:is([data-person="present"], [data-person="you"]):hover::before {
+    background:
+      linear-gradient(0deg, var(--p4-orange-deep) 0 3px, transparent 3px),
+      var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="person-row"]:is([data-person="present"], [data-person="you"]) [data-slot="avatar"] {
+    --p4-badge-out: 4px;
+    box-shadow:
+      inset 0 0 0 4px var(--p4-badge-ring),
+      0 0 0 1.5px var(--p4-ink),
+      0 0 0 4px var(--p4-orange);
+  }
+
+  /* Followed: the slash selection, an ink plate ribbon-cut at the right with a 7px yellow
+     slash at its left end; the text turns white. The badge's follow rings and cyan pip are
+     the avatar's own (avatars.css). */
+  [data-theme="persona4"] [data-slot="person-row"][data-person="followed"] {
+    --ring: var(--p4-yellow);
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="person-row"][data-person="followed"]:hover {
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="person-row"][data-person="followed"]::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0 2px 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--p4-ink);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="person-row"][data-person="followed"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 3px;
+    width: 7px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--p4-yellow);
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="person-row"][data-person="followed"]:hover::before {
+    background: #000;
+  }
+
+  /* Not here: flat, the static grey badge (avatars.css), the name in an olive dark enough
+     for 4.5:1 on every yellow of the field (5.2:1 at its deepest). */
+  [data-theme="persona4"] [data-slot="person-row"][data-person="away"] {
+    height: 38px;
+    padding-left: 14px;
+    color: var(--p4-absent);
+  }
+  [data-theme="persona4"] [data-slot="person-row"][data-person="away"] > span {
+    font: 600 15px/1.2 var(--sans);
+  }
+
+  /* Tags: Chakra capitals in a box; "reconnecting" white on red. The "·" that sets a tag
+     off in the other appearances stays for screen readers only. */
+  [data-theme="persona4"] [data-slot="row-tag"] {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    margin-left: 0;
+    padding: 3px 5px 2px;
+    border: 1.5px solid currentColor;
+    color: var(--p4-ink-soft);
+    font: 600 12px/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [data-theme="persona4"] [data-person="followed"] [data-slot="row-tag"] {
+    color: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="row-tag"][data-tag="reconnecting"] {
+    border-color: var(--p4-red);
+    background: var(--p4-red);
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="tag-dot"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Share toggles: a 30x28 cell, always drawn as a button (§7). */
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"] {
+    width: 30px;
+    height: 28px;
+    margin-left: 6px;
+    background: var(--p4-pale-2);
+    box-shadow: inset 0 0 0 1.5px var(--p4-ink);
+    color: var(--p4-ink);
+    animation: none;
+    opacity: 1;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]:last-child {
+    margin-right: 10px;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]::before,
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]::after {
+    display: none;
+  }
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]:hover {
+    background: var(--p4-white);
+    box-shadow:
+      inset 0 0 0 1.5px var(--p4-ink),
+      inset 0 -3px 0 var(--p4-orange);
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"][aria-pressed="true"] {
+    background: var(--p4-ink);
+    box-shadow: inset 0 0 0 1.5px var(--p4-cyan);
+    color: var(--p4-cyan);
+  }
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"][aria-pressed="true"]:hover {
+    box-shadow:
+      inset 0 0 0 1.5px var(--p4-cyan),
+      inset 0 -3px 0 var(--p4-orange);
+  }
+  /* On the followed row's ink: a white outer ring on a live cell; a watched one is cyan
+     with an ink glyph. */
+  [data-theme="persona4"] [data-person="followed"] [data-slot="button"][data-size="icon-xs"] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--p4-ink),
+      0 0 0 1.5px var(--p4-white);
+  }
+  [data-theme="persona4"] [data-person="followed"] [data-slot="button"][data-size="icon-xs"][aria-pressed="true"] {
+    background: var(--p4-cyan);
+    box-shadow: none;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-person="followed"] [data-slot="button"][data-size="icon-xs"][aria-pressed="true"]:hover {
+    box-shadow: inset 0 -3px 0 var(--p4-orange);
+  }
+  /* Reconnecting: white with a 2px red keyline, at full opacity; only the glyph blinks,
+     red and ink (icons.css). */
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"][data-signal="reconnecting"] {
+    background: var(--p4-white);
+    box-shadow: inset 0 0 0 2px var(--p4-red);
+  }
+  /* The keyboard: a rectangle a pixel out, inside the 6px between the cells. */
+  [data-theme="persona4"] [data-slot="person-row"] [data-slot="button"][data-size="icon-xs"]:focus-visible {
+    clip-path: none;
+    outline: 3px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* ---------- The foot ---------- */
+
+  [data-theme="persona4"] [data-slot="bar-foot"] {
+    position: relative;
+    padding: 18px 2px 4px 0;
+  }
+  /* An ink rule across the bar, from its left edge to the candy. */
+  [data-theme="persona4"] [data-slot="bar-foot"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -8px;
+    right: -8px;
+    height: 4px;
+    background: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="bar-foot"] > p {
+    color: var(--p4-ink-soft);
+    font-size: 13px;
+  }
+
+  /* Your own share: an ink card on an orange offset. The head (ON AIR, the kind, the audio
+     switch and Stop) over the preview, who is watching under it, then the notes. */
+  [data-theme="persona4"] [data-slot="own-share"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "preview" "watchers" "notes";
+    margin: 0 5px 16px 0;
+    padding-bottom: 8px;
+    background: var(--p4-ink);
+    color: var(--p4-white);
+    box-shadow: 5px 5px 0 var(--p4-orange-deep);
+  }
+  [data-theme="persona4"] [data-slot="own-caption"] {
+    display: contents;
+  }
+  [data-theme="persona4"] [data-slot="own-head"] {
+    grid-area: head;
+    height: 34px;
+    gap: 8px;
+    padding: 0 6px 0 8px;
+  }
+  [data-theme="persona4"] [data-slot="own-preview"] {
+    grid-area: preview;
+    margin: 0 8px;
+    border-radius: 0;
+    box-shadow: 0 0 0 1px #3c3c44;
+  }
+  [data-theme="persona4"] [data-slot="own-preview"] [role="img"] {
+    color: #6a6a74;
+  }
+  [data-theme="persona4"] [data-slot="own-watchers"] {
+    grid-area: watchers;
+    padding: 8px 10px 0;
+    color: #d6d6dc;
+    font: 500 13px/1.3 var(--sans);
+  }
+  [data-theme="persona4"] [data-slot="own-watchers"] > span {
+    color: var(--p4-white);
+    font-weight: 700;
+  }
+  [data-theme="persona4"] [data-slot="own-notes"] {
+    grid-area: notes;
+    padding: 8px 8px 0;
+  }
+  /* ON AIR, its dot blinking. */
+  [data-theme="persona4"] [data-slot="own-head"] [data-slot="stamp"] {
+    padding: 5px 10px 4px 8px;
+    font: italic 800 15px/1 var(--p4-cond);
+    letter-spacing: 0.06em;
+  }
+  [data-theme="persona4"] [data-slot="own-head"] [data-slot="stamp"]::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 6px 1px 0;
+    border-radius: 50%;
+    background: var(--p4-white);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="persona4"] [data-slot="own-head"] [data-slot="stamp"]::before {
+      animation: p4-on-air-dot 1.6s steps(1, end) infinite;
+    }
+  }
+  [data-theme="persona4"] [data-slot="own-kind"] {
+    color: #c9c9cf;
+    font: 600 12px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  /* The audio switch: a mini ghost on the ink. */
+  [data-theme="persona4"] [data-slot="own-actions"] {
+    gap: 6px;
+  }
+  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-size="icon-xs"]:focus-visible {
+    clip-path: none;
+    box-shadow: none;
+    outline-offset: -3px;
+  }
+  /* Stop: a grey slab on the ink, red under the pointer or the keyboard. */
+  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"] {
+    --s: 5px;
+    --p4-ew: 2px;
+    --p4-edge: #8a8a90;
+    --p4-face: var(--p4-ink);
+    height: 26px;
+    padding-inline: 14px;
+    background: transparent;
+    color: var(--p4-white);
+    font-size: 15px;
+  }
+  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]:is(:hover, :focus-visible) {
+    --p4-edge: var(--p4-stop);
+    --p4-face: var(--p4-stop);
+    color: var(--p4-white);
+  }
+  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]:focus-visible {
+    box-shadow: 0 0 0 14px var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]:active {
+    --p4-edge: #a8000a;
+    --p4-face: #a8000a;
+  }
+  /* Your screen and webcam both live on a short window (a 1366x768 laptop): each preview
+     steps down to a thumbnail 112px high, with who is watching beside it. */
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "head head" "preview watchers" "notes notes";
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-head"] {
+      height: 28px;
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-preview"] {
+      margin-right: 0;
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-watchers"] {
+      align-self: start;
+      padding: 0 8px 0 10px;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 5;
+    }
+  }
+
+  /* Sharer notes: one you can dismiss is the card's own (an ink plate, an amber edge, white
+     Barlow-led text and an x); inside your share's card it sits on the card's ink, out in
+     the foot it is a card of its own. A quiet note is a line in the HUD's pale yellow. */
+  [data-theme="persona4"] [data-slot="sharer-note"]:not([data-quiet]) {
+    margin-bottom: 8px;
+    padding: 6px 4px 6px 12px;
+    border-radius: 0;
+    background: var(--p4-ink-2);
+    box-shadow: inset 4px 0 0 var(--p4-amber);
+  }
+  [data-theme="persona4"] [data-slot="bar-foot"] > div > [data-slot="sharer-note"]:not([data-quiet]) {
+    margin: 0 5px 16px 0;
+    background: var(--p4-ink);
+    box-shadow:
+      inset 4px 0 0 var(--p4-amber),
+      5px 5px 0 var(--p4-orange-deep);
+  }
+  [data-theme="persona4"] [data-slot="sharer-note"]:not([data-quiet]) > p {
+    color: var(--p4-white);
+    font: 500 13px/1.35 var(--sans);
+  }
+  [data-theme="persona4"] [data-slot="sharer-note"]:not([data-quiet]) [data-slot="button"]:focus-visible {
+    clip-path: none;
+    box-shadow: none;
+    outline-offset: -3px;
+  }
+  [data-theme="persona4"] [data-slot="sharer-note"][data-quiet] {
+    margin-top: 0;
+    padding: 0 2px 6px;
+    color: var(--p4-hp);
+    font: 500 12px/1.35 var(--sans);
+  }
+
+  /* ---------- Share buttons: 42px slabs, stacked ---------- */
+
+  [data-theme="persona4"] [data-slot="share-buttons"]:not([data-compact]) {
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 6px;
+  }
+  [data-theme="persona4"] [data-slot="share-buttons"]:not([data-compact]) [data-slot="button"] {
+    flex: none;
+    width: 100%;
+    height: 42px;
+    gap: 9px;
+    font-size: 17px;
+  }
+  [data-theme="persona4"] [data-slot="share-buttons"]:not([data-compact]) [data-slot="button"] svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* A short window (a 1366x768 laptop) gives the people the height: the slabs step down to
+     the control height, and the foot tightens round them. */
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="share-buttons"]:not([data-compact]) {
+      gap: 8px;
+    }
+    [data-theme="persona4"] [data-slot="share-buttons"]:not([data-compact]) [data-slot="button"] {
+      height: 36px;
+      font-size: 16px;
+    }
+    [data-theme="persona4"] [data-slot="bar-foot"] {
+      padding-top: 14px;
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] {
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+    }
+    [data-theme="persona4"] [data-slot="own-share"][data-paired] [data-slot="own-notes"] {
+      padding-top: 6px;
+    }
+  }
+  /* The rail's: square slab chips, a little wider than tall so the slant reads. */
+  [data-theme="persona4"] [data-slot="share-buttons"][data-compact] {
+    gap: 10px;
+    margin-right: 4px;
+  }
+  [data-theme="persona4"] [data-slot="share-buttons"][data-compact] [data-slot="button"] {
+    width: 40px;
+    height: 36px;
+  }
+
+  /* ---------- The panels a share button opens first: dialogue boxes ---------- */
+
+  [data-theme="persona4"] [data-slot="foot-panel"] {
+    gap: 0;
+    padding: 0 0 10px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-theme="persona4"] [data-slot="foot-panel"][data-place="foot"] {
+    margin: 0 4px 10px 0;
+  }
+  [data-theme="persona4"] [data-slot="panel-text"] {
+    gap: 0;
+  }
+  /* The nameplate title (§4). */
+  [data-theme="persona4"] [data-slot="panel-title"] {
+    position: relative;
+    z-index: 1;
+    justify-self: start;
+    max-width: calc(100% - 20px);
+    height: 32px;
+    margin-left: 10px;
+    padding: 9px 30px 0 14px;
+    overflow: hidden;
+    background: linear-gradient(90deg, var(--p4-orange) 0%, var(--p4-amber) 35%, var(--p4-yellow-warm) 70%, var(--p4-yellow) 100%);
+    color: var(--p4-nameplate-ink);
+    font: 800 16px/1 var(--sans);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  /* The khaki body, white text, a pale inner keyline and an ink edge (R16). */
+  [data-theme="persona4"] [data-slot="panel-body"] {
+    margin-top: -6px;
+    padding: 16px 16px 22px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--p4-khaki-a), var(--p4-khaki-b));
+    box-shadow:
+      inset 0 0 0 2px rgb(255 255 255 / 0.35),
+      0 0 0 2px var(--p4-ink);
+    color: var(--p4-white);
+    font: 600 15px/1.45 var(--sans);
+  }
+  /* The choice bar, offset right over the body's foot: yellow, an ink keyline and an ink
+     step (orange on the stage, where ink would vanish). Its choices stack, each as wide as
+     the widest, so a long label never wraps beside a short one. */
+  [data-theme="persona4"] [data-slot="panel-choices"] {
+    position: relative;
+    z-index: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 2px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    margin: -12px 8px 0 auto;
+    padding: 6px 8px;
+    background: var(--p4-yellow-hi);
+    box-shadow:
+      0 0 0 3px var(--p4-ink),
+      6px 6px 0 3px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="foot-panel"]:not([data-place="foot"]) [data-slot="panel-choices"] {
+    box-shadow:
+      0 0 0 3px var(--p4-ink),
+      6px 6px 0 3px var(--p4-orange-deep);
+  }
+  /* A choice: Barlow 800 capitals on the bar. The ▶ and the ink plate mark the keyboard's
+     cursor only; the pointer underlines and tints (§9). */
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"] {
+    --s: 7px;
+    --p4-o: 0px;
+    --p4-ew: 0px;
+    --p4-edge: transparent;
+    --p4-face: transparent;
+    justify-content: flex-start;
+    height: 34px;
+    padding: 0 22px 0 28px;
+    background: transparent;
+    color: var(--p4-ink);
+    font: 800 17px/1 var(--p4-cond);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transform: none;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]::after {
+    inset: 0;
+    transform: none;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]::before {
+    inset: 50% auto auto 11px;
+    width: 10px;
+    height: 13px;
+    margin-top: -6.5px;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transform: none;
+    opacity: 0;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]:hover {
+    --p4-o: 0px;
+    --p4-face: rgb(22 22 22 / 0.1);
+    color: var(--p4-ink);
+    text-decoration: underline 3px;
+    text-underline-offset: 5px;
+    transform: none;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]:active {
+    --p4-face: rgb(22 22 22 / 0.18);
+    transform: none;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]:focus-visible {
+    --p4-face: var(--p4-ink);
+    background: transparent;
+    box-shadow: none;
+    clip-path: none;
+    outline: none;
+    color: var(--p4-yellow);
+    text-decoration: none;
+  }
+  [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]:focus-visible::before {
+    opacity: 1;
+  }
+
+  /* ---------- The folded rail ---------- */
+
+  [data-theme="persona4"] [data-slot="rail"] ul {
+    gap: 6px;
+  }
+  [data-theme="persona4"] [data-slot="rail"] ul button {
+    border-radius: 50%;
+    background: transparent;
+  }
+  [data-theme="persona4"] [data-slot="rail"] ul button:hover {
+    background: rgb(255 255 255 / 0.75);
+    box-shadow: 0 0 0 2px var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="rail"] ul button:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+@keyframes p4-on-air-dot {
+  50% {
+    background: transparent;
+  }
+}

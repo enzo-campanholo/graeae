@@ -29,6 +29,9 @@
   --p4-ink-3: #3c3c3c;
   --p4-ink-soft: #5e4b00;
   --p4-dim: #7a6a10;
+  /* Text of a member not here: an olive dark enough for 4.5:1 on every yellow of the
+     field (5.2:1 on the deepest, #ffc906), where --p4-dim falls short (ticket 06). */
+  --p4-absent: #5e5000;
   --p4-white: #ffffff;
   --p4-paper: #fffdf0;
   --p4-orange: #ff7a00;
@@ -182,7 +185,14 @@
 }
 
 /* The ink ground: the stage and the popups (§7). Add a slot here to put it on ink. */
-:root[data-theme="persona4"] :is([data-slot="stage"], [data-slot="avatar-menu"], [data-slot="tooltip-content"]) {
+:root[data-theme="persona4"]
+  :is(
+    [data-slot="stage"],
+    [data-slot="avatar-menu"],
+    [data-slot="tooltip-content"],
+    [data-slot="own-share"],
+    [data-slot="sharer-note"]:not([data-quiet])
+  ) {
   --ground: var(--p4-ink);
   --stage: var(--p4-stage);
   --raised: var(--p4-ink-2);

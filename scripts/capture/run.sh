@@ -13,6 +13,6 @@ if [ $# -gt 0 ]; then exec playwright test -c "$config" "$@"; fi
 GRAEAE_CAPTURE_SINCE=$(date +%s)
 export GRAEAE_CAPTURE_SINCE
 status=0
-playwright test -c "$config" --project samples --project primitives --project marks || status=1
-playwright test -c "$config" --project journeys || status=1
+playwright test -c "$config" --project samples --project primitives --project marks --project bar || status=1
+playwright test -c "$config" --project journeys --project bar-journeys || status=1
 exit $status

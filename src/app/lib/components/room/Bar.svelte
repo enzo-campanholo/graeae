@@ -12,11 +12,11 @@
   {@render header()}
   <!-- When your own shares fill the foot, the people scroll under a soft fade, so a cut row
        reads as "more below" rather than as a sliver; the padding lets the last row scroll clear. -->
-  <div class="people min-h-0 flex-1 overflow-y-auto pt-3 pb-4">
+  <div data-slot="bar-people" class="people min-h-0 flex-1 overflow-y-auto pt-3 pb-4">
     {@render children?.()}
   </div>
   {#if foot}
-    <div class="grid gap-0 pt-2 pb-1">{@render foot()}</div>
+    <div data-slot="bar-foot" class="grid gap-0 pt-2 pb-1">{@render foot()}</div>
   {/if}
 </aside>
 

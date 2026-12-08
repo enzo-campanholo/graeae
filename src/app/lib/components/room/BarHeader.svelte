@@ -9,7 +9,9 @@
   import Icon from "$lib/components/Icon.svelte";
   import { heldBack } from "../../hold-back.js";
   import { t } from "../../i18n/index.svelte.js";
+  import { theme } from "../../theme.svelte.js";
   import IconButton from "../IconButton.svelte";
+  import Stamp from "../Stamp.svelte";
   import YouMenu from "../YouMenu.svelte";
 
   let {
@@ -18,6 +20,7 @@
     meId,
     home = false,
     gear = false,
+    channel,
     oncollapse,
   }: {
     /** The room's name, or null while it is still loading. */
@@ -28,6 +31,8 @@
     meId?: string;
     home?: boolean;
     gear?: boolean;
+    /** The room's 1-based place in your list of rooms, for Persona 4's channel stamp. */
+    channel?: number | null;
     oncollapse: () => void;
   } = $props();
 </script>
@@ -51,6 +56,11 @@
       <span class="bg-raised h-5 w-36 rounded-sm" aria-hidden="true" {@attach heldBack}></span>
     </div>
   {:else}
-    <h1 class="px-2 text-xl font-medium wrap-break-word">{name}</h1>
+    <!-- Under Persona 4 the name rides a location ribbon, one line, with the room's channel
+         stamped at its top right (decoration: the stamp is hidden from assistive technology). -->
+    <div data-slot="room-ribbon">
+      <h1 class="px-2 text-xl font-medium wrap-break-word" title={theme.persona4 ? name : undefined}>{name}</h1>
+      {#if channel}<Stamp text={`CH-${String(channel).padStart(2, "0")}`} />{/if}
+    </div>
   {/if}
 </header>
