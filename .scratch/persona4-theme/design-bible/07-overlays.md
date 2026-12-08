@@ -49,3 +49,11 @@ Where the build settled a point the table leaves open, or departs from it:
 - **Rooms.** The owner's channel tile is the list of rooms' little screen (ticket 09, `pages.css`: 56×50, a white keyline inside the ink), so a room wears one number plate wherever it is listed. On the picked row it turns yellow with an ink numeral (the pale lettering of the picked row never reaches it), and the picked ink bar holds at any place in the list (the odd rows' pale banding never paints over it). The rename gives the name the inspector's whole width, with Save and Cancel under it; the address, in its well and in the rename's note, wraps rather than being cut.
 - **You, device link.** A paper card with a 2px ink keyline and a 6px hard ink offset; the link in Chakra in a white well with a light ink keyline.
 - **Reduced motion.** A row's hover band is whole at once: the rule that turns its transition off must be as specific as the band's own (`:not([aria-current])`), or the wipe still plays.
+
+### Polish (ticket 10)
+
+- **Rooms inspector, head.** With an address well, the head is a grid: avatar and nameplate on the first row with Copy link and Rename after them, the address well on a row of its own at the card's full width, so a long address wraps at the card's width, not the nameplate's. The head keeps 26px on the right for the card's offset.
+- **Rooms inspector, tooltips.** Copy link's and Rename's tooltips open above their buttons, aligned to the button's end, so tooltip and plate stay inside the card instead of off its right edge. Dark and Light keep theirs below, centred.
+- **Inspector foot.** The foot keeps 22px under its action slabs, so Remove's 10px focus ring and its offset stay whole inside the card.
+- **Confirm, Remove under the pointer.** The red text slab's hover is an 8% red tint with `#A80000` lettering and underline (about 5.9:1 on paper): the slab's bright red on the tint fell under 4.5:1.
+- **Owner nav, pt-BR.** The current section's label is 58px (46px on a window 1366 wide or less) in Portuguese, a shade under English's, so "Convites" and "Pessoas" need less squeeze across to fit the warm centre.
