@@ -257,6 +257,13 @@ for (const locale of ["en-US", "pt-BR"] as const) {
       await expect(rows).toHaveCount(14);
       await page.mouse.move(0, 0);
       await shoot(page, `rooms--many${suffix}`);
+      // Scrolled to its end: the last rows beside the equalizer, which stays clear of them.
+      await shoot(page, `rooms--many-end${suffix}`, {
+        redo: async () => {
+          await rows.last().evaluate((row) => row.scrollIntoView({ block: "end", behavior: "instant" }));
+          await page.evaluate("window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })");
+        },
+      });
       if (suffix) {
         await open(page, "/");
         await expect(rows).toHaveCount(3);

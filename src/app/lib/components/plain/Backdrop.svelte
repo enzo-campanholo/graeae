@@ -9,7 +9,7 @@
 
   let { ground = "night" }: { ground?: "night" | "field" } = $props();
 
-  // Where the flares sit, in % of the window, and how tall each is, in px (each is 0.6 as
+  // Where the flares sit, in % of the window, and how tall each is, in px (each is 0.9 as
   // wide): four sizes, clear of the centred card at both sizes, the two big ones in opposite
   // corners, as R31 and R37 have them.
   const GLINTS = [
@@ -30,9 +30,9 @@
   <div data-slot="p4-backdrop" data-ground={ground} aria-hidden="true">
     {#if ground === "night"}
       {#each GLINTS as glint, index (index)}
-        <svg viewBox="0 0 60 100" style:left="{glint.x}%" style:top="{glint.y}%" style:width="{glint.size * 0.6}px" style:height="{glint.size}px">
-          <!-- A needle flare: four arms, the vertical one longest, each tapering to a hairline. -->
-          <path d="M30 0C30.8 30 32.4 46.6 60 50C32.4 53.4 30.8 70 30 100C29.2 70 27.6 53.4 0 50C27.6 46.6 29.2 30 30 0Z" />
+        <svg viewBox="0 0 90 100" style:left="{glint.x}%" style:top="{glint.y}%" style:width="{glint.size * 0.9}px" style:height="{glint.size}px">
+          <!-- A needle flare: four arms, the vertical one a little longer, each tapering to a hairline. -->
+          <path d="M45 0C45.8 30 47.4 46.6 90 50C47.4 53.4 45.8 70 45 100C44.2 70 42.6 53.4 0 50C42.6 46.6 44.2 30 45 0Z" />
         </svg>
       {/each}
     {/if}

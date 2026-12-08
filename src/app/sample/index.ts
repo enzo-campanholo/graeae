@@ -104,7 +104,11 @@ function build(): Sample {
             ? ["The den", "Late shift", "Quiet room", "Racing", "Study hall", "Movie club", "Retro games", "Music", "Book club", "Speedruns", "Board games", "Cooking", "Art corner", "Late late show"].map((name, i) => ({
                 address: `room-${i + 1}`,
                 name,
-                present: i % 3 === 0 ? ["Bia", "Caio"] : i % 3 === 1 ? ["Edu"] : [],
+                // The first room's crowd is more than its line holds, so it ends on an ellipsis.
+                present:
+                  i === 0
+                    ? ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil", "Helô", "Iara", "Juca", "Lia", "Malu", "Nando", "Otto", "Pri", "Rafa", "Sol", "Teo", "Vivi", "Zeca"]
+                    : i % 3 === 0 ? ["Bia", "Caio"] : i % 3 === 1 ? ["Edu"] : [],
                 live: i % 4 === 0 ? 2 : 0,
               }))
             : isBusy

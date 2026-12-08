@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 /** The appearances, as `graeae:theme` stores them (src/app/lib/theme.svelte.ts). */
 type Theme = "dark" | "light" | "system" | "persona4";
@@ -103,4 +104,59 @@ test("under Persona 4 the invite stands on the night, names the member as they w
   await expect(page).toHaveURL(room);
   await expect(page.getByRole("link", { name: "Pia · you" })).toBeVisible();
   await expect(page.locator(BACKDROP)).toHaveCount(0);
+});
+
+/**
+ * Whether the focused slab's ring is whole along both slanted legs: every row of the slab has
+ * two dark runs near each slanted edge, the ring's leg and the plate's edge, with field
+ * between them. Read from a screenshot round the slab, since only pixels show a broken leg.
+ */
+async function ringLegsAreWhole(page: Page, slab: Locator): Promise<string[]> {
+  const box = (await slab.boundingBox())!;
+  const margin = 16;
+  const clip = { x: Math.floor(box.x - margin), y: Math.floor(box.y - margin), width: Math.ceil(box.width + 2 * margin), height: Math.ceil(box.height + 2 * margin) };
+  const { data, info } = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const dark = (x: number, y: number) => {
+    const i = (y * info.width + x) * 3;
+    return 0.3 * data[i]! + 0.59 * data[i + 1]! + 0.11 * data[i + 2]! < 90;
+  };
+  const runs = (y: number, from: number, to: number) => {
+    let count = 0;
+    for (let x = from; x < to; x++) if (dark(x, y) && (x === from || !dark(x - 1, y))) count++;
+    return count;
+  };
+  // Within 40px of each side: the slant (at most 18px) and the ring (10px out), short of the label.
+  const left = [0, margin + 26] as const;
+  const right = [info.width - margin - 26, info.width] as const;
+  const broken: string[] = [];
+  for (let y = margin; y < margin + Math.floor(box.height); y++) {
+    if (runs(y, ...left) < 2) broken.push(`left leg, row ${y - margin}`);
+    if (runs(y, ...right) < 2) broken.push(`right leg, row ${y - margin}`);
+  }
+  return broken;
+}
+
+test("under Persona 4 the invite's keyboard ring runs unbroken down both legs of the Join slab, for a short name and the longest", async ({
+  browser,
+  baseURL,
+}) => {
+  const ownerContext = await newBrowser(browser, baseURL);
+  const owner = await ownerContext.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const page = await (await newBrowser(browser, baseURL, "persona4")).newPage();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // A name of 40 characters, the most a member may have, sets on the taller two-line slab.
+  for (const name of ["Pia", "Pia Eduarda de Albuquerque Vasconcelos"]) {
+    const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
+    expect(made.status(), "the invite was refused").toBe(200);
+    const { invite } = (await made.json()) as CreateInviteAnswer;
+    await page.goto(`/invite/${invite.code}`);
+    const join = page.getByRole("button", { name: `Join as ${name}` });
+    await expect(join).toBeVisible();
+    await page.keyboard.press("Shift");
+    await join.focus();
+    await expect(join).toBeFocused();
+    await expect.poll(() => ringLegsAreWhole(page, join), { message: `the ring round "Join as ${name}"` }).toEqual([]);
+  }
 });

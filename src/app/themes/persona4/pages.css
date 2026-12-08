@@ -49,13 +49,12 @@
     opacity: 0.55;
     mask: radial-gradient(ellipse 70% 75% at 50% 50%, transparent 35%, rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0.3) 100%);
   }
-  /* R31's needle flares: a long vertical axis, a shorter cross, every arm tapering to a
-     hairline, with a soft glow. */
+  /* R31's needle flares: near square (R31's measures 167×170, so 0.9 as wide as tall), every
+     arm tapering to a hairline, hard white on the blue with no halo. */
   [data-theme="persona4"] [data-slot="p4-backdrop"] > svg {
     position: absolute;
     translate: -50% -50%;
     fill: var(--p4-white);
-    filter: drop-shadow(0 0 4px rgb(170 200 255 / 0.7));
   }
 
   /* ----- The entry card ----- */
@@ -185,10 +184,15 @@
     margin-top: 8px;
   }
   /* The keyboard ring's slanted legs run parallel to the slab's only when its offsets are
-     scaled by the slab's own height: primitives.css assumes a 36px slab, these are taller. */
+     scaled by the slab's own height: primitives.css assumes a 36px slab, these are taller.
+     Their slant (9 to 18px against the base 6px) also brings the top of the left leg and the
+     foot of the right one inside the button's box, where its box-shadow is never painted,
+     so the box is filled in the ring's colour too: the clip-path then cuts one unbroken
+     band from box and shadow alike, and the plate covers the rest of the box. */
   [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"]:focus-visible {
     --p4-ring-in: calc(var(--s) * 7 / var(--p4-h));
     --p4-ring-out: calc(var(--s) * 10 / var(--p4-h));
+    background: var(--ring);
   }
 
   /* Setup: the file and the missing secrets in the broadcast face. */
@@ -259,18 +263,25 @@
 
   /* ----- The list of rooms: a channel directory on the field ----- */
 
-  /* The field's one decoration: the equalizer's pale lozenges at the bottom right (§4,
-     Equalizer), fading in from the left as R11's do. At §4's scale: 120×38 lozenges in a
-     block about 650px wide at 1920, about 100×32 at 1366. */
+  /* The field's one decoration: the equalizer's lozenges at the bottom right (§4,
+     Equalizer), fading in from the left as R11's do, each stack's cap brighter than its
+     body, as a level. At §4's scale: 120×38 lozenges at 1920, about 100×32 at 1366. Like
+     R11's, it stays clear of the list: the block ends 24px short of the rows' right edge
+     (half the column's content, `--p4-col-half`, out from the middle), its left columns cut
+     off where the window is too narrow for all five, the lozenges at their full scale. */
+  [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"] {
+    --p4-eq: clamp(530px, 33.9vw, 650px);
+    --p4-col-half: calc((var(--plain) - 48px) / 2);
+  }
   [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"]::after {
     content: "";
     position: absolute;
     right: 24px;
     bottom: 24px;
-    width: clamp(530px, 33.9vw, 650px);
-    aspect-ratio: 640 / 280;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E")
-      right bottom / contain no-repeat;
+    width: min(var(--p4-eq), calc(50vw - var(--p4-col-half) - 48px));
+    height: calc(var(--p4-eq) * 280 / 640);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.6'%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3Cg fill='%23FDF956'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E")
+      right bottom / var(--p4-eq) auto no-repeat;
     mask: linear-gradient(90deg, transparent, #000 45%);
   }
   /* The column grows with a wide window, so a long room name has room on one line. */
@@ -281,6 +292,9 @@
   @media (min-width: 1600px) {
     [data-theme="persona4"] [data-slot="plain-page"] {
       max-width: min(1040px, 70vw);
+    }
+    [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"] {
+      --p4-col-half: calc((min(1040px, 70vw) - 48px) / 2);
     }
   }
   [data-theme="persona4"] [data-slot="plain-home"] {
@@ -437,7 +451,8 @@
     height: 50px;
     border-radius: 9px / 8px;
     background: var(--p4-ink);
-    box-shadow: inset 0 0 0 1.5px var(--p4-white);
+    /* R41's screen: a white keyline 2px inside the ink edge, so the ink holds the row. */
+    box-shadow: inset 0 0 0 2px var(--p4-ink), inset 0 0 0 3.5px var(--p4-white);
     color: var(--p4-yellow);
     font-family: var(--mono);
     font-size: 23px;
