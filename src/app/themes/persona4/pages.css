@@ -122,9 +122,10 @@
     margin-top: -4px;
   }
   /* Over the taller two-line slab, the title's descender (its "g" and white rim) would meet
-     the slab's keyboard ring: 7px more keeps about 8px between them. */
+     the slab's keyboard ring: 8px more keeps about 9px between them (8, not 7: the card is
+     centred, and an odd step would set the slab on a half pixel, blurring its ring's top row). */
   [data-theme="persona4"] [data-slot="entry-card"]:has([data-long]) [data-slot="entry-title"] {
-    margin-bottom: 7px;
+    margin-bottom: 8px;
   }
   /* Setup's heading is a sentence: smaller, so it keeps to two or three lines. */
   [data-theme="persona4"] [data-slot="entry-card"]:has([data-slot="missing-secrets"]) h1 {

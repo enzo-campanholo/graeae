@@ -263,12 +263,21 @@ const WATCH_HOOKS = `
   };
 `;
 
-/** The observers and listeners of `kinds` live on `scope` or anything in it, by kind. */
+/**
+ * The observers and listeners of `kinds` live on `scope` or anything in it, by kind. A popup's
+ * trigger is left out: once its menu or tooltip has opened, Bits' positioning keeps a
+ * ResizeObserver on the trigger in every theme, Dark too, so it is none of Persona 4's.
+ */
 const hooksIn = (scope: Locator, kinds: string[]) =>
   scope.evaluate((element, kinds) => {
-    const hooks = (globalThis as unknown as { hooks: Set<{ kind: string; target: unknown }> }).hooks;
-    const node = element as unknown as { contains(node: unknown): boolean };
-    return [...hooks].filter((hook) => kinds.includes(hook.kind) && node.contains(hook.target)).map((hook) => hook.kind).sort();
+    type Node = { contains(node: unknown): boolean; matches?(selector: string): boolean };
+    const hooks = (globalThis as unknown as { hooks: Set<{ kind: string; target: Node }> }).hooks;
+    const node = element as unknown as Node;
+    const popupTrigger = (target: Node) => target.matches?.("[data-tooltip-trigger], [aria-haspopup]") ?? false;
+    return [...hooks]
+      .filter((hook) => kinds.includes(hook.kind) && node.contains(hook.target) && !popupTrigger(hook.target))
+      .map((hook) => hook.kind)
+      .sort();
   }, kinds);
 
 const MEASURES = ["MutationObserver", "ResizeObserver", "scroll", "transitionend"];
@@ -311,6 +320,10 @@ test("outside Persona 4 the bar, the stage, the owner page and You run nothing o
     expect(await hooksIn(you, ["focusin"])).toEqual([]);
   }
 
+  // The avatar menu opened and closed in Dark: its positioning stays on the trigger (see hooksIn).
+  await bar.getByRole("button", { name: "You", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expectNothingRunning();
 
   // Persona 4 picked here: You's sections take the focus its tabs jump to, and the bar,
@@ -332,5 +345,6 @@ test("outside Persona 4 the bar, the stage, the owner page and You run nothing o
   await page.getByRole("menu").getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(html).toHaveClass(/\bdark\b/);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expectNothingRunning();
 });
