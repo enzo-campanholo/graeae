@@ -6,7 +6,7 @@ Spec: [Stage and watched shares](../spec.md#stage-and-watched-shares), [Theme st
 
 Blocked by: 03, 04
 
-Status: ready-for-agent
+Status: resolved
 
 - [x] Stage background carries subtle Persona 4 television/SMPTE broadcast framing and scanline/halftone chrome on empty surfaces without ever overlaying patterns onto watched video pictures
 - [x] Every watched share tile keeps its 16:9 video container strictly rectangular and unskewed while preserving the 1080p height-limited single-share sizing promise and clean 1/2/3/4-column packing
@@ -15,7 +15,7 @@ Status: ready-for-agent
 - [x] Focused-tile layout and the thumbnail strip beneath it scroll and focus smoothly with clear hover/focus feedback
 - [x] All empty-stage states (no one sharing, only you sharing, live shares to pick from, following an idle member, usage budget used up) render as Midnight Channel standby screens with slanted Persona 4 choice cards
 - [x] Reconnecting pill and 80%/95% usage budget warning strip render as unmistakable Persona 4 broadcast alerts preserving reserved warning/stop color semantics
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the stage (empty, live choices, single share, 4-tile grid, focused with strip, hovered controls, reconnecting pill, budget warning) at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Stage](../design-bible/07-stage.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
+- [x] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the stage (empty, live choices, single share, 4-tile grid, focused with strip, hovered controls, reconnecting pill, budget warning) at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Stage](../design-bible/07-stage.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md). Passed in round 5 (`~/.t3/persona4-work/07/round-5/`): GPT 6.2 Sol 9.3 / 9.2, Opus 5.5 9 / 9.
 
 ## Comments
 
@@ -130,3 +130,26 @@ Carried from ticket 01's gate (GPT-6.2 Sol, round 5): the prototype's empty stag
     - the reconnecting-over-grid cut at both sizes.
   - **No shot shows the 52px connecting mark.** The fake media server has no control that holds a share in connecting, and the grid's tiles are past it by the time they are shot (their kind's glyph shows). The rule is in the code and the Bible.
   - **In the en 1366 notice shot, Broadcast webcam is in its hover (paper) state.** The set steps down when the notice opens, which moves the card under the pointer left there by the click. The capture now moves the pointer to the corner before that shot, from round 6 on.
+
+**Handoff: gate passed, resolved.** The dual-judge gate passed in round 5, after four fix rounds. The tests at the closing code commit (e90c818): `pnpm typecheck` and `pnpm lint` clean, `pnpm test` 604 Vitest and 93 Playwright, exit 0.
+
+Gate history (GPT 6.2 Sol, then Opus 5.5; each pair is Persona 4 Golden authenticity / UI craft):
+
+| Round | GPT | Opus | Shots |
+|---|---|---|---|
+| 1 | 8.8 / 8.0 | 8 / 7 | `persona4-work/07/round-1/` |
+| 2 | 9.3 / 8.8 | 9 / 9 | `persona4-work/07/round-2/` |
+| 3 | 9.3 / 8.9 | 9 / 8.5 | `persona4-work/07/round-3/` |
+| 4 | 9.3 / 8.8 | 9 / 8.5 | `persona4-work/07/round-4/` |
+| 5 | **9.3 / 9.2** | **9 / 9** | `persona4-work/07/round-5/` |
+
+Each round's folder (under `~/.t3/persona4-work/07/`) holds its contact sheet (`index.html`), the close-ups in `zoom/` and both verdicts, `judge-gpt.md` and `judge-opus.md`. Neither round-5 judge raised a blocking issue.
+
+Where the judges' remaining notes went ([gate.md](../gate.md), step 4):
+
+- **Stage nits from round 5** (non-blocking, this ticket's surfaces): the reconnecting pill's placement, the no-picture kind glyph on wide pictures, the quality menu over the next tile, and the pointer row in that menu looking like the keyboard row. Carried to [ticket 10](10-persona4-capture-verification-and-polish.md), with the shots and measurements.
+- **The screen notice's look on the empty stage** (still a Dark-style grey panel), its pt-BR button wrap, and the own-share preview: [ticket 06](06-persona4-room-bar-rail-and-share-controls.md).
+- **The quality chip's tooltip**: [ticket 08](08-persona4-menus-overlays-and-crt-wipes.md).
+- Neither judge noted anything on ticket 09's pages.
+
+**Deploy:** not done here. The deploy to graeae-test happens once, on the integration branch, when the spec is done.
