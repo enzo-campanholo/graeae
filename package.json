@@ -23,6 +23,7 @@
     "logs": "node scripts/logs/pull.ts",
     "logs:view": "node scripts/logs/view.ts",
     "evidence": "node scripts/evidence/read.ts",
+    "pixels": "node scripts/pixels.ts",
     "as-owner": "node scripts/owner.ts"
   },
   "devDependencies": {
@@ -43,6 +44,7 @@
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.14.0",
     "shadcn-svelte": "^1.8.1",
+    "sharp": "^0.35.5",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.8",
     "tailwind-merge": "^3.7.0",
