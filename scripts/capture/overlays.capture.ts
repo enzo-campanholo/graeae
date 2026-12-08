@@ -393,7 +393,11 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await owner.keyboard.press("Tab");
   await expect(roomInspector.getByRole("button", { name: "Rename" })).toBeFocused();
   await shoot(owner, "owner--p4-rooms-rename-focus");
+  // The picked room at rest in pt-BR: no button focused, no tooltip open.
+  await owner.evaluate("document.activeElement?.blur()");
+  await expect(roomInspector.getByRole("button", { name: "Rename" })).not.toBeFocused();
   await speak(owner, "pt-BR");
+  await expect(owner.getByRole("tooltip")).toHaveCount(0);
   await shoot(owner, "owner--p4-rooms-picked-pt");
   await speak(owner, "en-US");
   await roomInspector.getByRole("button", { name: "Rename" }).click();

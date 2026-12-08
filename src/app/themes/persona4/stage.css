@@ -290,7 +290,8 @@
     padding: 0 26px 0 20px;
     background: linear-gradient(90deg, var(--p4-orange) 0 7px, var(--p4-amber) 7px 10px, var(--p4-yellow-warm) 20px, var(--p4-yellow) 100%);
     color: var(--p4-nameplate-ink);
-    font: 800 18px/30px var(--sans);
+    /* The ellipsis of a cut name sits on the baseline, as the list's does ("P4 Ellipsis", pages.css). */
+    font: 800 18px/30px "P4 Ellipsis", var(--sans);
     clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-slot="tile-kind"] {
