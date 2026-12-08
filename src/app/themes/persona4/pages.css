@@ -1,0 +1,484 @@
+/*
+ * The pages outside a room (Design Bible §7, Pages and marks):
+ * - the entry pages a member stands on alone (Nothing here, the invite, setup;
+ *   src/app/lib/components/plain/EntryPage.svelte): the Midnight Channel's night behind a
+ *   centred yellow card on an ink offset, a broadcast band across its top, the title in
+ *   outlined M PLUS Rounded and a primary slab;
+ * - the list of rooms (src/app/pages/Rooms.svelte): a channel directory on the field.
+ * The night (Backdrop.svelte) is mounted only under Persona 4, so the other appearances
+ * carry none of it.
+ */
+
+@layer persona4 {
+  /* ----- The night: R31's and R37's deep blue, glints and faint interference ----- */
+
+  [data-theme="persona4"] [data-slot="p4-backdrop"] {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="night"] {
+    background:
+      radial-gradient(ellipse 75% 65% at 50% 46%, transparent 40%, rgb(5 0 48 / 0.6) 100%),
+      repeating-linear-gradient(0deg, rgb(150 228 240 / 0.05) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, var(--p4-night-a), var(--p4-night-b));
+  }
+  /* The channel's streaks, faint over the night: interference, not snow. */
+  [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="night"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--p4-streaks) 0 0 / 720px 405px;
+    opacity: 0.16;
+  }
+  [data-theme="persona4"] [data-slot="p4-backdrop"] > svg {
+    position: absolute;
+    translate: -50% -50%;
+    fill: var(--p4-white);
+    filter: drop-shadow(0 0 5px rgb(170 200 255 / 0.6));
+  }
+
+  /* ----- The entry card ----- */
+
+  [data-theme="persona4"] [data-slot="entry-card"] {
+    position: relative;
+    z-index: 1;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"]:not([data-bare]) {
+    width: min(480px, 100%);
+    max-width: none;
+    gap: 20px;
+    padding: 70px 44px 40px;
+    border: 3px solid var(--p4-ink);
+    border-radius: 3px;
+    background: var(--p4-field);
+    /* Keyed in white off the night, on a hard ink offset. */
+    box-shadow:
+      0 0 0 3px var(--p4-white),
+      12px 12px 0 3px var(--p4-ink);
+  }
+  /* The broadcast band: an ink strip of stamps over a 5px orange→yellow rule, as under the
+     room's ribbon (§4, Location ribbon). */
+  [data-theme="persona4"] [data-slot="entry-band"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 14px 0 16px;
+    background: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="entry-band"]::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--p4-orange), var(--p4-amber) 40%, var(--p4-yellow-warm));
+  }
+  [data-theme="persona4"] [data-slot="entry-band"] > [data-slot="stamp"] {
+    font-size: 12px;
+    padding: 5px 10px 4px;
+  }
+
+  /* The title: outlined M PLUS Rounded (§3), never under 26px. */
+  [data-theme="persona4"] [data-slot="entry-card"] :is(h1, [data-slot="entry-title"]) {
+    color: var(--p4-ink);
+    font-family: var(--display);
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1.12;
+    -webkit-text-stroke: 0.15em var(--p4-white);
+    paint-order: stroke fill;
+    filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
+    text-wrap: balance;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="entry-title"] {
+    font-size: 54px;
+    line-height: 1;
+    margin-top: -4px;
+  }
+  /* Setup's heading is a sentence: smaller, so it keeps to two or three lines. */
+  [data-theme="persona4"] [data-slot="entry-card"]:has([data-slot="missing-secrets"]) h1 {
+    font-size: 28px;
+    line-height: 1.18;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] h1 + p {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] p {
+    color: var(--p4-ink-soft);
+    text-wrap: balance;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] .text-xs {
+    font-size: 13px;
+  }
+
+  /* The mark, large on the card: the set the page is about. */
+  [data-theme="persona4"] [data-slot="entry-card"] > [data-slot="mark"][data-size="lg"] {
+    width: 84px;
+    height: 84px;
+  }
+  /* The invite's Join: the big slab, a member's name in its own case (§3). */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"][data-size="lg"] {
+    --s: 12px;
+    min-width: 260px;
+    height: 54px;
+    padding: 0 34px;
+    font-size: 25px;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="button"]:not([data-size="lg"]) {
+    --s: 9px;
+    height: 42px;
+    padding: 0 26px;
+    font-size: 18px;
+  }
+
+  /* Setup: the file and the missing secrets in the broadcast face. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="file-name"] {
+    padding: 1px 5px;
+    background: var(--p4-pale-2);
+    color: var(--p4-ink);
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  [data-theme="persona4"] [data-slot="missing-secrets"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 10px;
+  }
+  [data-theme="persona4"] [data-slot="missing-secrets"] > li {
+    padding: 6px 14px 5px;
+    border-radius: 0;
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  }
+
+  /* Nothing here: the empty stage's standby set (§4, Standby CRT), small, showing bars. */
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-set"] {
+    width: 236px;
+    padding: 10px 11px 0;
+    border-radius: 26px 26px 19px 19px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-screen"] {
+    border-radius: 20px / 16px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-chin"] {
+    height: 32px;
+    padding: 0 12px 0 14px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-chin"] > * {
+    font-size: 12px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-knobs"] {
+    gap: 7px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-knobs"] > i {
+    width: 12px;
+    height: 12px;
+  }
+  [data-theme="persona4"] [data-slot="entry-card"] [data-slot="standby-set"] + * {
+    margin-top: 6px;
+  }
+
+  /* ----- The list of rooms: a channel directory on the field ----- */
+
+  /* The field's one decoration: the equalizer's pale lozenges at the bottom right (§4,
+     Equalizer), fading in from the left, beside the column rather than under it. */
+  [data-theme="persona4"] [data-slot="p4-backdrop"][data-ground="field"]::after {
+    content: "";
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    width: 300px;
+    height: 132px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 280'%3E%3Cg fill='%23FFF98A' fill-opacity='.75'%3E%3Crect x='0' y='194' width='120' height='38' rx='14'/%3E%3Crect x='0' y='242' width='120' height='38' rx='14'/%3E%3Crect x='130' y='98' width='120' height='38' rx='14'/%3E%3Crect x='130' y='146' width='120' height='38' rx='14'/%3E%3Crect x='130' y='194' width='120' height='38' rx='14'/%3E%3Crect x='130' y='242' width='120' height='38' rx='14'/%3E%3Crect x='260' y='146' width='120' height='38' rx='14'/%3E%3Crect x='260' y='194' width='120' height='38' rx='14'/%3E%3Crect x='260' y='242' width='120' height='38' rx='14'/%3E%3Crect x='390' y='50' width='120' height='38' rx='14'/%3E%3Crect x='390' y='98' width='120' height='38' rx='14'/%3E%3Crect x='390' y='146' width='120' height='38' rx='14'/%3E%3Crect x='390' y='194' width='120' height='38' rx='14'/%3E%3Crect x='390' y='242' width='120' height='38' rx='14'/%3E%3Crect x='520' y='146' width='120' height='38' rx='14'/%3E%3Crect x='520' y='194' width='120' height='38' rx='14'/%3E%3Crect x='520' y='242' width='120' height='38' rx='14'/%3E%3C/g%3E%3C/svg%3E")
+      right bottom / contain no-repeat;
+    mask: linear-gradient(90deg, transparent, #000 45%);
+  }
+  [data-theme="persona4"] [data-slot="plain-page"] {
+    position: relative;
+    z-index: 1;
+  }
+  [data-theme="persona4"] [data-slot="plain-home"] {
+    gap: 10px;
+    color: var(--p4-ink);
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 800;
+  }
+  [data-theme="persona4"] [data-slot="plain-home"]:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+  [data-theme="persona4"] [data-slot="plain-home"] > [data-slot="mark"] {
+    width: 30px;
+    height: 30px;
+  }
+
+  /* The broadcast header: the outlined title (§3) and its stamp, the one rotated plate on
+     the page, over an ink rule with the ribbon's orange→yellow strip offset beneath. */
+  [data-theme="persona4"] [data-slot="plain-heading"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 0 20px 2px;
+  }
+  [data-theme="persona4"] [data-slot="plain-heading"]::before,
+  [data-theme="persona4"] [data-slot="plain-heading"]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    left: 0;
+  }
+  [data-theme="persona4"] [data-slot="plain-heading"]::before {
+    bottom: 6px;
+    height: 4px;
+    background: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="plain-heading"]::after {
+    bottom: 0;
+    left: 8px;
+    height: 5px;
+    background: linear-gradient(90deg, var(--p4-orange), var(--p4-amber) 40%, var(--p4-yellow-warm) 75%, transparent);
+  }
+  [data-theme="persona4"] [data-slot="plain-heading"] > h1 {
+    color: var(--p4-ink);
+    font-family: var(--display);
+    font-size: 54px;
+    font-weight: 900;
+    line-height: 1;
+    -webkit-text-stroke: 0.15em var(--p4-white);
+    paint-order: stroke fill;
+    filter: drop-shadow(0.05em 0.06em 0 rgb(22 22 22 / 0.35));
+  }
+  [data-theme="persona4"] [data-slot="plain-heading"] > [data-slot="stamp"] {
+    padding: 6px 11px 5px;
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+    font-size: 13px;
+    rotate: -6deg;
+  }
+
+  /* A channel: a pale slab plate on an ink keyline and a hard ink offset (§4, Slab), like a
+     secondary button, as `::before` (the keyline and offset, one outline) under `::after`
+     (the face). Under the pointer it whitens and lifts (§9: hover never draws the cursor);
+     under the keyboard it is the selection pair, ink with yellow over an orange offset. */
+  [data-theme="persona4"] [data-slot="channels"] {
+    gap: 14px;
+    margin: 0;
+    padding-right: 6px;
+  }
+  [data-theme="persona4"] [data-slot="channel"] {
+    --s: 16px;
+    --p4-o: var(--p4-offset);
+    --p4-ew: 2px;
+    --p4-edge: var(--p4-ink);
+    --p4-face: var(--p4-pale-2);
+    position: relative;
+    isolation: isolate;
+    height: 76px;
+    gap: 18px;
+    padding: 0 34px 0 24px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--p4-ink);
+    transition: transform var(--p4-snap) var(--p4-ease-snap);
+  }
+  [data-theme="persona4"] [data-slot="channel"]::before,
+  [data-theme="persona4"] [data-slot="channel"]::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  [data-theme="persona4"] [data-slot="channel"]::before {
+    inset: 0 calc(-1 * var(--p4-o)) calc(-1 * var(--p4-o)) 0;
+    background: var(--p4-edge);
+    clip-path: polygon(
+      var(--s) 0,
+      calc(100% - var(--p4-o)) 0,
+      calc(100% - var(--p4-o) - var(--s)) calc(100% - var(--p4-o)),
+      0 calc(100% - var(--p4-o)),
+      var(--s) 0,
+      calc(var(--s) + var(--p4-o)) var(--p4-o),
+      100% var(--p4-o),
+      calc(100% - var(--s)) 100%,
+      var(--p4-o) 100%,
+      calc(var(--s) + var(--p4-o)) var(--p4-o)
+    );
+  }
+  [data-theme="persona4"] [data-slot="channel"]::after {
+    inset: var(--p4-ew) calc(var(--p4-ew) * 1.25);
+    background: var(--p4-face);
+    clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:hover {
+    --p4-o: 6px;
+    --p4-face: var(--p4-white);
+    background: transparent;
+    transform: translate(-2px, -2px);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:active {
+    --p4-o: 1px;
+    transform: translate(3px, 3px);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible {
+    --p4-ew: 0px;
+    --p4-edge: var(--p4-orange-deep);
+    --p4-face: var(--p4-ink);
+    outline: none;
+    box-shadow: none;
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible:hover {
+    --p4-face: var(--p4-ink-2);
+  }
+
+  /* The channel's tile: a little screen with the number in the broadcast face, all of one
+     width, so every name starts on the same line. */
+  [data-theme="persona4"] [data-slot="channel-tile"] {
+    display: grid;
+    flex: none;
+    place-content: center;
+    justify-items: center;
+    gap: 3px;
+    width: 56px;
+    height: 50px;
+    border-radius: 9px / 8px;
+    background: var(--p4-ink);
+    box-shadow: inset 0 0 0 2px #4a4a4a;
+    color: var(--p4-yellow);
+    font-family: var(--mono);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-theme="persona4"] [data-slot="channel-tile"] > small {
+    color: var(--p4-hp);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-tile"] {
+    background: var(--p4-yellow);
+    box-shadow: none;
+    color: var(--p4-ink);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-tile"] > small {
+    color: var(--p4-ink-soft);
+  }
+
+  [data-theme="persona4"] [data-slot="channel-name"] {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  [data-theme="persona4"] [data-slot="channel-present"] {
+    color: var(--p4-ink-soft);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  [data-theme="persona4"] [data-slot="channel-present"][data-empty] {
+    color: var(--p4-dim);
+    font-weight: 500;
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-name"] {
+    color: var(--p4-yellow);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-present"] {
+    color: var(--p4-hp);
+  }
+  [data-theme="persona4"] [data-slot="channel"]:focus-visible [data-slot="channel-present"][data-empty] {
+    color: color-mix(in srgb, var(--p4-yellow) 60%, var(--p4-ink));
+  }
+
+  /* On air: a red slab tag, a white lamp and the count in the broadcast face. */
+  [data-theme="persona4"] [data-slot="live-tag"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px 6px 13px;
+    background: var(--p4-red);
+    color: var(--p4-white);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  [data-theme="persona4"] [data-slot="live-tag"]::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--p4-white);
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
+  }
+
+  /* The tile, then the name with the on-air tag at its right, and under both the people
+     present, who get the row's whole width. */
+  [data-theme="persona4"] [data-slot="channel"] {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 18px;
+    row-gap: 4px;
+  }
+  [data-theme="persona4"] [data-slot="channel-text"] {
+    display: contents;
+  }
+  [data-theme="persona4"] [data-slot="channel-tile"] {
+    grid-row: 1 / 3;
+  }
+  [data-theme="persona4"] [data-slot="channel-name"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  [data-theme="persona4"] [data-slot="channel-present"] {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+  [data-theme="persona4"] [data-slot="live-tag"] {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  [data-theme="persona4"] [data-slot="channel"]:hover [data-slot="channel-name"] {
+    text-decoration: underline 2px;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-height: 800px) {
+    [data-theme="persona4"] [data-slot="plain-heading"] > h1 {
+      font-size: 46px;
+    }
+    [data-theme="persona4"] [data-slot="channel"] {
+      height: 70px;
+    }
+    [data-theme="persona4"] [data-slot="channels"] {
+      gap: 12px;
+    }
+  }
+}

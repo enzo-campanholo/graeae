@@ -196,3 +196,57 @@ test("the plain pages, with made-up data", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Join as / })).toBeVisible();
   await shoot(page, "invite--sample");
 });
+
+// The pages outside a room (Persona 4's ticket 09), in English and Portuguese: the list of
+// rooms at its busiest, under the pointer and the keyboard; the invite, setup with secrets
+// missing and Nothing here, each with its button under the pointer and the keyboard.
+for (const locale of ["en-US", "pt-BR"] as const) {
+  const suffix = locale === "pt-BR" ? "-ptbr" : "";
+  test.describe(`the pages outside a room, ${locale}`, () => {
+    test.use({ locale });
+
+    test("the list of rooms, the invite, setup and Nothing here", async ({ page }) => {
+      await open(page, "/", "busy");
+      const rows = page.getByRole("main").getByRole("link");
+      await expect(rows).toHaveCount(6);
+      await page.mouse.move(0, 0);
+      await shoot(page, `rooms--busy${suffix}`);
+      await shoot(page, `rooms--busy-hover${suffix}`, { redo: () => rows.nth(2).hover() });
+      await shoot(page, `rooms--busy-keyboard${suffix}`, { redo: () => tabTo(page, rows.nth(0)) });
+      await page.evaluate("document.activeElement?.blur()");
+
+      const button = page.getByRole("main").getByRole("button");
+      await open(page, "/invite/sample");
+      await expect(button).toBeVisible();
+      await page.mouse.move(0, 0);
+      // In English the invite at rest is the plain pages' invite--sample.
+      if (suffix) await shoot(page, `invite--entry${suffix}`);
+      await shoot(page, `invite--entry-hover${suffix}`, { redo: () => button.hover() });
+      await shoot(page, `invite--entry-keyboard${suffix}`, { redo: () => tabTo(page, button) });
+
+      // Setup on the samples' server: the answer is made up, two secrets missing.
+      await page.route("**/api/setup", (route) => route.fulfill({ json: { to: "/r/den", missing: ["TURN_KEY_ID", "TURN_KEY_TOKEN"] } }));
+      await page.goto("/setup?sample#made-up-secret");
+      await expect(button).toBeVisible();
+      await page.mouse.move(0, 0);
+      // In English setup at rest is the journeys' setup--secrets-missing.
+      if (suffix) await shoot(page, `setup--missing${suffix}`);
+      await shoot(page, `setup--missing-hover${suffix}`, { redo: () => button.hover() });
+      // A key pressed, then the focus put on the button, so it shows its keyboard ring: Tab
+      // alone, from this page's one control, leaves the page.
+      await shoot(page, `setup--missing-keyboard${suffix}`, {
+        redo: async () => {
+          await page.mouse.move(0, 0);
+          await page.keyboard.press("Shift");
+          await button.focus();
+        },
+      });
+      await page.unroute("**/api/setup");
+
+      await open(page, "/somewhere-else");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // In English it is the journeys' nothing-here--stranger.
+      if (suffix) await shoot(page, `nothing-here--entry${suffix}`);
+    });
+  });
+}

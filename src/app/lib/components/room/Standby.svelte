@@ -8,7 +8,8 @@
   import { theme } from "$lib/theme.svelte.js";
   import Stamp from "../Stamp.svelte";
 
-  let { signal }: { signal: "bars" | "static" | "off-air" } = $props();
+  // `channel` is what its chin reads: the room's, or CH-00 for Nothing here, a channel with none.
+  let { signal, channel = "CH-01" }: { signal: "bars" | "static" | "off-air"; channel?: string } = $props();
 
   // SMPTE colour bars: seven bars, the castellations under them, and the PLUGE row.
   const top = ["grey", "yellow", "cyan", "green", "magenta", "red", "blue"];
@@ -34,7 +35,7 @@
       <i data-slot="standby-static"></i>
     </div>
     <div data-slot="standby-chin">
-      <span data-slot="standby-channel">CH-01</span>
+      <span data-slot="standby-channel">{channel}</span>
       <Stamp text="TV" />
       <span data-slot="standby-knobs"><i></i><i></i></span>
     </div>

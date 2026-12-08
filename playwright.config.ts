@@ -30,19 +30,26 @@ export default defineConfig({
   // where the root address and setup take the owner, so those run last, in their own
   // project, once every other journey has run.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "people.spec.ts"] },
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "rooms-persona4.spec.ts", "people.spec.ts"] },
     {
       name: "several rooms",
       use: { browserName: "chromium" },
       testMatch: "rooms.spec.ts",
       dependencies: ["chromium"],
     },
-    // The People journey uses the second room the one before makes.
+    // The list of rooms under Persona 4 uses the two rooms the one before leaves.
+    {
+      name: "several rooms, Persona 4",
+      use: { browserName: "chromium" },
+      testMatch: "rooms-persona4.spec.ts",
+      dependencies: ["several rooms"],
+    },
+    // The People journey uses the second room the ones before make.
     {
       name: "people",
       use: { browserName: "chromium" },
       testMatch: "people.spec.ts",
-      dependencies: ["several rooms"],
+      dependencies: ["several rooms, Persona 4"],
     },
     // The real media client against a stand-in media server, on no app (test/loopback).
     {

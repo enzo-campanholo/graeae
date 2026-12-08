@@ -2,6 +2,7 @@
   // The invite page: one button. Opening it uses nothing up; only the press does, and
   // the press remembers this browser and goes straight into the room.
   import { sample } from "$sample";
+  import EntryPage from "$lib/components/plain/EntryPage.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Mark from "$lib/components/Mark.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -9,6 +10,7 @@
   import { load, postJson, type Load } from "$lib/api.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { holdUntil } from "$lib/swap.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import type { InviteAnswer, JoinAnswer } from "../../shared/api.ts";
   import { navigate, type Params } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
@@ -46,18 +48,16 @@
 
 {#if known.state === "refused"}
   <NothingHere />
+{:else if known.state === "loading"}
+  <EntryPage bare class="gap-6"><Loading /></EntryPage>
 {:else}
-  <main class="grid min-h-dvh place-items-center p-6">
-    <div class="grid justify-items-center gap-6 text-center">
-      {#if known.state === "loading"}
-        <Loading />
-      {:else}
-        <Mark size="lg" />
-        <div class="grid justify-items-center gap-3">
-          <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>{t().invite.joinAs(known.data.name)}</Button>
-          <p class="text-muted-foreground max-w-72 text-xs">{t().invite.remember}</p>
-        </div>
-      {/if}
+  <EntryPage class="gap-6" stamps={[{ text: "TV" }, { text: "INVITE" }]}>
+    <Mark size="lg" />
+    <!-- Persona 4's title over the card: the name on the tab, drawn large; the button says the rest. -->
+    {#if theme.persona4}<p data-slot="entry-title" aria-hidden="true">graeae</p>{/if}
+    <div class="grid justify-items-center gap-3">
+      <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>{t().invite.joinAs(known.data.name)}</Button>
+      <p class="text-muted-foreground max-w-72 text-xs">{t().invite.remember}</p>
     </div>
-  </main>
+  </EntryPage>
 {/if}

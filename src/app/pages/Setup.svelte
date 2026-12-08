@@ -3,6 +3,7 @@
   // after the `#` never leaves the browser in an address; the page takes it out of the
   // address bar and history at once and sends it to the instance itself.
   import type { SetupAnswer } from "../../shared/api.ts";
+  import EntryPage from "$lib/components/plain/EntryPage.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Mark from "$lib/components/Mark.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -53,27 +54,23 @@
   <NothingHere />
 {:else if current.state === "missing"}
   {@const { answer } = current}
-  <main class="grid min-h-dvh place-items-center p-6">
-    <div class="grid max-w-[380px] justify-items-center gap-6 text-center">
-      <Mark size="lg" />
-      <div class="grid justify-items-center gap-1.5">
-        <h1 class="text-base font-medium text-balance">{t().setup.missingHeading}</h1>
-        <p class="text-muted-foreground text-balance">
-          {t().setup.missingBodyBefore(answer.missing.length)}<span class="text-soft">.secrets</span>{t().setup.missingBodyAfter}
-        </p>
-      </div>
-      <ul class="grid justify-items-center gap-1" aria-label={t().setup.missingListLabel}>
-        {#each answer.missing as name (name)}
-          <li class="bg-raised text-fg rounded-md px-2.5 py-1 text-xs font-medium">{name}</li>
-        {/each}
-      </ul>
-      <Button class="min-w-40" onclick={() => navigate(answer.to, { replace: true })}>
-        {answer.to === "/" ? t().setup.goToRooms : t().setup.goToRoom}
-      </Button>
+  <EntryPage class="max-w-[380px] gap-6" stamps={[{ text: "SYSTEM" }, { text: "STANDBY" }]}>
+    <Mark size="lg" />
+    <div class="grid justify-items-center gap-1.5">
+      <h1 class="text-base font-medium text-balance">{t().setup.missingHeading}</h1>
+      <p class="text-muted-foreground text-balance">
+        {t().setup.missingBodyBefore(answer.missing.length)}<span class="text-soft" data-slot="file-name">.secrets</span>{t().setup.missingBodyAfter}
+      </p>
     </div>
-  </main>
+    <ul class="grid justify-items-center gap-1" aria-label={t().setup.missingListLabel} data-slot="missing-secrets">
+      {#each answer.missing as name (name)}
+        <li class="bg-raised text-fg rounded-md px-2.5 py-1 text-xs font-medium">{name}</li>
+      {/each}
+    </ul>
+    <Button class="min-w-40" onclick={() => navigate(answer.to, { replace: true })}>
+      {answer.to === "/" ? t().setup.goToRooms : t().setup.goToRoom}
+    </Button>
+  </EntryPage>
 {:else}
-  <main class="grid min-h-dvh place-items-center p-6">
-    <Loading />
-  </main>
+  <EntryPage bare><Loading /></EntryPage>
 {/if}

@@ -92,11 +92,21 @@ function build(): Sample {
       stage: onStage,
       picked: variant === "none" ? "nothing" : isBusy ? "everything" : null,
     },
-    rooms: [
-      { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
-      { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
-      { address: "quiet", name: "Quiet room", present: [], live: 0 },
-    ],
+    // `?sample=busy` on the list: six rooms, a full one, a long name, one with people and no shares.
+    rooms: isBusy
+      ? [
+          { address: "den", name: "The den", present: ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil", "Helô", "Iara", "Juca"], live: 7 },
+          { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+          { address: "crew", name: "Sunday movie night with the whole crew and their cousins", present: ["Caio", "Duda"], live: 2 },
+          { address: "quiet", name: "Quiet room", present: [], live: 0 },
+          { address: "racing", name: "Racing", present: ["Gil"], live: 0 },
+          { address: "study", name: "Study hall", present: [], live: 0 },
+        ]
+      : [
+          { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
+          { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+          { address: "quiet", name: "Quiet room", present: [], live: 0 },
+        ],
     you: {
       id: "marta",
       name: "Marta",
