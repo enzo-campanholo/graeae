@@ -503,6 +503,18 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await speak(owner, "en-US");
   await owner.keyboard.press("Escape");
   await expect(confirm).toHaveCount(0);
+  // An untick asks first: the confirm as the pointer opens it, its cursor on Cancel. (The
+  // raise and the removal above open by pointer too: Save's and Remove's clicks.)
+  const marisol = ownerDialog.getByRole("complementary", { name: "Marisol Albuquerque" });
+  await marisol.getByRole("checkbox", { name: /^First room/ }).click();
+  await expect(confirm).toBeVisible();
+  await owner.mouse.move(0, 0);
+  await shoot(owner, "confirm--p4-untick-pointer");
+  await speak(owner, "pt-BR");
+  await shoot(owner, "confirm--p4-untick-pointer-pt");
+  await speak(owner, "en-US");
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
   await speak(owner, "pt-BR");
   await owner.mouse.move(0, 0);
   await shoot(owner, "owner--p4-people-pt");
@@ -586,4 +598,25 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
     await expect(menu).toHaveCount(0);
     await speak(owner, "en-US");
   }
+
+  // ---- The avatar menu elsewhere: from the list of rooms (opening down from the avatar at
+  // its top right), and from the folded rail (opening right, over the stage), by pointer.
+  await owner.goto(new URL("/", room).href);
+  await expect(owner.getByRole("link", { name: /^First room/ })).toBeVisible();
+  await avatar.click();
+  await expect(menu).toBeVisible();
+  await shoot(owner, "avatar-menu--p4-list");
+  await owner.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await owner.goto(room);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  await owner.keyboard.press("[");
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeHidden();
+  await avatar.click();
+  await expect(menu).toBeVisible();
+  await shoot(owner, "avatar-menu--p4-rail");
+  await owner.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await owner.keyboard.press("[");
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
 });
