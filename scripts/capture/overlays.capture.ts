@@ -110,7 +110,12 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   const owner = await ownerContext.newPage();
   await fakeUsage(owner);
   await owner.goto(`/setup#${SETUP_SECRET}`);
-  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  // Alone, setup lands in the only room; after journeys.capture.ts, which adds one, on the list.
+  const firstRoom = owner.getByRole("heading", { name: "First room" });
+  const listed = owner.getByRole("link", { name: /^First room/ });
+  await expect(firstRoom.or(listed)).toBeVisible();
+  if (await listed.isVisible()) await listed.click();
+  await expect(firstRoom).toBeVisible();
   const room = owner.url();
   // After the journey, whose last states use the budget up, so Lupe's share can go on air.
   expect((await owner.request.put("/api/owner/usage/budget", { data: { gigabytes: 50_000 } })).ok()).toBe(true);
