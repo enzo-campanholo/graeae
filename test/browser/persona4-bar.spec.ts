@@ -37,6 +37,30 @@ async function joinAs(owner: Page, browser: Browser, baseURL: string | undefined
   return page;
 }
 
+/**
+ * The names of the bar's rows that show in part: the list's visible edge (its box, less
+ * whatever clips it) runs through them. Probed with hit tests just inside the row's top and
+ * bottom: a whole row answers at both, a hidden one at neither.
+ */
+async function rowsShownInPart(page: Page): Promise<string[]> {
+  // As a string: the page's DOM types are not this file's.
+  return page.evaluate(`(() => {
+    const list = document.querySelector('[data-slot="bar-people"]');
+    const view = list.getBoundingClientRect();
+    const cut = [];
+    for (const row of list.querySelectorAll('[data-slot="person-row"]')) {
+      const box = row.getBoundingClientRect();
+      if (box.bottom <= view.top || box.top >= view.bottom) continue;
+      const x = box.left + 40;
+      const at = (y) => row.contains(document.elementFromPoint(x, y));
+      const hitTop = at(box.top + 1);
+      const hitBottom = at(box.bottom - 1);
+      if (hitTop !== hitBottom) cut.push(row.textContent.trim());
+    }
+    return cut;
+  })()`);
+}
+
 async function box(locator: Locator) {
   const found = await locator.boundingBox();
   expect(found, "not on the page").not.toBeNull();
@@ -292,6 +316,17 @@ test("under Persona 4 your own preview is an upright 16:9 picture, the whole par
   for (const row of [party.getByRole("button", { name: /^Owner/ }), party.getByRole("button", { name: /^Xavi/ }), party.getByRole("link", { name: /^Wren/ })]) {
     await expect(row, "a member of the party is cut off at the foot").toBeInViewport({ ratio: 1 });
   }
+  // On a shorter window the list scrolls, and its visible edge falls between whole rows:
+  // no row shows in part, at any height or scroll.
+  for (const height of [560, 590, 620, 650, 680]) {
+    await wren.setViewportSize({ width: 1366, height });
+    await settled(wren);
+    await expect.poll(() => rowsShownInPart(wren), { message: `rows cut by the list's edge at 1366x${height}` }).toEqual([]);
+    await wren.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollBy(0, 25));
+    await settled(wren);
+    await expect.poll(() => rowsShownInPart(wren), { message: `rows cut by the list's edge at 1366x${height}, scrolled` }).toEqual([]);
+    await wren.locator('[data-slot="bar-people"]').evaluate((list) => list.scrollTo(0, 0));
+  }
   await wren.setViewportSize({ width: 1920, height: 953 });
 
   // Folded: the rail is 64px, both share buttons sit in it, and the avatar menu opens on screen.
@@ -447,10 +482,11 @@ test("under Persona 4 a share whose device has gone quiet keeps its cell whole: 
   const cell = bar.getByRole("button", { name: "Watch Ugo's webcam, reconnecting" });
   await expect(cell).toBeVisible({ timeout: 20_000 });
   const look = () =>
-    cell.evaluate((button) => ({
-      opacity: getComputedStyle(button).opacity,
-      glyph: getComputedStyle(button.querySelector(".p4-icon") ?? button).color,
-    }));
+    cell.evaluate((button) => {
+      const page = globalThis as unknown as { getComputedStyle(node: unknown): { opacity: string; color: string } };
+      const glyph = (button as unknown as { querySelector(selector: string): unknown }).querySelector(".p4-icon") ?? button;
+      return { opacity: page.getComputedStyle(button).opacity, glyph: page.getComputedStyle(glyph).color };
+    });
   // Across a whole blink (1.2s), the cell never fades; the glyph is red or ink, never between.
   const seen = [];
   for (let i = 0; i < 8; i++) {

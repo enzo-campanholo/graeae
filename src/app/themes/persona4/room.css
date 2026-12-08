@@ -194,10 +194,28 @@
 
   /* ---------- People headings ---------- */
 
-  /* The list scrolls on a clean edge, the foot's strip, never a fade over a half-read name. */
+  /* The list scrolls on a clean edge, never a fade over a half-read name: each visible edge
+     is pulled in to fall between whole rows (Bar.svelte measures where), so no row, badge
+     or heading ever shows in part. While more lies below, an ink tab with a ▼ sits on the
+     foot's strip at the right, clear of every name. */
   [data-theme="persona4"] [data-slot="bar-people"] {
     --people-fade: none;
     padding-top: 4px;
+    clip-path: inset(var(--people-cut-top, 0px) 0 var(--people-cut-bottom, 0px) 0);
+  }
+  [data-theme="persona4"] [data-slot="bar"]:has(> [data-slot="bar-people"][data-more]) [data-slot="bar-foot"]::after {
+    content: "▼" / "";
+    position: absolute;
+    top: -7px;
+    right: 14px;
+    width: 40px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--p4-ink);
+    color: var(--p4-yellow);
+    font: 900 11px/1 var(--sans);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
   }
   [data-theme="persona4"] [data-slot="people-heading"][data-lead] {
     height: 46px;
@@ -270,22 +288,22 @@
     --p4-face: var(--p4-ink);
     color: var(--p4-yellow);
   }
-  /* The keyboard on a slanted chip with no room round it (the watch chips 8px apart, Stop
-     at the top of its card): the inside ring (§2.2), on the slant. The slab's outline in
+  /* The keyboard on a slanted chip with no room round it (the watch chips 8px apart, Stop and
+     the audio switch at the top of their card): the inside ring (§2.2), on the slant. The slab's outline in
      the ring's colour, a 2px gap in the ground's, then the face, so a focused chip that is
      also pressed still shows its yellow gap round the ink. */
-  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]):focus-visible {
+  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"]:is([data-variant="destructive"], [data-size="icon-xs"])):focus-visible {
     outline: none;
     background: var(--ring);
     box-shadow: none;
     clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
-  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]):focus-visible::before {
+  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"]:is([data-variant="destructive"], [data-size="icon-xs"])):focus-visible::before {
     inset: 3px;
     background: var(--ground);
     clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
   }
-  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"]):focus-visible::after {
+  [data-theme="persona4"] :is([data-slot="shortcuts"] [data-slot="button"], [data-slot="own-actions"] [data-slot="button"]:is([data-variant="destructive"], [data-size="icon-xs"])):focus-visible::after {
     inset: 5px 6px;
   }
 
@@ -310,10 +328,10 @@
     border-radius: 0;
     color: inherit;
   }
-  /* The follow button and your own link start 18px in: the followed row's 7px slash (at 1px)
-     ends 3px clear of the badge's outer ring (6.5px out). */
+  /* The follow button and your own link start 21px in: the followed row's slash, 7px wide
+     measured across (a 10px box slanted 3px, at 1px), ends 3.5px clear of the badge's outer ring (6.5px out). */
   [data-theme="persona4"] [data-slot="person-row"] :is(button, a):not([data-slot]) {
-    padding-left: 18px;
+    padding-left: 21px;
   }
   /* Reconnecting: the tag goes under the name, so RECONNECTING (RECONECTANDO) is always
      whole beside any name and two share cells; the badge spans both lines. */
@@ -400,7 +418,7 @@
     top: 2px;
     bottom: 2px;
     left: 1px;
-    width: 7px;
+    width: 10px;
     z-index: -1;
     pointer-events: none;
     background: var(--p4-yellow);
@@ -414,7 +432,7 @@
      for 4.5:1 on every yellow of the field (5.2:1 at its deepest). */
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] {
     height: 38px;
-    padding-left: 18px;
+    padding-left: 21px;
     color: var(--p4-absent);
   }
   [data-theme="persona4"] [data-slot="person-row"][data-person="away"] > span {
@@ -626,11 +644,6 @@
   /* The audio switch: a mini ghost on the ink. */
   [data-theme="persona4"] [data-slot="own-actions"] {
     gap: 6px;
-  }
-  [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-size="icon-xs"]:focus-visible {
-    clip-path: none;
-    box-shadow: none;
-    outline-offset: -3px;
   }
   /* Stop: a grey slab on the ink, red under the pointer or the keyboard. */
   [data-theme="persona4"] [data-slot="own-actions"] [data-slot="button"][data-variant="destructive"] {

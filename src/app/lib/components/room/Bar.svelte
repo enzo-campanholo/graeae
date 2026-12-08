@@ -6,13 +6,59 @@
   import { t } from "$lib/i18n/index.svelte.js";
 
   let { header, children, foot }: { header: Snippet; children?: Snippet; foot?: Snippet } = $props();
+
+  /**
+   * Measures where the list's visible edges run through a row or heading, for a theme that
+   * cuts the list between whole rows rather than under a fade (Persona 4): how far in from
+   * the top and the bottom the nearest whole row's edge is (`--people-cut-top`,
+   * `--people-cut-bottom`), and whether more of the list lies below (`data-more`). Dark and
+   * Light ignore both.
+   */
+  function wholeRows(list: HTMLElement) {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const view = list.getBoundingClientRect();
+      let top = 0;
+      let bottom = 0;
+      for (const row of list.querySelectorAll<HTMLElement>('[data-slot="person-row"], h2')) {
+        const box = row.getBoundingClientRect();
+        if (box.top < view.top - 0.5 && box.bottom > view.top + 0.5) top = Math.max(top, box.bottom - view.top);
+        if (box.top < view.bottom - 0.5 && box.bottom > view.bottom + 0.5) bottom = Math.max(bottom, view.bottom - box.top);
+      }
+      list.style.setProperty("--people-cut-top", `${Math.ceil(top)}px`);
+      list.style.setProperty("--people-cut-bottom", `${Math.ceil(bottom)}px`);
+      list.toggleAttribute("data-more", list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+    };
+    const soon = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const resized = new ResizeObserver(soon);
+    resized.observe(list);
+    const changed = new MutationObserver(() => {
+      for (const child of list.children) resized.observe(child);
+      soon();
+    });
+    changed.observe(list, { childList: true, subtree: true });
+    for (const child of list.children) resized.observe(child);
+    list.addEventListener("scroll", soon, { passive: true });
+    measure();
+    return {
+      destroy() {
+        cancelAnimationFrame(frame);
+        resized.disconnect();
+        changed.disconnect();
+        list.removeEventListener("scroll", soon);
+      },
+    };
+  }
 </script>
 
 <aside data-slot="bar" class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
   <!-- When your own shares fill the foot, the people scroll under a soft fade, so a cut row
        reads as "more below" rather than as a sliver; the padding lets the last row scroll clear. -->
-  <div data-slot="bar-people" class="people min-h-0 flex-1 overflow-y-auto pt-3 pb-4">
+  <div data-slot="bar-people" class="people min-h-0 flex-1 overflow-y-auto pt-3 pb-4" use:wholeRows>
     {@render children?.()}
   </div>
   {#if foot}
@@ -22,7 +68,8 @@
 
 <style>
   .people {
-    /* Persona 4 cuts the list on a clean edge instead (--people-fade: none). */
+    /* Persona 4 cuts the list between whole rows instead (--people-fade: none, and the
+       edges wholeRows measures). */
     mask-image: var(--people-fade, linear-gradient(to bottom, #000 calc(100% - 16px), transparent));
   }
 </style>
