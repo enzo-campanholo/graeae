@@ -85,6 +85,33 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await notice.getByRole("button", { name: "Cancel" }).click();
   await owner.getByRole("button", { name: "Show the bar" }).click();
 
+  // A Portuguese member, while the stage is still empty: the notice in all three places.
+  const ptMade = await ownerContext.request.post("/api/owner/invites", { data: { name: "Lia" } });
+  const { invite: ptInvite } = (await ptMade.json()) as CreateInviteAnswer;
+  const lia = await (await newBrowser(browser, baseURL, "pt-BR")).newPage();
+  await lia.goto(`/invite/${ptInvite.code}`);
+  await lia.getByRole("button", { name: "Entrar como Lia" }).click();
+  await expect(lia).toHaveURL(room);
+  const liaBar = lia.getByRole("complementary", { name: "Pessoas" });
+  const aviso = lia.getByRole("dialog", { name: "Antes de escolher" });
+  await liaBar.getByRole("button", { name: screenButton }).click();
+  await expect(aviso).toBeVisible();
+  await rest(lia);
+  await shoot(lia, "bar--pt-BR-notice-foot");
+  await aviso.getByRole("button", { name: "Cancelar" }).click();
+  await lia.getByRole("main", { name: "Palco" }).getByRole("button", { name: screenButton }).click();
+  await expect(aviso).toBeVisible();
+  await rest(lia);
+  await shoot(lia, "bar--pt-BR-notice-stage");
+  await aviso.getByRole("button", { name: "Cancelar" }).click();
+  await lia.getByRole("button", { name: "Ocultar a barra" }).click();
+  await liaBar.getByRole("button", { name: screenButton }).click();
+  await expect(aviso).toBeVisible();
+  await rest(lia);
+  await shoot(lia, "bar--pt-BR-notice-rail");
+  await aviso.getByRole("button", { name: "Cancelar" }).click();
+  await lia.getByRole("button", { name: "Mostrar a barra" }).click();
+
   // The hand-over offer, in a second tab while the first sends the webcam: on the empty
   // stage, in the foot, beside the rail.
   await inBar(owner).getByRole("button", { name: webcamButton }).click();
@@ -138,33 +165,6 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await shoot(owner, "bar--sharer-notes");
   await rest(rui);
   await shoot(rui, "bar--member-following");
-
-  // A Portuguese member's bar, and the notice in it.
-  const ptMade = await ownerContext.request.post("/api/owner/invites", { data: { name: "Lia" } });
-  const { invite: ptInvite } = (await ptMade.json()) as CreateInviteAnswer;
-  const lia = await (await newBrowser(browser, baseURL, "pt-BR")).newPage();
-  await lia.goto(`/invite/${ptInvite.code}`);
-  await lia.getByRole("button", { name: "Entrar como Lia" }).click();
-  await expect(lia).toHaveURL(room);
-  const liaBar = lia.getByRole("complementary", { name: "Pessoas" });
-  const aviso = lia.getByRole("dialog", { name: "Antes de escolher" });
-  await liaBar.getByRole("button", { name: screenButton }).click();
-  await expect(aviso).toBeVisible();
-  await rest(lia);
-  await shoot(lia, "bar--pt-BR-notice-foot");
-  await aviso.getByRole("button", { name: "Cancelar" }).click();
-  await lia.getByRole("main", { name: "Palco" }).getByRole("button", { name: screenButton }).click();
-  await expect(aviso).toBeVisible();
-  await rest(lia);
-  await shoot(lia, "bar--pt-BR-notice-stage");
-  await aviso.getByRole("button", { name: "Cancelar" }).click();
-  await lia.getByRole("button", { name: "Ocultar a barra" }).click();
-  await liaBar.getByRole("button", { name: screenButton }).click();
-  await expect(aviso).toBeVisible();
-  await rest(lia);
-  await shoot(lia, "bar--pt-BR-notice-rail");
-  await aviso.getByRole("button", { name: "Cancelar" }).click();
-  await lia.getByRole("button", { name: "Mostrar a barra" }).click();
 
   // The longest name a room may have (40 characters) on the ribbon: one line, an ellipsis.
   const address = new URL(room).pathname.slice("/r/".length);
