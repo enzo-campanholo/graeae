@@ -125,6 +125,9 @@ async function expectPanelChoicesWhole(page: Page, panel: Locator) {
   expect(whole.x).toBeGreaterThanOrEqual(0);
   expect(whole.x + whole.width).toBeLessThanOrEqual(size.width);
   expect(whole.y + whole.height, "the panel ends inside the window").toBeLessThanOrEqual(size.height);
+  const title = panel.getByRole("heading");
+  await expectInside(title, panel);
+  expect(await labelCut(title), "the panel's nameplate title is cut short").toBe(false);
   const choices = await panel.getByRole("button").all();
   expect(choices.length).toBe(2);
   const boxes = [];
@@ -304,7 +307,7 @@ test("under Persona 4 the room's name rides one ribbon with its channel, the roo
   }
 });
 
-test("under Persona 4 the first-time notice is a dialogue box whose choices sit whole, in the foot, beside the rail and on the stage, in English and Portuguese", async ({
+test("under Persona 4 the first-time notice and the hand-over offer are dialogue boxes whose titles and choices sit whole, in the foot, beside the rail and on the stage, in English and Portuguese", async ({
   browser,
   baseURL,
 }) => {
@@ -347,4 +350,25 @@ test("under Persona 4 the first-time notice is a dialogue box whose choices sit 
   // on a panel the stage paints over).
   await noticePt.getByRole("button", { name: "Cancelar" }).click({ timeout: 5_000 });
   await expect(noticePt).toBeHidden();
+
+  // The hand-over offer, the longest title, in the bar's foot of a second tab while the
+  // first sends the webcam.
+  await bar.getByRole("button", { name: "Broadcast webcam" }).click();
+  const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
+  await expect(stop).toBeVisible();
+  try {
+    const second = await owner.context().newPage();
+    await second.goto(owner.url());
+    const secondBar = second.getByRole("complementary", { name: "People" });
+    await secondBar.getByRole("button", { name: "Broadcast webcam" }).click();
+    const offer = secondBar.getByRole("dialog", { name: "Your webcam is already on air" });
+    await expect(offer).toBeVisible();
+    await settled(second);
+    await expectInside(offer, secondBar);
+    await expectPanelChoicesWhole(second, offer);
+    await offer.getByRole("button", { name: "Cancel" }).click();
+    await second.close();
+  } finally {
+    await stop.click();
+  }
 });

@@ -749,21 +749,20 @@
   [data-theme="persona4"] [data-slot="panel-text"] {
     gap: 0;
   }
-  /* The nameplate title (§4). */
+  /* The nameplate title (§4). A title too long for the bar's width ("Your webcam is already
+     on air") wraps to a second line, balanced, rather than lose its end. */
   [data-theme="persona4"] [data-slot="panel-title"] {
     position: relative;
     z-index: 1;
     justify-self: start;
     max-width: calc(100% - 20px);
-    height: 32px;
+    min-height: 32px;
     margin-left: 10px;
-    padding: 9px 30px 0 14px;
-    overflow: hidden;
+    padding: 8px 30px 7px 14px;
     background: linear-gradient(90deg, var(--p4-orange) 0%, var(--p4-amber) 35%, var(--p4-yellow-warm) 70%, var(--p4-yellow) 100%);
     color: var(--p4-nameplate-ink);
-    font: 800 16px/1 var(--sans);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font: 800 16px/1.1 var(--sans);
+    text-wrap: balance;
     clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   }
   /* The khaki body, white text, a pale inner keyline and an ink edge (R16). */
@@ -825,6 +824,8 @@
     transform: none;
   }
   [data-theme="persona4"] [data-slot="panel-choices"] [data-slot="button"]::before {
+    /* Over the face (::after), which the slab paints after it. */
+    z-index: 0;
     inset: 50% auto auto 11px;
     width: 10px;
     height: 13px;
