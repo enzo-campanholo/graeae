@@ -143,3 +143,4 @@ Shots are in `~/.t3/persona4-work/06/round-3/`, with close-ups in `zoom/`. The f
   - `bar--reduced-motion` and `bar--reduced-motion-1s` are a second apart and identical.
   - `dupes.ts` allows the reduced pair with `room--sample-three`, and each blink frame alone with it, but not both blink frames together.
 - **Bible:** `07-room.md` records these rules in the Bar header, Person row, Share toggles and Own share rows.
+- **Tests:** after merging the `feat/persona4-theme` tip (ticket 08), the bar spec's pt-BR member was renamed from Yara to Ilda. Ticket 08's overlays spec also invites a Yara on the shared instance, and the owner page's Members list then held two rows that matched. `pnpm test`: Vitest 604/604, Playwright 113/113. `pnpm typecheck` and `pnpm lint` pass.

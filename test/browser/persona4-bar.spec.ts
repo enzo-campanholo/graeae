@@ -9,7 +9,7 @@ import { settled, SETUP_SECRET } from "./app.ts";
 // sizing promise), its share buttons sit whole inside it in English and Portuguese, a
 // member not here still reads at 4.5:1, your own preview is a plain 16:9 picture, and the
 // folded rail keeps its menu on screen. Journeys share one instance. Its members are Wren, Xavi,
-// Yara, Zeca, Vitor and Ugo, whom no other journey uses.
+// Ilda, Zeca, Vitor and Ugo, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
@@ -31,7 +31,7 @@ async function joinAs(owner: Page, browser: Browser, baseURL: string | undefined
   const { invite } = (await made.json()) as CreateInviteAnswer;
   const page = await (await newBrowser(browser, baseURL, locale)).newPage();
   await page.goto(`/invite/${invite.code}`);
-  // "Join as Wren", or "Entrar como Yara" in pt-BR.
+  // "Join as Wren", or "Entrar como Ilda" in pt-BR.
   await page.getByRole("button", { name: new RegExp(` ${name}$`) }).click();
   await expect(page).toHaveURL(owner.url());
   return page;
@@ -234,9 +234,9 @@ test("under Persona 4 the bar keeps its width, its share buttons fit in English 
   await expect(away).toBeVisible();
   expect(await contrastOnScreen(owner, away), "Zeca's name against the roster").toBeGreaterThanOrEqual(4.5);
 
-  // Yara reads the room in Portuguese: the longer buttons still fit.
-  const yara = await joinAs(owner, browser, baseURL, "Yara", "pt-BR");
-  const barPt = yara.getByRole("complementary", { name: "Pessoas" });
+  // Ilda reads the room in Portuguese: the longer buttons still fit.
+  const ilda = await joinAs(owner, browser, baseURL, "Ilda", "pt-BR");
+  const barPt = ilda.getByRole("complementary", { name: "Pessoas" });
   await expect(barPt.getByRole("region", { name: "Equipe", exact: true })).toBeVisible();
   expect((await box(barPt)).width).toBe(316);
   await expectShareButtonsFit(barPt, [/^Transmitir tela$/, /^Transmitir webcam$/]);
@@ -245,11 +245,11 @@ test("under Persona 4 the bar keeps its width, its share buttons fit in English 
   const followed = barPt.getByRole("button", { name: /^Owner/ });
   await followed.click();
   await expect(followed).toHaveAttribute("aria-pressed", "true");
-  await yara.mouse.move(1200, 900);
+  await ilda.mouse.move(1200, 900);
   await followed.blur();
-  await settled(yara);
+  await settled(ilda);
   const atRest = await followed.screenshot({ animations: "disabled" });
-  await yara.keyboard.press("Shift");
+  await ilda.keyboard.press("Shift");
   await followed.focus();
   const focused = await followed.screenshot({ animations: "disabled" });
   expect(focused.equals(atRest), "keyboard focus on the followed row does not show").toBe(false);
