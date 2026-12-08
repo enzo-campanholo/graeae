@@ -60,7 +60,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
     redo: (page) => page.getByRole("group", { name: "Watch" }).getByRole("button").first().hover(),
   });
   await shoot(busy, "bar--focus-row", { redo: focus((page) => page.getByRole("button", { name: "Bia", exact: true })) });
-  await shoot(busy, "bar--focus-toggle", { redo: focus((page) => page.getByRole("button", { name: /^(Stop watching|Watch) Bia's webcam$/ })) });
+  await shoot(busy, "bar--focus-toggle", { redo: focus((page) => page.getByRole("complementary", { name: "People" }).getByRole("button", { name: /^(Stop watching|Watch) Bia's webcam$/ })) });
   await shoot(busy, "bar--hover-stop", { redo: (page) => stop(page).hover() });
   await shoot(busy, "bar--focus-stop", { redo: focus(stop) });
   // Your avatar's menu open: the channel stamp steps out from under it.

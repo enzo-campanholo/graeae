@@ -293,8 +293,11 @@
   }
   [data-theme="persona4"] [data-slot="person-row"] :is(button, a) {
     border-radius: 0;
-    padding-left: 14px;
     color: inherit;
+  }
+  /* The follow button and your own link start 14px in, clear of the followed row's slash. */
+  [data-theme="persona4"] [data-slot="person-row"] :is(button, a):not([data-slot]) {
+    padding-left: 14px;
   }
   /* The name before its tag: a short name stays whole and the tag gives way, so "Duda"
      beside RECONNECTING is never "D…"; a long one still truncates, at most 60% wide. */
@@ -388,12 +391,12 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    margin-left: 0;
-    padding: 3px 5px 2px;
+    margin-left: -2px;
+    padding: 3px 4px 2px;
     border: 1.5px solid currentColor;
     color: var(--p4-ink-soft);
     font: 600 12px/1 var(--mono);
-    letter-spacing: 0.06em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
   }
   [data-theme="persona4"] [data-person="followed"] [data-slot="row-tag"] {
