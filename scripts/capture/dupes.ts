@@ -40,6 +40,9 @@ export const ALLOWED_IN_THEME: Readonly<Record<string, readonly (readonly string
     // Under reduced motion no wipe plays, so the owner page is at once what it settles to
     // with one (overlays.capture.ts).
     ["wipe--owner-opens-settled", "wipe--reduced-motion"],
+    // And People's rows, reached from Invites under reduced motion, arrive at once, with
+    // the band's labels already in their places: the same page as opened there.
+    ["owner--p4-stagger-reduced-motion", "wipe--reduced-motion"],
     // The same for "You": settled after its wipe, opened under reduced motion, and at rest.
     ["wipe--you-opens-settled", "wipe--you-opens-reduced-motion", "you--p4"],
   ],
