@@ -13,6 +13,14 @@ import { join } from "node:path";
  * A group of identical shots passes when every state in it is in one of these sets.
  */
 export const ALLOWED: readonly (readonly string[])[] = [
+  // The same page, shot by two scripts: the "You" dialog at rest (samples and primitives).
+  ["appearance--you-rest-en", "you--sample"],
+  // The same page again: the room's busy sample, shot by samples and by the avatars' shot (marks).
+  ["persona4-avatars--room", "room--sample-busy"],
+  // Dark's ground and ink are the same colour, so the specimen looks the same on either
+  // (Light and Persona 4 differ, and are not listed as a pair of states).
+  ["primitives--field-en", "primitives--ink-en"],
+  ["primitives--field-pt-BR", "primitives--ink-pt-BR"],
   // Add a set here only for a pair that is identical on purpose, with a comment saying why.
 ];
 
