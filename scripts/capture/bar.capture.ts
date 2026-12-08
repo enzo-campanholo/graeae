@@ -8,8 +8,33 @@
 //   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
 //     pnpm capture --project bar --project bar-journeys
 
+import { join } from "node:path";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { shoot, THEMES } from "./shoot.ts";
+import { applyTheme, DIR, fontsLoaded, shoot, SIZES, THEMES } from "./shoot.ts";
+
+/**
+ * The page in Persona 4 at each size with every animation held at `at` of its first cycle
+ * (0 to 1): shoot() freezes an animation at its start, which shows one phase of a blink
+ * only. Skipped when Persona 4 is not among the themes being shot.
+ */
+async function shootPhase(page: Page, name: string, at: number) {
+  if (!THEMES.includes("persona4")) return;
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await applyTheme(page, "persona4");
+    await fontsLoaded(page);
+    await page.waitForTimeout(350);
+    // As strings: the capture scripts are typed without the DOM's library.
+    await page.evaluate(`for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = (Number(animation.effect?.getTiming().duration) || 0) * ${at};
+    }`);
+    await page.screenshot({ path: join(DIR, `${name}.persona4.${size.width}x${size.height}.png`), animations: "allow", caret: "hide" });
+    await page.evaluate(`document.getAnimations().forEach((animation) => animation.play())`);
+  }
+  await page.setViewportSize(SIZES[0]);
+  await applyTheme(page, THEMES[0]!);
+}
 
 const party = /^(Here|Party|Aqui|Equipe)$/;
 /** The bar, so a row is never confused with a stage control of the same name. */
@@ -33,6 +58,20 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   // Under the pointer: a present member's row, a share toggle, the filled share button.
   const bar = busy.getByRole("complementary", { name: "People" });
   await shoot(busy, "bar--hover-row", { redo: () => bar.getByRole("button", { name: /Bia/ }).first().hover() });
+  // The filled share button under the pointer and pressed (the pointer leaves before it is
+  // let go, so nothing is clicked).
+  const shareScreen = (page: Page) => people(page).getByRole("button", { name: /^(Share|Broadcast) screen$/ });
+  await shoot(busy, "bar--hover-share", { redo: (page) => shareScreen(page).hover() });
+  await shoot(busy, "bar--pressed-share", {
+    redo: async (page) => {
+      await page.mouse.move(1200, 900);
+      await page.mouse.up();
+      await shareScreen(page).hover();
+      await page.mouse.down();
+    },
+  });
+  await busy.mouse.move(1200, 900);
+  await busy.mouse.up();
   // The keyboard on the filled share button and on a watch shortcut.
   await shoot(busy, "bar--focus-share", {
     redo: async (page) => {
@@ -93,6 +132,12 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   // Duda reconnecting, Edu and Fê not here.
   const plain = await openRoom(browser, baseURL, "");
   // At rest it is room--sample-three (samples.capture.ts); this script folds it into the rail.
+  // Each blink at its other phase: Duda's red signal turned and her share glyph in ink, and
+  // ON AIR's dot out. Then the still a member who asks for reduced motion gets.
+  await shootPhase(plain, "bar--blink-other", 0.75);
+  await plain.emulateMedia({ reducedMotion: "reduce" });
+  await shoot(plain, "bar--reduced-motion", { themes: ["persona4"] });
+  await plain.emulateMedia({ reducedMotion: null });
 
   // Folded into the rail.
   await plain.getByRole("button", { name: "Hide the bar" }).click();
@@ -102,6 +147,16 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   await shoot(plain, "bar--rail-hover", {
     redo: (page) => page.getByRole("button", { name: /^Follow Bia/ }).hover(),
   });
+  await shoot(plain, "bar--rail-focus", { redo: focus((page) => page.getByRole("button", { name: /^Follow Bia/ })) });
+  // Your avatar's menu, opened from the rail's foot: it opens to the right.
+  await shoot(plain, "bar--rail-avatar-open", {
+    redo: async (page) => {
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "You", exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  });
+  await plain.keyboard.press("Escape");
   await plain.getByRole("button", { name: "Show the bar" }).click();
   await plain.context().close();
 

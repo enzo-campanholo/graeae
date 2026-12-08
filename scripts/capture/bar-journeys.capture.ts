@@ -124,6 +124,20 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await rest(liaSecond);
   await shoot(liaSecond, "bar--pt-BR-handover-foot");
   await oferta.getByRole("button", { name: "Cancelar" }).click();
+  // And on the empty stage, and beside the folded rail.
+  const ofertaAny = liaSecond.getByRole("dialog", { name: /^Sua webcam já está (ao vivo|no ar)$/ });
+  await liaSecond.getByRole("main", { name: "Palco" }).getByRole("button", { name: webcamButton }).click();
+  await expect(ofertaAny).toBeVisible();
+  await rest(liaSecond);
+  await shoot(liaSecond, "bar--pt-BR-handover-stage");
+  await ofertaAny.getByRole("button", { name: "Cancelar" }).click();
+  await liaSecond.getByRole("button", { name: "Ocultar a barra" }).click();
+  await liaSecondBar.getByRole("button", { name: webcamButton }).click();
+  await expect(ofertaAny).toBeVisible();
+  await rest(liaSecond);
+  await shoot(liaSecond, "bar--pt-BR-handover-rail");
+  await ofertaAny.getByRole("button", { name: "Cancelar" }).click();
+  await liaSecond.getByRole("button", { name: "Mostrar a barra" }).click();
   await liaSecond.close();
   await liaStop.click();
   await expect(liaBar.getByRole("button", { name: webcamButton })).toBeVisible();
@@ -181,6 +195,28 @@ test("the bar's panels in each place, and the sharer's previews", async ({ brows
   await shoot(owner, "bar--sharer-notes");
   await rest(rui);
   await shoot(rui, "bar--member-following");
+
+  // The screen's audio switch, on (at rest it is bar--sharer-notes) and off, each under the
+  // pointer and the keyboard.
+  const audioSwitch = (page: Page) => inBar(page).getByRole("button", { name: /^Turn your screen audio (off|on)$/ });
+  const keyTo = async (page: Page) => {
+    await rest(page);
+    await page.keyboard.press("Shift");
+    await audioSwitch(page).focus();
+  };
+  await shoot(owner, "bar--audio-on-hover", { redo: (page) => audioSwitch(page).hover() });
+  await shoot(owner, "bar--audio-on-focus", { redo: keyTo });
+  await audioSwitch(owner).click();
+  await expect(inBar(owner).getByRole("button", { name: "Turn your screen audio on" })).toBeVisible();
+  await owner.evaluate("document.activeElement?.blur()");
+  await rest(owner);
+  await shoot(owner, "bar--audio-off");
+  await shoot(owner, "bar--audio-off-hover", { redo: (page) => audioSwitch(page).hover() });
+  await shoot(owner, "bar--audio-off-focus", { redo: keyTo });
+  await audioSwitch(owner).click();
+  await expect(inBar(owner).getByRole("button", { name: "Turn your screen audio off" })).toBeVisible();
+  await owner.evaluate("document.activeElement?.blur()");
+  await rest(owner);
 
   // The longest name a room may have (40 characters) on the ribbon: one line, an ellipsis.
   const address = new URL(room).pathname.slice("/r/".length);
