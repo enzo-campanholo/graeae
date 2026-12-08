@@ -14,6 +14,10 @@ Status: ready-for-agent
 - [x] Any Persona 4 ambient backdrop mounts conditionally only when Persona 4 is active, adding zero DOM overhead in Dark, Light, or Match system
 - [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the Rooms list, Invite, Setup, and "Nothing here" pages at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Pages and marks](../design-bible/07-pages-and-marks.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
+## Not yet known
+
+- **The list with no room, outside Persona 4.** A member with access to no room (the owner took it all away) sees only the "Rooms" heading in Dark, Light and Match system. Persona 4 now shows one dead channel saying "No channels yet". The baseline line exists ("No rooms yet", `rooms.none`) but is shown only under Persona 4, since this ticket keeps the other appearances unchanged. Whether every appearance should show it is the owner's call.
+
 ## Comments
 
 **Handoff (ticket 09, round 1).** Every criterion except the dual-judge gate is met. That gate was not run, by request. The screenshots for it are in `~/.t3/persona4-work/09/round-1/` (`index.html` is the contact sheet: Dark beside Persona 4, each state at 1920x953 and 1366x768; close-ups in `zoom/`).
