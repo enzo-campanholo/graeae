@@ -61,8 +61,12 @@ ${sections}
 `,
   );
 
-  // After the sheet is written, so it is there to look at when this fails.
-  const wrong = duplicateGroups(dir).filter((group) => !group.expected);
+  // After the sheet is written, so it is there to look at when this fails. Only this run's
+  // shots, since the folder may hold an earlier run's of states no longer taken: from the
+  // start of run.sh's first pass (`GRAEAE_CAPTURE_SINCE`, in seconds), so its last pass
+  // checks both, or else from the start of this Playwright run.
+  const since = Number(process.env.GRAEAE_CAPTURE_SINCE) * 1000 || performance.timeOrigin;
+  const wrong = duplicateGroups(dir, since).filter((group) => !group.expected);
   if (wrong.length)
     throw new Error(
       `${wrong.length} sets of shots of different states are byte-identical, so one state was not reached when it was shot ` +

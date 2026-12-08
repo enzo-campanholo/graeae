@@ -11,9 +11,11 @@ import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
 import { shoot as shootIn, SIZES, type ShootOptions } from "./shoot.ts";
 
 /**
- * The journey is driven in Dark, whichever themes it shoots (`GRAEAE_CAPTURE_THEMES=persona4`
- * alone included): each shot is taken in the chosen themes, then the page goes back to Dark
- * for the next step, which the journey's controls and waits were written against.
+ * The journey is driven in Dark, whichever themes it shoots: each shot is taken in the
+ * chosen themes, then the page goes back to Dark for the next step. Left in the first of
+ * them, as `shoot` otherwise leaves a page, `GRAEAE_CAPTURE_THEMES=persona4` alone would put
+ * the rest of the journey on Persona 4's copy (it follows the painted theme, see
+ * `applyTheme`), where "Share screen" is "Broadcast screen" and its locators find nothing.
  */
 const shoot = (page: Page, name: string, options: ShootOptions = {}) => shootIn(page, name, { rest: "dark", ...options });
 
@@ -37,16 +39,16 @@ async function newBrowser(browser: Browser, baseURL: string | undefined): Promis
 }
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
-const hereOf = (page: Page) => page.getByRole("region", { name: "Here", exact: true });
+const hereOf = (page: Page) => page.getByRole("region", { name: "Here", exact: true }); // base-copy: the journey is driven in Dark between shots
 
 async function shareWebcam(page: Page) {
-  await inBar(page).getByRole("button", { name: "Share webcam" }).click();
+  await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: the journey is driven in Dark between shots
   await expect(page.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
 }
 
 /** Shares a screen through the first-time notice, on the fake picker's default: a tab with its sound. */
 async function shareScreen(page: Page) {
-  await inBar(page).getByRole("button", { name: "Share screen" }).click();
+  await inBar(page).getByRole("button", { name: "Share screen" }).click(); // base-copy: the journey is driven in Dark between shots
   await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
   await expect(page.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
 }
@@ -103,7 +105,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--owner-alone");
   // Pressed on the empty stage, the first screen share asks there.
-  await stageOf(owner).getByRole("button", { name: "Share screen" }).click();
+  await stageOf(owner).getByRole("button", { name: "Share screen" }).click(); // base-copy: the journey is driven in Dark between shots
   const stageNotice = stageOf(owner).getByRole("dialog", { name: "Before you pick" });
   await expect(stageNotice).toBeVisible();
   await shoot(owner, "room--stage-notice");
@@ -113,7 +115,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(stageOf(owner).getByRole("heading", { name: "Only you are sharing." })).toBeVisible();
   await shoot(owner, "room--only-you");
   await inBar(owner).getByRole("button", { name: "Stop sharing your webcam" }).click();
-  await expect(inBar(owner).getByRole("button", { name: "Share webcam" })).toBeVisible();
+  await expect(inBar(owner).getByRole("button", { name: "Share webcam" })).toBeVisible(); // base-copy: the journey is driven in Dark between shots
 
   /** A member joins from their own browser. `gated` routes their socket through a switch that can go dead. */
   async function join(name: string, gated?: { online: boolean }): Promise<Page> {
@@ -154,7 +156,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shoot(owner, "room--choices");
 
   // The owner's first screen share asks first.
-  await inBar(owner).getByRole("button", { name: "Share screen" }).click();
+  await inBar(owner).getByRole("button", { name: "Share screen" }).click(); // base-copy: the journey is driven in Dark between shots
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
   await shoot(owner, "room--screen-notice");
@@ -217,10 +219,10 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   const biaTab = await bia.context().newPage();
   await biaTab.goto(room);
   await expect(biaTab.getByRole("link", { name: "Bia · you" })).toBeVisible();
-  await inBar(biaTab).getByRole("button", { name: "Share webcam" }).click();
-  await expect(biaTab.getByRole("dialog", { name: "Your webcam is already live" })).toBeVisible();
+  await inBar(biaTab).getByRole("button", { name: "Share webcam" }).click(); // base-copy: the journey is driven in Dark between shots
+  await expect(biaTab.getByRole("dialog", { name: "Your webcam is already live" })).toBeVisible(); // base-copy: the journey is driven in Dark between shots
   await shoot(biaTab, "room--handover-offer");
-  await biaTab.getByRole("dialog", { name: "Your webcam is already live" }).getByRole("button", { name: "Cancel" }).click();
+  await biaTab.getByRole("dialog", { name: "Your webcam is already live" }).getByRole("button", { name: "Cancel" }).click(); // base-copy: the journey is driven in Dark between shots
   await biaTab.close();
 
   // Duda's line goes dead: her own tab shows "Reconnecting…" after about 3 seconds, and the
@@ -262,7 +264,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   const link = (await owner.getByLabel("Invite link").textContent())!.trim();
   await shoot(owner, "owner--invites");
 
-  await owner.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click();
+  await owner.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click(); // base-copy: the journey is driven in Dark between shots
   await owner.getByLabel("Room name").fill("Late shift");
   await owner.getByRole("button", { name: "Create room" }).click();
   await expect(owner.getByRole("region", { name: "Every room" }).getByRole("listitem", { name: "Late shift" })).toBeVisible();

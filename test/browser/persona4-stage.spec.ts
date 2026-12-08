@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, settled, SETUP_SECRET } from "./app.ts";
 
 // The stage under Persona 4: the same watching as every appearance, on a broadcast wall.
 // The media on every side is fake, so these cover what the owner sees and where it sits,
@@ -50,11 +50,11 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined, viewpo
     await expect(page).toHaveURL(room);
     await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
     if (shares.webcam) {
-      await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: this page is on the baseline copy
+      await inBar(page).getByRole("button", { name: "Share webcam" }).click(); // base-copy: a member in their own browser, still in Dark
       await expect(page.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
     }
     if (shares.screen) {
-      await inBar(page).getByRole("button", { name: "Share screen" }).click(); // base-copy: this page is on the baseline copy
+      await inBar(page).getByRole("button", { name: "Share screen" }).click(); // base-copy: a member in their own browser, still in Dark
       await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
       await expect(page.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
     }
@@ -96,15 +96,6 @@ test("under Persona 4 the empty stage counts the shares on air, offers each of t
   for (const picture of ["Mila's screen", "Mila's webcam", "Remy's webcam"])
     await expect(stage.getByRole("img", { name: `${picture}, with no picture` })).toBeVisible();
 });
-
-/** Waits for the page's animations, such as a tile's arrival, to finish, so what is measured holds still. */
-async function settled(page: Page) {
-  // A cancelled animation rejects, and an endless one never ends, nor does one that follows a
-  // scroll (the strip's fades): none of them holds anything up.
-  await page.evaluate(
-    "Promise.allSettled(document.getAnimations().filter((animation) => animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished))",
-  );
-}
 
 interface Box {
   x: number;

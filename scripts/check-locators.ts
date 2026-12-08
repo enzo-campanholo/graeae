@@ -1,10 +1,11 @@
 // `pnpm lint` runs this after ESLint. Persona 4 rewords some of the room's copy
 // (`src/app/lib/i18n/persona4/`), and a test that names an element by the baseline's
 // words ("Share screen") fails the day its page runs under Persona 4, which says
-// "Broadcast screen". This fails first: it reads every file under `test/browser/` and
-// `scripts/capture/` that turns Persona 4 on (stores the theme `graeae:theme`, or picks
-// "Persona 4" in the menu; a capture only paints the theme, so its copy is the baseline)
-// and finds the string literals given to a locator or a text assertion
+// "Broadcast screen". This fails first. It reads every file under `scripts/capture/`
+// (shoot.ts paints each theme on the page, and the copy follows the paint:
+// `theme.persona4` watches `data-theme`) and every file under `test/browser/` that turns
+// Persona 4 on (stores the theme `graeae:theme`, or picks "Persona 4" in the menu), and
+// finds the string literals given to a locator or a text assertion
 // (`getByRole(role, { name })`, `getByText`, `getByLabel`, `getByPlaceholder`, `getByTitle`,
 // `getByAltText`, `toHaveText`, `toContainText`, `toHaveAccessibleName`, `hasText`). It
 // fails on one that equals a message Persona 4 overrides, in either language, as the
@@ -12,16 +13,19 @@
 // in a literal standing for any argument.
 //
 // Escape hatch: a locator that really runs on the baseline copy, because its page is
-// still in Dark there (before the theme is chosen, or a member in another browser), says
-// so with a `// base-copy` comment on a line of the call or the line before it. A locator
-// for Persona 4's own words needs nothing: it names the override, not the baseline.
+// still in Dark there (before the theme is chosen, a member in another browser, a capture
+// journey between shots), says so with a `// base-copy: <why>` comment on a line of the
+// call, or alone on the line before it. A locator for Persona 4's own words needs
+// nothing: it names the override, not the baseline.
 //
-// Limits: it reads string literals written in the call, not a name held in a variable,
-// and matches a whole message, ignoring case, not a part of one.
-// matches a whole message, ignoring case, not a part of one.
+// Limits, each a locator it lets through: a name held in a variable or built by a helper
+// outside the call; a regex (`{ name: /^Share/ }`), which it skips; part of a message
+// (`getByText("Share")` without `exact` matches "Share screen" in the page, but here only
+// a whole message, ignoring case, counts); and a test file that turns Persona 4 on some
+// other way than the two above.
 
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { en } from "../src/app/lib/i18n/en.ts";
 import { persona4En } from "../src/app/lib/i18n/persona4/en.ts";
 import { persona4PtBR } from "../src/app/lib/i18n/persona4/pt-BR.ts";
@@ -30,7 +34,7 @@ import { ptBR } from "../src/app/lib/i18n/pt-BR.ts";
 const ROOT = join(import.meta.dirname, "..");
 const FOLDERS = ["test/browser", "scripts/capture"];
 const MARKER = "base-copy";
-/** Only a file that turns Persona 4 on (the stored theme, or its menu item) can run on its copy; the rest run on the baseline and name it freely. A capture only paints the theme on the page (shoot.ts), so its copy is the baseline too. */
+/** How a test file turns Persona 4 on (the stored theme, or its menu item); a test file without either runs on the baseline copy and names it freely. Every capture is read: shoot.ts paints Persona 4 on its pages. */
 const PERSONA4 = /graeae:theme|name: "Persona 4"/;
 const CALLS = /\.(getByRole|getByText|getByLabel|getByPlaceholder|getByTitle|getByAltText|toHaveText|toContainText|toHaveAccessibleName)\(|\b(hasText|hasNotText)\s*:/g;
 
@@ -85,52 +89,90 @@ function files(dir: string): string[] {
   );
 }
 
-/** The end of the balanced `(…)` that opens just before `from`, skipping strings. */
-function closing(text: string, from: number): number {
-  let depth = 1;
-  for (let i = from; i < text.length; i++) {
-    const c = text[i]!;
-    if (c === '"' || c === "'" || c === "`") {
-      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
-    } else if (c === "(") depth++;
-    else if (c === ")" && --depth === 0) return i;
-  }
-  return text.length;
+interface Literal {
+  raw: string;
+  /** Where its opening quote is in the file. */
+  index: number;
 }
 
-const LITERAL = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
+/**
+ * The string literals from `from` to the `)` that closes the call opened just before it,
+ * and where that `)` is. Comments and regex literals are skipped whole: a quote inside one
+ * (`/^Watch \w+'s/`) would otherwise open a string that runs on past the call.
+ */
+function argumentsOf(text: string, from: number): { end: number; literals: Literal[] } {
+  const literals: Literal[] = [];
+  let depth = 1;
+  let previous = "(";
+  for (let i = from; i < text.length; i++) {
+    const c = text[i]!;
+    if (/\s/.test(c)) continue;
+    if (c === "/" && text[i + 1] === "/") {
+      i = text.indexOf("\n", i);
+      if (i < 0) break;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      i = text.indexOf("*/", i) + 1;
+      if (i <= 0) break;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      const open = i;
+      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+      literals.push({ raw: text.slice(open + 1, i), index: open });
+    } else if (c === "/" && "(,=:[!&|?{};".includes(previous)) {
+      // A regex, where a division could not stand: to its closing slash, past any in a class.
+      let inClass = false;
+      for (i++; i < text.length && (inClass || text[i] !== "/"); i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "[") inClass = true;
+        else if (text[i] === "]") inClass = false;
+      }
+    } else if (c === "(") depth++;
+    else if (c === ")" && --depth === 0) return { end: i, literals };
+    previous = c;
+  }
+  return { end: text.length, literals };
+}
+
+/** `hasText: "x"`'s value, when it is a string literal (a regex or a variable has none). */
+const VALUE = /\s*(["'`])((?:(?!\1)[^\\]|\\.)*)\1/y;
+function valueOf(text: string, from: number): { end: number; literals: Literal[] } {
+  VALUE.lastIndex = from;
+  const value = VALUE.exec(text);
+  if (!value) return { end: from, literals: [] };
+  return { end: VALUE.lastIndex, literals: [{ raw: value[2]!, index: VALUE.lastIndex - value[2]!.length - 2 }] };
+}
+
 const lineOf = (text: string, index: number) => text.slice(0, index).split("\n").length;
 
-const problems: string[] = [];
+const problems = new Set<string>();
 for (const file of FOLDERS.flatMap(files)) {
   const text = readFileSync(join(ROOT, file), "utf8");
-  if (!PERSONA4.test(text)) continue;
+  if (!file.startsWith("scripts/capture/") && !PERSONA4.test(text)) continue;
   const lines = text.split("\n");
   for (const call of text.matchAll(CALLS)) {
     const start = call.index + call[0].length;
-    // `hasText: "x"` runs to the end of its value, a call to its closing parenthesis.
-    const end = call[2] ? text.slice(start).search(/[,}\n]/) + start : closing(text, start);
-    const args = text.slice(start, end);
-    const literals = [...args.matchAll(LITERAL)].slice(call[1] === "getByRole" ? 1 : 0);
-    for (const literal of literals) {
-      const raw = literal[1] ?? literal[2] ?? literal[3] ?? "";
+    const { end, literals: all } = call[2] ? valueOf(text, start) : argumentsOf(text, start);
+    // getByRole's first argument is the role, not a name.
+    const literals = call[1] === "getByRole" ? all.slice(1) : all;
+    for (const { raw, index } of literals) {
       const wanted = raw.replace(/\$\{[^}]*\}/g, SENTINEL).trim();
       const hit = OVERRIDES.find((o) => (o.text !== undefined ? o.text === wanted.toLowerCase() : o.pattern!.test(wanted)));
       if (!hit) continue;
       const first = lineOf(text, call.index);
       const last = lineOf(text, end);
-      const marked = lines.slice(Math.max(0, first - 2), last).some((line) => line.includes(`// ${MARKER}`));
-      if (!marked)
-        problems.push(
-          `${relative(ROOT, join(ROOT, file))}:${lineOf(text, start + literal.index)}: "${raw}" is the baseline copy of \`${hit.path}\`, which Persona 4 rewords`,
-        );
+      const before = lines[first - 2]?.trim() ?? "";
+      const marked = before.startsWith(`// ${MARKER}`) || lines.slice(first - 1, last).some((line) => line.includes(`// ${MARKER}`));
+      if (!marked) problems.add(`${file}:${lineOf(text, index)}: "${raw}" is the baseline copy of \`${hit.path}\`, which Persona 4 rewords`);
     }
   }
 }
 
-if (problems.length) {
+if (problems.size) {
   console.error(
-    `${problems.join("\n")}\n\nName the element by a role or label Persona 4 leaves alone, by Persona 4's own word where the test is\nPersona 4's, or, where the page runs on the baseline copy, mark the call with \`// ${MARKER}\` (see scripts/check-locators.ts).`,
+    `${[...problems].join("\n")}\n\nName the element by a role or label Persona 4 leaves alone, by Persona 4's own word where the test is\nPersona 4's, or, where the page runs on the baseline copy, mark the call with \`// ${MARKER}: <why>\` (see scripts/check-locators.ts).`,
   );
   process.exit(1);
 }

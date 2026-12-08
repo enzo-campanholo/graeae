@@ -5,7 +5,7 @@
 // are equal pictures.
 
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -13,15 +13,13 @@ import { join } from "node:path";
  * A group of identical shots passes when every state in it is in one of these sets.
  */
 export const ALLOWED: readonly (readonly string[])[] = [
-  // The same page, shot by two scripts: the "You" dialog at rest (samples and primitives).
+  // The "You" page at rest, shot by two scripts: as one of the plain pages (samples, the
+  // name .impeccable/reference/craft/lens.md and earlier sets know it by) and as the rest
+  // state of the Appearance controls (primitives, which stores the first theme). They match
+  // when that theme is Dark, the plain page's default.
   ["appearance--you-rest-en", "you--sample"],
-  // The same page again: the room's busy sample, shot by samples and by the avatars' shot (marks).
-  ["persona4-avatars--room", "room--sample-busy"],
-  // Dark's ground and ink are the same colour, so the specimen looks the same on either
-  // (Light and Persona 4 differ, and are not listed as a pair of states).
-  ["primitives--field-en", "primitives--ink-en"],
-  ["primitives--field-pt-BR", "primitives--ink-pt-BR"],
-  // Add a set here only for a pair that is identical on purpose, with a comment saying why.
+  // Add a set here only for a pair that is identical on purpose, with a comment saying why;
+  // where one script's shot adds nothing, drop it instead.
 ];
 
 /** The state a shot shows: its name without `.<theme>.<width>x<height>.png`. */
@@ -38,10 +36,15 @@ export interface Group {
   expected: boolean;
 }
 
-/** Every set of two or more byte-identical PNGs directly in `dir`, largest set first. */
-export function duplicateGroups(dir: string, allowed = ALLOWED): Group[] {
+/**
+ * Every set of two or more byte-identical PNGs directly in `dir`, largest set first. With
+ * `since` (ms since the epoch), only the PNGs written from then on: a capture writes into
+ * a folder that may still hold an earlier run's shots, of states it no longer takes.
+ */
+export function duplicateGroups(dir: string, since = 0): Group[] {
   const byHash = new Map<string, string[]>();
   for (const file of readdirSync(dir).filter((name) => name.endsWith(".png")).sort()) {
+    if (since && statSync(join(dir, file)).mtimeMs < since) continue;
     const hash = createHash("sha256").update(readFileSync(join(dir, file))).digest("hex");
     byHash.set(hash, [...(byHash.get(hash) ?? []), file]);
   }
@@ -49,7 +52,7 @@ export function duplicateGroups(dir: string, allowed = ALLOWED): Group[] {
     .filter(([, files]) => files.length > 1)
     .map(([hash, files]) => {
       const states = [...new Set(files.map(stateOf))];
-      const expected = states.length === 1 || allowed.some((set) => states.every((state) => set.includes(state)));
+      const expected = states.length === 1 || ALLOWED.some((set) => states.every((state) => set.includes(state)));
       return { hash, files, states, expected };
     })
     .sort((a, b) => b.files.length - a.files.length);

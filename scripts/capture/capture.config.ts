@@ -19,18 +19,20 @@
 // "current"); `GRAEAE_CAPTURE_AGAINST=<label>` puts an earlier set beside it in the sheet.
 // `GRAEAE_CAPTURE_THEMES` lists the themes to shoot (default "dark,light"; add
 // "persona4"), and `GRAEAE_CAPTURE_DIR` puts the set in another folder. Any list works,
-// `persona4` alone included: the journeys are driven in Dark and only their shots are
-// taken in the listed themes (journeys.capture.ts).
+// `persona4` alone included. A shot painted in Persona 4 has Persona 4's copy as well (see
+// `applyTheme` in shoot.ts), so the journeys go back to Dark after each shot, whose words
+// their locators name (journeys.capture.ts), and `pnpm lint` flags a capture locator that
+// names baseline copy Persona 4 rewords (scripts/check-locators.ts).
 //
 // Two checks fail the capture loudly instead of leaving a bad set to be found later:
 //
-// - After the contact sheet is written, shots of different states that are byte-identical
-//   (a state that was not reached when it was shot) are listed and fail the run;
-//   `scripts/capture/dupes.ts` holds the allowlist of pairs that match on purpose, and
-//   `pnpm pixels dupes <folder>` runs the same check on a folder.
-// - `settled()` in shoot.ts waits for a page's own animations before each shot, for at most
-//   10 seconds, and throws naming the one still running (the animation, its element and the
-//   shot), where it used to be a test timeout of up to 30 minutes.
+// - After the contact sheet is written, this run's shots of different states that are
+//   byte-identical (a state that was not reached when it was shot) are listed and fail
+//   it; `scripts/capture/dupes.ts` holds the allowlist of pairs that match on purpose,
+//   and `pnpm pixels dupes <folder>` runs the same check on a whole folder.
+// - Before each shot, shoot.ts waits at most 10 seconds for the fonts and 10 for the page's
+//   own animations (`settled` in test/browser/app.ts), and throws naming the shot and what
+//   is still loading or running, where it used to be a test timeout of up to 5 minutes.
 //
 // `pnpm capture` runs in two passes (run.sh), the samples' dev server for the first three
 // projects and the journeys' preview server for the last, so the idle dev server is not

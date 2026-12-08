@@ -4,7 +4,7 @@
 //
 //   pnpm pixels crop <png> <x> <y> <w> <h> [--scale N] [--out file]   a small zoomed PNG; prints its path
 //   pnpm pixels sample <png> <x> <y> [<x2> <y2>]                        hex colours of a pixel or a region
-//   pnpm pixels contrast <png> <x> <y> <w> <h> [--fg #hex] [--bg #hex] WCAG contrast ratio of a region
+//   pnpm pixels contrast <png> <x> <y> <w> <h> [--fg #hex] [--bg #hex] WCAG contrast ratio of a run of text
 //   pnpm pixels dupes <dir>                                             byte-identical shots, grouped
 //
 // Coordinates are in the PNG's own pixels, from its top-left corner.
@@ -28,12 +28,13 @@ const HELP: Record<string, string> = {
   One pixel: its hex colour. Two corners: the region's distinct colours with their pixel
   counts, most common first (the 20 most common; the rest are counted).`,
   contrast: `pnpm pixels contrast <png> <x> <y> <w> <h> [--fg #hex] [--bg #hex]
-  WCAG 2 contrast ratio. With both colours given, just their ratio. Otherwise the region is
-  read: its background is the most common colour; the glyph colours are the other colours
-  with at least a quarter of the pixel count of the most common of them (a solid fill,
-  never the one-off blends that antialiasing leaves along glyph edges); the ratio printed
-  as "worst" is the lowest of those colours against the background. Give --fg or --bg to
-  fix one side.`,
+  WCAG 2 contrast ratio. Crop one run of text in one colour. The background is the region's
+  most common colour; the text is the colour furthest from it in contrast among those that
+  are more than one-off pixels (a tenth of the commonest of them, and at least 3), since
+  antialiasing only blends text into its background, so every edge blend lies between the
+  two. It prints those colours, most contrasting first, then the text's ratio. Give --fg
+  or --bg to fix one side, or both for just their ratio. An icon or a ring in the region
+  that contrasts more than the text is taken for it: crop it out.`,
   dupes: `pnpm pixels dupes <dir>
   Groups the folder's byte-identical PNGs by hash and prints each group. Exit 1 when a group
   holds shots of different states (the name before .<theme>.<w>x<h>.png) that scripts/capture/dupes.ts
@@ -87,8 +88,15 @@ const ratio = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/** Fails naming the image's size when the region is not inside it, where sharp says only "bad extract area". */
+async function inside(png: string, x: number, y: number, w: number, h: number) {
+  const { width = 0, height = 0 } = await sharp(png).metadata();
+  if (w < 1 || h < 1 || x + w > width || y + h > height) fail(`The region ${x},${y} ${w}x${h} is not inside the ${width}x${height} image.`);
+}
+
 /** The region's pixels as colour → count (alpha dropped: shots are opaque). */
 async function colours(png: string, x: number, y: number, w: number, h: number) {
+  await inside(png, x, y, w, h);
   const { data, info } = await sharp(png).removeAlpha().extract({ left: x, top: y, width: w, height: h }).raw().toBuffer({ resolveWithObject: true });
   const counts = new Map<string, number>();
   for (let i = 0; i < data.length; i += info.channels) {
@@ -104,6 +112,7 @@ if (command === "crop") {
   const [x, y, w, h] = numbers(1, 4) as [number, number, number, number];
   const scale = Number(flags.get("scale") ?? 4);
   if (!(scale >= 1)) fail("--scale is 1 or more.");
+  await inside(file, x, y, w, h);
   const out = flags.get("out") ?? join(dirname(file), "zoom", `${basename(file, extname(file))}.${x}_${y}_${w}x${h}@${scale}.png`);
   mkdirSync(dirname(out), { recursive: true });
   await sharp(file)
@@ -131,12 +140,21 @@ if (command === "crop") {
     console.log(`${hex(fixedFg)} on ${hex(bg)}: ${ratio(fixedFg, bg).toFixed(2)}:1`);
   } else {
     const others = all.filter(([c]) => c !== hex(bg));
-    const solid = others.filter(([, n]) => n >= others[0]![1] / 4);
     if (!others.length) fail("The region is one colour.");
-    const rated = solid.map(([c, n]) => ({ c, n, r: ratio(parseHex(c), bg) })).sort((a, b) => a.r - b.r);
+    // Antialiasing blends a glyph into its ground, so every blend sits between the two and
+    // the glyph's own colour is the one furthest from the ground: the most contrasting of
+    // the colours that are not one-off pixels. (The commonest of them is no guide: a thin
+    // grey caption has its blends nearly as often as its own colour.)
+    const floor = Math.min(others[0]![1], Math.max(3, others[0]![1] / 10));
+    const rated = others
+      .filter(([, n]) => n >= floor)
+      .map(([c, n]) => ({ c, n, r: ratio(parseHex(c), bg) }))
+      .sort((a, b) => b.r - a.r);
+    const text = rated[0]!;
     console.log(`background ${hex(bg)}`);
-    for (const { c, n, r } of rated) console.log(`  ${c}  ${n} px  ${r.toFixed(2)}:1`);
-    console.log(`worst ${rated[0]!.r.toFixed(2)}:1 (${rated[0]!.c} on ${hex(bg)}; ${others.length - solid.length} antialiased colours ignored)`);
+    for (const { c, n, r } of rated.slice(0, 6)) console.log(`  ${c}  ${n} px  ${r.toFixed(2)}:1`);
+    if (rated.length > 6) console.log(`  … ${rated.length - 6} more, all closer to the background`);
+    console.log(`text ${text.c} on ${hex(bg)}: ${text.r.toFixed(2)}:1`);
   }
 } else {
   const groups = duplicateGroups(file);

@@ -31,7 +31,7 @@ async function stripToEnd(page: Page) {
 test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "busy");
   const stage = stageOf(page);
-  await expect(page.getByRole("region", { name: "Here", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Here", exact: true })).toBeVisible(); // base-copy: a fresh page, in Dark until the first shot
   await expect(stage.getByRole("figure")).toHaveCount(7);
   await shoot(page, "room--sample-busy");
 
@@ -157,7 +157,7 @@ test.describe("in Brazilian Portuguese", () => {
 
 test("the plain pages, with made-up data", async ({ page }) => {
   await open(page, "/");
-  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible(); // base-copy: a fresh page, in Dark until the first shot
   await shoot(page, "rooms--sample");
 
   await open(page, "/you");

@@ -7,7 +7,7 @@
 // head their columns as a page's heading does, under a row of tools (ticket 43).
 
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { SETUP_SECRET } from "./app.ts";
+import { settled, SETUP_SECRET } from "./app.ts";
 
 // Journeys share one instance. This one only looks, as the owner, who has one room here:
 // the journeys that give the owner a second room run after it (see playwright.config.ts).
@@ -46,16 +46,6 @@ async function heldInvites(owner: Page) {
     mark: owner.getByRole("status", { name: "Loading" }),
   };
 }
-
-/** Once the owner page's panel has finished scaling in, so it is measured at its size. */
-const settled = (page: Page) =>
-  page.evaluate(() =>
-    Promise.all(
-      (globalThis as unknown as { document: { getAnimations(): { finished: Promise<unknown> }[] } }).document
-        .getAnimations()
-        .map((animation) => animation.finished),
-    ),
-  );
 
 test("a move keeps the page as it is until the next one is whole, then shows it at once", async ({
   browser,

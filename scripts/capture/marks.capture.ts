@@ -1,9 +1,10 @@
 // Persona 4's icons, marks and avatars, on their review sheet (src/app/sample/specimen/
 // Sheet.svelte), under `vite dev --mode fake-media` (see capture.config.ts): all 30 icons
 // in every state, the TV mark, the loading screen frame by frame and the tab icon, the
-// party badges in every state. Then the room with the sample's people, for the avatars
-// and icons in place, and hover on the bar's yellow. Under Dark and Light the sheet shows
-// the Lucide icons and the grey mark. For a Persona 4 set:
+// party badges in every state. Then the room with the sample's people, hovered on the
+// bar's yellow (the room at rest, avatars and icons in place, is samples'
+// room--sample-busy). Under Dark and Light the sheet shows the Lucide icons and the grey
+// mark. For a Persona 4 set:
 //
 //   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
 //     playwright test -c scripts/capture/capture.config.ts --project marks
@@ -28,7 +29,6 @@ test("Persona 4's icons, marks and avatars", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   // The bar's people region: "Here", or "Party" under Persona 4's copy.
   await expect(page.getByRole("region", { name: /^(Here|Party)$/ })).toBeVisible();
-  await shoot(page, "persona4-avatars--room");
 
   // Hover on the bar's own yellow: two ghost icon buttons, a watch shortcut and the bar
   // header's "Hide the bar", with its tooltip.

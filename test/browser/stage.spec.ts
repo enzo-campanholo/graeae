@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, settled, SETUP_SECRET } from "./app.ts";
 
 // Watching from the bar, and how the stage lays out what is watched. The media on every
 // side is fake, so these cover what the owner sees, not pictures. Journeys share one
@@ -330,11 +330,6 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   await stage.getByRole("button", { name: "Leave fullscreen" }).click();
   await expect.poll(() => fills("Wil")).toBe(false);
 });
-
-/** Waits for the page's animations, such as a tile's arrival, to finish, so what is measured holds still. */
-async function settled(page: Page) {
-  await page.evaluate("Promise.all(document.getAnimations().map((animation) => animation.finished))");
-}
 
 test("while no one shares, the empty stage offers sharing as the bar does, the screen's first-time notice beside it", async ({
   browser,

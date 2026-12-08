@@ -1,15 +1,15 @@
 // The shared primitives in every variant, size and state, and the Appearance controls, in
 // English and Portuguese, under `vite dev --mode fake-media` (see capture.config.ts). The
 // primitives are drawn by the specimen in src/app/sample/specimen/, on the page's ground
-// and on ink; states a pointer or the keyboard would make are forced through the DevTools
-// protocol, so they sit side by side. The page opens with the first of the capture's
-// themes stored, so the controls show it chosen. For a Persona 4 set:
+// and, under Persona 4, on ink; states a pointer or the keyboard would make are forced
+// through the DevTools protocol, so they sit side by side. The page opens with the first
+// of the capture's themes stored, so the controls show it chosen. For a Persona 4 set:
 //
 //   GRAEAE_CAPTURE_THEMES=persona4 GRAEAE_CAPTURE_DIR=<folder> \
 //     playwright test -c scripts/capture/capture.config.ts --project primitives
 
 import { expect, test, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
-import { shoot, THEMES } from "./shoot.ts";
+import { shoot, THEMES, type Theme } from "./shoot.ts";
 
 const LANGUAGES = [
   { locale: "en-US", tag: "en", you: "You", appearance: "Appearance", light: "Light" },
@@ -64,6 +64,10 @@ for (const language of LANGUAGES) {
     const page = await open(browser, language.locale, "/?sample");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     for (const ground of ["field", "ink"] as const) {
+      // The ink ground is Persona 4's alone (its tokens.css puts the stage on ink): Dark and
+      // Light paint the stage on their own ground, so their ink shot is the field's again.
+      const themes: readonly Theme[] | undefined = ground === "ink" ? ["persona4"] : undefined;
+      if (themes && !THEMES.some((theme) => themes.includes(theme))) continue;
       // `vite dev` serves the app's sources under /src/; in-page code is a string, as
       // these files have no DOM types.
       await page.evaluate(`import("/src/app/sample/specimen/show.ts").then((specimen) => specimen.show("${ground}"))`);
@@ -71,7 +75,7 @@ for (const language of LANGUAGES) {
       const cdp = await force(page, SPECIMEN_STATES);
       // One real keyboard focus, in the tight cluster.
       const real = page.locator('[data-cluster="real"] [data-slot="button"]').first();
-      await shoot(page, `primitives--${ground}-${language.tag}`, { redo: () => keyboardFocus(page, real) });
+      await shoot(page, `primitives--${ground}-${language.tag}`, { themes, redo: () => keyboardFocus(page, real) });
       await cdp.detach();
     }
     await page.context().close();

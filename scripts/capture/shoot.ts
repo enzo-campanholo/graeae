@@ -3,6 +3,7 @@
 import { mkdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import type { Page } from "@playwright/test";
+import { settled } from "../../test/browser/app.ts";
 
 /** A maximised Chrome on a 1080p monitor (DESIGN.md's 1080p promise), and a small laptop. */
 export const SIZES = [
@@ -34,8 +35,12 @@ export const DIR = process.env.GRAEAE_CAPTURE_DIR
 
 /**
  * Puts `theme` on the page as index.html does before first paint (`.dark`, or
- * `data-theme="persona4"`), so the page keeps its state. The theme store is not told:
- * a shot whose controls show the choice opens its page with that choice stored.
+ * `data-theme="persona4"`), so the page keeps its state. The stored choice is not changed,
+ * so a shot whose controls show the choice opens its page with that choice stored. What
+ * Persona 4 changes beyond colour follows the attribute all the same (`theme.persona4`
+ * watches it): its copy, its stamps, its markup. So from here until the page is put back
+ * in another theme, a locator names Persona 4's words ("Broadcast screen", not "Share
+ * screen"), as `pnpm lint`'s scripts/check-locators.ts checks.
  */
 export async function applyTheme(page: Page, theme: Theme) {
   await page.evaluate(`{
@@ -58,31 +63,6 @@ export async function fontsLoaded(page: Page, timeout = 10_000) {
   if (loading.length) throw new Error(`Fonts still loading after ${timeout}ms: ${loading.join(", ")}`);
 }
 
-/**
- * Waits for the page's own animations (a tile's arrival, a panel scaling in) to finish, so
- * what is shot holds still. Endless animations and scroll-driven ones (the strip's fades,
- * whose timeline never ends) are not waited for, and one that is paused is not either. An
- * animation still running after `timeout` ms throws, naming what it is, rather than
- * leaving the test to its 30-minute timeout.
- */
-export async function settled(page: Page, timeout = 10_000) {
-  const running: string[] = await page.evaluate(`(async () => {
-    const waiting = document.getAnimations().filter((animation) =>
-      animation.timeline === document.timeline && animation.effect?.getTiming().iterations !== Infinity);
-    await Promise.race([
-      Promise.allSettled(waiting.map((animation) => animation.finished)),
-      new Promise((resolve) => setTimeout(resolve, ${timeout})),
-    ]);
-    const name = (animation) => {
-      const target = animation.effect?.target;
-      const selector = target ? target.localName + (target.id ? "#" + target.id : "") + [...target.classList].map((c) => "." + c).join("") : "(no target)";
-      return (animation.animationName ?? animation.transitionProperty ?? "animation") + " on " + selector;
-    };
-    return waiting.filter((animation) => animation.playState === "running" || animation.playState === "pending").map(name);
-  })()`);
-  if (running.length) throw new Error(`Still animating after ${timeout}ms: ${running.join("; ")}`);
-}
-
 export interface ShootOptions {
   /** The theme the page is left in, instead of the first of THEMES: a journey that is driven in Dark whichever themes it shoots. */
   rest?: Theme;
@@ -99,8 +79,10 @@ export interface ShootOptions {
 
 /**
  * Saves `page` as `<name>.<theme>.<width>x<height>.png` for every size and theme, then
- * leaves it at the first size, in the first theme. `name` is `<surface>--<state>`, as the
- * contact sheet groups by surface.
+ * leaves it at the first size, in the first theme (or `rest`). `name` is
+ * `<surface>--<state>`, as the contact sheet groups by surface. `redo` runs in each theme
+ * in turn, Persona 4's copy included. Each wait before a shot is bounded and throws naming
+ * the shot and what it waited on (fonts, or an animation: `settled`).
  */
 export async function shoot(page: Page, name: string, { redo, rest, sizes, themes }: ShootOptions = {}) {
   mkdirSync(DIR, { recursive: true });

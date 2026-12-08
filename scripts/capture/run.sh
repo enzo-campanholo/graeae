@@ -4,10 +4,14 @@
 # so the idle dev server is not held through the journey, whose six browsers take the rest
 # of an agent's memory cap. With arguments (`--project journeys`, `-g <name>`) it is one
 # plain run of them. The contact sheet is written after each pass, and the duplicate check
-# runs on what is there; the last pass has every shot. Both passes always run.
+# runs on the shots taken since the first pass began (`GRAEAE_CAPTURE_SINCE`), so the last
+# pass checks both. Both passes always run, and either failing fails the capture. The
+# GRAEAE_CAPTURE* variables reach both passes as they are.
 set -uo pipefail
 config=scripts/capture/capture.config.ts
 if [ $# -gt 0 ]; then exec playwright test -c "$config" "$@"; fi
+GRAEAE_CAPTURE_SINCE=$(date +%s)
+export GRAEAE_CAPTURE_SINCE
 status=0
 playwright test -c "$config" --project samples --project primitives --project marks || status=1
 playwright test -c "$config" --project journeys || status=1
