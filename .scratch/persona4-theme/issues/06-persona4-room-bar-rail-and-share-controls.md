@@ -15,7 +15,7 @@ Status: ready-for-agent
 - [ ] First-time screen notice and hand-over offer panels render as Persona 4 dialogue/prompt boxes across all three placements (bar foot, beside folded rail, and empty stage)
 - [ ] Folded rail preserves party-accent avatars, watching/sharing/reconnecting cues, stacked share buttons, and avatar menu placement
 - [ ] Bar width continues to satisfy the 1080p height-limited single-share sizing promise, and Dark/Light rendering is unchanged
-- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the room bar (busy, followed, reconnecting, own-share preview, screen notice, `pt-BR` buttons) and folded rail at 1920x953 and 1366x768 alongside the P4G references and Design Bible and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`)
+- [ ] Dual-judge visual gate passed: both GPT 6.2 Sol (high) and Opus 5.5 (high) review rendered Playwright screenshots of the room bar (busy, followed, reconnecting, own-share preview, screen notice, `pt-BR` buttons) and folded rail at 1920x953 and 1366x768 alongside the P4G references and the Design Bible ([§7, Room](../design-bible/07-room.md)) and score at least 9/10 on both Persona 4 Golden authenticity and UI craft/usability (max 4 fix rounds before escalating to `ready-for-human`); run it by [the gate playbook](../gate.md)
 
 ## Comments
 

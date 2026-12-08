@@ -75,7 +75,7 @@ Left over:
   - Forget (`data-action="forget"`) is the ink text slab.
   - A link's hover thickens its underline to 4px, in orange.
   - The specimen shows the icon sizes as secondary slabs, plus a ghost icon in each state.
-- **Not changed: the 8px yellow frame around the dark stage.** The frame is `Room.svelte`'s `py-2 pr-2` gutter, which predates this ticket and shows the page's ground. This ticket only made that ground yellow. A full-bleed stage is ticket 05's (Bible §7, Stage).
+- **Not changed: the 8px yellow frame around the dark stage.** The frame is `Room.svelte`'s `py-2 pr-2` gutter, which predates this ticket and shows the page's ground. This ticket only made that ground yellow. A full-bleed stage is ticket 05's ([Bible §7, Stage](../design-bible/07-stage.md)).
 - **Checks.** Dark and Light are unchanged against `p4-03-before`. The same 5 shots differ as in round 1, and they are byte-identical to round 1's. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass: 590 Vitest tests and 87 Playwright tests.
 
 **Judge fixes, round 2 (both judges 9 authenticity, 8.5 craft).** Shots in `persona4-work/03/round-3/`, with the contact sheet `index.html`.
@@ -101,7 +101,7 @@ Each round's folder holds its contact sheet (`index.html`). The round-3 verdicts
 
 Round 3's non-blocking notes, and what was done with each:
 
-- **xs slab lettering** (Opus thought it was about 11px). Chromium computes xs at 14px and sm at 15px, so both are above the Bible's 12px floor (§3). The size is unchanged. A comment in `primitives.css` records the floor.
+- **xs slab lettering** (Opus thought it was about 11px). Chromium computes xs at 14px and sm at 15px, so both are above the Bible's 12px floor ([§3](../design-bible/03-type.md)). The size is unchanged. A comment in `primitives.css` records the floor.
 - **Disabled input on ink.** It now has olive lettering and an olive keyline on the ink, with no wash, matching the disabled buttons' lettering (5.3:1). This is `--p4-off-input` in `tokens.css`. The yellow field and paper are unchanged.
 - **Disabled link.** It loses its underline, so its state is not carried by colour alone.
 - **Avatar menu offset over "Not here".** Carried to ticket 08's comments.

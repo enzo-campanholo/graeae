@@ -23,10 +23,10 @@ Status: resolved
 What changed:
 
 - **Icons.** One wrapper, `<Icon name="…" />` (`src/app/lib/components/Icon.svelte`), draws all 30 icons. The names are `IconName` and `ICON_NAMES` in `src/app/lib/icons.ts`, which also holds the Lucide component for each name. In Dark, Light and Match system it renders that Lucide component with the same props as before. Under Persona 4 it renders the glyph from `src/app/themes/persona4/icons.ts` instead: filled shapes in `currentColor` on the same 24px grid, as `svg.p4-icon[data-icon]`, with the caller's classes and size. These glyphs are ported from the approved prototype's sprite. Every file that imported Lucide now imports `Icon`.
-- **States are colour only (Bible §6).** A control's colour carries its state. `data-signal="reconnecting"` on a control makes its glyph blink red and ink, 1.2s in two steps, and hold red under reduced motion (`icons.css`).
+- **States are colour only ([Bible §6](../design-bible/06-icons.md)).** A control's colour carries its state. `data-signal="reconnecting"` on a control makes its glyph blink red and ink, 1.2s in two steps, and hold red under reduced motion (`icons.css`).
 - **Mark and loading.** Under Persona 4, `Mark.svelte` draws the TV set (`data-slot="mark"`, styled in `marks.css`). As the loader, its screen shows three fixed frames of static and then a red flash, 120ms each. Loading's 300ms hold-back and `role="status"` are unchanged. Under reduced motion the set is still.
 - **Tab icon.** `src/app/themes/persona4/favicon.svg` is the TV mark. index.html links it as `rel="persona4-icon"` and swaps it in before first paint. `theme.svelte.ts` swaps it in and out when the appearance changes.
-- **Party avatars.** `partyAccent(id)` and `PARTY` live in `src/app/lib/party.ts`. The accent is `PARTY[fnv1a32(utf8(id)) % 8]`, from the Bible's eight colours. Avatar takes a new `id` prop and, under Persona 4, renders `data-slot="avatar"` with `data-party`. `avatars.css` then sets `--party`, and draws the badge from it:
+- **Party avatars.** `partyAccent(id)` and `PARTY` live in `src/app/lib/party.ts`. The accent is `PARTY[fnv1a32(utf8(id)) % 8]`, from the Bible's eight colours ([§2.5](../design-bible/02-colour.md#25-party-palette-eight-accents)). Avatar takes a new `id` prop and, under Persona 4, renders `data-slot="avatar"` with `data-party`. `avatars.css` then sets `--party`, and draws the badge from it:
   - the ring;
   - followed: the yellow ring and cyan pip;
   - live: the red on-air dot;
@@ -161,7 +161,7 @@ What later tickets need to know:
   Never import Lucide anywhere else.
 - **The palette is keyed by member id, never by name.** Pass the member's id as Avatar's `id`. The sample room is the one place without ids, and it passes the name. Party colours never mean a state.
 - **`Me` carries the member id on plain pages.** `/api/me`, `/api/rooms`, `/api/rooms/<address>` and the list's `you` now include the member's `id`. Plain pages and the room's header menu use it, so a member has one colour in every view. Ticket 09 (plain pages) should key avatars by it.
-- **The skill tile's rule** (Bible §4): any change to `--p4-tile` keeps the glyph rows at or below their current luminance, so white stays at least 3.5:1 on every solid pixel.
+- **The skill tile's rule** ([Bible §4](../design-bible/04-geometry.md)): any change to `--p4-tile` keeps the glyph rows at or below their current luminance, so white stays at least 3.5:1 on every solid pixel.
 - **Owned by later tickets:** the present row's orange ring on the avatar and the party plate (06).
 
 Remaining polish notes (not blocking):
