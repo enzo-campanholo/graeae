@@ -263,6 +263,20 @@ test("Persona 4's owner page, You, confirms, avatar menu and CRT wipe", async ({
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   await owner.mouse.move(0, 0);
   await shoot(owner, "wipe--room-live-settled");
+  // A room's picture only arrives after its 240ms wipe has gone, so the watched picture's own
+  // evidence is "You" opening over it: the picture ahead of the sweep stays clean.
+  const watching = async () => {
+    await owner.goto(room);
+    await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+    await expect(owner.locator("[data-slot=crt-wipe]")).toHaveCount(0);
+    const watch = owner.getByRole("button", { name: "Watch Lupe's webcam" }).first();
+    if (await watch.isVisible()) await watch.click();
+    await expect(owner.getByRole("figure", { name: /^Lupe webcam/ })).toBeVisible();
+    // A few frames in.
+    await owner.waitForTimeout(1000);
+  };
+  for (const [state, share] of [["start", 0.3], ["mid", 0.5]] as const)
+    await wipeStill(owner, `wipe--watching-you-opens-${state}`, share, watching, () => openYou(owner));
   // Reduced motion: the owner page opens with no wipe at all.
   const still = await (await newBrowser(browser, baseURL, { persona4: true, reducedMotion: "reduce", storageState: await ownerContext.storageState() })).newPage();
   await fakeUsage(still);
