@@ -55,3 +55,94 @@ Evidence both round-5 judges missed, for this ticket's capture pass: a long memb
 3. Scrolled to its end, the pt-BR roster leaves about 35px blank above Caio with no cue that rows lie above (Opus, optional).
 4. The header avatar popup opens below and left over the roster (`bar--avatar-open.persona4.1920x953`, x28–295 y53–348) rather than out over the stage as §7 Overlays describes (GPT; ticket 08 is closed, so here).
 5. Missing evidence for the holistic pass: the roster scrolled partway; a short timed clip for the ON AIR and reconnect blink cadence and hover easing.
+
+**Handoff (implementer, round 1 ready for the gate).** Branch `p4/10-verify`, from `feat/persona4-theme` at 9ccb949 (still its tip; merged). Not deployed. The gate criterion and `Status:` are left for the orchestrator.
+
+*What was built*
+
+- **Seam 2.** New `test/browser/persona4-portuguese.spec.ts`. It runs Persona 4 in pt-BR on a laptop (1366x768):
+  - five pictures, each 16:9 and unbent, uncovered and clear of the bar;
+  - "sem som" and a cut long name, with the controls touching no caption part, in the grid and focused (the strip's captions too);
+  - "Voltar para a grade", then "Seguir sistema" from the avatar menu brings the baseline copy back with the pictures still 16:9;
+  - a second journey for the bar's ▼ tab: none while every row is in view, shown once the window is 60px shorter.
+
+  `rooms-persona4.spec.ts` now checks the empty stage's standby carries the room's own channel (CH-02 in Late nights).
+
+  The other behaviours the ticket lists were already journeys from tickets 03–09, now all run together:
+  - avatar-menu switch and reload from the first frame (`persona4.spec.ts`);
+  - You as the fourth appearance, and Light and Match system back (`persona4.spec.ts`);
+  - live bilingual copy (`persona4-copy.spec.ts`);
+  - rail collapse (`persona4-bar.spec.ts`);
+  - 16:9 tiles and their controls (`persona4-stage.spec.ts`);
+  - overlays, dialogs and reduced motion (`persona4-overlays.spec.ts`);
+  - the pages (`persona4-pages.spec.ts`).
+- **Perf.** `GRAEAE_PERF_THEME=persona4 pnpm perf` passed: 20 moves, no flash. At `GRAEAE_PERF_RTT=60` it caught a flash Dark never shows, in three of six runs. It came on opening `/owner` or `/you` in a new tab, with loading 523+26ms and skeleton 523+67ms:
+  - The room under the overlay boots first.
+  - Its held-back loading mark and the bar's skeleton start to fade in (opacity 0.06–0.09).
+  - Then the room's view arrives, before the opaque overlay wipes in.
+
+  Fix: the page under an overlay keeps its `.held-back` loading states hidden while covered, under Persona 4 only. Dark's page under stays in sight, dimmed, so Dark keeps them. `SwapLayer` marks a covered view with `data-covered`, and `overlays.css` does the rest. After the fix it ran 5/5 clean at RTT 60, and clean at RTT 0.
+- **Capture.** New shots:
+  - `room--sample-long-ptbr` and `-hover-ptbr`: the `busy-long` sample, "Eduardo Albuquerque Vasconcelos" with "SÓ VÍDEO" on a four-column tile at 1366, and Duda with "SEM SOM".
+  - `room--reconnecting-pill-tick-diamond`: the tick held at its first step. Its square turns 45° a step, so its only two looks are upright, as in `room--reconnecting-pill`, and this diamond. Phases a quarter turn apart came out identical to the pill at rest.
+  - `room--reconnecting-pill-reduced-motion` and `-450ms`: two real-time frames that match, since nothing moves. They are allowlisted in `dupes.ts` with the pill at rest.
+  - `bar--own-paired-partway`: the roster scrolled halfway at 1366, its rows cut whole at both edges, with the ▼ tab.
+  - `you--p4-segment-hover-resting`: a Language segment hovered with the focus nowhere in its row.
+
+  `journeys.capture.ts` now waits for the raise confirm to close before pressing Escape. Once in three runs the confirm, still closing, took the key and the owner page stayed open.
+
+  `shootPhase` and `shootTimed` moved from `bar.capture.ts` to `shoot.ts` so `journeys.capture.ts` can use them. `dupes.ts` allows one new pair, `wipe--owner-opens-start` with `wipe--you-opens-start`: 30% into the wipe neither overlay shows yet. Ticket 08's You shot differed only by the avatar's "You" tooltip still hanging over the stage, which is gone now.
+
+*Routed notes*
+
+- **05, CH stamp width.** Already fixed: the list's channel tile is a fixed 56px (ticket 09) and the owner's is 56×50. Round 1's `rooms--busy` and `rooms--many` show CH 01 to CH 04 at one width, the names in line.
+- **07-1, pill on the sets' rims.** Fixed. Over the budget strip and a grid or a focused share, the lane opens from 31px to 76px while the pill shows, so the pill sits 12px clear of the strip's offset and of the sets' keylines (`stage.css`).
+- **07-2, kind glyph about 24px on wide pictures.** Fixed. 48px on a picture 600px or wider (`@container p4-picture`), 28px under that.
+- **07-3, the quality menu over the next tile.** Not changed. Both judges called it acceptable: the menu is anchored to its chip, and it closes on Escape or a click away.
+- **07-4, pointer and keyboard rows alike.** Fixed:
+  - Pointer is yellow lettering with a 2px underline 5px below, and its diamond is yellow.
+  - Keyboard keeps the yellow bar with ink lettering.
+  - The chosen value's diamond stays chartreuse under the pointer and turns ink on the keyboard's bar.
+  - Evidence: `room--sample-hover-quality-menu` against `-keyboard`. In round 1's first pass the pointer shot still drew the bar: its step pressed Escape, so the chip kept keyboard focus, and Chrome passes `:focus-visible` on to the row the menu then focuses. The step now blurs before the click, as a pointer-only person would have it. A person who tabs to the chip and then clicks it should still see the bar, by the same browser rule; that is left alone.
+- **07 evidence.**
+  - Long name and tags: `room--sample-long-ptbr` and `-hover-ptbr`. Their first shots found a real fault. On a four-column tile at 1366, "SÓ VÍDEO" and "SEM SOM" ran past the ribbon's slanted end, and every name with a tag was cut to its first letter ("D…" for Duda). Now, on a caption under 260px, the nameplate's padding tightens (12px and 18px), and where a tag rides the ribbon the kind keeps only its glyph, as the strip already does. The tags stay inside the ribbon, "Duda" is whole, and Eduardo reads "Ed…" (`stage.css`, Bible §7 Stage, Caption).
+  - Pill tick and reduced motion: above.
+  - The strip's 140ms fade is opacity only. The judges have its two ends (`room--sample-*` against `-hover`), not a mid-frame.
+- **09 (round 1), gear as a bare glyph.** Fixed. The plain page's header gear is a skill tile, as the bar header's are (`plain-nav`, `room.css`).
+- **09-1, three equalizer columns.** Fixed. Narrow windows now shrink it, down to 70% of §4's scale, before any left column is cut, so 1920 and 1366 show all five (`pages.css`, Bible §4).
+- **09-2, generic skeleton.** Fixed. Each loading face carries a faint ink tile where its channel tile will stand.
+- **09-3, upright dashed box.** Fixed. Slanted −12° like every face, with its lettering upright.
+- **09-4, a cut crowd hides its size.** Fixed. An ink "+N" plate after the ellipsis counts who is cut (yellow Chakra 12px; yellow with ink on keyboard focus). `Rooms.svelte` measures it with a Range and a ResizeObserver. It is decoration only: the row's name still lists everyone.
+- **06 (GPT), standby CH-01.** Fixed. The standby carries the room's channel, the ribbon's number, and a journey checks CH-02.
+- **06-1, ▼ with every row in view.** Fixed. The tab now shows only while a row or heading lies past the list's bottom edge; before, the list's bottom padding counted as overflow. Journey added.
+- **06-2, "Party" outline sliver.** Fixed. The whole-row cut counts a heading's 6px outline as part of it.
+- **06-3, pt-BR blank above Caio.** Not changed (optional). The ▼ tab marks rows below; a cue for rows above would be a new element, not polish.
+- **06-4, avatar popup over the roster.** Already right (since ticket 08): in the room it opens to the right, 22px out over the stage, top-aligned (`BarHeader.svelte`). Round 1's `bar--avatar-open.persona4.1920x953` shows it at about x 312–580, clear of the roster.
+- **06-5, evidence.**
+  - Scrolled partway: `bar--own-paired-partway`.
+  - Blink cadence: `bar--blink-now` and `bar--blink-600ms` (half a period apart), and `bar--reduced-motion` with `-1s`.
+- **08-1, Remove's ring on the keyline.** Fixed. 22px of foot under the actions.
+- **08-2, Rename's plate and tooltip past the card.** Fixed. The head is a grid with 26px kept on the right. The tooltips open above the card's top edge, aligned to the button's end, so the plate and the tooltip stay inside its right keyline (`owner--p4-rooms-rename-focus`).
+- **08-3, Copy-link tooltip over the address.** Fixed. Above, end-aligned, clear of the well (`owner--p4-rooms-copy-hover`).
+- **08-4, address well wrapping mid-code.** Fixed. The well has its own row at the card's full width.
+- **08-5, Remove's hover contrast.** Fixed. An 8% red tint with `#A80000` lettering: 6.03:1 measured on `confirm--p4-remove-hover.persona4.1366x768`.
+- **08-6, condensed "Convites".** Fixed. The pt-BR current label is 58px (46px at 1366 or less), so it is squeezed less across.
+- **08-7, evidence.**
+  - `you--p4-segment-hover-resting` (new).
+  - The avatar menu by pointer in pt is `avatar-menu--p4-pointer-pt`. Ticket 08's shot showed the keyboard bar on Claro for the same reason as 07-4's quality menu: the avatar kept keyboard focus from an Escape before the click. The step now blurs first, so the shot shows the pointer's underline.
+  - Entrance timing: the `wipe--*` stills at 30/50/70%. There is no clip.
+
+*Results*
+
+- `pnpm typecheck` and `pnpm lint` (with the locator check) are clean.
+- `pnpm test` on the final code: 604 Vitest tests in 42 files, and 115 Playwright tests (journeys and loopback), all passed.
+- `pnpm perf` with Persona 4: 20 moves, no flash, at RTT 0 and RTT 60.
+- Capture round 1: `~/.t3/persona4-work/10/round-1/`, Dark beside Persona 4, at 1920x953 and 1366x768, en and pt-BR. It has `index.html` grouped by surface and `zoom/` crops of each polished region. `pnpm pixels dupes` is clean.
+
+*Decisions for the judges*
+
+- Light is not shot. No change in this ticket touches Light, and the journeys check it comes back as before.
+- The "+N" count is Persona 4 only. Dark and Light keep the plain ellipsis.
+- The covered page's hidden loading states are Persona 4 only (see Perf).
+
+Bible: §4 (the equalizer), §7 Stage (the glyph, the narrow caption with a tag, the pill lane, the quality menu rows, the standby's channel), §7 Room (the ▼ tab, the heading's cut), §7 Pages and marks (the count, the dead channel, the loading tiles, the gear), and §7 Overlays ("Polish (ticket 10)": the inspector's head, tooltips and foot, Remove's hover, the pt-BR nav, the page under).
