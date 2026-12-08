@@ -26,7 +26,7 @@ async function openRoom(browser: Browser, baseURL: string | undefined, variant: 
 
 test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
   const busy = await openRoom(browser, baseURL, "busy");
-  await shoot(busy, "bar--busy");
+  // At rest it is samples.capture.ts's room--sample-busy; this script shoots its hovers and focus.
 
   // Under the pointer: a present member's row, a share toggle, the filled share button.
   const bar = busy.getByRole("complementary", { name: "People" });
@@ -76,7 +76,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
 
   // Following Caio: the slash selection on his row, and a share toggle under the pointer.
   const one = await openRoom(browser, baseURL, "one");
-  await shoot(one, "bar--followed");
+  // At rest it is room--sample-one (samples.capture.ts).
   await shoot(one, "bar--hover-toggle", { redo: (page) => page.getByRole("button", { name: "Watch Bia's screen" }).hover() });
   await shoot(one, "bar--hover-followed", { redo: (page) => page.getByRole("button", { name: "Caio", exact: true }).hover() });
   await shoot(one, "bar--focus-followed", {
@@ -90,7 +90,7 @@ test("the bar and the rail, with pictures", async ({ browser, baseURL }) => {
 
   // Duda reconnecting, Edu and Fê not here.
   const plain = await openRoom(browser, baseURL, "");
-  await shoot(plain, "bar--reconnecting-absent");
+  // At rest it is room--sample-three (samples.capture.ts); this script folds it into the rail.
 
   // Folded into the rail.
   await plain.getByRole("button", { name: "Hide the bar" }).click();
