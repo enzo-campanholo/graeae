@@ -181,6 +181,7 @@ test("a 40-character unbroken name keeps both buttons inside the removal confirm
   await expect(dialog).toBeVisible();
   const dialogBox = (await dialog.boundingBox())!;
   expect(dialogBox.width).toBeLessThanOrEqual(441);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   for (const button of [
     dialog.getByRole("button", { name: "Cancel" }),
     dialog.getByRole("button", { name: `Remove ${longName}`, exact: true }),
