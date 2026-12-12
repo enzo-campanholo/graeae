@@ -18,7 +18,8 @@
 # After changing one of those, `rm -rf dist` before the next check.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exec pnpm exec vite build --mode fake-media
+# Only in a checkout of its own: a copy inside another repository may be ignored by it.
+[ "$(git rev-parse --show-toplevel 2>/dev/null)" = "$(pwd -P)" ] || exec pnpm exec vite build --mode fake-media
 made=(dist/client/.fake-media-inputs dist/graeae/.fake-media-inputs)
 preview=.wrangler/deploy/config.json
 

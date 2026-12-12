@@ -42,6 +42,8 @@ if [ ! -s "$env" ]; then
     fi
     mv "$env.$$" "$env"
   fi
+  # Let go of the lock before the command runs, so what it starts does not hold it.
+  if [ -n "${lock:-}" ]; then exec {lock}>&-; fi
 fi
 # As in nix-shell, the environment makes a temporary directory (TMPDIR); it goes when
 # the command ends. The command runs in a subshell, so one that ends in `exec` still
