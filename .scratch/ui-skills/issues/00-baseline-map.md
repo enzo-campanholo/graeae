@@ -1,7 +1,7 @@
 # The map: the whole UI as it is, reviewed once
 
 Type: research
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Spec: ../spec.md
 
@@ -22,3 +22,13 @@ The orchestrator merges the two into `.scratch/ui-skills/map/map.md`, one sectio
 skill, which each later ticket takes its findings from.
 
 ## Comments
+
+### Handoff (orchestrator, 12 December 2026)
+
+Opus (36 findings, 7 high) and Gemini 4 Neon (34 findings, 12 high) each reviewed the whole UI on
+`main` at 85cfe11 from the code and the 180 `p0-baseline` captures, both verdict Block:
+`map/opus.md`, `map/neon.md`. An Opus merge, which rechecked doubtful claims against the code
+and recomputed contrast from `app.css`, wrote `map/map.md`: 67 findings (M1 to M67) filed under
+the phase that fixes each, 7 direction proposals (D1 to D6 accepted, D7 rejected; see the spec),
+15 strengths that must not regress, 12 checks that need a browser with the phase that runs them,
+and 10 dropped claims with why. Nothing in the app changed.

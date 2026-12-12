@@ -72,7 +72,25 @@ A phase merges only when all of these hold. It is fixed or reverted otherwise; n
 
 ## Direction changes
 
-None yet.
+Accepted by the orchestrator from the map's proposals (`map/map.md`, "Direction proposals"),
+under the owner's leave for the direction to evolve. The identity holds: greys for every surface
+and word, one eye colour that means watching.
+
+- D1 (phase 01, also 06): watched share icons get a second, non-colour cue, the lit shortcut's
+  raised-2 pill; the eye stays on the glyph alone.
+- D2 (01): inputs get a 1px ring and unchecked checkboxes a 1.5px ring, in `--dim`, so a field is
+  visible (WCAG 1.4.11). "Tone Not Lines" in DESIGN.md is amended to allow control edges.
+- D3 (01): controls on raised-2 get a hover step, a mix of raised-2 toward fg, not a fourth
+  named surface grey.
+- D4 (06): `--lift` per theme (softer in light), lift on the tile pill, a transparent border for
+  forced colours; a dark-theme ring (≤8% white) only where captures show an edge lost.
+- D5 (06): concentric nested radii (owner panel 20px outside a 12px inside, and so on); a 10%
+  inset outline on pictures and previews in both themes.
+- D6 (06): errors carry an fg `circle-alert` icon and soft text, so they differ from hints by
+  shape, not by spending red.
+- Rejected: D7, a 0.96 press scale on every button. Press states stay tonal.
+
+Each phase that makes one of these records the capture labels to compare here, beside it.
 
 ## Side findings
 
