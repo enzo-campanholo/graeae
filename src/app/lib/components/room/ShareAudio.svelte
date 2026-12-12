@@ -46,7 +46,7 @@
     label={muted ? t().room.stage.audio.unmute(name, kind) : t().room.stage.audio.mute(name, kind)}
     {size}
     side="bottom"
-    class={muted ? "text-dim" : undefined}
+    class={muted ? "text-dim hover:bg-raised-2" : "hover:bg-raised-2"}
     onclick={() => onmute(!muted)}
   >
     {#if muted}<VolumeOff />{:else if volume === 0}<Volume />{:else if volume < 50}<Volume1 />{:else}<Volume2 />{/if}
@@ -69,7 +69,7 @@
         label={only ? t().room.stage.audio.hearEvery : t().room.stage.audio.hearOnly(name, kind)}
         {size}
         side="bottom"
-        class={only ? "bg-raised-2 text-fg hover:bg-raised-2" : undefined}
+        class={only ? "bg-raised-2 text-fg hover:bg-raised-2-hover" : "hover:bg-raised-2"}
         onclick={ononly}
       >
         <Headphones />
@@ -79,7 +79,7 @@
 </div>
 
 <style>
-  /* A 4px pill track on raised-2 filled in soft up to the volume, with a 14px knob, in a
+  /* A 4px pill track in the track grey, filled in soft up to the volume, with a 14px knob, in a
      target as high as an icon button (`--control-sm`). Muted, the fill and the knob go
      dim, which still reads over a bright picture. */
   .volume {
@@ -105,7 +105,7 @@
   .volume::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 9999px;
-    background: linear-gradient(to right, var(--fill) var(--level), var(--raised-2) var(--level));
+    background: linear-gradient(to right, var(--fill) var(--level), var(--track) var(--level));
   }
   .volume::-webkit-slider-thumb {
     appearance: none;
@@ -123,7 +123,7 @@
   .volume::-moz-range-track {
     height: 4px;
     border-radius: 9999px;
-    background: var(--raised-2);
+    background: var(--track);
   }
   .volume::-moz-range-progress {
     height: 4px;

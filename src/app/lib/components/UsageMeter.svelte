@@ -16,7 +16,7 @@
     <span class="text-soft tabular-nums">{gigabytes(used)} <span class="text-dim">{t().owner.meter.of(gigabytes(budget))}</span></span>
   </div>
   <div
-    class="bg-raised-2 h-1 overflow-hidden rounded-full"
+    class="bg-track h-1 overflow-hidden rounded-full"
     role="meter"
     aria-label={t().owner.meter.ariaLabel}
     aria-valuemin={0}

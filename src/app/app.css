@@ -17,16 +17,19 @@
   --stage: #ffffff; /* the inset panel: the stage, the owner page's content */
   --raised: #e9e9eb; /* a hovered or chosen row, a secondary button, an input */
   --raised-2: #dcdcdf; /* an avatar, a tooltip, a pressed control */
+  /* A control that already rests on raised-2, under the pointer: a state, not a fourth surface. */
+  --raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%);
   --fg: #0b0b0c; /* names, headings, values */
   --soft: #3a3a3f; /* secondary text */
-  --muted-text: #55555c; /* labels, captions */
-  --dim: #65656c; /* members not here, counts */
-  --faint: #8a8a91; /* icons of shares you are not watching, and the watch shortcuts not lit */
+  --muted-text: #4f4f56; /* labels, captions, placeholders */
+  --dim: #5f5f66; /* members not here, counts; a field's edge and the focus ring */
+  --faint: #7a7a81; /* icons of shares you are not watching, and the watch shortcuts not lit */
+  --track: #bfbfc3; /* the empty part of a meter or a volume */
   --primary-fill: #0b0b0c; /* the one filled button */
   --primary-text: #f4f4f5;
-  --eye: #0a7f8b;
-  --stop: #a02421;
-  --warn: #a15c00;
+  --eye: #00717d;
+  --stop: #9b1f1d;
+  --warn: #985400;
   --letterbox: #0b0b0c; /* behind a share's picture, in either mode */
   --mark-dot: #d4d4d8; /* the mark's two unlit sisters */
   --selection: color-mix(in srgb, var(--fg) 14%, transparent);
@@ -38,20 +41,42 @@
   --stage: #111113;
   --raised: #18181b;
   --raised-2: #232326;
+  --raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%);
   --fg: #ececee;
   --soft: #b9b9bf;
-  --muted-text: #8e8e95;
-  --dim: #808087;
-  --faint: #6b6b72;
+  --muted-text: #9a9aa1;
+  --dim: #8b8b92;
+  --faint: #717178;
+  --track: #3a3a3f;
   --primary-fill: #ececee;
   --primary-text: #0b0b0c;
   --eye: #62d2de;
-  --stop: #f26d6d;
+  --stop: #f87372;
   --warn: #f0b45a;
   --letterbox: #050506;
   --mark-dot: #2e2e33;
   --selection: color-mix(in srgb, var(--fg) 22%, transparent);
   color-scheme: dark;
+}
+
+/*
+ * More contrast, asked for by the system: the quieter greys move about 0.1 of OKLCH
+ * lightness further from the surfaces, each theme its own way, so labels, counts, faint
+ * icons, fields' edges and the focus ring all stand out more. The order of the greys stays.
+ */
+@media (prefers-contrast: more) {
+  :root:not(.dark) {
+    --soft: #28282d;
+    --muted-text: #323239;
+    --dim: #3f3f45;
+    --faint: #57575e;
+  }
+  .dark {
+    --soft: #d0d0d6;
+    --muted-text: #bdbdc4;
+    --dim: #b0b0b7;
+    --faint: #97979f;
+  }
 }
 
 /*
@@ -131,6 +156,8 @@
   --border: var(--raised-2);
   --input: var(--raised);
   --ring: var(--dim);
+  /* A field's and an unticked box's edge: what tone alone cannot show is a control at 3:1. */
+  --edge: var(--dim);
   --radius: 6px;
   /* The system's one shadow, the tooltip's soft drop: it lifts what floats off what it covers. */
   --lift: 0 4px 16px -4px rgb(0 0 0 / 0.4);
@@ -186,10 +213,13 @@
   --color-stage: var(--stage);
   --color-raised: var(--raised);
   --color-raised-2: var(--raised-2);
+  --color-raised-2-hover: var(--raised-2-hover);
   --color-fg: var(--fg);
   --color-soft: var(--soft);
   --color-dim: var(--dim);
   --color-faint: var(--faint);
+  --color-track: var(--track);
+  --color-edge: var(--edge);
   --color-eye: var(--eye);
   --color-stop: var(--stop);
   --color-warn: var(--warn);

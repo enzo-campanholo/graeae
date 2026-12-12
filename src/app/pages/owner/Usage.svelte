@@ -124,7 +124,7 @@
         <div class="relative">
           <!-- The fill is the month so far; the faint stretch beyond it, where the month is heading. -->
           <div
-            class="bg-raised-2 relative h-1 overflow-hidden rounded-full"
+            class="bg-track relative h-1 overflow-hidden rounded-full"
             role="meter"
             aria-label={t().owner.meter.ariaLabel}
             aria-valuemin={0}
@@ -133,7 +133,7 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["absolute inset-y-0 left-0 rounded-full opacity-30", runsOut ? "bg-warn" : "bg-soft"]}
+              class={["absolute inset-y-0 left-0 rounded-full opacity-50", runsOut ? "bg-warn" : "bg-soft"]}
               style:width="{projectedShare * 100}%"
             ></div>
             <div
@@ -192,13 +192,13 @@
               value={budgetShown}
               aria-invalid={budgetProblem === "invalid" ? true : undefined}
               aria-describedby="usage-budget-cost"
-              class="bg-raised-2 w-28 [appearance:textfield] text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-28 [appearance:textfield] text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 budgetDraft = event.currentTarget.value;
                 budgetProblem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={budgetDraft === null || budgetSaving}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={budgetDraft === null || budgetSaving}>{t().common.save}</Button>
             <!-- The dollar equivalent of what is typed, beside it. -->
             <p id="usage-budget-cost" class="text-soft ml-3 text-xs tabular-nums" aria-live="polite">
               {#if budgetTyped === null}
@@ -248,13 +248,13 @@
               step={1}
               value={shown}
               aria-invalid={problem === "invalid" ? true : undefined}
-              class="bg-raised-2 w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 draft = event.currentTarget.value;
                 problem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2" disabled={draft === null || saving}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={draft === null || saving}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">

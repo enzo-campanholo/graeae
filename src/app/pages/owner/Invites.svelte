@@ -169,7 +169,7 @@
               placeholder={t().owner.invites.namePlaceholder}
               autocomplete="off"
               spellcheck={false}
-              class="bg-raised-2"
+              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
               oninput={() => (failed = false)}
             />
           </label>
@@ -225,7 +225,7 @@
           <p class="font-medium">{andList(chosen.rooms.map((room) => room.name))}</p>
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
-          <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(chosen)}>
+          <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(chosen)}>
             {#if justCopied === chosen.code}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
           </Button>
           <Button variant="destructive" onclick={() => cancel(chosen)}>{t().owner.people.cancelInvite}</Button>

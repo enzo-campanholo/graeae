@@ -48,7 +48,7 @@ export default function contactSheet() {
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   figure { margin: 0; }
   img { width: 100%; display: block; border-radius: 6px; }
-  figcaption { margin-top: 6px; color: #8e8e95; font-size: 12px; word-break: break-all; }
+  figcaption { margin-top: 6px; color: #9a9aa1; font-size: 12px; word-break: break-all; }
 </style>
 <h1>graeae captures: ${LABEL}${before ? ` against ${against}` : ""}</h1>
 <p>${shots.length} shots, taken by <code>pnpm capture</code> on the fakes.</p>

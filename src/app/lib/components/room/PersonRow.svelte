@@ -53,7 +53,7 @@
     <span class="truncate">{name}</span>
   </div>
 {:else if you}
-  <div class="text-soft hover:bg-raised flex h-row items-center rounded-md pr-0.5 transition-colors duration-150">
+  <div class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-150">
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
     <a
       href="/you"
@@ -73,7 +73,8 @@
 {:else}
   <div
     class={[
-      "group flex h-row items-center rounded-md pr-0.5 transition-colors duration-150",
+      // 2px between a member's share icons, so two watched pills read as two.
+      "group flex h-row items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-150",
       followed ? "bg-raised text-fg" : "text-soft hover:bg-raised hover:text-fg",
     ]}
   >
@@ -102,7 +103,7 @@
     size="icon-xs"
     side="right"
     pressed={share.watched}
-    class={[share.watched ? "text-eye hover:text-eye" : "text-faint", share.reconnecting && "share-reconnecting"].filter(Boolean).join(" ")}
+    class={[share.watched ? "bg-raised-2 text-eye hover:bg-raised-2-hover hover:text-eye" : "text-faint", share.reconnecting && "share-reconnecting"].filter(Boolean).join(" ")}
     onclick={(event) => {
       // A double-click is one click: its second would take the share straight off again.
       if (event.detail < 2) ontoggle?.(kind);

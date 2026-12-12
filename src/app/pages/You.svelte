@@ -242,11 +242,11 @@
                 </span>
               </span>
               {#if asking}
-                <Button variant="ghost" size="sm" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
+                <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
                 <Button
                   variant="destructive"
                   size="sm"
-                  class="bg-stop/14 text-stop"
+                  class="bg-stop/14 text-stop hover:bg-stop/22"
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >
@@ -295,7 +295,7 @@
               <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().you.devices.linkLabel}>
                 {linkTo(invite)}
               </p>
-              <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2 w-fit min-w-28" onclick={copyAgain}>
+              <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover w-fit min-w-28" onclick={copyAgain}>
                 {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copy}{/if}
               </Button>
             {/if}

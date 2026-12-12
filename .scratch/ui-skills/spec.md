@@ -78,10 +78,31 @@ and word, one eye colour that means watching.
 
 - D1 (phase 01, also 06): watched share icons get a second, non-colour cue, the lit shortcut's
   raised-2 pill; the eye stays on the glyph alone.
+  **Made in 01.** `room/PersonRow.svelte`: a watched icon rests `bg-raised-2 text-eye`, hovering
+  to `raised-2-hover`. Why: in light, eye and faint were 1.39:1 apart by luminance (1.11:1 once
+  faint darkened for M3), so colour alone could not carry watching (WCAG 1.4.1). With it, the
+  light eye moves from `#0a7f8b` to `#00717d` (same hue, OKLCH L .50), so it holds 3:1 on the
+  pill (4.19:1; 3.71:1 hovered) and keeps the luminance gap it had from faint (1.35:1). The
+  favicon and README icon take the same value. Surfaces: the room's bar, the mark, the favicon.
+  Compare `room--sample-busy.*`, `room--everything.*` in `p1-colors` against `p0-baseline`.
 - D2 (01): inputs get a 1px ring and unchecked checkboxes a 1.5px ring, in `--dim`, so a field is
   visible (WCAG 1.4.11). "Tone Not Lines" in DESIGN.md is amended to allow control edges.
+  **Made in 01**, through a role token `--edge` (pointing at `--dim`): `inset-ring inset-ring-edge`
+  on `ui/input`, `inset-ring-[1.5px] inset-ring-edge` on `ui/checkbox` (fg when ticked).
+  Placeholders move from dim to muted-text, which holds 4.5:1 on every fill an input takes.
+  Why: a field was 1.06:1 (dark) to 1.21:1 (light) against what holds it, and an unticked box
+  1.00:1 on a hovered inspector row. Edge on every surface: 3.94:1 or more. Surfaces: You (name),
+  owner Invites, Rooms, People, Usage. Compare `you--*`, `owner--*` in `p1-colors` against
+  `p0-baseline`.
 - D3 (01): controls on raised-2 get a hover step, a mix of raised-2 toward fg, not a fourth
   named surface grey.
+  **Made in 01**: `--raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%)` per theme
+  (resolves to #2f2f32 dark, #cfcfd2 light: the same 1.13 to 1.18:1 step as raised to raised-2).
+  Used by the lit shortcuts, a watched share icon, "Hear only" while on, the inspector's inputs
+  and secondary buttons, the foot panel's action and You's Copy. Ghost buttons on a raised
+  surface (a confirm, the tile's pill) hover to raised-2 instead of raised, which showed nothing.
+  Surfaces: room bar, tile pill, owner inspector, You. Hover states are not in the captures; the
+  computed pairs are in ticket 01's handoff.
 - D4 (06): `--lift` per theme (softer in light), lift on the tile pill, a transparent border for
   forced colours; a dark-theme ring (≤8% white) only where captures show an edge lost.
 - D5 (06): concentric nested radii (owner panel 20px outside a 12px inside, and so on); a 10%

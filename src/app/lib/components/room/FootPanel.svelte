@@ -67,7 +67,7 @@
   </div>
   <div class="flex flex-wrap items-center justify-end gap-1.5">
     <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={oncancel}>{t().common.cancel}</Button>
-    <Button bind:ref={go} variant="secondary" size="sm" class="bg-raised-2 text-fg" onclick={oncontinue}>
+    <Button bind:ref={go} variant="secondary" size="sm" class="bg-raised-2 text-fg hover:bg-raised-2-hover" onclick={oncontinue}>
       {action}
     </Button>
   </div>

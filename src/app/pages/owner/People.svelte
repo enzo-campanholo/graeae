@@ -324,7 +324,8 @@
                 <li
                   class={[
                     "flex h-item-row items-center gap-3 rounded-md pr-1 pl-2 transition-colors duration-150",
-                    asking ? "bg-raised-2" : "hover:bg-raised-2",
+                    // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
+                    asking ? "" : "hover:bg-raised-2",
                   ]}
                   aria-label={label}
                 >
@@ -341,11 +342,11 @@
                     </span>
                   </span>
                   {#if asking}
-                    <Button variant="ghost" size="sm" class="hover:bg-raised" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
+                    <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
                     <Button
                       variant="destructive"
                       size="sm"
-                      class="bg-stop/14 text-stop"
+                      class="bg-stop/14 text-stop hover:bg-stop/22"
                       disabled={forgetting === device.id}
                       onclick={() => forget(entry, device)}
                     >
@@ -383,7 +384,7 @@
                   {linkTo(invite)}
                 </p>
                 <div class="flex items-center gap-1.5">
-                  <Button variant="secondary" class="bg-raised-2 min-w-28" onclick={() => copyAgain(invite)}>
+                  <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(invite)}>
                     {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{done ? t().common.copyAgain : t().common.copy}{/if}
                   </Button>
                   <IconButton label={t().owner.people.cancelInvite} variant="destructive" onclick={() => cancelInvite(entry, invite)}>
@@ -395,7 +396,7 @@
 
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
-                <Button variant="secondary" class="bg-raised-2" disabled={inviting} onclick={() => letBackIn(entry)}>
+                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={inviting} onclick={() => letBackIn(entry)}>
                   <KeyRound />{t().owner.people.letBackIn}
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>

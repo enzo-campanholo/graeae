@@ -270,7 +270,7 @@
               placeholder={t().owner.rooms.namePlaceholder}
               autocomplete="off"
               spellcheck={false}
-              class="bg-raised-2"
+              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
               oninput={() => (createFailed = false)}
             />
           </label>
@@ -296,14 +296,14 @@
                 aria-label={t().owner.rooms.roomName}
                 autocomplete="off"
                 spellcheck={false}
-                class="bg-raised-2 flex-1"
+                class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover flex-1"
                 onkeydown={onRenameKeydown}
                 oninput={() => renaming && (renaming.failed = false)}
               />
               <Button
                 type="submit"
                 variant="secondary"
-                class="bg-raised-2"
+                class="bg-raised-2 hover:bg-raised-2-hover"
                 disabled={renaming.name.trim() === "" || renaming.saving}
               >
                 {t().common.save}

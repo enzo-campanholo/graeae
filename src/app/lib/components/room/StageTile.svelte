@@ -113,20 +113,21 @@
         <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
-        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" onclick={onfocus}><LayoutPanelTop /></IconButton>
+        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onfocus}><LayoutPanelTop /></IconButton>
       {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" onclick={onunfocus}><LayoutGrid /></IconButton>
+        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" class="hover:bg-raised-2" onclick={onunfocus}><LayoutGrid /></IconButton>
       {/if}
       <IconButton
         label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
         {size}
         side="bottom"
+        class="hover:bg-raised-2"
         onclick={toggleFullscreen}
       >
         {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
       </IconButton>
       {#if onstop}
-        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" onclick={onstop}><EyeOff /></IconButton>
+        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onstop}><EyeOff /></IconButton>
       {/if}
     </div>
   </div>

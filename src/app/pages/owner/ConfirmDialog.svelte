@@ -45,7 +45,7 @@
       <div class="flex justify-end gap-1.5">
         <AlertDialog.Cancel>
           {#snippet child({ props })}
-            <Button {...props} variant="ghost" disabled={busy}>{t().common.cancel}</Button>
+            <Button {...props} variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
           {/snippet}
         </AlertDialog.Cancel>
         {#if destructive}
