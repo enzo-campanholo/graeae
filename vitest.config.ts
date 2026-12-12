@@ -8,7 +8,8 @@ export default defineConfig({
   // Seam 1 runs on the fake media server, which the tests read and steer.
   define: { __GRAEAE_FAKE_MEDIA__: "true", __GRAEAE_BUILD__: JSON.stringify("test") },
   plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
-  // Two at a time, to leave the machine room for other work. Seam 2 (test/browser) runs
-  // under Playwright instead.
-  test: { include: ["test/**/*.test.ts"], maxWorkers: 2 },
+  // Three at a time: about 950 MB with workerd, against 830 MB for two and no faster at
+  // four (docs/research/faster-checks.md), well under what the browser journeys take next.
+  // Seam 2 (test/browser) runs under Playwright instead.
+  test: { include: ["test/**/*.test.ts"], maxWorkers: 3 },
 });
