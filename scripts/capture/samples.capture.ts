@@ -1,5 +1,5 @@
 // The room and the plain pages with the made-up data of `?sample`, whose shares draw
-// pictures, under `vite dev --mode fake-media`. See capture.config.ts.
+// pictures, in the fake-media build. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
 import { shoot } from "./shoot.ts";

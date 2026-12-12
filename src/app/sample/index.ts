@@ -1,8 +1,8 @@
-// What `$sample` resolves to under `pnpm dev`: the sample, when the address carries
-// `?sample`. `?sample=one` follows Caio, whose one share fills the stage, `?sample=none`
-// watches nothing, and `?sample=busy` watches seven shares. Each is a state the room can
-// really be in: only members here share, and a followed member's shares are all that is
-// watched.
+// What `$sample` resolves to under `pnpm dev` and in the fake-media build: the sample,
+// when the address carries `?sample`. `?sample=one` follows Caio, whose one share fills
+// the stage, `?sample=none` watches nothing, and `?sample=busy` watches seven shares.
+// Each is a state the room can really be in: only members here share, and a followed
+// member's shares are all that is watched.
 
 import SampleScene from "./SampleScene.svelte";
 import type { Sample, SampleModule, SampleShare } from "./types.ts";

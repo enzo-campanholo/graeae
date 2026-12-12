@@ -1,12 +1,13 @@
 // `pnpm capture`: screenshots of every surface and state a design pass looks at, taken the
 // same way each time, so a pass can compare before and after. Not a test: it checks only
 // what it needs to reach each state, and `pnpm test` never runs it. Everything runs on the
-// fakes, on two local servers that start empty:
+// fakes: the fake-media build under `vite preview`, as Seam 2 runs it, on an instance that
+// starts empty. Two projects share it:
 //
-// - "samples": `vite dev --mode fake-media` with `?sample`, whose made-up shares draw
-//   pictures, for the room as it looks with colour in it (see `src/app/sample/`).
-// - "journeys": the fake-media build under `vite preview`, as Seam 2 runs it, driven
-//   through real journeys for the states the samples do not have: the owner page's
+// - "samples": the pages with `?sample`, whose made-up shares draw pictures, for the room
+//   as it looks with colour in it (see `src/app/sample/`). A sample asks the instance
+//   nothing, from a browser it does not know, so the journeys find it empty.
+// - "journeys": real journeys for the states the samples do not have: the owner page's
 //   sections and confirms, the sharer's notes, the hand-over, the reconnecting states
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
 //
@@ -19,11 +20,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 import { SECRETS } from "../../test/browser/app.ts";
 
-process.env.GRAEAE_CAPTURE_SAMPLES_PORT ??= String(await freePort());
-process.env.GRAEAE_CAPTURE_JOURNEYS_PORT ??= String(await freePort());
-const samples = Number(process.env.GRAEAE_CAPTURE_SAMPLES_PORT);
-const journeys = Number(process.env.GRAEAE_CAPTURE_JOURNEYS_PORT);
-// The servers run from the repo root, not from this folder, which is Playwright's default.
+process.env.GRAEAE_CAPTURE_PORT ??= String(await freePort());
+const port = Number(process.env.GRAEAE_CAPTURE_PORT);
+// The server runs from the repo root, not from this folder, which is Playwright's default.
 const ROOT_DIR = fileURLToPath(new URL("../..", import.meta.url));
 
 export default defineConfig({
@@ -36,43 +35,25 @@ export default defineConfig({
   globalTeardown: "./contact-sheet.ts",
   timeout: 300_000,
   use: {
+    baseURL: `http://localhost:${port}`,
     headless: true,
     locale: "en-US",
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
     trace: "retain-on-failure",
   },
   projects: [
-    {
-      name: "samples",
-      testMatch: "samples.capture.ts",
-      use: { browserName: "chromium", baseURL: `http://localhost:${samples}` },
-    },
-    {
-      name: "journeys",
-      testMatch: "journeys.capture.ts",
-      use: { browserName: "chromium", baseURL: `http://localhost:${journeys}` },
-    },
+    { name: "samples", testMatch: "samples.capture.ts", use: { browserName: "chromium" } },
+    { name: "journeys", testMatch: "journeys.capture.ts", use: { browserName: "chromium" } },
   ],
-  webServer: [
-    {
-      command: `pnpm exec vite dev --mode fake-media --port ${samples} --strictPort`,
-      port: samples,
-      cwd: ROOT_DIR,
-      reuseExistingServer: false,
-      env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    },
-    {
-      command: `pnpm exec vite preview --port ${journeys} --strictPort`,
-      port: journeys,
-      cwd: ROOT_DIR,
-      reuseExistingServer: false,
-      env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },
-      stdout: "ignore",
-      stderr: "pipe",
-    },
-  ],
+  webServer: {
+    command: `pnpm exec vite preview --port ${port} --strictPort`,
+    port,
+    cwd: ROOT_DIR,
+    reuseExistingServer: false,
+    env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },
+    stdout: "ignore",
+    stderr: "pipe",
+  },
 });
 
 function freePort(): Promise<number> {
