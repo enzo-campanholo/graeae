@@ -13,4 +13,4 @@ code=$(printf '%s\n' "$staged" | grep -v -E '^(\.scratch|docs)/|\.md$' || true)
 [ -z "$code" ] && exit 0
 
 check='pnpm typecheck && pnpm lint'
-if command -v pnpm >/dev/null && command -v node >/dev/null; then bash -c "$check"; else nix-shell --run "$check"; fi
+if command -v pnpm >/dev/null && command -v node >/dev/null; then bash -c "$check"; else bash scripts/shell.sh "$check"; fi

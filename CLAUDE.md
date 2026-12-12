@@ -20,7 +20,7 @@ Findings go in `docs/research/<topic>.md`. See `docs/research/README.md`.
 
 ## Working in the repo
 
-Node, pnpm and `GRAEAE_CHROMIUM` (the Chromium any Playwright script launches, as `executablePath`) come from `shell.nix`: run commands as `nix-shell --run '<command>'`. The shell outside it has `git`, `rg`, `jq`, `curl` and `flock` but no `node`, `python3` or `perl`, so edit files with the Edit tool.
+Node, pnpm and `GRAEAE_CHROMIUM` (the Chromium any Playwright script launches, as `executablePath`) come from `shell.nix`: run commands as `bash scripts/shell.sh '<command>'`, which is `nix-shell --run '<command>'` from a cached copy of the environment (60 ms and a few MB a start instead of nix-shell's 1–2 s and 280 MB; the script says how the copy is kept). The shell outside it has `git`, `rg`, `jq`, `curl` and `flock` but no `node`, `python3` or `perl`, so edit files with the Edit tool.
 
 - `pnpm dev`: the whole app locally (Worker, Durable Object and front end), on the real media server, so sharing needs real secrets in `.dev.vars`. `pnpm dev:fake-media` runs it on the fakes instead.
 - `pnpm test`: builds the front end with `--mode fake-media`, runs the tests in the Workers runtime (Vitest), then the browser journeys and the media client's loopback (Playwright, `test/loopback`: the real media client in Chromium against a stand-in media server); a report gives both counts and the exit status. Once a build exists, `pnpm exec vitest run <file>` runs one file and `pnpm exec playwright test <file> -g <name>` one journey. Every test runs on the fakes; nothing automated may call Cloudflare. The pre-push hook runs it.
