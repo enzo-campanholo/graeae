@@ -8,6 +8,8 @@ import { andList } from "$lib/words.js";
 
 export interface Removal {
   title: string;
+  /** The confirm's button: the action and who it is done to. */
+  action: string;
   lines: string[];
 }
 
@@ -24,6 +26,7 @@ export function removalFromRoom(person: MemberEntry, address: string, rooms: rea
   const keeps = person.rooms.filter((other) => other !== address).map((other) => roomName(rooms, other));
   return {
     title: copy.fromRoomTitle(name, room),
+    action: copy.action(name),
     lines: [
       ...(person.present.includes(address)
         ? [copy.inRoomNow(name, room), sharingLine(person, rooms, address)]
@@ -40,6 +43,7 @@ export function removalFromInstance(person: MemberEntry, rooms: readonly RoomSum
   const named = (addresses: readonly string[]) => andList(addresses.map((address) => roomName(rooms, address)));
   return {
     title: copy.fromInstanceTitle(name),
+    action: copy.action(name),
     lines: [
       ...(person.present.length > 0
         ? [copy.inRoomsNow(name, named(person.present)), sharingLine(person, rooms)]

@@ -167,7 +167,7 @@ test("the owner's meter shows what members have watched, members see nothing of 
   await admin.getByRole("form", { name: "Reset day" }).getByRole("spinbutton").fill("32");
   await admin.getByRole("form", { name: "Reset day" }).getByRole("button", { name: "Save" }).click();
   await expect(admin.getByRole("form", { name: "Reset day" }).getByRole("alert")).toHaveText(
-    "Pick a day from 1 to 31.",
+    "Enter a day from 1 to 31.",
   );
 
   // Back to the 1st for the journeys after this one.

@@ -29,6 +29,19 @@ async function newBrowser(browser: Browser, baseURL: string | undefined): Promis
   return context;
 }
 
+/**
+ * A new tab of `context` whose browser asks for Brazilian Portuguese, beside its English
+ * tabs, so the journey's English steps go on as before.
+ */
+async function inPortuguese(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "languages", { get: () => ["pt-BR", "pt"] });
+    Object.defineProperty(Navigator.prototype, "language", { get: () => "pt-BR" });
+  });
+  return page;
+}
+
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 const hereOf = (page: Page) => page.getByRole("region", { name: "Here", exact: true });
 
@@ -132,7 +145,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shareWebcam(duda);
   await join("Eli");
   // The empty stage offers each live share.
-  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda's webcam" })).toBeVisible();
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Duda, webcam" })).toBeVisible();
   await shoot(owner, "room--choices");
 
   // The owner's first screen share asks first.
@@ -165,13 +178,13 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   // Focused, with the strip, and the strip's smaller pill.
   await biaScreen.hover();
   await stage.getByRole("button", { name: "Focus Bia's screen" }).click();
-  await expect(stage.getByRole("button", { name: "Back to the grid" })).toBeAttached();
+  await expect(stage.getByRole("button", { name: "Show every share" })).toBeAttached();
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--focus");
   const stripTile = stage.getByRole("figure").last();
   await shoot(owner, "room--focus-strip-hover", { redo: () => stripTile.hover() });
   await stage.getByRole("figure").first().hover();
-  await stage.getByRole("button", { name: "Back to the grid" }).click();
+  await stage.getByRole("button", { name: "Show every share" }).click();
 
   // The rail, with everyone in it.
   await owner.getByRole("button", { name: "Hide the bar" }).click();
@@ -284,6 +297,26 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shoot(admin, "you--over-list");
   await admin.keyboard.press("Escape");
   await expect(admin.getByRole("dialog", { name: "You" })).toHaveCount(0);
+
+  // The owner page in Brazilian Portuguese, from a tab whose browser asks for it: the
+  // member's inspector, Usage and the raise confirm, whose words run longest.
+  const ownerPt = await inPortuguese(ownerContext);
+  await ownerPt.goto("/owner/people");
+  await ownerPt.getByRole("region", { name: "Membros" }).getByRole("button", { name: /^Bia\b/ }).click();
+  await expect(ownerPt.getByRole("complementary", { name: "Bia" })).toBeVisible();
+  await shoot(ownerPt, "owner--pt-BR-people-member");
+  await ownerPt.goto("/owner/usage");
+  const budgetPt = ownerPt.getByRole("form", { name: "Orçamento de uso" });
+  await expect(budgetPt.getByRole("spinbutton", { name: "GB por mês" })).toHaveValue("1000");
+  await shoot(ownerPt, "owner--pt-BR-usage");
+  await budgetPt.getByRole("spinbutton", { name: "GB por mês" }).fill("2000");
+  await budgetPt.getByRole("button", { name: "Salvar" }).click();
+  const raisePt = ownerPt.getByRole("alertdialog");
+  await expect(raisePt).toContainText("Isso pode somar até");
+  await shoot(ownerPt, "owner--pt-BR-raise-confirm");
+  await raisePt.getByRole("button", { name: "Cancelar" }).click();
+  await ownerPt.close();
+
   const fe = await (await newBrowser(browser, baseURL)).newPage();
   await fe.goto(link);
   await expect(fe.getByRole("button", { name: "Join as Fê" })).toBeVisible();
@@ -322,6 +355,15 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await reach(0.96);
   await expect(strip(caio)).toHaveText(/past 95%/, { timeout: 15_000 });
   await shoot(caio, "room--budget-95-member");
+  // The same strip in Brazilian Portuguese, from a second tab of Caio's.
+  const caioPt = await inPortuguese(caio.context());
+  await caioPt.goto(room);
+  await expect(caioPt.getByRole("main", { name: "Palco" }).getByRole("status").filter({ hasText: "orçamento de uso" })).toHaveText(/passou de 95%/, {
+    timeout: 15_000,
+  });
+  await caioPt.mouse.move(0, 0);
+  await shoot(caioPt, "room--pt-BR-budget-95-member");
+  await caioPt.close();
   await reach(1.02);
   await expect(stageOf(owner).getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
   await shoot(owner, "room--budget-used-up-owner");

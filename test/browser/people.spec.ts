@@ -87,7 +87,7 @@ test("the owner grants a room, then removes a present member from a room and fro
 
   // Confirmed, Jo's webcam leaves the owner's stage, and Jo's page there becomes "nothing here", with no message.
   await first.click();
-  await confirm.getByRole("button", { name: "Remove" }).click();
+  await confirm.getByRole("button", { name: "Remove Jo", exact: true }).click();
   await expect(picture).toHaveCount(0, { timeout: CUT_OFF_MS });
   await expect(stage.getByText("No one is sharing yet.")).toBeVisible();
   await expect(jo.getByRole("heading", { name: "Nothing here" })).toBeVisible({ timeout: CUT_OFF_MS });
@@ -104,7 +104,7 @@ test("the owner grants a room, then removes a present member from a room and fro
   await expect(final).toContainText("Jo is in Late nights now.");
   await expect(final).toContainText("They aren't sharing anything.");
   await expect(final).toContainText("Their device is forgotten. Coming back takes a new invite.");
-  await final.getByRole("button", { name: "Remove" }).click();
+  await final.getByRole("button", { name: "Remove Jo", exact: true }).click();
   await expect(jo.getByRole("heading", { name: "Nothing here" })).toBeVisible({ timeout: CUT_OFF_MS });
   await expect(members.getByRole("button", { name: /^Jo\b/ })).toHaveCount(0);
   await expect(members.getByRole("status").filter({ hasText: "removed" })).toHaveText("You removed Jo from graeae. Their devices are forgotten.");

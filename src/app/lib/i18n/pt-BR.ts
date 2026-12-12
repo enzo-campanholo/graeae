@@ -3,6 +3,7 @@
 // domain vocabulary (instância, dono, membro, dispositivo, convite, sala, acesso,
 // presente, compartilhamento, ao vivo, assistir, palco, uso, orçamento de uso).
 
+import { fill } from "./parts.ts";
 import type { Messages, Part } from "./types.ts";
 
 function andList(names: readonly string[]): string {
@@ -45,7 +46,6 @@ export const ptBR: Messages = {
     copied: "Copiado",
     copyAgain: "Copiar de novo",
     copyLink: "Copiar link",
-    remove: "Remover",
     forget: "Esquecer",
     keep: "Manter",
     dismiss: "Dispensar",
@@ -63,17 +63,21 @@ export const ptBR: Messages = {
     body: "Se alguém te mandou um link, peça um novo.",
   },
   invite: {
+    title: "Convite",
+    heading: "Seu convite para o graeae",
     joinAs: (name) => `Entrar como ${name}`,
     remember: "O graeae vai lembrar deste navegador como seu.",
   },
   setup: {
     missingTitle: "Segredos faltando",
     missingHeading: "Este navegador é seu, mas faltam segredos",
-    missingBodyBefore: (count) =>
-      count === 1
-        ? "Compartilhar e assistir precisam deste segredo. Adicione-o em "
-        : "Compartilhar e assistir precisam destes segredos. Adicione-os em ",
-    missingBodyAfter: " e faça o deploy novamente.",
+    missingBody: (count, file) =>
+      fill(
+        count === 1
+          ? "Compartilhar e assistir precisam deste segredo. Adicione esse segredo ao {file} e faça o deploy de novo."
+          : "Compartilhar e assistir precisam destes segredos. Adicione esses segredos ao {file} e faça o deploy de novo.",
+        { file },
+      ),
     missingListLabel: "Segredos faltando",
     goToRooms: "Ir para as salas",
     goToRoom: "Ir para a sala",
@@ -82,13 +86,15 @@ export const ptBR: Messages = {
     title: "Salas",
     noOneHere: "Ninguém aqui",
     sharesLive: (count) => `${count} ${count === 1 ? "compartilhamento" : "compartilhamentos"} ao vivo`,
+    emptyTitle: "Nenhuma sala ainda",
+    emptyBody: "Peça ao dono acesso a uma sala. Assim que você tiver, ela abre aqui.",
   },
   you: {
     title: "Você",
     displayName: {
       title: "Nome de exibição",
       description: "O nome que todo mundo vê nas suas salas.",
-      failed: (max) => `Não foi possível salvar esse nome. Um nome tem de 1 a ${max} caracteres.`,
+      failed: (max) => `Não foi possível salvar esse nome. Use de 1 a ${max} caracteres e tente de novo.`,
     },
     devices: {
       title: "Dispositivos",
@@ -98,6 +104,7 @@ export const ptBR: Messages = {
       lastUsed: (ago) => `Último uso ${ago}`,
       confirmThis: "Voltar neste navegador exige um novo convite.",
       forgetThis: "Esquecer este dispositivo",
+      forgetLabel: (device) => `Esquecer ${device}`,
       add: "Adicionar dispositivo",
       addFailed: "Não foi possível criar o link. Tente de novo.",
       linkRegionLabel: "Link para outro navegador",
@@ -143,11 +150,11 @@ export const ptBR: Messages = {
     shareButtons: {
       shareScreen: "Compartilhar tela",
       shareWebcam: "Compartilhar webcam",
-      starting: "Iniciando",
+      starting: "Iniciando…",
       screenLive: "Tela ao vivo",
       webcamLive: "Webcam ao vivo",
-      startingScreen: "Iniciando compartilhamento de tela",
-      startingWebcam: "Iniciando compartilhamento de webcam",
+      startingScreen: "Iniciando compartilhamento de tela…",
+      startingWebcam: "Iniciando compartilhamento de webcam…",
     },
     watchToggle: ({ name, kind, own, watched, reconnecting }) => {
       const target = own ? `à sua ${shareWord(kind)}` : shareTo(name, kind);
@@ -162,8 +169,8 @@ export const ptBR: Messages = {
         const what = `Sua ${shareWord(kind)}`;
         return hasPicture ? what : `${what}, sem imagem`;
       },
-      handedOver: "Agora compartilhando pelo seu outro dispositivo.",
-      failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não iniciou. Tente de novo.`,
+      handedOver: "Agora você está compartilhando pelo seu outro dispositivo.",
+      failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`,
       note48Dismiss: "Dispensar o aviso sobre 48 fps",
       note48:
         "Capturando a 48 fps. O Windows limita a captura em monitores de 144 Hz. Mude para 120 Hz para ter 60 fps.",
@@ -175,7 +182,7 @@ export const ptBR: Messages = {
     },
     screenNotice: {
       title: "Antes de escolher",
-      action: "Escolher o que mostrar",
+      action: "Escolher o que compartilhar",
       firefox:
         "No Firefox, o compartilhamento de tela envia só vídeo e pode ficar menos fluido. Um navegador Chromium, como o Chrome, envia o som também.",
       chromium: "Uma aba ou a janela de um jogo envia o próprio som. Uma tela inteira envia só vídeo.",
@@ -201,9 +208,9 @@ export const ptBR: Messages = {
         notWatching: "Você ainda não está assistindo a nada.",
         onlyYouSharing: "Só você está compartilhando.",
         noOneSharing: "Ninguém está compartilhando ainda.",
-        pickShareHint: "Escolha um compartilhamento para assistir, ou assista a tudo.",
-        startSharingHint: "Compartilhe sua tela ou webcam, e quem estiver aqui pode assistir.",
-        watchShareLabel: (name, kind) => `Assistir ${shareTo(name, kind)}`,
+        pickShareHint: "Escolha um compartilhamento para assistir ou assista a tudo.",
+        startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
+        watchShareLabel: (name, kind) => `Assistir: ${name}, ${shareWord(kind)}`,
         watchEverything: "Assistir a tudo",
       },
       budgetStrip: {
@@ -213,7 +220,7 @@ export const ptBR: Messages = {
       },
       tile: {
         focus: (name, kind) => `Focar ${shareDefinite(name, kind)}`,
-        backToGrid: "Voltar para a grade",
+        unfocus: "Mostrar todos os compartilhamentos",
         leaveFullscreen: "Sair da tela cheia",
         fullscreen: (name, kind) => `Mostrar ${shareDefinite(name, kind)} em tela cheia`,
         stopWatching: (name, kind) => `Parar de assistir ${shareTo(name, kind)}`,
@@ -248,7 +255,7 @@ export const ptBR: Messages = {
     sections: {
       people: {
         label: "Pessoas",
-        description: "Todo mundo que você deixou entrar, com suas salas, dispositivos e última visita.",
+        description: "Todo mundo que você deixou entrar, com as salas, os dispositivos e a última visita de cada um.",
       },
       invites: {
         label: "Convites",
@@ -282,18 +289,18 @@ export const ptBR: Messages = {
       summary: (total, hereNow) => `${total} membros, ${hereNow} aqui agora`,
       pickHint: "Escolha alguém para mudar as salas, ver os dispositivos, deixar entrar de novo ou remover.",
       ownerSubtitle: "O dono, com acesso a todas as salas",
-      notInAnyRoom: "Fora das salas agora",
+      notInAnyRoom: "Em nenhuma sala agora",
       presentIn: (rooms) => `Presente em ${rooms}`,
       hereTag: "aqui",
       devicesHeading: "Dispositivos",
-      noDeviceLeft: 'Nenhum dispositivo restante. "Deixar entrar de novo" cria um novo convite.',
+      noDeviceLeft: 'Não sobrou nenhum dispositivo. "Deixar entrar de novo" cria um novo convite.',
       forgetOwnWarning: 'Esta página vai passar a dizer "Nada por aqui".',
       letBackIn: "Deixar entrar de novo",
       removeFromGraeae: "Remover do graeae",
       letBackInCopied: (name) => `O link de ${name} está na sua área de transferência`,
       letBackInReady: (name) => `O link de ${name} está pronto`,
       letBackInHint: (expires) =>
-        `Usar o link esquece os outros dispositivos e mantém o nome e as salas. Ele funciona uma vez e expira ${expires}.`,
+        `Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, e o nome e as salas continuam. Ele funciona uma vez e expira ${expires}.`,
       inviteLinkLabel: "Link do convite",
       cancelInvite: "Cancelar convite",
       inviteFailed: "Não foi possível criar o convite. Tente de novo.",
@@ -303,7 +310,7 @@ export const ptBR: Messages = {
       notUsedYet: "Ainda não usados",
       newInvite: "Novo convite",
       empty: "Nenhum convite pendente. Quem você convidar aparece em Pessoas assim que clicar em Entrar.",
-      namePlaceholder: "O nome que todo mundo vai ver",
+      namePlaceholder: "Ana",
       createAndCopy: "Criar e copiar link",
       createFailed: "Não foi possível criar o convite. Confira o nome e as salas e tente de novo.",
       copiedStatus: (name, expires) =>
@@ -317,7 +324,7 @@ export const ptBR: Messages = {
       newRoom: "Nova sala",
       countHere: (count) => `${count} aqui`,
       roomName: "Nome da sala",
-      namePlaceholder: "Como todo mundo vai chamar",
+      namePlaceholder: "Noite de filme",
       createRoom: "Criar sala",
       createFailed: "Não foi possível criar a sala. Confira o nome e tente de novo.",
       onlyYouAccess: "No começo, só você tem acesso a uma sala nova.",
@@ -342,50 +349,51 @@ export const ptBR: Messages = {
       resetAt: (day) => `${day}, meia-noite UTC`,
       runsOut: "Nesse ritmo, o orçamento de uso acaba antes do fim do mês.",
       footnote:
-        "O orçamento de uso limita o que os membros assistem, não toda a fatura da Cloudflare. O graeae conta um pouco mais de uso do que a Cloudflare, e bem mais quando alguém assiste pelo relay.",
+        "O orçamento de uso limita o que os membros assistem, não toda a fatura da Cloudflare. O graeae conta um pouco mais de uso do que a Cloudflare, e o dobro quando alguém assiste pelo relay da Cloudflare.",
       settingsLabel: "Configurações de uso",
       gbPerMonth: "GB por mês",
       costPerMonth: (zero, formatted) => (zero ? `${formatted} por mês` : `Até ${formatted} por mês`),
-      budgetInvalid: "Escolha um número inteiro de GB, a partir de 1.",
+      budgetInvalid: "Digite um número inteiro de GB, a partir de 1.",
       budgetFailed: "Não foi possível salvar o orçamento de uso. Tente de novo.",
       stopsWatching: "Os membros já usaram isso tudo. Salvar vai interromper quem está assistindo.",
       pricingNote: (includedGb, perGbCost) =>
         `A Cloudflare inclui ${includedGb} GB por mês. O que passar disso custa ${perGbCost} por GB assistido. Quando o uso chega ao orçamento, ninguém consegue assistir, mas os compartilhamentos continuam ao vivo.`,
       resetDayHeading: "Dia da virada",
       dayOfMonth: "Dia do mês",
-      resetDayInvalid: "Escolha um dia de 1 a 31.",
+      resetDayInvalid: "Digite um dia de 1 a 31.",
       resetDayFailed: "Não foi possível salvar o dia da virada. Tente de novo.",
       nextResetSentence: (day) => `Próxima virada em ${day}, à meia-noite UTC.`,
       resetDayHint: "Use o mesmo dia da sua fatura da Cloudflare. Um mês sem esse dia vira no último dia.",
       raise: {
         title: (amount) => `Aumentar o orçamento de uso para ${amount} GB?`,
         action: (amount) => `Aumentar para ${amount} GB`,
-        addsBefore: "Isso pode somar até ",
-        addsAfter: " por mês à sua fatura da Cloudflare.",
+        adds: (cost) => fill("Isso pode somar até {cost} por mês à sua fatura da Cloudflare.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
           `O que passar de ${includedGb} GB custa ${perGbCost} por GB assistido.${currentCostPositive ? ` Com ${amount} GB, um mês custa no máximo ${maxCost}.` : ""}`,
-        addsZeroBefore: "Isso soma ",
-        addsZeroAfter: (includedGb) =>
-          ` à sua fatura da Cloudflare. Continua dentro dos ${includedGb} GB que a Cloudflare inclui por mês.`,
+        addsZero: (cost, includedGb) =>
+          fill(`Isso soma {cost} à sua fatura da Cloudflare. Continua dentro dos ${includedGb} GB que a Cloudflare inclui por mês.`, {
+            cost,
+          }),
       },
     },
   },
   words: {
     watchersLine: (names) => {
-      if (names.length === 0) return [{ text: "Ninguém assistindo", name: false }];
+      if (names.length === 0) return [{ text: "Ninguém assistindo", strong: false }];
       const shown = names.length <= 3 ? names : names.slice(0, 2);
       const parts: Part[] = [];
       shown.forEach((name, i) => {
         if (i > 0) {
           const last = i === shown.length - 1 && names.length <= 3;
-          parts.push({ text: last ? " e " : ", ", name: false });
+          parts.push({ text: last ? " e " : ", ", strong: false });
         }
-        parts.push({ text: name, name: true });
+        parts.push({ text: name, strong: true });
       });
-      if (names.length > 3) parts.push({ text: ` e mais ${names.length - 2}`, name: false });
-      parts.push({ text: " assistindo", name: false });
+      if (names.length > 3) parts.push({ text: ` e mais ${names.length - 2}`, strong: false });
+      parts.push({ text: " assistindo", strong: false });
       return parts;
     },
+    namesLine: (names) => (names.length <= 3 ? andList(names) : `${names.slice(0, 2).join(", ")} e mais ${names.length - 2}`),
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
       return `${value.toLocaleString("pt-BR", { maximumFractionDigits: digits })} GB`;
@@ -421,6 +429,7 @@ export const ptBR: Messages = {
   },
   removal: {
     fallbackRoom: "uma sala",
+    action: (name) => `Remover ${name}`,
     fromRoomTitle: (name, room) => `Remover ${name} de ${room}?`,
     inRoomNow: (name, room) =>
       `${name} está em ${room} agora. Em cerca de 2 segundos, a página lá vai dizer "Nada por aqui".`,

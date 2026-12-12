@@ -59,7 +59,7 @@
       <div class="grid justify-items-center gap-1.5">
         <h1 class="text-base font-medium text-balance">{t().setup.missingHeading}</h1>
         <p class="text-muted-foreground text-balance">
-          {t().setup.missingBodyBefore(answer.missing.length)}<span class="text-soft">.secrets</span>{t().setup.missingBodyAfter}
+          {#each t().setup.missingBody(answer.missing.length, ".secrets") as part, i (i)}{#if part.strong}<span class="text-soft">{part.text}</span>{:else}{part.text}{/if}{/each}
         </p>
       </div>
       <ul class="grid justify-items-center gap-1" aria-label={t().setup.missingListLabel}>

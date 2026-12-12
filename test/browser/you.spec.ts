@@ -75,7 +75,9 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   // Forgetting it closes its room at once: its page is "nothing here", and Fia stays here only
   // through the first browser, still in the room under "You".
   const other = devices.filter({ hasNotText: "This device" });
-  await other.getByRole("button", { name: "Forget" }).click();
+  const forget = other.getByRole("button", { name: /^Forget / });
+  await expect(forget).toHaveAccessibleDescription(/^Last used/);
+  await forget.click();
   await expect(devices).toHaveCount(1);
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia R." })).toHaveCount(1);

@@ -3,10 +3,10 @@
 
 import type { ShareKind } from "../../../shared/socket/shares.ts";
 
-/** A piece of a sentence about members: a display name, or the words between names. */
+/** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
 export interface Part {
   text: string;
-  name: boolean;
+  strong: boolean;
 }
 
 export interface RemovalShareGroup {
@@ -24,7 +24,6 @@ export interface Messages {
     copied: string;
     copyAgain: string;
     copyLink: string;
-    remove: string;
     forget: string;
     keep: string;
     dismiss: string;
@@ -42,14 +41,16 @@ export interface Messages {
     body: string;
   };
   invite: {
+    title: string;
+    heading: string;
     joinAs: (name: string) => string;
     remember: string;
   };
   setup: {
     missingTitle: string;
     missingHeading: string;
-    missingBodyBefore: (count: number) => string;
-    missingBodyAfter: string;
+    /** What the missing secrets are for, and to add them to `file` and deploy again. */
+    missingBody: (count: number, file: string) => Part[];
     missingListLabel: string;
     goToRooms: string;
     goToRoom: string;
@@ -58,6 +59,8 @@ export interface Messages {
     title: string;
     noOneHere: string;
     sharesLive: (count: number) => string;
+    emptyTitle: string;
+    emptyBody: string;
   };
   you: {
     title: string;
@@ -74,6 +77,8 @@ export interface Messages {
       lastUsed: (ago: string) => string;
       confirmThis: string;
       forgetThis: string;
+      /** The name of the Forget button beside a device. */
+      forgetLabel: (device: string) => string;
       add: string;
       addFailed: string;
       linkRegionLabel: string;
@@ -179,7 +184,7 @@ export interface Messages {
       };
       tile: {
         focus: (name: string, kind: ShareKind) => string;
-        backToGrid: string;
+        unfocus: string;
         leaveFullscreen: string;
         fullscreen: (name: string, kind: ShareKind) => string;
         stopWatching: (name: string, kind: ShareKind) => string;
@@ -304,8 +309,8 @@ export interface Messages {
       raise: {
         title: (amount: string) => string;
         action: (amount: string) => string;
-        addsBefore: string;
-        addsAfter: string;
+        /** The most the new budget adds to a month's bill, `cost` set apart. */
+        adds: (cost: string) => Part[];
         addsDetail: (
           includedGb: string,
           perGbCost: string,
@@ -313,13 +318,14 @@ export interface Messages {
           amount: string,
           maxCost: string,
         ) => string;
-        addsZeroBefore: string;
-        addsZeroAfter: (includedGb: string) => string;
+        addsZero: (cost: string, includedGb: string) => Part[];
       };
     };
   };
   words: {
     watchersLine: (names: readonly string[]) => Part[];
+    /** Who is present, as the list of rooms shows it: up to three names, then how many more. */
+    namesLine: (names: readonly string[]) => string;
     gigabytes: (value: number) => string;
     wholeNumber: (value: number) => string;
     andList: (names: readonly string[]) => string;
@@ -332,6 +338,7 @@ export interface Messages {
   };
   removal: {
     fallbackRoom: string;
+    action: (name: string) => string;
     fromRoomTitle: (name: string, room: string) => string;
     inRoomNow: (name: string, room: string) => string;
     notInRoomNow: (name: string, room: string) => string;

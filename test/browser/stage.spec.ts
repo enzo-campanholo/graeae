@@ -302,12 +302,12 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   expect(focused.height).toBeGreaterThan(small.height * 3);
   expect(small.y).toBeGreaterThan(focused.y + focused.height);
 
-  // A share in the strip is focused in one click, and the focused one goes back to the grid.
+  // A share in the strip is focused in one click, and the focused one returns to showing every share.
   await strip.getByRole("button", { name: "Focus Wil's webcam" }).click();
   await expect(strip.getByRole("button", { name: "Focus Vera's webcam" })).toBeVisible();
   await expect(strip.getByRole("button", { name: "Focus Wil's webcam" })).toHaveCount(0);
   await picture("Wil").hover();
-  await stage.getByRole("button", { name: "Back to the grid" }).click();
+  await stage.getByRole("button", { name: "Show every share" }).click();
   await expect(strip).toHaveCount(0);
   await expect.poll(columns).toBe(2);
 
@@ -364,7 +364,7 @@ test("while no one shares, the empty stage offers sharing as the bar does, the s
 
   // Once someone else shares, the stage offers what they share instead of sharing.
   await join("Cleo");
-  await expect(stage.getByRole("button", { name: "Watch Cleo's webcam" })).toBeVisible();
+  await expect(stage.getByRole("button", { name: "Watch Cleo, webcam" })).toBeVisible();
   await expect(stage.getByRole("button", { name: /^Share / })).toHaveCount(0);
 });
 
@@ -378,9 +378,9 @@ test("with shares live, the empty stage offers each one by name, and a click wat
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
   await expect(stage.getByRole("heading", { name: "You're not watching anything yet." })).toBeVisible();
-  await expect(stage.getByRole("button", { name: "Watch Cleo's webcam" })).toBeVisible();
+  await expect(stage.getByRole("button", { name: "Watch Cleo, webcam" })).toBeVisible();
 
-  await stage.getByRole("button", { name: "Watch Davi's webcam" }).click();
+  await stage.getByRole("button", { name: "Watch Davi, webcam" }).click();
   await expect(stage.getByRole("img", { name: "Davi's webcam, with no picture" })).toBeVisible();
   await expect(stage.getByRole("img", { name: "Cleo's webcam, with no picture" })).toHaveCount(0);
   // The same watch as the row's icon, which lights.

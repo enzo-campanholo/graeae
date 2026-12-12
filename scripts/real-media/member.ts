@@ -362,7 +362,7 @@ async function run(line: string) {
       hovered = { name: rest[0]!, kind: kind(1) };
       await hover();
       const share = `${rest[0]}'s ${kind(1)}`;
-      const name = { focus: `Focus ${share}`, unfocus: "Back to the grid", fullscreen: `Show ${share} fullscreen` }[command];
+      const name = { focus: `Focus ${share}`, unfocus: "Show every share", fullscreen: `Show ${share} fullscreen` }[command];
       return page.getByRole("main", { name: "Stage" }).getByRole("button", { name, exact: true }).first().click();
     }
     case "exitfullscreen":

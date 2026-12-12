@@ -69,14 +69,15 @@ function build(): Sample {
       stage: onStage,
       picked: variant === "none" ? "nothing" : variant === "busy" ? "everything" : null,
     },
-    rooms: [
+    // `?sample=no-rooms`: a member whose last room was taken away.
+    rooms: variant === "no-rooms" ? [] : [
       { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
       { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
       { address: "quiet", name: "Quiet room", present: [], live: 0 },
     ],
     you: {
       name: "Marta",
-      owner: true,
+      owner: variant !== "no-rooms",
       devices: [
         { id: "a", browser: "Chrome", os: "Windows", lastUsed: Date.now(), current: true },
         { id: "b", browser: "Helium", os: "Windows", lastUsed: Date.now() - 2 * DAY, current: false },

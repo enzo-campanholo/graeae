@@ -82,7 +82,7 @@ test("a Brazilian Portuguese browser sees pt-BR copy and can override it on the 
   );
   const noticeBox = (await notice.boundingBox())!;
   const cancelBox = (await notice.getByRole("button", { name: "Cancelar" }).boundingBox())!;
-  const pickBox = (await notice.getByRole("button", { name: "Escolher o que mostrar" }).boundingBox())!;
+  const pickBox = (await notice.getByRole("button", { name: "Escolher o que compartilhar" }).boundingBox())!;
   expect(cancelBox.x).toBeGreaterThanOrEqual(noticeBox.x);
   expect(pickBox.x + pickBox.width).toBeLessThanOrEqual(noticeBox.x + noticeBox.width);
   expect(cancelBox.y).toBe(pickBox.y);

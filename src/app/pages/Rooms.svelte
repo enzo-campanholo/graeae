@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The list of rooms, at the root address for a member with more than one: who is
-  // present in each, kept live over the list's own connection. Looking does not make
-  // you present anywhere, and how many shares are live in each.
+  // The list of rooms, at the root address for a member with more than one (or none,
+  // which it says): who is present in each, kept live over the list's own connection.
+  // Looking does not make you present anywhere, and how many shares are live in each.
   import { sample } from "$sample";
   import PlainPage from "$lib/components/plain/PlainPage.svelte";
   import { ListClient } from "$lib/list-client.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
-  import { andList } from "$lib/words.js";
+  import { namesLine } from "$lib/words.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { redirect } from "../router/router.svelte.ts";
@@ -35,7 +35,7 @@
     sample?.rooms ??
       (list && list.rooms.length !== 1 ? list.rooms : null),
   );
-  const gear = $derived(!!sample || !!list?.you.owner);
+  const gear = $derived(sample ? sample.you.owner : !!list?.you.owner);
 
   // A member with one room never sees this page: the move goes on into the room.
   holdUntil(() => !!sample || refused || (list !== null && list.rooms.length !== 1));
@@ -45,36 +45,44 @@
   <NothingHere />
 {:else}
   <PlainPage title={t().rooms.title} {gear} me={sample?.you.name ?? list?.you.name ?? null}>
-    <ul class="-mx-3 grid gap-0.5">
-      {#if rooms === null}
-        {#each [0, 1, 2] as i (i)}
-          <li class="flex h-list-row flex-col justify-center gap-2 px-3" aria-hidden="true" {@attach heldBack}>
-            <span class="bg-raised h-3.5 w-32 rounded-sm"></span>
-            <span class="bg-raised h-3 w-52 rounded-sm opacity-60"></span>
-          </li>
-        {/each}
-      {:else}
-        {#each rooms as room (room.address)}
-          <li>
-            <a
-              href="/r/{room.address}"
-              class="hover:bg-raised flex h-list-row items-center gap-4 rounded-md px-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span class="grid min-w-0 flex-1 gap-0.5">
-                <span class="truncate font-medium">{room.name}</span>
-                <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]}>
-                  {room.present.length ? andList(room.present) : t().rooms.noOneHere}
+    {#if rooms !== null && rooms.length === 0}
+      <!-- A member whose last room was taken away: what would fill the list, and who can. -->
+      <div class="grid gap-1">
+        <p class="font-medium">{t().rooms.emptyTitle}</p>
+        <p class="text-muted-foreground">{t().rooms.emptyBody}</p>
+      </div>
+    {:else}
+      <ul class="-mx-3 grid gap-0.5">
+        {#if rooms === null}
+          {#each [0, 1, 2] as i (i)}
+            <li class="flex h-list-row flex-col justify-center gap-2 px-3" aria-hidden="true" {@attach heldBack}>
+              <span class="bg-raised h-3.5 w-32 rounded-sm"></span>
+              <span class="bg-raised h-3 w-52 rounded-sm opacity-60"></span>
+            </li>
+          {/each}
+        {:else}
+          {#each rooms as room (room.address)}
+            <li>
+              <a
+                href="/r/{room.address}"
+                class="hover:bg-raised flex h-list-row items-center gap-4 rounded-md px-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span class="grid min-w-0 flex-1 gap-0.5">
+                  <span class="truncate font-medium">{room.name}</span>
+                  <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]}>
+                    {room.present.length ? namesLine(room.present) : t().rooms.noOneHere}
+                  </span>
                 </span>
-              </span>
-              {#if room.live > 0}
-                <span class="text-muted-foreground shrink-0 text-xs tabular-nums">
-                  {t().rooms.sharesLive(room.live)}
-                </span>
-              {/if}
-            </a>
-          </li>
-        {/each}
-      {/if}
-    </ul>
+                {#if room.live > 0}
+                  <span class="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    {t().rooms.sharesLive(room.live)}
+                  </span>
+                {/if}
+              </a>
+            </li>
+          {/each}
+        {/if}
+      </ul>
+    {/if}
   </PlainPage>
 {/if}

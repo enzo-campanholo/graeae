@@ -61,7 +61,7 @@
     onstop?: () => void;
     /** Focus this share: from the grid's control, or a click on it in the strip. */
     onfocus?: () => void;
-    /** Back to the grid, from the focused share. */
+    /** Show every share again, from the focused share. */
     onunfocus?: () => void;
     children?: Snippet;
   } = $props();
@@ -115,7 +115,7 @@
       {#if place === "grid" && onfocus}
         <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onfocus}><LayoutPanelTop /></IconButton>
       {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.backToGrid} {size} side="bottom" class="hover:bg-raised-2" onclick={onunfocus}><LayoutGrid /></IconButton>
+        <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" onclick={onunfocus}><LayoutGrid /></IconButton>
       {/if}
       <IconButton
         label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}

@@ -228,7 +228,7 @@
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
       <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
-        <span>{t().owner.people.hereNowCount(hereNow)}</span>
+        <span>{t().owner.people.membersLabel}</span>
         <span class="text-dim tabular-nums">{people.length}</span>
       </h2>
       <ul class="-mx-3 grid gap-0.5">
@@ -331,7 +331,7 @@
                 >
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="truncate font-medium">{label}</span>
-                    <span class="text-muted-foreground truncate text-xs">
+                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs">
                       {#if asking}
                         {t().owner.people.forgetOwnWarning}
                       {:else if device.current}
@@ -348,16 +348,22 @@
                       size="sm"
                       class="bg-stop/14 text-stop hover:bg-stop/22"
                       disabled={forgetting === device.id}
+                      aria-label={t().you.devices.forgetThis}
+                      aria-describedby="member-device-{device.id}-when"
                       onclick={() => forget(entry, device)}
                     >
+                      <!-- "Forget this device", as on You, would squeeze the warning beside it out of the inspector's column. -->
                       {t().common.forget}
                     </Button>
                   {:else}
-                    <!-- On the hovered row's raised-2, lighter tint steps keep the red words at 4.5:1. -->
+                    <!-- On the hovered row's raised-2, lighter tint steps keep the red words at 4.5:1.
+                         Named for its device, since two can share a label. -->
                     <Button
                       variant="destructive"
                       size="sm"
                       class="hover:bg-stop/8 active:bg-stop/15"
+                      aria-label={t().you.devices.forgetLabel(label)}
+                      aria-describedby="member-device-{device.id}-when"
                       disabled={forgetting === device.id}
                       onclick={() => forget(entry, device)}
                     >
@@ -418,6 +424,7 @@
       if (!open && !removing) ask = null;
     }}
     title={confirm?.title ?? ""}
+    action={confirm?.action ?? ""}
     lines={confirm?.lines ?? []}
     {removing}
     onconfirm={remove}

@@ -367,6 +367,7 @@
       if (!open && !removing) ask = null;
     }}
     title={confirm?.title ?? ""}
+    action={confirm?.action ?? ""}
     lines={confirm?.lines ?? []}
     {removing}
     onconfirm={remove}

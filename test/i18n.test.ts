@@ -42,7 +42,7 @@ describe("message catalogs", () => {
   const pt = catalogs["pt-BR"];
 
   it("formats watchersLine in English and Brazilian Portuguese", () => {
-    const textOf = (parts: readonly { text: string; name: boolean }[]) => parts.map((p) => p.text).join("");
+    const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
 
     expect(textOf(en.words.watchersLine([]))).toBe("No one watching");
     expect(textOf(en.words.watchersLine(["Bia"]))).toBe("Bia watching");
@@ -55,7 +55,7 @@ describe("message catalogs", () => {
     expect(textOf(pt.words.watchersLine(["Bia", "Caio"]))).toBe("Bia e Caio assistindo");
     expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda"]))).toBe("Bia, Caio e Duda assistindo");
     expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio e mais 2 assistindo");
-    expect(pt.words.watchersLine(["Bia", "Caio"]).filter((p) => p.name).map((p) => p.text)).toEqual(["Bia", "Caio"]);
+    expect(pt.words.watchersLine(["Bia", "Caio"]).filter((p) => p.strong).map((p) => p.text)).toEqual(["Bia", "Caio"]);
   });
 
   it("formats relative times and device labels per locale", () => {
@@ -116,6 +116,34 @@ describe("message catalogs", () => {
     expect(pt.words.day(dec15)).toBe("15 de dezembro");
   });
 
+  it("builds whole sentences around their values, set apart, per locale", () => {
+    const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
+    const strongOf = (parts: readonly { text: string; strong: boolean }[]) => parts.filter((p) => p.strong).map((p) => p.text);
+
+    expect(en.words.namesLine(["Bia"])).toBe("Bia");
+    expect(en.words.namesLine(["Bia", "Caio", "Duda"])).toBe("Bia, Caio and Duda");
+    expect(en.words.namesLine(["Bia", "Caio", "Duda", "Edu"])).toBe("Bia, Caio and 2 others");
+    expect(pt.words.namesLine(["Bia", "Caio", "Duda"])).toBe("Bia, Caio e Duda");
+    expect(pt.words.namesLine(["Bia", "Caio", "Duda", "Edu"])).toBe("Bia, Caio e mais 2");
+
+    const one = en.setup.missingBody(1, ".secrets");
+    expect(textOf(one)).toBe("Sharing and watching need this secret. Add it to .secrets and deploy again.");
+    expect(strongOf(one)).toEqual([".secrets"]);
+    expect(textOf(en.setup.missingBody(2, ".secrets"))).toBe("Sharing and watching need these secrets. Add them to .secrets and deploy again.");
+    expect(strongOf(pt.setup.missingBody(2, ".secrets"))).toEqual([".secrets"]);
+
+    const adds = en.owner.usage.raise.adds("$50.00");
+    expect(textOf(adds)).toBe("This can add up to $50.00 a month to your Cloudflare bill.");
+    expect(strongOf(adds)).toEqual(["$50.00"]);
+    expect(textOf(en.owner.usage.raise.addsZero("$0.00", "1,000"))).toBe(
+      "This adds $0.00 to your Cloudflare bill. It stays within the 1,000 GB Cloudflare includes each month.",
+    );
+    expect(textOf(pt.owner.usage.raise.adds("US$ 50,00"))).toBe("Isso pode somar até US$ 50,00 por mês à sua fatura da Cloudflare.");
+
+    expect(en.removal.action("Jo")).toBe("Remove Jo");
+    expect(pt.removal.action("Jo")).toBe("Remover Jo");
+  });
+
   it("formats removal share summaries with grammatical agreement", () => {
     expect(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen"] }], true)).toBe(
       "Their screen share there ends for everyone watching.",
@@ -166,6 +194,10 @@ describe("message catalogs", () => {
     expect(
       pt.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
     ).toBe("Parar de assistir à sua webcam, reconectando");
+
+    // The empty stage's choices: the words the card shows, in its order, after "Watch".
+    expect(en.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Watch Bia, screen");
+    expect(pt.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Assistir: Bia, tela");
   });
 
   it("keeps static strings free of exclamation marks across every locale", () => {

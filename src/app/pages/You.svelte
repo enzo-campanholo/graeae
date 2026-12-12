@@ -231,7 +231,7 @@
             >
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{label}</span>
-                <span class="text-muted-foreground truncate text-xs">
+                <span id="device-{device.id}-when" class="text-muted-foreground truncate text-xs">
                   {#if asking}
                     {t().you.devices.confirmThis}
                   {:else if device.current}
@@ -247,15 +247,19 @@
                   variant="destructive"
                   size="sm"
                   class="bg-stop/14 text-stop hover:bg-stop/22"
+                  aria-describedby="device-{device.id}-when"
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >
                   {t().you.devices.forgetThis}
                 </Button>
               {:else}
+                <!-- Named for its device, since two can share a label; the line under it says when it was last used. -->
                 <Button
                   variant="destructive"
                   size="sm"
+                  aria-label={t().you.devices.forgetLabel(label)}
+                  aria-describedby="device-{device.id}-when"
                   disabled={forgetting === device.id}
                   onclick={() => forget(device)}
                 >

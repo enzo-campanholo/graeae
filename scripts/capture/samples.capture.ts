@@ -26,7 +26,7 @@ test("the room, with pictures", async ({ page }) => {
   // One share focused, the rest in the strip beneath it.
   await tile.hover();
   await tile.getByRole("button", { name: /^Focus / }).click();
-  await expect(stage.getByRole("button", { name: "Back to the grid" })).toBeAttached();
+  await expect(stage.getByRole("button", { name: "Show every share" })).toBeAttached();
   await page.mouse.move(0, 0);
   await shoot(page, "room--sample-focus");
 
@@ -72,4 +72,42 @@ test("the plain pages, with made-up data", async ({ page }) => {
   await open(page, "/invite/sample");
   await expect(page.getByRole("button", { name: /^Join as / })).toBeVisible();
   await shoot(page, "invite--sample");
+});
+
+test("the plain pages, with no room", async ({ page }) => {
+  await open(page, "/", "no-rooms");
+  await expect(page.getByText("No rooms yet")).toBeVisible();
+  await shoot(page, "rooms--sample-no-rooms");
+});
+
+// The same pages in Brazilian Portuguese, the browser's language here, since the longer
+// words are what a layout has to make room for.
+test.describe("in Brazilian Portuguese", () => {
+  test.use({ locale: "pt-BR" });
+
+  test("the room and the plain pages", async ({ page }) => {
+    await open(page, "/r/den", "busy");
+    await expect(page.getByRole("main", { name: "Palco" }).getByRole("figure")).toHaveCount(7);
+    await shoot(page, "room--pt-BR-sample-busy");
+
+    await open(page, "/r/den", "none");
+    await expect(page.getByText("Você ainda não está assistindo a nada.")).toBeVisible();
+    await shoot(page, "room--pt-BR-sample-none");
+
+    await open(page, "/");
+    await expect(page.getByRole("heading", { name: "Salas" })).toBeVisible();
+    await shoot(page, "rooms--pt-BR-sample");
+
+    await open(page, "/", "no-rooms");
+    await expect(page.getByText("Nenhuma sala ainda")).toBeVisible();
+    await shoot(page, "rooms--pt-BR-sample-no-rooms");
+
+    await open(page, "/you");
+    await expect(page.getByRole("heading", { name: "Você" })).toBeVisible();
+    await shoot(page, "you--pt-BR-sample");
+
+    await open(page, "/invite/sample");
+    await expect(page.getByRole("heading", { name: "Seu convite para o graeae" })).toBeVisible();
+    await shoot(page, "invite--pt-BR-sample");
+  });
 });

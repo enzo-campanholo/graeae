@@ -54,3 +54,8 @@ export function dollars(value: number): string {
 export function day(ms: number): string {
   return t().words.day(ms);
 }
+
+/** Who is present in a room, as the list of rooms shows it: up to three names, then how many more. */
+export function namesLine(names: readonly string[]): string {
+  return t().words.namesLine(names);
+}

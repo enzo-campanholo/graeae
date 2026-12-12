@@ -131,7 +131,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await expect(confirm).toContainText("Gil is not in First room now.");
   await expect(confirm).toContainText("They keep Late nights.");
   await expect(gilHas).toBeChecked();
-  await confirm.getByRole("button", { name: "Remove" }).click();
+  await confirm.getByRole("button", { name: "Remove Gil", exact: true }).click();
   await expect(gilHas).not.toBeChecked();
 
   // Ticking gives it back at once.
@@ -139,4 +139,24 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await expect(gilHas).toBeChecked();
   await gil.goto("/");
   await expect(gil.getByRole("link", { name: /First room/ })).toBeVisible();
+
+  // With every room taken away, the list says so and who can change it; the first room
+  // given back takes Gil straight into it.
+  await gilHas.click();
+  await confirm.getByRole("button", { name: "Remove Gil", exact: true }).click();
+  await expect(gilHas).not.toBeChecked();
+  await every.getByRole("listitem", { name: "Late nights" }).getByRole("button").click();
+  const lateNights = admin.getByRole("complementary", { name: "Late nights" });
+  await lateNights.getByRole("checkbox", { name: /^Gil/ }).click();
+  await admin
+    .getByRole("alertdialog", { name: "Remove Gil from Late nights?" })
+    .getByRole("button", { name: "Remove Gil", exact: true })
+    .click();
+  await expect(lateNights.getByRole("checkbox", { name: /^Gil/ })).not.toBeChecked();
+  await gil.goto("/");
+  await expect(gil.getByText("No rooms yet")).toBeVisible();
+  await expect(gil.getByText("Ask the owner for access to a room. Once you have it, it opens here.")).toBeVisible();
+  await every.getByRole("listitem", { name: "First room" }).getByRole("button").click();
+  await gilHas.click();
+  await expect(gil.getByRole("heading", { name: "First room" })).toBeVisible();
 });

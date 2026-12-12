@@ -1,5 +1,6 @@
 // English catalog: the baseline copy for graeae.
 
+import { fill } from "./parts.ts";
 import type { Messages, Part } from "./types.ts";
 
 function andList(names: readonly string[]): string {
@@ -30,7 +31,6 @@ export const en: Messages = {
     copied: "Copied",
     copyAgain: "Copy again",
     copyLink: "Copy link",
-    remove: "Remove",
     forget: "Forget",
     keep: "Keep",
     dismiss: "Dismiss",
@@ -48,17 +48,21 @@ export const en: Messages = {
     body: "If someone sent you a link, ask them for a new one.",
   },
   invite: {
+    title: "Invite",
+    heading: "Your invite to graeae",
     joinAs: (name) => `Join as ${name}`,
     remember: "graeae will remember this browser as yours.",
   },
   setup: {
     missingTitle: "Missing secrets",
     missingHeading: "This browser is yours, but secrets are missing",
-    missingBodyBefore: (count) =>
-      count === 1
-        ? "Sharing and watching need this secret. Add it to "
-        : "Sharing and watching need these secrets. Add them to ",
-    missingBodyAfter: " and deploy again.",
+    missingBody: (count, file) =>
+      fill(
+        count === 1
+          ? "Sharing and watching need this secret. Add it to {file} and deploy again."
+          : "Sharing and watching need these secrets. Add them to {file} and deploy again.",
+        { file },
+      ),
     missingListLabel: "Missing secrets",
     goToRooms: "Go to the rooms",
     goToRoom: "Go to the room",
@@ -67,13 +71,15 @@ export const en: Messages = {
     title: "Rooms",
     noOneHere: "No one here",
     sharesLive: (count) => `${count} ${count === 1 ? "share" : "shares"} live`,
+    emptyTitle: "No rooms yet",
+    emptyBody: "Ask the owner for access to a room. Once you have it, it opens here.",
   },
   you: {
     title: "You",
     displayName: {
       title: "Display name",
       description: "The name everyone in your rooms sees.",
-      failed: (max) => `Couldn't save that name. A name is 1 to ${max} characters.`,
+      failed: (max) => `Couldn't save that name. Use 1 to ${max} characters, then try again.`,
     },
     devices: {
       title: "Devices",
@@ -83,12 +89,13 @@ export const en: Messages = {
       lastUsed: (ago) => `Last used ${ago}`,
       confirmThis: "Coming back on this browser takes a new invite.",
       forgetThis: "Forget this device",
+      forgetLabel: (device) => `Forget ${device}`,
       add: "Add a device",
       addFailed: "Couldn't make the link. Try again.",
       linkRegionLabel: "Link for another browser",
       linkLabel: "Device link",
       expiredHeading: "That link has expired",
-      expiredBody: "Press Add a device for a new one.",
+      expiredBody: "Click Add a device for a new one.",
       copiedHeading: "The link is on your clipboard",
       readyHeading: "Your link is ready",
       copiedBody: (expires) => `Open it in your other browser. It works once and expires ${expires}.`,
@@ -128,11 +135,11 @@ export const en: Messages = {
     shareButtons: {
       shareScreen: "Share screen",
       shareWebcam: "Share webcam",
-      starting: "Starting",
+      starting: "Starting…",
       screenLive: "Screen live",
       webcamLive: "Webcam live",
-      startingScreen: "Starting screen share",
-      startingWebcam: "Starting webcam share",
+      startingScreen: "Starting screen share…",
+      startingWebcam: "Starting webcam share…",
     },
     watchToggle: ({ name, kind, own, watched, reconnecting }) => {
       const whose = own ? "your" : `${name}'s`;
@@ -181,7 +188,7 @@ export const en: Messages = {
         noOneSharing: "No one is sharing yet.",
         pickShareHint: "Pick a share to watch it, or watch everything.",
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
-        watchShareLabel: (name, kind) => `Watch ${sharePhrase(name, kind)}`,
+        watchShareLabel: (name, kind) => `Watch ${name}, ${kind}`,
         watchEverything: "Watch everything",
       },
       budgetStrip: {
@@ -191,7 +198,7 @@ export const en: Messages = {
       },
       tile: {
         focus: (name, kind) => `Focus ${sharePhrase(name, kind)}`,
-        backToGrid: "Back to the grid",
+        unfocus: "Show every share",
         leaveFullscreen: "Leave fullscreen",
         fullscreen: (name, kind) => `Show ${sharePhrase(name, kind)} fullscreen`,
         stopWatching: (name, kind) => `Stop watching ${sharePhrase(name, kind)}`,
@@ -255,7 +262,7 @@ export const en: Messages = {
       ownerTag: "owner",
       stillStopping: (name) => `Still trying to stop what ${name} was sharing and watching.`,
       removedNote: (name) => `You removed ${name} from graeae. Their devices are forgotten.`,
-      nobodyElse: "Nobody else yet. Someone you invite appears here once they press Join.",
+      nobodyElse: "Nobody else yet. Someone you invite appears here once they click Join.",
       onlyYouSoFar: "Only you so far",
       summary: (total, hereNow) => `${total} members, ${hereNow} here now`,
       pickHint: "Pick someone to change their rooms, see their devices, let them back in or remove them.",
@@ -280,8 +287,8 @@ export const en: Messages = {
       pendingLabel: "Pending invites",
       notUsedYet: "Not used yet",
       newInvite: "New invite",
-      empty: "No unused invites. Someone you invite appears in People once they press Join.",
-      namePlaceholder: "The name everyone will see",
+      empty: "No unused invites. Someone you invite appears in People once they click Join.",
+      namePlaceholder: "Ana",
       createAndCopy: "Create and copy link",
       createFailed: "Couldn't make the invite. Check the name and rooms, then try again.",
       copiedStatus: (name, expires) =>
@@ -295,7 +302,7 @@ export const en: Messages = {
       newRoom: "New room",
       countHere: (count) => `${count} here`,
       roomName: "Room name",
-      namePlaceholder: "What everyone will call it",
+      namePlaceholder: "Movie night",
       createRoom: "Create room",
       createFailed: "Couldn't make the room. Check its name, then try again.",
       onlyYouAccess: "Only you have access to a new room at first.",
@@ -320,50 +327,52 @@ export const en: Messages = {
       resetAt: (day) => `${day}, midnight UTC`,
       runsOut: "At this rate the usage budget runs out before the month ends.",
       footnote:
-        "The usage budget limits what members watch, not the whole Cloudflare bill. graeae counts a little more usage than Cloudflare does, and much more for watching through the relay.",
+        "The usage budget limits what members watch, not the whole Cloudflare bill. graeae counts a little more usage than Cloudflare does, and twice as much when watching goes through Cloudflare's relay.",
       settingsLabel: "Usage settings",
       gbPerMonth: "GB a month",
       costPerMonth: (zero, formatted) => (zero ? `${formatted} a month` : `Up to ${formatted} a month`),
-      budgetInvalid: "Pick a whole number of GB, 1 or more.",
+      budgetInvalid: "Enter a whole number of GB, 1 or more.",
       budgetFailed: "Couldn't save the usage budget. Try again.",
       stopsWatching: "Members have already used that much. Saving it stops watching for everyone.",
       pricingNote: (includedGb, perGbCost) =>
         `Cloudflare includes ${includedGb} GB a month. Watched media past that costs ${perGbCost} per GB. When usage reaches the budget, watching stops, but shares stay live.`,
       resetDayHeading: "Reset day",
       dayOfMonth: "Day of the month",
-      resetDayInvalid: "Pick a day from 1 to 31.",
+      resetDayInvalid: "Enter a day from 1 to 31.",
       resetDayFailed: "Couldn't save the reset day. Try again.",
       nextResetSentence: (day) => `Next reset ${day}, at midnight UTC.`,
       resetDayHint: "Match it to your Cloudflare billing date. A month without that day resets on its last day.",
       raise: {
         title: (amount) => `Raise the usage budget to ${amount} GB?`,
         action: (amount) => `Raise to ${amount} GB`,
-        addsBefore: "This can add up to ",
-        addsAfter: " a month to your Cloudflare bill.",
+        adds: (cost) => fill("This can add up to {cost} a month to your Cloudflare bill.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
           `Watched media past ${includedGb} GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount} GB, a month costs at most ${maxCost}.` : ""}`,
-        addsZeroBefore: "This adds ",
-        addsZeroAfter: (includedGb) =>
-          ` to your Cloudflare bill. It stays within the ${includedGb} GB Cloudflare includes each month.`,
+        addsZero: (cost, includedGb) =>
+          fill(`This adds {cost} to your Cloudflare bill. It stays within the ${includedGb} GB Cloudflare includes each month.`, {
+            cost,
+          }),
       },
     },
   },
   words: {
     watchersLine: (names) => {
-      if (names.length === 0) return [{ text: "No one watching", name: false }];
+      if (names.length === 0) return [{ text: "No one watching", strong: false }];
       const shown = names.length <= 3 ? names : names.slice(0, 2);
       const parts: Part[] = [];
       shown.forEach((name, i) => {
         if (i > 0) {
           const last = i === shown.length - 1 && names.length <= 3;
-          parts.push({ text: last ? " and " : ", ", name: false });
+          parts.push({ text: last ? " and " : ", ", strong: false });
         }
-        parts.push({ text: name, name: true });
+        parts.push({ text: name, strong: true });
       });
-      if (names.length > 3) parts.push({ text: ` and ${names.length - 2} others`, name: false });
-      parts.push({ text: " watching", name: false });
+      if (names.length > 3) parts.push({ text: ` and ${names.length - 2} others`, strong: false });
+      parts.push({ text: " watching", strong: false });
       return parts;
     },
+    namesLine: (names) =>
+      names.length <= 3 ? andList(names) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} others`,
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
       return `${value.toLocaleString("en", { maximumFractionDigits: digits })} GB`;
@@ -396,6 +405,7 @@ export const en: Messages = {
   },
   removal: {
     fallbackRoom: "a room",
+    action: (name) => `Remove ${name}`,
     fromRoomTitle: (name, room) => `Remove ${name} from ${room}?`,
     inRoomNow: (name, room) =>
       `${name} is in ${room} now. Within about 2 seconds, their page there will say "Nothing here".`,
