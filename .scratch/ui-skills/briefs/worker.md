@@ -44,8 +44,14 @@ meta tags, favicon). Not the Persona 4 theme (`feat/persona4-theme`), never touc
   GLOSSARY.md's words. A changed value leaves none of its old literal behind (grep for it).
 - Tests that a change breaks because they assert old copy or old markup are updated to the new
   truth; a test that catches a real behaviour change means the change is wrong.
-- Do not run more than one heavy command at a time (`pnpm test`, `capture`, `perf` queue anyway).
-  The machine has 7.5 GB of RAM: never start a subagent.
+- Memory: every agent and everything it starts share one cgroup, `app-t3code.slice`, throttled
+  at 4352 MB, killed at 4608 MB, and killed by oomd at 80% memory pressure. So: never start a
+  subagent; run one heavy command at a time (`pnpm test`, `capture`, `perf` queue anyway);
+  chain quick node scripts into one `nix-shell --run` (each start costs ~260 MB) and never run
+  one beside a heavy run; stop any dev server you start as soon as you are done with it. A
+  watchdog stops the current heavy run if the cgroup passes 4500 MB or memory pressure gets high: if
+  yours dies by a signal, read `~/.local/share/graeae-memguard/log`, then rerun it once nothing
+  else of yours is running.
 
 ## Before you report
 
