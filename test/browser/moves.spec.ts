@@ -224,6 +224,7 @@ test("the room's name heads the bar under its tools, as large as a page's headin
   await owner.goto("/owner/people");
   const sectionHeading = owner.getByRole("heading", { name: "People", level: 1 });
   await expect(sectionHeading).toBeVisible();
+  await settled(owner);
   expect(nameSetting).toEqual(await typeSetting(sectionHeading));
 
   // The owner page's navigation: "Owner" under a row the height of the bar's tools, set
