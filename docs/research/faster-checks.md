@@ -130,8 +130,15 @@ What changed, biggest first:
   --dirty`, the stamp the build writes into every log line (`vite.config.ts`'s `build()`); the
   contents of every file git does not ignore outside `test/`, `scripts/`, `docs/`, `.scratch/`,
   `.impeccable/`, `.githooks/` and `*.md`, which the build never imports; the env files; and
-  `node_modules/.modules.yaml`. The key is written into both `dist/client/` and `dist/graeae/` after
-  the build succeeds, and both must match.
+  `node_modules/.pnpm/lock.yaml`, pnpm's record of every package it installed, direct ones included
+  (missing, the key matches nothing). The key is written into both `dist/client/` and
+  `dist/graeae/` after the build succeeds, and both must match, as must
+  `.wrangler/deploy/config.json`, which must point `vite preview` at `dist/graeae/`. Outside a git
+  checkout it always builds. (Before the review fixes below it read `node_modules/.modules.yaml`,
+  which lists only hoisted transitive packages.)
+- **[inferred]** The key does not see hand edits inside `node_modules`, variables in the
+  environment that change the build (`NODE_ENV`, `VITE_*`, `CLOUDFLARE_ENV`), or files a global
+  gitignore hides. None comes up in normal use; after one, `rm -rf dist`.
 - **[measured]** A second run on unchanged files: 23–54 ms. A production `vite build` removes both
   key files, so the next run builds. A line added to `src/shared/log.ts`: builds; taken out again:
   builds; a line added to `test/harness.ts`: skips.
@@ -174,3 +181,36 @@ What changed, biggest first:
 - **Playwright's clock.** Seam 2's instance has no test clock and the loopback's WebRTC runs in
   real time **[source]**.
 - **Vitest at four files.** No faster than two, and 200 MB more **[measured]**.
+
+## Review fixes
+
+From the code review of the branch (`.impeccable/review/faster-checks/review-code.md`, outside
+the repo):
+
+- **`scripts/fake-media-build.sh`** keys on `node_modules/.pnpm/lock.yaml` instead of
+  `.modules.yaml`, which has no direct dependency, so a `pnpm install` after a build changes the
+  key; skips only while `.wrangler/deploy/config.json` points `vite preview` at
+  `dist/graeae/wrangler.json`, since a build with `--outDir` elsewhere moves preview there and
+  leaves `dist/` and its keys as they were; always builds outside a git checkout, where
+  `git ls-files` hashes nothing; runs `pnpm exec vite`, so it works outside `pnpm run`; and says in
+  its header what the key does not see.
+- **[measured]** Each case, run in this worktree: after a build, a line appended to
+  `node_modules/.pnpm/lock.yaml` builds, then skips; putting it back builds, then skips; with the
+  file moved away, it builds every time. After `vite build --mode fake-media --outDir /tmp/fc/outdir`
+  (which pointed `config.json` at `/tmp/fc/outdir/graeae/wrangler.json`), it builds and points
+  `config.json` back at `dist/`, then skips. With `.wrangler/` deleted, it builds once, then skips.
+  In a copy of the checkout without `.git` it builds on every run, writing no key. On the unchanged
+  tree: 23–27 ms, skipped.
+- **`scripts/shell.sh`** runs `nix --extra-experimental-features nix-command print-dev-env`, so it
+  needs no Nix setting `nix-shell` did not; takes the lock only where there is `flock`; writes the
+  copy from its cache folder, so it names no checkout (a `v2` in the key makes the copy anew); runs
+  the command in a subshell, so one that ends in `exec` still has its temporary directory removed;
+  removes a half-written copy when `print-dev-env` fails; prints a usage line without one
+  argument; and says how to clear the cache and the GC roots it leaves.
+- **[measured]** A new copy took 1.22 s, then 50 ms a start; `out` is now
+  `~/.cache/graeae/shell/outputs/out`. `exit 7` exits 7; a command ending in `exec true` leaves no
+  temporary directory; no argument exits 2 with the usage line; a broken `shell.nix` exits 1 and
+  leaves only the lock file in the cache.
+- **[measured]** After the fixes, `pnpm typecheck` and `pnpm lint` exit 0, and one `pnpm test`, which
+  built first as `HEAD` had moved, passed 40 files and 590 tests then 84 journeys in 400 s, peak
+  tree PSS 2459 MB.
