@@ -148,3 +148,45 @@ test("the owner is warned beneath the list when a cut-off could not be confirmed
     }
   }
 });
+
+test("a 40-character unbroken name keeps both buttons inside the removal confirm", async ({ browser, baseURL }) => {
+  const longName = "W".repeat(40);
+  const ownerContext = await newBrowser(browser, baseURL);
+  const admin = await ownerContext.newPage();
+  await admin.setViewportSize({ width: 1366, height: 768 });
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const member = {
+      id: "long-member",
+      name: longName,
+      owner: false,
+      rooms: [],
+      present: [],
+      sharing: [],
+      devices: [],
+      lastVisit: null,
+      letBackIn: null,
+    };
+    await route.fulfill({ response, json: { ...answer, people: [...answer.people, member] } });
+  });
+
+  await admin.goto("/owner/people");
+  await admin.getByRole("region", { name: "Members" }).getByRole("button", { name: new RegExp(`^${longName}`) }).click();
+  await admin.getByRole("complementary", { name: longName }).getByRole("button", { name: "Remove from graeae" }).click();
+
+  const dialog = admin.getByRole("alertdialog", { name: `Remove ${longName} from graeae?` });
+  await expect(dialog).toBeVisible();
+  const dialogBox = (await dialog.boundingBox())!;
+  expect(dialogBox.width).toBeLessThanOrEqual(441);
+  for (const button of [
+    dialog.getByRole("button", { name: "Cancel" }),
+    dialog.getByRole("button", { name: `Remove ${longName}`, exact: true }),
+  ]) {
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(dialogBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width + 0.5);
+  }
+});
