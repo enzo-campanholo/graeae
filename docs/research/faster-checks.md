@@ -1,0 +1,176 @@
+# Making the check loop faster without weakening it
+
+Measured 2026-12-12 on this machine (7.5 GB, the `app-t3code.slice` at MemoryHigh 4352M), against
+Playwright 1.65.1, Vitest 5.1.0, Vite 8.3.8, `@cloudflare/vite-plugin` 1.69.1, wrangler 4.162.0 and
+Chromium 158.0.8127.107 from `shell.nix`, from graeae `85cfe11e` (before) to branch
+`chore/faster-checks` (after). Every run is on the fakes.
+
+Labels: **[source]** read in this repo at `85cfe11e` or the branch, **[doc]** stated in a tool's
+documentation, **[measured]** from a run on this machine, **[inferred]** reasoned from these,
+**[unverified]** an open gap.
+
+## Answer
+
+| Run | Before (`85cfe11e`) | After (branch) | Peak memory before → after (process tree, PSS) |
+| --- | --- | --- | --- |
+| A command's start (`nix-shell --run` → `scripts/shell.sh`) | 1.2–1.8 s, 281 MB | 60 ms, a few MB | 281 MB → ~0 |
+| `pnpm test`, first run on a change | 525 s (8 m 45 s), 2 journeys failed, 3 skipped | ~401 s (6 m 41 s), all passed | 2370 MB → 2440 MB |
+| `pnpm test`, again on unchanged code | as above | 397–398 s (6 m 38 s) | as above |
+| `pnpm capture` | 131 s | 60–63 s | 3248 MB → 2164–2187 MB |
+| `pnpm perf` | 22 s | 22 s (18 s with the build skipped) | 1526 MB → 1528 MB |
+
+Same counts or more everywhere: Vitest 40 files and 590 tests, Playwright 84 tests (before: 79
+passed, 2 failed, 3 skipped behind the failures), capture 3 tests and 180 shots, perf 1 test. No
+test was skipped, no assertion loosened, no timing in the app changed.
+
+What changed, biggest first:
+
+1. **The media client's loopback runs beside the journeys** (`playwright.config.ts`: `workers: 2`
+   overall, `workers: 1` on each journey project). The journeys still run one at a time on the one
+   instance; the loopback needs no app. Playwright half: 481 s → 365 s.
+2. **`pnpm capture` drops its 350 ms wait before each of its 180 shots and its second server**
+   (`vite dev`, 1 GB). The samples are shot in the fake-media build under the same `vite preview`
+   as the journeys. 131 s → 60 s, and 1.1 GB less at its peak.
+3. **Seam 1 runs three files at a time** (`vitest.config.ts`). 39–41 s → 29–34 s, +110 MB.
+4. **`scripts/fake-media-build.sh` skips the build on unchanged code**: 3–4 s → 30 ms a run.
+5. **`scripts/shell.sh`** replaces `nix-shell --run`: 1–2 s and 280 MB a command → 60 ms.
+6. Two journeys that failed on `main` under load now wait for the animation they measure.
+
+## Evidence
+
+### Before: where the time went
+
+- **[measured]** `pnpm test` at `85cfe11e` (run `b-test`, after the watchdog's false alarms of
+  15:42–15:50 were over): build 4.1 s; Vitest 38.9 s (Duration 38.18 s, 40 files, 590 tests; the
+  slowest files `relay.test.ts` 12.4 s, `people.test.ts` 9.5 s, `you.test.ts` 6.9 s); Playwright
+  481 s (79 passed, 2 failed, 3 skipped). Peak process-tree PSS 2370 MB, slice peak 3207 MB with
+  everything else on the machine.
+- **[measured]** Inside Playwright, the journey projects' test times sum to 345 s, all in one worker
+  (`workers: 1` at `85cfe11e`), and the media client's loopback (`test/loopback`) to 130 s, run after
+  them in the same worker. The loopback needs no app server: it is the real media client against a
+  stand-in media server **[source]** (`playwright.config.ts`, `test/loopback/`).
+- **[measured]** `pnpm capture` at `85cfe11e` (`b-capture`): 131 s, of which build 4 s and Playwright
+  126.6 s (samples 21.6 + 9.5 s, journeys 88.6 s). Peak tree PSS 3248 MB, of which `vite dev
+  --mode fake-media` (the samples' server) 1002 MB and `vite preview` with workerd ~570 MB.
+- **[measured]** `pnpm perf` at `85cfe11e`: 22 s (build 3.7 s, Playwright 17.7 s). Peak 1526 MB.
+- **[measured]** `nix-shell --run true`: 1.24–1.8 s and 281 MB peak RSS, on every command.
+
+### After: the final runs
+
+- **[measured]** On the branch's head, through the pnpm scripts: `pnpm typecheck` and `pnpm lint`
+  exit 0; `pnpm test` twice, each 40 files and 590 tests (Duration 28.5 s and 28.3 s) then 84 passed
+  in Playwright (6.1 m), 397 s and 398 s, peak tree PSS 2440 and 2441 MB; `pnpm capture` 3 passed in
+  61 s, 180 shots, peak 2178 MB; `pnpm perf` 1 passed in 18 s, peak 1501 MB. All four found the
+  build already made and skipped it; a first run on a change builds first, 3–4 s more.
+
+### 1. The loopback beside the journeys
+
+- **[source]** The journeys share one instance and `/setup` signs the owner out of every other
+  device, so two journeys cannot run at once on one instance (`CLAUDE.md`, `test/browser/app.ts`).
+  The loopback starts no app and no instance.
+- **[doc]** A project's `workers` caps that project's parallel workers below the config's
+  (<https://playwright.dev/docs/api/class-testproject#test-project-workers>). With `workers: 2` and
+  `workers: 1` on every journey project, the journeys keep one lane, in their dependency order, and
+  the loopback takes the other.
+- **[measured]** Branch run `n1-test`: 84 passed in 365 s (6.1 m), exit 0. Journey test times sum to
+  351 s (345 s before), the loopback's to 129 s (130 s before): neither slows the other. Peak tree PSS
+  2421 MB (2370 MB before): about 2.2 GB while the loopback runs beside the journeys in the first
+  140 s, 1.7 GB after, and the peak from a many-member journey, as before. Slice peak 3314 MB.
+- **[inferred]** Each test still runs alone in its browser context against the same server with the
+  same timeouts; only when the loopback runs changes.
+
+### 2. `pnpm capture`: one server, no fixed wait
+
+- **[source]** A page with `?sample` draws from `$sample` and asks the instance nothing: the room,
+  rooms, You, invite and owner pages skip their loads when a sample is set, and `/api/log` takes
+  lines only from remembered devices (`src/app/sample/`, `src/app/router/router.svelte.ts`). So the
+  samples can run on the journeys' empty instance without leaving anything in it. `vite.config.ts`
+  now resolves `$sample` to the samples under `pnpm dev` and in the fake-media build only; the
+  production build still gets `sample/none.ts`.
+- **[doc]** `animations: "disabled"` on a screenshot: "finite animations are fast-forwarded to
+  completion, so they'll fire `transitionend` event; infinite animations are canceled to initial
+  state" (<https://playwright.dev/docs/api/class-page#page-screenshot-option-animations>). The 350 ms
+  wait was for the colours' 150 ms transitions and the 180–240 ms arrivals, which this already ends.
+- **[measured]** Two branch runs (`fc-new`, `fc-new2`): 3 passed, 181 files each, 63 s and 60 s,
+  peak tree PSS 2187 and 2164 MB. Against the `85cfe11e` set, 142 of 180 shots are byte-identical.
+  Of the rest, pixel by pixel: 16 differ by at most 5 levels in at most 19 pixels (antialiasing);
+  the invites and rooms pages show the run's random port and ids; the usage figure reads 21 GB
+  against 22 GB, as the journey sets the budget from usage that grows with the run's length; and
+  two shots differed by a tooltip.
+- **[measured]** The two tooltip shots leant on the wait. In `room--sample-rail` the pointer rests
+  on "Show the bar", whose tooltip opens after 400 ms (`tooltip-provider.svelte`'s `delayDuration`):
+  `85cfe11e` caught it after its 350 ms and the screenshot's own time; without the wait it was
+  missing. In `room--member-reconnecting` a "Hide the bar" tooltip was still closing when the
+  pointer moved away. The scripts now wait for what each shot means: the rail's tooltip open (its
+  accessible description), and no tooltip after the pointer leaves. With that, the second run
+  matches `85cfe11e` in both, and its rail tooltip's key is drawn at full colour where `85cfe11e`
+  caught it mid-transition.
+- **[measured]** The final run (`fc-final`, an hour after the `85cfe11e` set) differs from it only as
+  above, and in the usage pages' marker for today on the month's bar, one pixel along.
+- **[inferred]** Where the 70 s went: the wait alone is 180 × 350 ms = 63 s, and `vite dev`
+  transforms modules on request where the build serves them ready.
+- **[inferred]** The capture flake at `journeys.capture.ts:120` ("`· you`" link not visible in 5 s)
+  came from the machine being short of memory with `vite dev`'s 1 GB on top of the rest (the slice
+  was capped at 1.79 GB then). **[unverified]** It did not recur in the runs here, but it did not
+  happen in the `85cfe11e` run here either.
+
+### 3. Seam 1 at three files
+
+- **[measured]** `vitest run --maxWorkers=N`, two rounds each: two files 41.5 s and 39.0 s, peak 839
+  and 832 MB; three files 34.3 s and 28.6 s, 947 MB; four files 40.9 s, 1036 MB. Every round 40 files
+  and 590 tests passed. Seam 1 runs alone before Playwright, so 950 MB stays under the browser half's
+  2.4 GB peak.
+- **[source]** Every test starts a fresh instance on empty storage with its own fake clock
+  (`startInstance` in `test/harness.ts`), and the Workers pool gives each test file its own
+  runtime. **[inferred]** How many files run at once changes no test.
+
+### 4. The build, skipped when nothing it reads changed
+
+- **[source]** `scripts/fake-media-build.sh` keys the build on: the mode; `git describe --always
+  --dirty`, the stamp the build writes into every log line (`vite.config.ts`'s `build()`); the
+  contents of every file git does not ignore outside `test/`, `scripts/`, `docs/`, `.scratch/`,
+  `.impeccable/`, `.githooks/` and `*.md`, which the build never imports; the env files; and
+  `node_modules/.modules.yaml`. The key is written into both `dist/client/` and `dist/graeae/` after
+  the build succeeds, and both must match.
+- **[measured]** A second run on unchanged files: 23–54 ms. A production `vite build` removes both
+  key files, so the next run builds. A line added to `src/shared/log.ts`: builds; taken out again:
+  builds; a line added to `test/harness.ts`: skips.
+- **[inferred]** Vite empties both output folders at the start of each build, so a build of another
+  mode, or one that fails part way, leaves at least one key file gone.
+
+### 5. `scripts/shell.sh`
+
+- **[source]** It sources `nix print-dev-env` output cached in `~/.cache/graeae/shell/`, keyed on
+  `shell.nix` and the nixpkgs path it resolves to, with a `--profile` GC root so the store paths
+  stay, under a lock.
+- **[measured]** First run 1.28 s, then 62 ms. Its environment differs from `nix-shell --run`'s only
+  in `name`, `out`, `NIX_LDFLAGS`, `TMPDIR`, `SHELL` (bash against bash-interactive) and the first
+  `PATH` entry. Exit codes pass through; its temporary build directory is removed.
+
+### 6. Two journeys that failed on `main`
+
+- **[measured]** At `85cfe11e`, `language.spec.ts:80` failed (`cancelBox.y` 578.30 against
+  `pickBox.y` 578.57) and `moves.spec.ts:236` failed (`toBeCloseTo` off by 0.75 px), and three
+  journeys after them were skipped. Both measure boxes while an arrival runs: the notice rises 4px
+  over 180 ms (`FootPanel`), the owner overlay scales in from 98.5% over 220 ms.
+- **[source]** Each now waits for its animations to finish before measuring, as `moves.spec.ts`'s
+  other layout checks already did (`settled`). The comparisons and tolerances are unchanged.
+
+## Tried and rejected
+
+- **Two instances, so journeys run two at a time.** One more `vite preview` with workerd is
+  ~550 MB **[measured]**, and a second journey lane adds its browsers' peaks to the first's
+  **[inferred]**: about 3 GB, over the 2.5 GB a heavy run may take.
+- **`wrangler dev` or a bare `vite preview` instead of `pnpm exec vite preview`.** Ready in 1366 ms
+  and 1459 ms against 1950 ms, 532–545 MB against 558 MB **[measured]**: half a second, once a run.
+- **Shorter instance timers through a seam** (faltering 30 s, grace 30 s, reconnecting 10 s). They
+  are the app's real timings, which Seam 2 runs on without a clock **[source]**; shortening them
+  would test other timings.
+- **Shorter "no message" waits in Seam 1** (`WAIT_MS`, 2 s, in 7 places in `people` and `you`).
+  A shorter wait would let a late message pass unseen **[inferred]**.
+- **Larger steps in `relay.test.ts`'s eleven hours** (9 s steps, ~9 s of CPU). The steps are what
+  lets heartbeats happen in between **[source]**.
+- **Chromium flags that share renderer processes.** They would change what the journeys run on.
+- **Playwright's clock.** Seam 2's instance has no test clock and the loopback's WebRTC runs in
+  real time **[source]**.
+- **Vitest at four files.** No faster than two, and 200 MB more **[measured]**.
