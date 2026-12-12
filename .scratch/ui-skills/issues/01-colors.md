@@ -1,7 +1,7 @@
 # Colors: palette, tokens and contrast
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 00
 Spec: ../spec.md
 
@@ -382,3 +382,15 @@ Dropped as scope creep: a forced-colours drawing of the usage meter (its figures
 text). Carried: the tile pill and volume rail over video to 06; focus under forced colours (a
 pre-existing gap) to 05. The capture wait at `journeys.capture.ts:304-307` is left as is: today's
 run starts near 0 GB, so it waits on the right figures.
+
+### Closed (orchestrator)
+
+Round 3 is d1f66a64; its code review asked only for three DESIGN.md wording fixes (the share
+dot's trough is measured, the dark more-contrast track moves less than 0.08, the watched icon and
+lit shortcut join the forced-colours borders), made in 6b8e301a. Checked on the branch merged with
+main's faster checks: typecheck and lint clean, 590 Vitest and 84 browser tests pass, perf passes,
+193 captures (`p1-colors-r3` against `p0-baseline`). An earlier run's one failure was
+`language.spec.ts:80`, the flake ticket 12 fixes. Reviews: Neon approved round 2; Sol's round-2
+blocking items are fixed in round 3; code review approved rounds 1 to 3. Merged into main at
+6b8e301a and deployed to graeae-test, Current Version ID f0a77dbb-5412-448c-8377-a8cb22bbfad4. No
+real-media check applies (colour only). Left: the items carried to 05 and 06 above.
