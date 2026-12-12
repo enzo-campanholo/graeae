@@ -49,7 +49,7 @@
       <!-- A member whose last room was taken away: what would fill the list, and who can. -->
       <div class="grid gap-1">
         <h2 class="font-medium">{t().rooms.emptyTitle}</h2>
-        <p class="text-muted-foreground">{t().rooms.emptyBody}</p>
+        <p class="text-muted-foreground max-w-lg text-pretty">{t().rooms.emptyBody}</p>
       </div>
     {:else}
       <ul class="-mx-3 grid gap-0.5">
@@ -65,16 +65,20 @@
             <li>
               <a
                 href="/r/{room.address}"
-                class="hover:bg-raised flex h-list-row items-center gap-4 rounded-md px-3 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="hover:bg-raised flex min-h-list-row items-center gap-4 rounded-md px-3 py-2.5 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span class="grid min-w-0 flex-1 gap-0.5">
-                  <span class="truncate font-medium">{room.name}</span>
-                  <span class={["truncate text-xs", room.present.length ? "text-muted-foreground" : "text-dim"]}>
-                    {room.present.length ? namesLine(room.present) : t().rooms.noOneHere}
+                <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+                  <span class="font-medium wrap-break-word"><bdi>{room.name}</bdi></span>
+                  <span class={["text-xs text-pretty tabular-nums wrap-break-word", room.present.length ? "text-muted-foreground" : "text-dim"]}>
+                    {#if room.present.length}
+                      {#each namesLine(room.present) as part, i (i)}{#if part.strong}<bdi>{part.text}</bdi>{:else}{part.text}{/if}{/each}
+                    {:else}
+                      {t().rooms.noOneHere}
+                    {/if}
                   </span>
                 </span>
                 {#if room.live > 0}
-                  <span class="text-muted-foreground shrink-0 text-xs tabular-nums">
+                  <span class="text-muted-foreground shrink-0 self-center text-xs tabular-nums">
                     {t().rooms.sharesLive(room.live)}
                   </span>
                 {/if}

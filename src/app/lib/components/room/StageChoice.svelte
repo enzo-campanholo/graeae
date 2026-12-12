@@ -42,8 +42,8 @@
     {:else}
       <Icon class="size-7" />
     {/if}
-    <span class="grid gap-0.5">
-      <span class="font-medium">{label}</span>
+    <span class="grid min-w-0 max-w-full grid-cols-1 gap-0.5">
+      <span class="font-medium wrap-break-word">{#if who}<bdi>{label}</bdi>{:else}{label}{/if}</span>
       {#if kind}<span class="text-dim text-xs">{t().room.shareKind(kind)}</span>{/if}
     </span>
   </button>
@@ -64,7 +64,8 @@
   .choice {
     display: grid;
     width: var(--choice);
-    height: var(--choice-h);
+    min-height: var(--choice-h);
+    padding: 12px;
     place-content: center;
     justify-items: center;
     gap: 12px;

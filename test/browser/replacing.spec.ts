@@ -114,8 +114,8 @@ test("a tab whose replacements the media server fails asks again 2, 4, 8, 16, 30
 }) => {
   test.setTimeout(120_000);
   const { owner, route, media } = await ownerAndSharer(browser, baseURL, "Sami", (page) => page.clock.install());
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Sami's webcam" }).click();
-  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Sami's webcam, with no picture" });
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Sami’s webcam" }).click();
+  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Sami’s webcam, with no picture" });
   await expect(picture).toBeVisible();
 
   // From here the page's time moves only a second at a time, each followed by a moment in
@@ -178,10 +178,10 @@ test("a tab with nothing to replace asks no more, and its next watch makes a new
   // Tiago stops sharing: the instance refuses the pull and lets go of the connection, and
   // its `dropped` is slow to reach the tab.
   route.holding = "watch";
-  await here.getByRole("button", { name: "Watch Tiago's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Tiago’s webcam" }).click();
   await expect.poll(() => route.holding).toBeNull();
   await sharer.getByRole("button", { name: "Stop sharing your webcam" }).click();
-  await expect(here.getByRole("button", { name: "Watch Tiago's webcam" })).toHaveCount(0);
+  await expect(here.getByRole("button", { name: "Watch Tiago’s webcam" })).toHaveCount(0);
   route.holdingChange = "dropped";
   route.release();
   await expect.poll(() => route.deliver).not.toBeNull();
@@ -202,8 +202,8 @@ test("a tab with nothing to replace asks no more, and its next watch makes a new
   // Tiago shares again, and the owner's watch asks for a new receiving connection, and shows it.
   expect(connects(route)).toBe(1);
   await inBar(sharer).getByRole("button", { name: "Share webcam" }).click();
-  await here.getByRole("button", { name: "Watch Tiago's webcam" }).click();
-  await expect(stage.getByRole("img", { name: "Tiago's webcam, with no picture" })).toBeVisible();
+  await here.getByRole("button", { name: "Watch Tiago’s webcam" }).click();
+  await expect(stage.getByRole("img", { name: "Tiago’s webcam, with no picture" })).toBeVisible();
   expect(connects(route)).toBe(2);
   expect(await media((control) => control.connections.receiving)).toBe(2);
   expect(replaces(route)).toHaveLength(1);
@@ -217,20 +217,20 @@ test("a tab whose replacement carries nothing lets go of it, and a watch asked f
   const stage = owner.getByRole("main", { name: "Stage" });
 
   // The owner watches Ulla's webcam and stops, so the receiving connection carries nothing.
-  await here.getByRole("button", { name: "Watch Ulla's webcam" }).click();
-  await expect(stage.getByRole("img", { name: "Ulla's webcam, with no picture" })).toBeVisible();
-  await here.getByRole("button", { name: "Stop watching Ulla's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Ulla’s webcam" }).click();
+  await expect(stage.getByRole("img", { name: "Ulla’s webcam, with no picture" })).toBeVisible();
+  await here.getByRole("button", { name: "Stop watching Ulla’s webcam" }).click();
   await expect(stage.getByRole("img")).toHaveCount(0);
 
   // The browser gives it up, and the owner clicks Watch while its replacement is on its way.
   route.holding = "replace";
   await media((control) => control.fail("receiving"));
   await expect.poll(() => route.holding).toBeNull();
-  await here.getByRole("button", { name: "Watch Ulla's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Ulla’s webcam" }).click();
   route.release();
 
   // The replacement carried nothing, so it ends dropped, and the watch waiting its turn makes a new connection.
-  await expect(stage.getByRole("img", { name: "Ulla's webcam, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Ulla’s webcam, with no picture" })).toBeVisible();
   const changes = route.heard.filter((message) => message.type === "media").map((message) => message.change?.type);
   expect(changes).toContain("dropped");
   expect(changes).not.toContain("replaced");

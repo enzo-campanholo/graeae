@@ -57,7 +57,7 @@
           <!-- Says what the link is to someone who has just opened it, above its one button. -->
           <h1 class="mb-2 text-base font-medium text-balance">{t().invite.heading}</h1>
           <Button size="lg" class="min-w-48" disabled={joining} onclick={join}>{t().invite.joinAs(known.data.name)}</Button>
-          <p class="text-muted-foreground max-w-72 text-xs">{t().invite.remember}</p>
+          <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
         </div>
       {/if}
     </div>

@@ -70,11 +70,53 @@ function build(): Sample {
       picked: variant === "none" ? "nothing" : variant === "busy" ? "everything" : null,
     },
     // `?sample=no-rooms`: a member whose last room was taken away.
-    rooms: variant === "no-rooms" ? [] : [
-      { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
-      { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
-      { address: "quiet", name: "Quiet room", present: [], live: 0 },
-    ],
+    // `?sample=long-rooms`: long room names, 6 long present names, and 8 long present names
+    // (capping to 5 + "and 3 others" / "e mais 3"), plus unbroken 40-char names.
+    rooms:
+      variant === "no-rooms"
+        ? []
+        : variant === "long-rooms"
+          ? [
+              {
+                address: "six-long",
+                name: "Weekend strategy & late-night watch room",
+                present: [
+                  "Fernanda Silveira Cavalcanti",
+                  "Guilherme Henrique Nogueira",
+                  "Alexandrina Vasconcelos Dias",
+                  "Matheus Rodrigues Albuquerque",
+                  "Constança Medeiros Peixoto",
+                  "Bernardo Figueiredo Tavares",
+                ],
+                live: 3,
+              },
+              {
+                address: "eight-long",
+                name: "Friday night raids",
+                present: [
+                  "Fernanda Silveira Cavalcanti",
+                  "Guilherme Henrique Nogueira",
+                  "Alexandrina Vasconcelos Dias",
+                  "Matheus Rodrigues Albuquerque",
+                  "Constança Medeiros Peixoto",
+                  "Bernardo Figueiredo Tavares",
+                  "Valentina Queiroz Siqueira",
+                  "Henrique Baptista Guimarães",
+                ],
+                live: 5,
+              },
+              {
+                address: "unbroken",
+                name: "SupercalifragilisticexpialidociousRoomsX",
+                present: ["AlexandrinaVasconcelosCavalcantiNogueira"],
+                live: 1,
+              },
+            ]
+          : [
+              { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
+              { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+              { address: "quiet", name: "Quiet room", present: [], live: 0 },
+            ],
     you: {
       name: "Marta",
       owner: variant !== "no-rooms",

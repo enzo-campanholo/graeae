@@ -429,7 +429,7 @@
             </div>
           {/if}
           {#if client?.failed}
-            <p class="text-muted-foreground px-0.5 pb-2 text-xs" role="status">
+            <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty" role="status">
               {t().room.ownShare.failed(client.failed)}
             </p>
           {/if}

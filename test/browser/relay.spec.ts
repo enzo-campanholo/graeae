@@ -99,14 +99,14 @@ async function watchingAndSharing(browser: Browser, baseURL: string | undefined,
   await member.getByRole("button", { name: `Join as ${name}` }).click();
   await expect(member).toHaveURL(owner.url());
 
-  await member.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner's webcam" }).click();
-  const ownersPicture = member.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner's webcam, with no picture" });
+  await member.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner’s webcam" }).click();
+  const ownersPicture = member.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner’s webcam, with no picture" });
   await expect(ownersPicture).toBeVisible();
   await inBar(member).getByRole("button", { name: "Share webcam" }).click();
   await expect(inBar(member).getByRole("button", { name: "Webcam live" })).toBeDisabled();
   const ownerHere = owner.getByRole("region", { name: "Here" });
-  await ownerHere.getByRole("button", { name: `Watch ${name}'s webcam` }).click();
-  const membersPicture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: `${name}'s webcam, with no picture` });
+  await ownerHere.getByRole("button", { name: `Watch ${name}’s webcam` }).click();
+  const membersPicture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: `${name}’s webcam, with no picture` });
   await expect(membersPicture).toBeVisible();
   return { owner, ownerHere, member, route, ownersPicture, membersPicture };
 }
@@ -241,7 +241,7 @@ test("a tab whose restart fails reconnects the ordinary way, with its shares and
   await expect(inBar(teo).getByRole("button", { name: "Webcam live" })).toBeDisabled();
   await expect(ownersPicture).toBeVisible();
   expect(requests(route, "media", "answer")).toHaveLength(1);
-  await expect(ownerHere.getByRole("button", { name: "Watch Teo's webcam" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Watch Teo’s webcam" })).toBeVisible();
   // As after any reconnect, the owner's watching of it is not carried over.
   await expect(membersPicture).toHaveCount(0);
   expect(await fake(teo)).toMatchObject({ restarts: 1 });

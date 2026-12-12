@@ -68,7 +68,7 @@
             {/snippet}
           </Tooltip.Trigger>
           <Tooltip.Content side="right">
-            {person.name}{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
+            <bdi>{person.name}</bdi>{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
           </Tooltip.Content>
         </Tooltip.Root>
       </li>

@@ -46,10 +46,10 @@
   </div>
   {#if name === null}
     <!-- The heading's own line height, so the people do not move when the name arrives. -->
-    <div class="flex h-[var(--headline-lh)] items-center px-2">
+    <div class="flex h-[calc(var(--headline)*var(--headline-lh))] items-center px-2">
       <span class="bg-raised h-5 w-36 rounded-sm" aria-hidden="true" {@attach heldBack}></span>
     </div>
   {:else}
-    <h1 class="px-2 text-xl font-medium wrap-break-word">{name}</h1>
+    <h1 class="px-2 text-xl font-medium wrap-break-word"><bdi>{name}</bdi></h1>
   {/if}
 </header>

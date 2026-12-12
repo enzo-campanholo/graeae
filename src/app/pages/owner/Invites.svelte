@@ -114,7 +114,7 @@
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
-      <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
+      <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.invites.notUsedYet}</span>
         <span class="text-dim tabular-nums">{invites.length}</span>
       </h2>
@@ -130,7 +130,7 @@
         <Plus />{t().owner.invites.newInvite}
       </button>
       {#if invites.length === 0}
-        <p class="text-dim py-2">{t().owner.invites.empty}</p>
+        <p class="text-dim py-2 text-pretty">{t().owner.invites.empty}</p>
       {:else}
         <ul class="-mx-3 grid gap-0.5">
           {#each invites as invite (invite.code)}
@@ -146,7 +146,7 @@
                 onclick={() => (picked = invite.code)}
               >
                 <span class="min-w-0 flex-1 truncate">
-                  <span class="font-medium">{invite.name}</span>
+                  <span class="font-medium"><bdi>{invite.name}</bdi></span>
                   <span class="text-muted-foreground ml-2 text-xs">{andList(invite.rooms.map((room) => room.name))}</span>
                 </span>
                 <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
@@ -184,7 +184,7 @@
                       checked={ticked.includes(room.address)}
                       onCheckedChange={(on) => toggle(room.address, on)}
                     />
-                    <span class="truncate font-medium">{room.name}</span>
+                    <span class="truncate font-medium"><bdi>{room.name}</bdi></span>
                   </label>
                 </li>
               {/each}
@@ -194,7 +194,7 @@
           <div class="grid gap-2">
             <Button type="submit" class="w-fit" disabled={!ready}><Copy />{t().owner.invites.createAndCopy}</Button>
             {#if failed}
-              <p class="text-muted-foreground text-xs" role="alert">
+              <p class="text-muted-foreground text-xs text-pretty" role="alert">
                 {t().owner.invites.createFailed}
               </p>
             {/if}
@@ -204,9 +204,9 @@
         {@const fresh = made?.invite.code === chosen.code}
         {@const copied = fresh && !!made?.copied}
         {@const expires = timeLeft(chosen.expiresAt, now)}
-        <header class="grid gap-0.5" aria-live="polite">
-          <h2 class="text-base font-medium">{chosen.name}</h2>
-          <p class="text-muted-foreground text-xs">
+        <header class="grid min-w-0 grid-cols-1 gap-0.5" aria-live="polite">
+          <h2 class="text-base font-medium wrap-break-word"><bdi>{chosen.name}</bdi></h2>
+          <p class="text-muted-foreground text-xs text-pretty tabular-nums">
             {#if copied}
               {t().owner.invites.copiedStatus(chosen.name, expires)}
             {:else if fresh}
@@ -217,12 +217,12 @@
           </p>
         </header>
         <!-- The whole link, wrapped, so the owner can see it is the one they sent. -->
-        <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().owner.people.inviteLinkLabel}>
+        <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().owner.people.inviteLinkLabel}>
           {linkTo(chosen)}
         </p>
         <div class="grid gap-1.5">
           <span class="text-muted-foreground text-xs">{t().common.rooms}</span>
-          <p class="font-medium">{andList(chosen.rooms.map((room) => room.name))}</p>
+          <p class="font-medium text-pretty wrap-break-word">{andList(chosen.rooms.map((room) => room.name))}</p>
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
           <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(chosen)}>

@@ -61,8 +61,8 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
 
   const ownerStage = owner.getByRole("main", { name: "Stage" });
   const ruiStage = rui.getByRole("main", { name: "Stage" });
-  const watchRui = owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Rui's webcam" });
-  const picture = ownerStage.getByRole("img", { name: "Rui's webcam, with no picture" });
+  const watchRui = owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Rui’s webcam" });
+  const picture = ownerStage.getByRole("img", { name: "Rui’s webcam, with no picture" });
   await watchRui.click();
   await expect(picture).toBeVisible();
 
@@ -89,7 +89,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     // 80%: the owner's strip, with the way to Usage; Rui hears nothing.
     await reach(0.82);
     const ownerStrip = ownerStage.getByRole("status").filter({ hasText: "usage budget" });
-    await expect(ownerStrip).toHaveText(/Usage is past 80% of this month's usage budget\./, { timeout: 15_000 });
+    await expect(ownerStrip).toHaveText(/Usage is past 80% of this month’s usage budget\./, { timeout: 15_000 });
     await expect(ownerStrip.getByRole("link", { name: "Usage" })).toHaveAttribute("href", "/owner/usage");
     // It opens Usage over the room, as the gear opens the owner page, so the owner's
     // shares and watching carry on under it.
@@ -105,7 +105,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await reach(0.96);
     const ruiStrip = ruiStage.getByRole("status").filter({ hasText: "usage budget" });
     await expect(ruiStrip).toHaveText(
-      /Usage is past 95% of this month's usage budget\. Watching stops for everyone when it runs out\./,
+      /Usage is past 95% of this month’s usage budget\. Watching stops for everyone when it runs out\./,
       { timeout: 15_000 },
     );
     await expect(ruiStrip.getByRole("link")).toHaveCount(0);
@@ -115,7 +115,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
 
     // The limit: the watching stops, the stage says why, and Rui's share stays live.
     await reach(1.02);
-    await expect(ownerStage.getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+    await expect(ownerStage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
     await expect(picture).toHaveCount(0);
     await expect(ownerStage.getByText("Watching stops until the month resets or you raise it. Shares stay live.")).toBeVisible();
     await expect(ownerStage.getByRole("link", { name: "Raise it in Usage" })).toHaveAttribute("href", "/owner/usage");
@@ -123,7 +123,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await expect(owner.getByRole("dialog", { name: "Owner" }).getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
     await owner.getByRole("dialog", { name: "Owner" }).getByRole("button", { name: "Close" }).click();
     await expect(owner.getByRole("dialog", { name: "Owner" })).toHaveCount(0);
-    await expect(ruiStage.getByText("This month's usage budget is used up.")).toBeVisible();
+    await expect(ruiStage.getByText("This month’s usage budget is used up.")).toBeVisible();
     await expect(
       ruiStage.getByText("Watching stops until the month resets or the owner raises it. Shares stay live."),
     ).toBeVisible();
@@ -132,9 +132,9 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     // A new watch is refused: the stage stays as it is, with not even a moment of the
     // share on its way, nor the icon lit.
     const flashed = await owner.evaluate(`(async () => {
-      document.querySelector('[aria-label="Watch Rui\\'s webcam"]').click();
+      document.querySelector('[aria-label="Watch Rui’s webcam"]').click();
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return !!document.querySelector('[aria-label="Rui\\'s webcam, connecting"], [aria-label="Stop watching Rui\\'s webcam"]');
+      return !!document.querySelector('[aria-label="Rui’s webcam, connecting"], [aria-label="Stop watching Rui’s webcam"]');
     })()`);
     expect(flashed, "the refused watch showed on the stage").toBe(false);
     await owner.waitForTimeout(1_000);
@@ -163,8 +163,8 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await screenshot(admin, "budget-usage");
 
     // Watching is allowed again at once.
-    await expect(ownerStage.getByText("This month's usage budget is used up.")).toHaveCount(0);
-    await expect(ruiStage.getByText("This month's usage budget is used up.")).toHaveCount(0);
+    await expect(ownerStage.getByText("This month’s usage budget is used up.")).toHaveCount(0);
+    await expect(ruiStage.getByText("This month’s usage budget is used up.")).toHaveCount(0);
     await watchRui.click();
     await expect(picture).toBeVisible();
 
@@ -172,12 +172,12 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await field.fill(String(budget - 5));
     await expect(form.getByRole("status")).toHaveText(/Members have already used that much\. Saving it stops watching\s+for everyone\./);
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(ownerStage.getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 10_000 });
+    await expect(ownerStage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 10_000 });
     await expect(picture).toHaveCount(0);
   } finally {
     // Back to 1,000 GB for the journeys after this one.
     await ownerContext.request.put("/api/owner/usage/budget", { data: { gigabytes: 1_000 } });
   }
-  await expect(ownerStage.getByText("This month's usage budget is used up.")).toHaveCount(0);
+  await expect(ownerStage.getByText("This month’s usage budget is used up.")).toHaveCount(0);
   await expect(ownerStage.getByRole("status").filter({ hasText: "usage budget" })).toHaveCount(0);
 });

@@ -74,10 +74,14 @@ test("the plain pages, with made-up data", async ({ page }) => {
   await shoot(page, "invite--sample");
 });
 
-test("the plain pages, with no room", async ({ page }) => {
+test("the plain pages, with no room or long names", async ({ page }) => {
   await open(page, "/", "no-rooms");
   await expect(page.getByText("No rooms yet")).toBeVisible();
   await shoot(page, "rooms--sample-no-rooms");
+
+  await open(page, "/", "long-rooms");
+  await expect(page.getByText("and 3\u00A0others")).toBeVisible();
+  await shoot(page, "rooms--sample-long");
 });
 
 // The same pages in Brazilian Portuguese, the browser's language here, since the longer
@@ -101,6 +105,10 @@ test.describe("in Brazilian Portuguese", () => {
     await open(page, "/", "no-rooms");
     await expect(page.getByText("Nenhuma sala ainda")).toBeVisible();
     await shoot(page, "rooms--pt-BR-sample-no-rooms");
+
+    await open(page, "/", "long-rooms");
+    await expect(page.getByText("e mais\u00A03")).toBeVisible();
+    await shoot(page, "rooms--pt-BR-sample-long");
 
     await open(page, "/you");
     await expect(page.getByRole("heading", { name: "Você" })).toBeVisible();

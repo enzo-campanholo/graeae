@@ -41,38 +41,38 @@ colors:
 typography:
   headline:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "24px"
+    fontSize: "1.5rem"
     fontWeight: 500
-    lineHeight: "32px"
+    lineHeight: 1.3
     letterSpacing: "-0.01em"
   title:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "17px"
+    fontSize: "1.0625rem"
     fontWeight: 500
-    lineHeight: "24px"
+    lineHeight: 1.4
   body:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: "22px"
+    lineHeight: 1.5
   body-strong:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 500
-    lineHeight: "22px"
+    lineHeight: 1.5
   label:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "13px"
+    fontSize: "0.8125rem"
     fontWeight: 400
-    lineHeight: "18px"
+    lineHeight: 1.45
   mark-tag:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12px"
+    fontSize: "0.75rem"
     fontWeight: 500
-    lineHeight: "16px"
+    lineHeight: 1.35
   key-hint:
     fontFamily: "Geist Mono Variable, ui-monospace, monospace"
-    fontSize: "11px"
+    fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: 1
 rounded:
@@ -173,7 +173,7 @@ Rejected by the owner: squarish shapes, decorative drawings that do no job, curs
 **Key Characteristics:**
 - Greys for every surface and every word; three colours, each with exactly one meaning.
 - Tone, not borders: ground, inset stage, raised rows and controls.
-- Geist for everything; Geist Mono only for keyboard hints.
+- Geist for everything; Geist Mono for keyboard hints and literal code or addresses.
 - Rounded everywhere: 6px controls, 8px shares, 12px stage, circles for avatars and the mark.
 - One filled button per surface.
 - The mark: three grey dots, the middle one lit with the eye.
@@ -220,23 +220,23 @@ A neutral grey scale from near-black to near-white, with one cyan eye and two re
 
 **Display Font:** none; the system has no display face.
 **Body Font:** Geist Variable (with ui-sans-serif, system-ui, sans-serif)
-**Label/Mono Font:** Geist Mono Variable (with ui-monospace, monospace), only for keyboard hints
+**Label/Mono Font:** Geist Mono Variable (with ui-monospace, monospace), for keyboard hints and literal code or addresses
 
 **Character:** One neutral grotesque at tool-like sizes that read at a glance on a 1080p screen, weight 400 and 500 only (600 only for avatar initials). Hierarchy comes from weight and grey, not from size jumps.
 
 ### Hierarchy
-- **Headline** (500, 24px/32px, -0.01em): the page heading of a plain page and the owner page, the room's name under the bar's tools, and "Owner" at the head of the owner page's navigation.
-- **Title** (500, 17px/24px): the "Nothing here" heading, the invite page's heading, a confirm's title, the heading of an owner section's inspector, the empty stage's heading.
-- **Body** (400, 15px/22px): the app's body size; descriptions, empty-stage lines.
-- **Body Strong** (500, 15px/22px): member names, room names in lists, section titles, button labels.
-- **Label** (400, 13px/18px): "Here" / "Not here" headings, counts, captions, share kind under a tile, small buttons, tooltips (500).
-- **Mark Tag** (500, 12px/16px, tabular): the "720p" mark on a caption, the one size between label and key hint.
-- **Key Hint** (Geist Mono 500, 11px): the key in a tooltip ("S", "["), in muted text. A key never sits inside a button, where it would push the label off centre.
+- **Headline** (500, 1.5rem / 24px at 16px root, line-height 1.3, -0.01em): the page heading of a plain page and the owner page, the room's name under the bar's tools, and "Owner" at the head of the owner page's navigation.
+- **Title** (500, 1.0625rem / 17px, line-height 1.4): the "Nothing here" heading, the invite page's heading, a confirm's title, the heading of an owner section's inspector, the empty stage's heading.
+- **Body** (400, 0.9375rem / 15px, line-height 1.5): the app's body size; descriptions, empty-stage lines.
+- **Body Strong** (500, 0.9375rem / 15px, line-height 1.5): member names, room names in lists, section titles, button labels.
+- **Label** (400, 0.8125rem / 13px, line-height 1.45): "Here" / "Not here" headings, counts, captions, share kind under a tile, small buttons, tooltips (500), notes and footnotes.
+- **Mark Tag** (500, 0.75rem / 12px, line-height 1.35, tabular): the "720p" mark on a caption, the one size between label and key hint.
+- **Key Hint** (Geist Mono 500, 0.6875rem / 11px, line-height 1): the key in a tooltip ("S", "["), in muted text. A key never sits inside a button, where it would push the label off centre.
 
-Spacing stays on the 16px rem while the body is 15px. Counts and usage figures use tabular numerals. Headings balance their wrap. The scale is sized for a 1080p screen seen from a desk: the space a wide window has goes to type, rows and controls that read at a glance, not to margins.
+Type sizes are in `rem` with unitless line heights so a member's browser font-size setting applies while spacing stays on the 16px rem at the default root. Counts, timers and usage figures use tabular numerals. Headings balance their wrap; multi-line hints and descriptions use `text-wrap: pretty`. Names typed by people sit in `<bdi>`. Copy uses typographic quotes, apostrophes and ellipses, with non-breaking spaces between numbers and units. The scale is sized for a 1080p screen seen from a desk: the space a wide window has goes to type, rows and controls that read at a glance, not to margins.
 
 ### Named Rules
-**The Mono Is For Keys Rule.** Geist Mono appears only on keyboard hints. Numbers use Geist with tabular figures.
+**The Mono Is For Keys Rule.** Geist Mono appears only on keyboard hints and literal code or addresses (`.secrets`, missing secret names, invite and device links, room addresses), always with `translate="no"`. Numbers and prose use Geist with tabular figures.
 
 **The One Scale Rule.** What is read and pressed takes its size from the scale block in `app.css` (`--body`, `--label`, `--row`, `--control`, `--icon`, `--avatar`, `--bar`, `--caption`, `--plain` and the rest; in classes `text-sm`, `h-row`, `h-control`, `size-icon`, `w-bar`, `max-w-plain`), never from a literal, so most of a change of scale is one block, as a theme is. A few sizes are set by hand to match it and change with it: the mark's dots, the eye dot, the checkbox, the volume control, the placeholder bars, the icon on an empty picture and on the empty stage's choices, the today tick on the Usage meter, the width of the You Menu, and the width of a confirm and of setup's and "nothing here"'s lines. Spacing between things stays on the rem.
 

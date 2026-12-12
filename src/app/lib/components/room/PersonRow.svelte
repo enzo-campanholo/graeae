@@ -52,7 +52,7 @@
 {#if away}
   <div class="text-dim flex h-row items-center gap-2.5 px-2">
     <Avatar {name} away />
-    <span class="truncate">{name}</span>
+    <span class="truncate"><bdi>{name}</bdi></span>
   </div>
 {:else if you}
   <div class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-150">
@@ -62,7 +62,7 @@
       class="hover:text-fg flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Avatar {name} />
-      <span class="truncate font-medium">{name}</span>
+      <span class="truncate font-medium"><bdi>{name}</bdi></span>
       <span class="text-dim -ml-1 shrink-0">· {t().room.bar.youTag}</span>
     </a>
     {#if screen}
@@ -87,7 +87,7 @@
       onclick={onfollow}
     >
       <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
-      <span class="truncate font-medium">{name}</span>
+      <span class="truncate font-medium"><bdi>{name}</bdi></span>
       {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
     </button>
     {#if screen}

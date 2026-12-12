@@ -10,9 +10,14 @@
   let { level, owner = false }: { level: Exclude<BudgetLevel, "used up">; owner?: boolean } = $props();
 </script>
 
-<div class="strip bg-warn/8 flex h-control shrink-0 items-center gap-2 rounded-lg pr-1 pl-3 text-xs">
+<div
+  class={[
+    "strip bg-warn/8 flex min-h-control shrink-0 items-center gap-2 rounded-lg py-1 pl-3 text-xs",
+    owner ? "pr-1" : "pr-3",
+  ]}
+>
   <CircleAlert class="text-warn size-icon-sm shrink-0" aria-hidden="true" />
-  <p class="text-soft min-w-0 flex-1 truncate">
+  <p class="text-soft min-w-0 flex-1 py-1 text-pretty">
     {t().room.stage.budgetStrip.past(level)}
     {#if level === "95%"}<span class="text-muted-foreground">{t().room.stage.budgetStrip.stopsWhenOut}</span>{/if}
   </p>
@@ -20,7 +25,7 @@
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
     <a
       href="/owner/usage"
-      class="text-muted-foreground hover:bg-raised hover:text-fg focus-visible:ring-ring inline-flex h-control-xs shrink-0 items-center rounded-md px-1.5 font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
+      class="text-muted-foreground hover:bg-raised hover:text-fg focus-visible:ring-ring inline-flex h-control-xs shrink-0 self-center items-center rounded-md px-1.5 font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
     >
       {t().room.stage.budgetStrip.usageLink}
     </a>

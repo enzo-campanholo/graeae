@@ -47,7 +47,7 @@ const RUNS = Number(options.runs);
 const sharerName = options["sharer-name"]!;
 const watcherName = options["watcher-name"]!;
 const sharing = has("Stop sharing your webcam");
-const watching = has(`Stop watching ${sharerName}'s webcam`);
+const watching = has(`Stop watching ${sharerName}’s webcam`);
 const offered = `document.body.innerText.includes("Your webcam is already live")`;
 const wait = (ms: number) => new Promise((wake) => setTimeout(wake, ms));
 const utc = () => new Date().toISOString().slice(11, 23);
@@ -74,7 +74,7 @@ try {
   for (let run = 1; run <= RUNS; run++) {
     for (const offset of OFFSETS) {
       await watcher.run("reload", 60_000);
-      await watcher.until(has(`Watch ${sharerName}'s webcam`), 30_000, "saw the webcam to watch");
+      await watcher.until(has(`Watch ${sharerName}’s webcam`), 30_000, "saw the webcam to watch");
       await watcher.run(`watch "${sharerName}" webcam`);
       let first = 0;
       for (let tries = 0; first === 0 && tries < 12; tries++) first = await framesOver(watcher, 1000);

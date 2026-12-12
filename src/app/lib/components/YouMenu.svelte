@@ -27,7 +27,7 @@
   } = $props();
 
   const itemClass =
-    "text-soft data-highlighted:bg-raised-2 data-highlighted:text-fg flex h-control-sm cursor-default items-center gap-2.5 rounded-md px-2 text-sm outline-none select-none [&_svg]:size-icon-sm [&_svg]:shrink-0";
+    "text-soft data-highlighted:bg-raised-2 data-highlighted:text-fg flex min-h-control-sm cursor-default items-center gap-2.5 rounded-md px-2 py-1 text-sm outline-none select-none [&_svg]:size-icon-sm [&_svg]:shrink-0";
 </script>
 
 <DropdownMenu.Root>
@@ -58,7 +58,7 @@
       <div class="flex items-center gap-2.5 p-2">
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}
         <span class="grid min-w-0">
-          <span class="text-fg truncate text-sm font-medium">{name ?? t().common.you}</span>
+          <span class="text-fg truncate text-sm font-medium">{#if name !== null}<bdi>{name}</bdi>{:else}{t().common.you}{/if}</span>
           <span class="text-dim text-xs">{owner ? t().common.owner : t().common.member}</span>
         </span>
       </div>

@@ -11,7 +11,7 @@
 </script>
 
 <div class="grid gap-1.5">
-  <div class="flex items-baseline justify-between text-xs">
+  <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
     <span class="text-muted-foreground">{t().owner.meter.title}</span>
     <span class="text-soft tabular-nums">{gigabytes(used)} <span class="text-dim">{t().owner.meter.of(gigabytes(budget))}</span></span>
   </div>

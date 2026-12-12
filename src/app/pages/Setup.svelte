@@ -59,12 +59,12 @@
       <div class="grid justify-items-center gap-1.5">
         <h1 class="text-base font-medium text-balance">{t().setup.missingHeading}</h1>
         <p class="text-muted-foreground text-balance">
-          {#each t().setup.missingBody(answer.missing.length, ".secrets") as part, i (i)}{#if part.strong}<span class="text-soft">{part.text}</span>{:else}{part.text}{/if}{/each}
+          {#each t().setup.missingBody(answer.missing.length, ".secrets") as part, i (i)}{#if part.strong}<code class="text-soft font-mono text-xs" translate="no">{part.text}</code>{:else}{part.text}{/if}{/each}
         </p>
       </div>
-      <ul class="grid justify-items-center gap-1" aria-label={t().setup.missingListLabel}>
+      <ul class="text-fg grid justify-items-center gap-1 font-mono text-xs" translate="no" aria-label={t().setup.missingListLabel}>
         {#each answer.missing as name (name)}
-          <li class="bg-raised text-fg rounded-md px-2.5 py-1 text-xs font-medium">{name}</li>
+          <li><code class="select-all">{name}</code></li>
         {/each}
       </ul>
       <Button class="min-w-40" onclick={() => navigate(answer.to, { replace: true })}>

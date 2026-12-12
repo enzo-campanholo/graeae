@@ -83,8 +83,8 @@ test("a tab reports what its receiving connection has received, and a tab that o
   const { owner, member: lia } = await ownerAndSharer(browser, baseURL, "Lia");
   const sent = reports(owner);
   await owner.reload();
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Lia's webcam" }).click();
-  await expect(owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Lia's webcam, with no picture" })).toBeVisible();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Lia’s webcam" }).click();
+  await expect(owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Lia’s webcam, with no picture" })).toBeVisible();
 
   // Every few seconds here (once a minute in a real tab), the running total since the connection opened.
   await received(owner, 1_234);
@@ -120,8 +120,8 @@ test("the owner's meter shows what members have watched, members see nothing of 
   const before = await meterReading(admin);
 
   // The owner watches Nell's webcam, and receives 40 GB: 40 GB is counted, with no margin on top.
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Nell's webcam" }).click();
-  await expect(owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Nell's webcam, with no picture" })).toBeVisible();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Nell’s webcam" }).click();
+  await expect(owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Nell’s webcam, with no picture" })).toBeVisible();
   await received(owner, 40_000_000_000);
   await expect.poll(async () => (await meterReading(admin)) - before, { timeout: 20_000 }).toBeCloseTo(40, 0);
 
@@ -136,9 +136,9 @@ test("the owner's meter shows what members have watched, members see nothing of 
   await expect(admin.getByRole("heading", { name: "Usage", exact: true })).toBeVisible();
   const month = admin.getByRole("region", { name: "This month" });
   await expect(month.getByRole("meter", { name: "Usage this month" })).toBeVisible();
-  await expect(month.getByLabel("Used")).toHaveText(/^[\d,.]+ GB$/);
+  await expect(month.getByLabel("Used")).toHaveText(/^[\d,.]+\u00A0GB$/);
   await expect(month.getByLabel("Usage budget")).toHaveText("1,000 GB");
-  await expect(month.getByLabel("Projected by the month's end")).toHaveText(/^[\d,.]+ GB$/);
+  await expect(month.getByLabel("Projected by the month’s end")).toHaveText(/^[\d,.]+\u00A0GB$/);
   // The pace beside it, and what the month costs past what Cloudflare includes.
   await expect(month.getByText(/^Members have used \d+% of the usage budget by day \d+ of \d+\.$/)).toBeVisible();
   await expect(month.getByLabel("Included by Cloudflare")).toHaveText("1,000 GB");

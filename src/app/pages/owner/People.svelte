@@ -227,7 +227,7 @@
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
-      <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
+      <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.people.membersLabel}</span>
         <span class="text-dim tabular-nums">{people.length}</span>
       </h2>
@@ -247,7 +247,7 @@
             >
               <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
               <span class="min-w-0 flex-1 truncate font-medium">
-                {entry.name}{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
+                <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
               </span>
               <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
             </button>
@@ -257,24 +257,24 @@
       <!-- Always there, so a screen reader hears a warning when it appears. -->
       <div class={["grid gap-1", unconfirmed.length > 0 && "pt-2"]} role="status">
         {#each unconfirmed as cutOff (cutOff.member)}
-          <p class="text-warn flex items-center gap-2 text-xs">
+          <p class="text-warn flex items-center gap-2 text-xs text-pretty">
             <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />
             <span>{t().owner.people.stillStopping(cutOff.name)}</span>
           </p>
         {/each}
       </div>
       {#if removedName}
-        <p class="text-muted-foreground py-2 text-xs" role="status">{t().owner.people.removedNote(removedName)}</p>
+        <p class="text-muted-foreground py-2 text-xs text-pretty" role="status">{t().owner.people.removedNote(removedName)}</p>
       {:else if people.length === 1}
-        <p class="text-dim py-2">{t().owner.people.nobodyElse}</p>
+        <p class="text-dim py-2 text-pretty">{t().owner.people.nobodyElse}</p>
       {/if}
     </section>
 
     <Inspector label={person ? person.name : t().common.member}>
       {#if !person}
         <div class="grid gap-1">
-          <p class="font-medium">{people.length === 1 ? t().owner.people.onlyYouSoFar : t().owner.people.summary(people.length, hereNow)}</p>
-          <p class="text-muted-foreground text-xs">
+          <p class="font-medium tabular-nums">{people.length === 1 ? t().owner.people.onlyYouSoFar : t().owner.people.summary(people.length, hereNow)}</p>
+          <p class="text-muted-foreground text-xs text-pretty">
             {t().owner.people.pickHint}
           </p>
         </div>
@@ -282,9 +282,9 @@
         {@const entry = person}
         <header class="flex items-center gap-3">
           <Avatar name={entry.name} large away={entry.present.length === 0} ring="var(--raised)" />
-          <span class="grid min-w-0 gap-0.5">
-            <h2 class="truncate text-base font-medium">{entry.name}</h2>
-            <p class="text-muted-foreground truncate text-xs">{entry.owner ? t().owner.people.ownerSubtitle : presentLine(entry)}</p>
+          <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+            <h2 class="text-base font-medium wrap-break-word"><bdi>{entry.name}</bdi></h2>
+            <p class="text-muted-foreground text-xs text-pretty wrap-break-word">{entry.owner ? t().owner.people.ownerSubtitle : presentLine(entry)}</p>
           </span>
         </header>
 
@@ -304,7 +304,7 @@
                     bind:checked={() => has, (on) => tick(entry, room.address, on)}
                     disabled={entry.owner || granting === room.address || removing}
                   />
-                  <span class="truncate font-medium">{room.name}</span>
+                  <span class="truncate font-medium"><bdi>{room.name}</bdi></span>
                   {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
@@ -315,7 +315,7 @@
         <section class="grid gap-1.5" aria-label={t().owner.people.devicesHeading}>
           <h3 class="text-muted-foreground text-xs font-normal">{t().owner.people.devicesHeading}</h3>
           {#if entry.devices.length === 0}
-            <p class="text-dim">{t().owner.people.noDeviceLeft}</p>
+            <p class="text-dim text-pretty">{t().owner.people.noDeviceLeft}</p>
           {:else}
             <ul class="-mx-2 grid gap-0.5">
               {#each entry.devices as device (device.id)}
@@ -323,7 +323,7 @@
                 {@const asking = device.current && confirmingThis}
                 <li
                   class={[
-                    "flex h-item-row items-center gap-3 rounded-md pr-1 pl-2 transition-colors duration-150",
+                    "flex min-h-item-row items-center gap-3 rounded-md py-1.5 pr-1 pl-2 transition-colors duration-150",
                     // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
                     asking ? "" : "hover:bg-raised-2",
                   ]}
@@ -331,7 +331,7 @@
                 >
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="truncate font-medium">{label}</span>
-                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs">
+                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
                       {#if asking}
                         {t().owner.people.forgetOwnWarning}
                       {:else if device.current}
@@ -383,12 +383,12 @@
               {@const done = copied?.code === invite.code && copied.done}
               <section class="grid gap-3" aria-label={t().owner.people.letBackIn} aria-live="polite">
                 <div class="grid gap-0.5">
-                  <p class="font-medium">{done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)}</p>
-                  <p class="text-muted-foreground text-xs">
+                  <p class="font-medium text-pretty wrap-break-word">{done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)}</p>
+                  <p class="text-muted-foreground text-xs text-pretty tabular-nums">
                     {t().owner.people.letBackInHint(timeLeft(invite.expiresAt, now))}
                   </p>
                 </div>
-                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().owner.people.inviteLinkLabel}>
+                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().owner.people.inviteLinkLabel}>
                   {linkTo(invite)}
                 </p>
                 <div class="flex items-center gap-1.5">
@@ -410,7 +410,7 @@
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
               {#if inviteFailed}
-                <p class="text-muted-foreground text-xs" role="alert">{t().owner.people.inviteFailed}</p>
+                <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.people.inviteFailed}</p>
               {/if}
             </div>
           </div>

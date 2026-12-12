@@ -37,7 +37,7 @@ test("an invite, from the owner page to the new member standing in the room", as
   // The new invite takes the form's place beside the list: its link is on the clipboard
   // at the press, and shown with a way to copy it again.
   const made = owner.getByRole("complementary", { name: "Bia" });
-  await expect(made).toContainText("Bia's link is on your clipboard");
+  await expect(made).toContainText("Bia’s link is on your clipboard");
   const link = await clipboard(owner);
   expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{22}$/);
   await expect(made.getByLabel("Invite link")).toHaveText(link);

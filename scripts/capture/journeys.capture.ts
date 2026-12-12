@@ -166,18 +166,18 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   // The hover pill on a screen with sound, beside another with sound: mute, volume, "Hear only".
   const biaScreen = stage
     .getByRole("figure")
-    .filter({ has: owner.getByRole("img", { name: "Bia's screen, with no picture" }) });
+    .filter({ has: owner.getByRole("img", { name: "Bia’s screen, with no picture" }) });
   await shoot(owner, "room--hover-sound", { redo: () => biaScreen.hover() });
   await biaScreen.hover();
-  await stage.getByRole("button", { name: "Mute Bia's screen" }).click();
+  await stage.getByRole("button", { name: "Mute Bia’s screen" }).click();
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--muted-caption");
   await biaScreen.hover();
-  await stage.getByRole("button", { name: "Unmute Bia's screen" }).click();
+  await stage.getByRole("button", { name: "Unmute Bia’s screen" }).click();
 
   // Focused, with the strip, and the strip's smaller pill.
   await biaScreen.hover();
-  await stage.getByRole("button", { name: "Focus Bia's screen" }).click();
+  await stage.getByRole("button", { name: "Focus Bia’s screen" }).click();
   await expect(stage.getByRole("button", { name: "Show watched shares" })).toBeAttached();
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--focus");
@@ -198,7 +198,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(bia.getByText("Owner watching").first()).toBeVisible();
   await shoot(bia, "room--sharer");
   await readings(bia, 5, sent({ fps: 48, software: true }), 0);
-  await expect(own.getByText(/Capturing at 48 fps/)).toBeVisible();
+  await expect(own.getByText(/Capturing at 48\u00A0fps/)).toBeVisible();
   await shoot(bia, "room--sharer-notes");
 
   // A second tab of Bia's, offered the webcam she shares from the first.
@@ -249,7 +249,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   const form = owner.getByRole("form", { name: "New invite" });
   await form.getByLabel("Display name").fill("Fê");
   await form.getByRole("button", { name: "Create and copy link" }).click();
-  await expect(owner.getByText("Fê's link is on your clipboard")).toBeVisible();
+  await expect(owner.getByText("Fê’s link is on your clipboard")).toBeVisible();
   const link = (await owner.getByLabel("Invite link").textContent())!.trim();
   await shoot(owner, "owner--invites");
 
@@ -365,8 +365,8 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shoot(caioPt, "room--pt-BR-budget-95-member");
   await caioPt.close();
   await reach(1.02);
-  await expect(stageOf(owner).getByText("This month's usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+  await expect(stageOf(owner).getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
   await shoot(owner, "room--budget-used-up-owner");
-  await expect(stageOf(caio).getByText("This month's usage budget is used up.")).toBeVisible();
+  await expect(stageOf(caio).getByText("This month’s usage budget is used up.")).toBeVisible();
   await shoot(caio, "room--budget-used-up-member");
 });

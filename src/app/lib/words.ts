@@ -55,7 +55,7 @@ export function day(ms: number): string {
   return t().words.day(ms);
 }
 
-/** Who is present in a room, as the list of rooms shows it: up to six names, then how many more. */
-export function namesLine(names: readonly string[]): string {
+/** Who is present in a room, as the list of rooms shows it: up to six names, then how many more, names set apart for `<bdi>`. */
+export function namesLine(names: readonly string[]): Part[] {
   return t().words.namesLine(names);
 }

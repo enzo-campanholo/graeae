@@ -39,7 +39,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect(iara).toHaveURL(room);
   const ownerHere = owner.getByRole("region", { name: "Here" });
   await expect(ownerHere.getByRole("button", { name: "Iara" })).toBeVisible();
-  const iarasWebcam = ownerHere.getByRole("button", { name: "Watch Iara's webcam" });
+  const iarasWebcam = ownerHere.getByRole("button", { name: "Watch Iara’s webcam" });
   await expect(iarasWebcam).toHaveCount(0);
 
   // One click, and no dialog: the share is live for both.
@@ -48,7 +48,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect(iara.getByText("No one watching")).toBeVisible();
   await expect(inBar(iara).getByRole("button", { name: "Webcam live" })).toBeDisabled();
   await expect(iarasWebcam).toBeVisible();
-  await expect(owner.getByText("You're not watching anything yet.")).toBeVisible();
+  await expect(owner.getByText("You’re not watching anything yet.")).toBeVisible();
 
   // Stop ends it for everyone.
   await iara.getByRole("button", { name: "Stop sharing your webcam" }).click();

@@ -117,7 +117,7 @@ say "in the room"
 # One poll: watch the named member's screen if it is live and not watched, turn the share's
 # audio on if it is off, and say whether this member shares and watches.
 named() { printf '[...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent.trim()) === "%s")' "$1"; }
-poll="eval (() => { const watchIt = $(named "Watch $watch's screen"); if (watchIt) watchIt.click(); const audioOff = $(named "Turn your screen audio on"); if (audioOff) audioOff.click(); const sharing = !!$(named "Stop sharing your screen"); const watching = !!$(named "Stop watching $watch's screen"); return \`partner sharing=\${sharing} watching=\${watching || !!watchIt} clicked=\${!!watchIt} audio=\${!audioOff}\`; })()"
+poll="eval (() => { const watchIt = $(named "Watch $watch’s screen"); if (watchIt) watchIt.click(); const audioOff = $(named "Turn your screen audio on"); if (audioOff) audioOff.click(); const sharing = !!$(named "Stop sharing your screen"); const watching = !!$(named "Stop watching $watch’s screen"); return \`partner sharing=\${sharing} watching=\${watching || !!watchIt} clicked=\${!!watchIt} audio=\${!audioOff}\`; })()"
 
 share() {
   send 'content tone "Linux tone"'

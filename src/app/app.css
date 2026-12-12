@@ -120,18 +120,18 @@
  * the 32px caption, which leaves the 316px bar 5px to spare.
  */
 :root {
-  --body: 15px; /* the app's body size: descriptions, names, buttons */
-  --body-lh: 22px;
-  --label: 13px; /* list headings, counts, captions' kinds, small buttons, tooltips */
-  --label-lh: 18px;
-  --title: 17px; /* "Nothing here", a dialog's title, an owner section's inspector */
-  --title-lh: 24px;
-  --headline: 24px; /* a page's heading */
-  --headline-lh: 32px;
+  --body: 0.9375rem; /* the app's body size (15px at 16px root): descriptions, names, buttons */
+  --body-lh: 1.5;
+  --label: 0.8125rem; /* list headings, counts, captions' kinds, small buttons, tooltips (13px) */
+  --label-lh: 1.45;
+  --title: 1.0625rem; /* "Nothing here", a dialog's title, an owner section's inspector (17px) */
+  --title-lh: 1.4;
+  --headline: 1.5rem; /* a page's heading (24px) */
+  --headline-lh: 1.3;
   --headline-tracking: -0.01em;
-  --tag: 12px; /* the "720p" mark */
-  --tag-lh: 16px;
-  --key: 11px; /* a keyboard hint */
+  --tag: 0.75rem; /* the "720p" mark (12px) */
+  --tag-lh: 1.35;
+  --key: 0.6875rem; /* a keyboard hint (11px) */
 
   --row: 40px; /* a person in the bar, a link in the owner navigation, a room to tick, a line of an owner section's list */
   --list-row: 64px; /* a room on the list of rooms */
@@ -151,7 +151,7 @@
   --header: 52px; /* the bar's and the owner navigation's header */
   --bar: 316px; /* the room's bar */
   --rail: 64px; /* the folded bar */
-  --caption: 32px; /* under a share's picture: its line and the gap above it */
+  --caption: 2rem; /* under a share's picture (32px at 16px root): its line and the gap above it */
   --plain: 720px; /* the plain pages' column */
   --owner: 1000px; /* the owner page's content */
   --owner-side: 360px; /* an owner section's side column, which holds its inspector */
@@ -322,6 +322,7 @@
     caret-color: var(--fg);
   }
   a {
+    text-decoration-thickness: from-font;
     text-underline-offset: 3px;
   }
   h1,

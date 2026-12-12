@@ -13,11 +13,11 @@ function andList(names: readonly string[]): string {
 
 function span(left: number): { text: string; plural: boolean } {
   const days = Math.round(left / 86_400_000);
-  if (days >= 2) return { text: `${days} dias`, plural: true };
+  if (days >= 2) return { text: `${days}\u00A0dias`, plural: true };
   const hours = Math.round(left / 3_600_000);
-  if (hours >= 2) return { text: `${hours} horas`, plural: true };
+  if (hours >= 2) return { text: `${hours}\u00A0horas`, plural: true };
   const minutes = Math.round(left / 60_000);
-  return minutes >= 2 ? { text: `${minutes} minutos`, plural: true } : { text: "um minuto", plural: false };
+  return minutes >= 2 ? { text: `${minutes}\u00A0minutos`, plural: true } : { text: "um minuto", plural: false };
 }
 
 function shareWord(kind: "screen" | "webcam"): string {
@@ -171,12 +171,12 @@ export const ptBR: Messages = {
       },
       handedOver: "Agora você está compartilhando pelo seu outro dispositivo.",
       failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`,
-      note48Dismiss: "Dispensar o aviso sobre 48 fps",
+      note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
-        "Capturando a 48 fps. O Windows limita a captura em monitores de 144 Hz. Mude para 120 Hz para ter 60 fps.",
+        "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",
       noteUploadDismiss: "Dispensar o aviso sobre seu upload",
       noteUpload: (quality) =>
-        `Seu upload está lento demais para 1080p, então este compartilhamento está em ${quality === "720p30" ? "720p a 30 fps" : "720p"}.`,
+        `Seu upload está lento demais para 1080p, então este compartilhamento está em ${quality === "720p30" ? "720p a 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Só vídeo. Ninguém ouve este compartilhamento.",
       noteSoftware: "Codificado por software, o que usa mais CPU e pode deixar seu jogo mais lento.",
     },
@@ -293,7 +293,7 @@ export const ptBR: Messages = {
       presentIn: (rooms) => `Presente em ${rooms}`,
       hereTag: "aqui",
       devicesHeading: "Dispositivos",
-      noDeviceLeft: 'Não sobrou nenhum dispositivo. "Deixar entrar de novo" cria um novo convite.',
+      noDeviceLeft: "Não sobrou nenhum dispositivo. “Deixar entrar de novo” cria um novo convite.",
       forgetOwnWarning: "Este navegador vai perder o acesso.",
       letBackIn: "Deixar entrar de novo",
       removeFromGraeae: "Remover do graeae",
@@ -330,7 +330,7 @@ export const ptBR: Messages = {
       onlyYouAccess: "No começo, só você tem acesso a uma sala nova.",
       renameFormLabel: (name) => `Renomear ${name}`,
       renameFailed: "Não foi possível renomear a sala. Confira o nome e tente de novo.",
-      addressStays: (address) => `O endereço continua ${address}`,
+      addressStays: (address) => fill("O endereço continua {address}", { address }),
       addressLabel: "Endereço",
       rename: "Renomear",
       access: "Acesso",
@@ -357,7 +357,7 @@ export const ptBR: Messages = {
       budgetFailed: "Não foi possível salvar o orçamento de uso. Tente de novo.",
       stopsWatching: "Os membros já usaram isso tudo. Salvar vai interromper quem está assistindo.",
       pricingNote: (includedGb, perGbCost) =>
-        `A Cloudflare inclui ${includedGb} GB por mês. O que passar disso custa ${perGbCost} por GB assistido. Quando o uso chega ao orçamento, ninguém consegue assistir, mas os compartilhamentos continuam ao vivo.`,
+        `A Cloudflare inclui ${includedGb}\u00A0GB por mês. O que passar disso custa ${perGbCost} por GB assistido. Quando o uso chega ao orçamento, ninguém consegue assistir, mas os compartilhamentos continuam ao vivo.`,
       resetDayHeading: "Dia da virada",
       dayOfMonth: "Dia do mês",
       resetDayInvalid: "Digite um dia de 1 a 31.",
@@ -365,13 +365,13 @@ export const ptBR: Messages = {
       nextResetSentence: (day) => `Próxima virada em ${day}, à meia-noite UTC.`,
       resetDayHint: "Use o mesmo dia da sua fatura da Cloudflare. Um mês sem esse dia vira no último dia.",
       raise: {
-        title: (amount) => `Aumentar o orçamento de uso para ${amount} GB?`,
-        action: (amount) => `Aumentar para ${amount} GB`,
+        title: (amount) => `Aumentar o orçamento de uso para ${amount}\u00A0GB?`,
+        action: (amount) => `Aumentar para ${amount}\u00A0GB`,
         adds: (cost) => fill("Isso pode somar até {cost} por mês à sua fatura da Cloudflare.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
-          `O que passar de ${includedGb} GB custa ${perGbCost} por GB assistido.${currentCostPositive ? ` Com ${amount} GB, assistir pode custar até ${maxCost} por mês.` : ""}`,
+          `O que passar de ${includedGb}\u00A0GB custa ${perGbCost} por GB assistido.${currentCostPositive ? ` Com ${amount}\u00A0GB, assistir pode custar até ${maxCost} por mês.` : ""}`,
         addsZero: (cost, includedGb) =>
-          fill(`Isso soma {cost} à sua fatura da Cloudflare. Continua dentro dos ${includedGb} GB que a Cloudflare inclui por mês.`, {
+          fill(`Isso soma {cost} à sua fatura da Cloudflare. Continua dentro dos ${includedGb}\u00A0GB que a Cloudflare inclui por mês.`, {
             cost,
           }),
       },
@@ -389,32 +389,44 @@ export const ptBR: Messages = {
         }
         parts.push({ text: name, strong: true });
       });
-      if (names.length > 3) parts.push({ text: ` e mais ${names.length - 2}`, strong: false });
+      if (names.length > 3) parts.push({ text: ` e mais\u00A0${names.length - 2}`, strong: false });
       parts.push({ text: " assistindo", strong: false });
       return parts;
     },
-    namesLine: (names) => (names.length <= 6 ? andList(names) : `${names.slice(0, 5).join(", ")} e mais ${names.length - 5}`),
+    namesLine: (names) => {
+      const shown = names.length <= 6 ? names : names.slice(0, 5);
+      const parts: Part[] = [];
+      shown.forEach((name, i) => {
+        if (i > 0) {
+          const last = i === shown.length - 1 && names.length <= 6;
+          parts.push({ text: last ? " e " : ", ", strong: false });
+        }
+        parts.push({ text: name, strong: true });
+      });
+      if (names.length > 6) parts.push({ text: ` e mais\u00A0${names.length - 5}`, strong: false });
+      return parts;
+    },
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
-      return `${value.toLocaleString("pt-BR", { maximumFractionDigits: digits })} GB`;
+      return `${value.toLocaleString("pt-BR", { maximumFractionDigits: digits })}\u00A0GB`;
     },
     wholeNumber: (value) => value.toLocaleString("pt-BR"),
     andList,
     timeLeft: (until, now) => `em ${span(until - now).text}`,
     timeRemaining: (until, now) => {
       const { text, plural } = span(until - now);
-      return plural ? `${text} restantes` : "1 minuto restante";
+      return plural ? `${text} restantes` : "1\u00A0minuto restante";
     },
     timeAgo: (at, now) => {
       const ago = Math.max(0, now - at);
       const days = Math.round(ago / 86_400_000);
-      if (days >= 60) return `há ${Math.round(days / 30)} meses`;
-      if (days >= 14) return `há ${Math.round(days / 7)} semanas`;
-      if (days >= 2) return `há ${days} dias`;
+      if (days >= 60) return `há ${Math.round(days / 30)}\u00A0meses`;
+      if (days >= 14) return `há ${Math.round(days / 7)}\u00A0semanas`;
+      if (days >= 2) return `há ${days}\u00A0dias`;
       const hours = Math.round(ago / 3_600_000);
-      if (hours >= 2) return `há ${hours} horas`;
+      if (hours >= 2) return `há ${hours}\u00A0horas`;
       const minutes = Math.round(ago / 60_000);
-      if (minutes >= 2) return `há ${minutes} minutos`;
+      if (minutes >= 2) return `há ${minutes}\u00A0minutos`;
       return minutes === 1 ? "há um minuto" : "agora mesmo";
     },
     deviceLabel: (browser, os) => {
@@ -432,13 +444,13 @@ export const ptBR: Messages = {
     action: (name) => `Remover ${name}`,
     fromRoomTitle: (name, room) => `Remover ${name} de ${room}?`,
     inRoomNow: (name, room) =>
-      `${name} está em ${room} agora. Em cerca de 2 segundos, a página lá vai dizer "Nada por aqui".`,
+      `${name} está em ${room} agora. Em cerca de 2\u00A0segundos, a página lá vai dizer “Nada por aqui”.`,
     notInRoomNow: (name, room) => `${name} não está em ${room} agora.`,
     keepsRooms: (rooms) => `Continua com acesso a ${rooms}.`,
     onlyRoom: (room) => `${room} é a única sala dessa pessoa. Ela continua como membro sem nenhuma sala até você marcar uma.`,
     fromInstanceTitle: (name) => `Remover ${name} do graeae?`,
     inRoomsNow: (name, rooms) =>
-      `${name} está em ${rooms} agora. Em cerca de 2 segundos, todas as páginas dessa pessoa vão dizer "Nada por aqui".`,
+      `${name} está em ${rooms} agora. Em cerca de 2\u00A0segundos, todas as páginas dessa pessoa vão dizer “Nada por aqui”.`,
     notInAnyRoom: (name) => `${name} não está em nenhuma sala agora.`,
     losesRooms: (rooms) => `Perde acesso a ${rooms}.`,
     noRoomToLose: "Não tem nenhuma sala para perder.",

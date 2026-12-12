@@ -133,7 +133,7 @@
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
     <!-- The name gives way last: in the strip's narrow caption the kind truncates first. -->
-    <span class="text-soft max-w-full shrink-0 truncate font-medium">{name}</span>
+    <span class="text-soft max-w-full shrink-0 truncate font-medium"><bdi>{name}</bdi></span>
     <span class="text-dim truncate text-xs">{t().room.shareKind(kind)}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.videoOnlyTag}{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.mutedTag}{/if}</span>
     {#if lower}
       <span class="mark bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"

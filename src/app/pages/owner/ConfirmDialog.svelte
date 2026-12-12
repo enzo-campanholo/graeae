@@ -38,7 +38,7 @@
     >
       <div class="grid min-w-0 grid-cols-1 gap-2">
         <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">{title}</AlertDialog.Title>
-        <AlertDialog.Description class="text-soft grid min-w-0 grid-cols-1 gap-1.5 wrap-break-word">
+        <AlertDialog.Description class="text-soft grid min-w-0 grid-cols-1 gap-1.5 text-pretty wrap-break-word">
           {@render children()}
         </AlertDialog.Description>
       </div>

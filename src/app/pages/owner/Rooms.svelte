@@ -219,7 +219,7 @@
 {:else if known.state === "loaded"}
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
-      <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
+      <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.rooms.everyRoom}</span>
         <span class="text-dim tabular-nums">{rooms.length}</span>
       </h2>
@@ -248,7 +248,7 @@
               aria-current={on ? "true" : undefined}
               onclick={() => pick(room.address)}
             >
-              <span class="min-w-0 flex-1 truncate font-medium">{room.name}</span>
+              <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
               <span class={["text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
                 {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
               </span>
@@ -277,9 +277,9 @@
           <div class="grid gap-2">
             <Button type="submit" class="w-fit" disabled={!ready}>{t().owner.rooms.createRoom}</Button>
             {#if createFailed}
-              <p class="text-muted-foreground text-xs" role="alert">{t().owner.rooms.createFailed}</p>
+              <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.rooms.createFailed}</p>
             {:else}
-              <p class="text-dim text-xs">{t().owner.rooms.onlyYouAccess}</p>
+              <p class="text-dim text-xs text-pretty">{t().owner.rooms.onlyYouAccess}</p>
             {/if}
           </div>
         </form>
@@ -311,16 +311,18 @@
               <Button variant="ghost" class="hover:bg-raised-2" onclick={() => (renaming = null)}>{t().common.cancel}</Button>
             </div>
             {#if renaming.failed}
-              <p class="text-muted-foreground text-xs" role="alert">{t().owner.rooms.renameFailed}</p>
+              <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.rooms.renameFailed}</p>
             {:else}
-              <p class="text-dim truncate text-xs">{t().owner.rooms.addressStays(shown(room))}</p>
+              <p class="text-dim text-xs text-pretty">
+                {#each t().owner.rooms.addressStays(shown(room)) as part, i (i)}{#if part.strong}<code class="font-mono break-all" translate="no">{part.text}</code>{:else}{part.text}{/if}{/each}
+              </p>
             {/if}
           </form>
         {:else}
           <header class="flex items-start gap-1">
-            <span class="grid min-w-0 flex-1 gap-0.5">
-              <h2 class="truncate text-base font-medium">{room.name}</h2>
-              <p class="text-muted-foreground truncate text-xs" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
+            <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+              <h2 class="text-base font-medium wrap-break-word"><bdi>{room.name}</bdi></h2>
+              <p class="text-muted-foreground font-mono text-xs break-all" translate="no" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
             </span>
             <IconButton
               label={justCopied === room.address ? t().common.copied : t().common.copyLink}
@@ -335,7 +337,7 @@
 
         <fieldset class="grid gap-1.5">
           <legend class="text-muted-foreground mb-1.5 text-xs">
-            {t().owner.rooms.access}{#if present.length > 0}<span class="text-dim"> · {t().owner.people.hereNowCount(present.length)}</span>{/if}
+            {t().owner.rooms.access}{#if present.length > 0}<span class="text-dim tabular-nums"> · {t().owner.people.hereNowCount(present.length)}</span>{/if}
           </legend>
           <ul class="-mx-2 grid gap-0.5">
             {#each everyone as entry (entry.id)}
@@ -351,7 +353,7 @@
                     bind:checked={() => has, (on) => setAccess(entry, room.address, on)}
                     disabled={entry.owner || granting === entry.id || removing}
                   />
-                  <span class="truncate font-medium">{entry.name}</span>
+                  <span class="truncate font-medium"><bdi>{entry.name}</bdi></span>
                   {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>

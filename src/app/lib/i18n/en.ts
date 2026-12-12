@@ -10,11 +10,11 @@ function andList(names: readonly string[]): string {
 
 function span(left: number): string {
   const days = Math.round(left / 86_400_000);
-  if (days >= 2) return `${days} days`;
+  if (days >= 2) return `${days}\u00A0days`;
   const hours = Math.round(left / 3_600_000);
-  if (hours >= 2) return `${hours} hours`;
+  if (hours >= 2) return `${hours}\u00A0hours`;
   const minutes = Math.round(left / 60_000);
-  return minutes >= 2 ? `${minutes} minutes` : "a minute";
+  return minutes >= 2 ? `${minutes}\u00A0minutes` : "a minute";
 }
 
 function shareWord(kind: "screen" | "webcam"): string {
@@ -22,7 +22,7 @@ function shareWord(kind: "screen" | "webcam"): string {
 }
 
 function sharePhrase(name: string, kind: "screen" | "webcam"): string {
-  return `${name}'s ${shareWord(kind)}`;
+  return `${name}’s ${shareWord(kind)}`;
 }
 
 export const en: Messages = {
@@ -83,7 +83,7 @@ export const en: Messages = {
     displayName: {
       title: "Display name",
       description: "The name everyone in your rooms sees.",
-      failed: "Couldn't save your name. Try again.",
+      failed: "Couldn’t save your name. Try again.",
     },
     devices: {
       title: "Devices",
@@ -95,7 +95,7 @@ export const en: Messages = {
       forgetThis: "Forget this device",
       forgetLabel: (device) => `Forget ${device}`,
       add: "Add a device",
-      addFailed: "Couldn't make the link. Try again.",
+      addFailed: "Couldn’t make the link. Try again.",
       linkRegionLabel: "Link for another browser",
       linkLabel: "Device link",
       expiredHeading: "That link has expired",
@@ -146,7 +146,7 @@ export const en: Messages = {
       startingWebcam: "Starting webcam share…",
     },
     watchToggle: ({ name, kind, own, watched, reconnecting }) => {
-      const whose = own ? "your" : `${name}'s`;
+      const whose = own ? "your" : `${name}’s`;
       return `${watched ? `Stop watching ${whose} ${kind}` : `Watch ${whose} ${kind}`}${reconnecting ? ", reconnecting" : ""}`;
     },
     ownShare: {
@@ -155,12 +155,12 @@ export const en: Messages = {
       audioToggle: (kind, on) => (on ? `Turn your ${kind} audio off` : `Turn your ${kind} audio on`),
       previewLabel: (kind, hasPicture) => (hasPicture ? `Your ${kind}` : `Your ${kind}, with no picture`),
       handedOver: "Now sharing from your other device.",
-      failed: (kind) => `Your ${kind === "screen" ? "screen share" : "webcam share"} didn't start. Try again.`,
-      note48Dismiss: "Dismiss the note on 48 fps",
-      note48: "Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps.",
+      failed: (kind) => `Your ${kind === "screen" ? "screen share" : "webcam share"} didn’t start. Try again.`,
+      note48Dismiss: "Dismiss the note on 48\u00A0fps",
+      note48: "Capturing at 48\u00A0fps. Windows limits capture on a 144\u00A0Hz monitor. Set it to 120\u00A0Hz for 60\u00A0fps.",
       noteUploadDismiss: "Dismiss the note on your upload",
       noteUpload: (quality) =>
-        `Your upload is too slow for 1080p, so this share is at ${quality === "720p30" ? "720p and 30 fps" : "720p"}.`,
+        `Your upload is too slow for 1080p, so this share is at ${quality === "720p30" ? "720p and 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Video only. No one hears this share.",
       noteSoftware: "Encoded in software, which uses more CPU and can slow your game.",
     },
@@ -169,11 +169,11 @@ export const en: Messages = {
       action: "Choose what to share",
       firefox:
         "In Firefox, a screen share is video only and may be less smooth. A Chromium browser such as Chrome sends sound too.",
-      chromium: "A tab or a game's window sends its sound. A whole screen is video only.",
+      chromium: "A tab or a game’s window sends its sound. A whole screen is video only.",
     },
     handOver: {
       title: (kind) => (kind === "screen" ? "Your screen is already live" : "Your webcam is already live"),
-      body: "It's live from another tab or device. Stop it there and share from here?",
+      body: "It’s live from another tab or device. Stop it there and share from here?",
       action: "Share from here",
     },
     stage: {
@@ -181,13 +181,13 @@ export const en: Messages = {
       reconnecting: "Reconnecting…",
       otherShares: "Other shares",
       empty: {
-        budgetUsedUp: "This month's usage budget is used up.",
+        budgetUsedUp: "This month’s usage budget is used up.",
         budgetUsedUpOwner: "Watching stops until the month resets or you raise it. Shares stay live.",
         budgetUsedUpMember: "Watching stops until the month resets or the owner raises it. Shares stay live.",
         raiseInUsage: "Raise it in Usage",
-        followingIdle: (name) => `${name} isn't sharing anything now.`,
+        followingIdle: (name) => `${name} isn’t sharing anything now.`,
         followingHint: "What they share next appears here.",
-        notWatching: "You're not watching anything yet.",
+        notWatching: "You’re not watching anything yet.",
         onlyYouSharing: "Only you are sharing.",
         noOneSharing: "No one is sharing yet.",
         pickShareHint: "Pick a share to watch it, or watch everything.",
@@ -196,7 +196,7 @@ export const en: Messages = {
         watchEverything: "Watch everything",
       },
       budgetStrip: {
-        past: (level) => `Usage is past ${level} of this month's usage budget.`,
+        past: (level) => `Usage is past ${level} of this month’s usage budget.`,
         stopsWhenOut: "Watching stops for everyone when it runs out.",
         usageLink: "Usage",
       },
@@ -245,7 +245,7 @@ export const en: Messages = {
       },
       rooms: {
         label: "Rooms",
-        description: "Rename a room or make a new one. A room's address never changes.",
+        description: "Rename a room or make a new one. A room’s address never changes.",
       },
       usage: {
         label: "Usage",
@@ -275,17 +275,17 @@ export const en: Messages = {
       presentIn: (rooms) => `Present in ${rooms}`,
       hereTag: "here",
       devicesHeading: "Devices",
-      noDeviceLeft: 'No device left. "Let back in" makes them a new invite.',
+      noDeviceLeft: "No device left. “Let back in” makes them a new invite.",
       forgetOwnWarning: "This browser will lose access.",
       letBackIn: "Let back in",
       removeFromGraeae: "Remove from graeae",
-      letBackInCopied: (name) => `${name}'s link is on your clipboard`,
-      letBackInReady: (name) => `${name}'s link is ready`,
+      letBackInCopied: (name) => `${name}’s link is on your clipboard`,
+      letBackInReady: (name) => `${name}’s link is ready`,
       letBackInHint: (expires) =>
         `Using it forgets their other devices and keeps their name and rooms. It works once and expires ${expires}.`,
       inviteLinkLabel: "Invite link",
       cancelInvite: "Cancel invite",
-      inviteFailed: "Couldn't make the invite. Try again.",
+      inviteFailed: "Couldn’t make the invite. Try again.",
     },
     invites: {
       pendingLabel: "Pending invites",
@@ -294,11 +294,11 @@ export const en: Messages = {
       empty: "No unused invites. Someone you invite appears in People once they click Join.",
       namePlaceholder: "Ana",
       createAndCopy: "Create and copy link",
-      createFailed: "Couldn't make the invite. Check the name and rooms, then try again.",
+      createFailed: "Couldn’t make the invite. Check the name and rooms, then try again.",
       copiedStatus: (name, expires) =>
-        `${name}'s link is on your clipboard. Send it to them. It works once and expires ${expires}.`,
+        `${name}’s link is on your clipboard. Send it to them. It works once and expires ${expires}.`,
       readyStatus: (name, expires) =>
-        `${name}'s link is ready. Copy it and send it to them. It works once and expires ${expires}.`,
+        `${name}’s link is ready. Copy it and send it to them. It works once and expires ${expires}.`,
       unusedStatus: (expires) => `Nobody has used this invite yet. It works once and expires ${expires}.`,
     },
     rooms: {
@@ -308,11 +308,11 @@ export const en: Messages = {
       roomName: "Room name",
       namePlaceholder: "Movie night",
       createRoom: "Create room",
-      createFailed: "Couldn't make the room. Check its name, then try again.",
+      createFailed: "Couldn’t make the room. Check its name, then try again.",
       onlyYouAccess: "Only you have access to a new room at first.",
       renameFormLabel: (name) => `Rename ${name}`,
-      renameFailed: "Couldn't rename the room. Check the name, then try again.",
-      addressStays: (address) => `The address stays ${address}`,
+      renameFailed: "Couldn’t rename the room. Check the name, then try again.",
+      addressStays: (address) => fill("The address stays {address}", { address }),
       addressLabel: "Address",
       rename: "Rename",
       access: "Access",
@@ -322,7 +322,7 @@ export const en: Messages = {
       period: (since, until) => `${since} to ${until}`,
       progress: (pct, today, days) => `Members have used ${pct}% of the usage budget by day ${today} of ${days}.`,
       usedSoFar: "Used so far",
-      projected: "Projected by the month's end",
+      projected: "Projected by the month’s end",
       usageBudget: "Usage budget",
       included: "Included by Cloudflare",
       costSoFar: "Cost so far",
@@ -331,29 +331,29 @@ export const en: Messages = {
       resetAt: (day) => `${day}, midnight UTC`,
       runsOut: "At this rate the usage budget runs out before the month ends.",
       footnote:
-        "The usage budget does not limit your Cloudflare bill. graeae counts watching through Cloudflare's relay twice toward the budget.",
+        "The usage budget does not limit your Cloudflare bill. graeae counts watching through Cloudflare’s relay twice toward the budget.",
       settingsLabel: "Usage settings",
       gbPerMonth: "GB a month",
       costPerMonth: (zero, formatted) => (zero ? `${formatted} a month` : `Up to ${formatted} a month`),
       budgetInvalid: "Enter a whole number of GB, 1 or more.",
-      budgetFailed: "Couldn't save the usage budget. Try again.",
+      budgetFailed: "Couldn’t save the usage budget. Try again.",
       stopsWatching: "Members have already used that much. Saving it stops watching for everyone.",
       pricingNote: (includedGb, perGbCost) =>
-        `Cloudflare includes ${includedGb} GB a month. Watched media past that costs ${perGbCost} per GB. When usage reaches the budget, watching stops, but shares stay live.`,
+        `Cloudflare includes ${includedGb}\u00A0GB a month. Watched media past that costs ${perGbCost} per GB. When usage reaches the budget, watching stops, but shares stay live.`,
       resetDayHeading: "Reset day",
       dayOfMonth: "Day of the month",
       resetDayInvalid: "Enter a day from 1 to 31.",
-      resetDayFailed: "Couldn't save the reset day. Try again.",
+      resetDayFailed: "Couldn’t save the reset day. Try again.",
       nextResetSentence: (day) => `Next reset ${day}, at midnight UTC.`,
       resetDayHint: "Match it to your Cloudflare billing date. A month without that day resets on its last day.",
       raise: {
-        title: (amount) => `Raise the usage budget to ${amount} GB?`,
-        action: (amount) => `Raise to ${amount} GB`,
+        title: (amount) => `Raise the usage budget to ${amount}\u00A0GB?`,
+        action: (amount) => `Raise to ${amount}\u00A0GB`,
         adds: (cost) => fill("This can add up to {cost} a month to your Cloudflare bill.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
-          `Watched media past ${includedGb} GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount} GB, watching can cost up to ${maxCost} a month.` : ""}`,
+          `Watched media past ${includedGb}\u00A0GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount}\u00A0GB, watching can cost up to ${maxCost} a month.` : ""}`,
         addsZero: (cost, includedGb) =>
-          fill(`This adds {cost} to your Cloudflare bill. It stays within the ${includedGb} GB Cloudflare includes each month.`, {
+          fill(`This adds {cost} to your Cloudflare bill. It stays within the ${includedGb}\u00A0GB Cloudflare includes each month.`, {
             cost,
           }),
       },
@@ -371,15 +371,26 @@ export const en: Messages = {
         }
         parts.push({ text: name, strong: true });
       });
-      if (names.length > 3) parts.push({ text: ` and ${names.length - 2} others`, strong: false });
+      if (names.length > 3) parts.push({ text: ` and ${names.length - 2}\u00A0others`, strong: false });
       parts.push({ text: " watching", strong: false });
       return parts;
     },
-    namesLine: (names) =>
-      names.length <= 6 ? andList(names) : `${names.slice(0, 5).join(", ")} and ${names.length - 5} others`,
+    namesLine: (names) => {
+      const shown = names.length <= 6 ? names : names.slice(0, 5);
+      const parts: Part[] = [];
+      shown.forEach((name, i) => {
+        if (i > 0) {
+          const last = i === shown.length - 1 && names.length <= 6;
+          parts.push({ text: last ? " and " : ", ", strong: false });
+        }
+        parts.push({ text: name, strong: true });
+      });
+      if (names.length > 6) parts.push({ text: ` and ${names.length - 5}\u00A0others`, strong: false });
+      return parts;
+    },
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
-      return `${value.toLocaleString("en", { maximumFractionDigits: digits })} GB`;
+      return `${value.toLocaleString("en", { maximumFractionDigits: digits })}\u00A0GB`;
     },
     wholeNumber: (value) => value.toLocaleString("en"),
     andList,
@@ -388,13 +399,13 @@ export const en: Messages = {
     timeAgo: (at, now) => {
       const ago = Math.max(0, now - at);
       const days = Math.round(ago / 86_400_000);
-      if (days >= 60) return `${Math.round(days / 30)} months ago`;
-      if (days >= 14) return `${Math.round(days / 7)} weeks ago`;
-      if (days >= 2) return `${days} days ago`;
+      if (days >= 60) return `${Math.round(days / 30)}\u00A0months ago`;
+      if (days >= 14) return `${Math.round(days / 7)}\u00A0weeks ago`;
+      if (days >= 2) return `${days}\u00A0days ago`;
       const hours = Math.round(ago / 3_600_000);
-      if (hours >= 2) return `${hours} hours ago`;
+      if (hours >= 2) return `${hours}\u00A0hours ago`;
       const minutes = Math.round(ago / 60_000);
-      if (minutes >= 2) return `${minutes} minutes ago`;
+      if (minutes >= 2) return `${minutes}\u00A0minutes ago`;
       return minutes === 1 ? "a minute ago" : "just now";
     },
     deviceLabel: (browser, os) => {
@@ -412,13 +423,13 @@ export const en: Messages = {
     action: (name) => `Remove ${name}`,
     fromRoomTitle: (name, room) => `Remove ${name} from ${room}?`,
     inRoomNow: (name, room) =>
-      `${name} is in ${room} now. Within about 2 seconds, their page there will say "Nothing here".`,
+      `${name} is in ${room} now. Within about 2\u00A0seconds, their page there will say “Nothing here”.`,
     notInRoomNow: (name, room) => `${name} is not in ${room} now.`,
     keepsRooms: (rooms) => `They keep ${rooms}.`,
     onlyRoom: (room) => `${room} is their only room. They stay a member with no room until you tick one.`,
     fromInstanceTitle: (name) => `Remove ${name} from graeae?`,
     inRoomsNow: (name, rooms) =>
-      `${name} is in ${rooms} now. Within about 2 seconds, every page of theirs will say "Nothing here".`,
+      `${name} is in ${rooms} now. Within about 2\u00A0seconds, every page of theirs will say “Nothing here”.`,
     notInAnyRoom: (name) => `${name} is not in any room now.`,
     losesRooms: (rooms) => `They lose ${rooms}.`,
     noRoomToLose: "They have no room to lose.",
@@ -431,7 +442,7 @@ export const en: Messages = {
             : `Their ${count} devices are forgotten.`;
       return `${forgotten} Coming back takes a new invite.`;
     },
-    notSharing: (inOneRoom) => (inOneRoom ? "They aren't sharing anything there." : "They aren't sharing anything."),
+    notSharing: (inOneRoom) => (inOneRoom ? "They aren’t sharing anything there." : "They aren’t sharing anything."),
     sharingEnds: (groups, inOneRoom) => {
       const total = groups.reduce((count, group) => count + group.kinds.length, 0);
       const phrase = (kinds: readonly ("screen" | "webcam")[]) =>

@@ -80,12 +80,12 @@ test("a name watches everything that member shares, and keeps following them unt
 
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
-  const ruis = stage.getByRole("img", { name: "Rui's webcam, with no picture" });
-  const sols = stage.getByRole("img", { name: "Sol's webcam, with no picture" });
-  await expect(here.getByRole("button", { name: "Watch Sol's webcam" })).toBeVisible();
+  const ruis = stage.getByRole("img", { name: "Rui’s webcam, with no picture" });
+  const sols = stage.getByRole("img", { name: "Sol’s webcam, with no picture" });
+  await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeVisible();
 
   // A name replaces the stage with everything that member shares.
-  await here.getByRole("button", { name: "Watch Sol's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Sol’s webcam" }).click();
   await expect(sols).toBeVisible();
   const ruiName = here.getByRole("button", { name: "Rui", exact: true });
   await ruiName.click();
@@ -101,7 +101,7 @@ test("a name watches everything that member shares, and keeps following them unt
   // Following: a share Rui starts later joins the stage by itself.
   await stopWebcam(rui);
   await expect(ruis).toHaveCount(0);
-  await expect(stage.getByText("Rui isn't sharing anything now.")).toBeVisible();
+  await expect(stage.getByText("Rui isn’t sharing anything now.")).toBeVisible();
   await shareWebcam(rui);
   await expect(ruis).toBeVisible();
 
@@ -113,17 +113,17 @@ test("a name watches everything that member shares, and keeps following them unt
   await expect(ruiName).toHaveAttribute("aria-pressed", "false");
   await stopWebcam(rui);
   await shareWebcam(rui);
-  await expect(here.getByRole("button", { name: "Watch Rui's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Rui’s webcam" })).toBeVisible();
   await expect(ruis).toHaveCount(0);
 
   // A single icon ends it: the icon adds Rui beside Sol, and Sol's next share stays off.
-  await here.getByRole("button", { name: "Watch Rui's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Rui’s webcam" }).click();
   await expect(ruis).toBeVisible();
   await expect(sols).toBeVisible();
   await expect(solName).toHaveAttribute("aria-pressed", "false");
   await stopWebcam(sol);
   await shareWebcam(sol);
-  await expect(here.getByRole("button", { name: "Watch Sol's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeVisible();
   await expect(sols).toHaveCount(0);
 
   // Stop watching ends it.
@@ -131,12 +131,12 @@ test("a name watches everything that member shares, and keeps following them unt
   await expect(sols).toBeVisible();
   await expect(ruis).toHaveCount(0);
   await sols.hover();
-  await stage.getByRole("button", { name: "Stop watching Sol's webcam" }).click();
+  await stage.getByRole("button", { name: "Stop watching Sol’s webcam" }).click();
   await expect(sols).toHaveCount(0);
   await expect(solName).toHaveAttribute("aria-pressed", "false");
   await stopWebcam(sol);
   await shareWebcam(sol);
-  await expect(here.getByRole("button", { name: "Watch Sol's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeVisible();
   await expect(sols).toHaveCount(0);
 });
 
@@ -151,9 +151,9 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
 
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
-  const toms = stage.getByRole("img", { name: "Tom's webcam, with no picture" });
-  const tomsScreen = stage.getByRole("img", { name: "Tom's screen, with no picture" });
-  const ugos = stage.getByRole("img", { name: "Ugo's webcam, with no picture" });
+  const toms = stage.getByRole("img", { name: "Tom’s webcam, with no picture" });
+  const tomsScreen = stage.getByRole("img", { name: "Tom’s screen, with no picture" });
+  const ugos = stage.getByRole("img", { name: "Ugo’s webcam, with no picture" });
   const ugoName = here.getByRole("button", { name: "Ugo", exact: true });
 
   // The shortcuts sit in the "Here" heading. The one whose pick the stage holds is lit,
@@ -173,14 +173,14 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   await lit("Watch everything");
   // It follows nobody: a share started afterwards does not join by itself.
   await shareWebcam(ugo);
-  await expect(here.getByRole("button", { name: "Watch Ugo's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Ugo’s webcam" })).toBeVisible();
   await expect(ugos).toHaveCount(0);
   await lit(null);
 
   // "Nothing" empties the stage.
   await shortcuts.getByRole("button", { name: "Watch nothing" }).click();
   await expect(toms).toHaveCount(0);
-  await expect(stage.getByText("You're not watching anything yet.")).toBeVisible();
+  await expect(stage.getByText("You’re not watching anything yet.")).toBeVisible();
   await lit("Watch nothing");
 
   // "Everything" watches every share, and "Webcams" every webcam and nothing else.
@@ -206,7 +206,7 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   // stage follows a person, not "nothing".
   await stopWebcam(ugo);
   await expect(ugos).toHaveCount(0);
-  await expect(stage.getByText("Ugo isn't sharing anything now.")).toBeVisible();
+  await expect(stage.getByText("Ugo isn’t sharing anything now.")).toBeVisible();
   await lit(null);
   await shareWebcam(ugo);
   await expect(ugos).toBeVisible();
@@ -216,11 +216,11 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   await stopWebcam(ugo);
   await expect(ugos).toHaveCount(0);
   await shareWebcam(ugo);
-  await expect(here.getByRole("button", { name: "Watch Ugo's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Ugo’s webcam" })).toBeVisible();
   await expect(ugos).toHaveCount(0);
   await stopWebcam(tom);
   await shareWebcam(tom);
-  await expect(here.getByRole("button", { name: "Watch Tom's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Tom’s webcam" })).toBeVisible();
   await expect(toms).toHaveCount(0);
 
   // The rail keeps the share buttons and follows a member in one click: Tom's screen and webcam.
@@ -251,9 +251,9 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
 
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
-  const picture = (name: string) => stage.getByRole("img", { name: `${name}'s webcam, with no picture` });
+  const picture = (name: string) => stage.getByRole("img", { name: `${name}’s webcam, with no picture` });
   const watch = async (...who: string[]) => {
-    for (const name of who) await here.getByRole("button", { name: `Watch ${name}'s webcam` }).click();
+    for (const name of who) await here.getByRole("button", { name: `Watch ${name}’s webcam` }).click();
     for (const name of who) await expect(picture(name)).toBeVisible();
   };
 
@@ -271,9 +271,12 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   const area = (await stage.boundingBox())!;
   const one = (await picture("Vera").boundingBox())!;
   // The caption under each picture is part of the scale (`--caption` in app.css).
-  const caption = Number.parseFloat(
-    await owner.evaluate<string>(`getComputedStyle(document.documentElement).getPropertyValue("--caption")`),
-  );
+  const caption = await owner.evaluate<number>(`(() => {
+    const style = getComputedStyle(document.documentElement);
+    const raw = style.getPropertyValue("--caption").trim();
+    const value = Number.parseFloat(raw);
+    return raw.endsWith("rem") ? value * Number.parseFloat(style.fontSize) : value;
+  })()`);
   expect(caption, "the scale sets a caption height").toBeGreaterThan(0);
   expect(one.width, "the share is limited by the stage's width").toBeLessThan(area.width - 24 - 4);
   expect(one.height, "the share does not fill the stage's height").toBeGreaterThan(area.height - 24 - caption - 4);
@@ -291,11 +294,11 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   // Focus makes one share large, with the others in a strip beneath it.
   await watch("Vera", "Wil", "Xia");
   await picture("Vera").hover();
-  await stage.getByRole("button", { name: "Focus Vera's webcam" }).click();
+  await stage.getByRole("button", { name: "Focus Vera’s webcam" }).click();
   const strip = stage.getByRole("list", { name: "Other shares" });
-  await expect(strip.getByRole("button", { name: "Focus Wil's webcam" })).toBeVisible();
-  await expect(strip.getByRole("button", { name: "Focus Xia's webcam" })).toBeVisible();
-  await expect(strip.getByRole("button", { name: "Focus Vera's webcam" })).toHaveCount(0);
+  await expect(strip.getByRole("button", { name: "Focus Wil’s webcam" })).toBeVisible();
+  await expect(strip.getByRole("button", { name: "Focus Xia’s webcam" })).toBeVisible();
+  await expect(strip.getByRole("button", { name: "Focus Vera’s webcam" })).toHaveCount(0);
   await settled(owner);
   const focused = (await picture("Vera").boundingBox())!;
   const small = (await picture("Wil").boundingBox())!;
@@ -303,9 +306,9 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   expect(small.y).toBeGreaterThan(focused.y + focused.height);
 
   // A share in the strip is focused in one click, and the focused one returns to showing watched shares.
-  await strip.getByRole("button", { name: "Focus Wil's webcam" }).click();
-  await expect(strip.getByRole("button", { name: "Focus Vera's webcam" })).toBeVisible();
-  await expect(strip.getByRole("button", { name: "Focus Wil's webcam" })).toHaveCount(0);
+  await strip.getByRole("button", { name: "Focus Wil’s webcam" }).click();
+  await expect(strip.getByRole("button", { name: "Focus Vera’s webcam" })).toBeVisible();
+  await expect(strip.getByRole("button", { name: "Focus Wil’s webcam" })).toHaveCount(0);
   await picture("Wil").hover();
   await stage.getByRole("button", { name: "Show watched shares" }).click();
   await expect(strip).toHaveCount(0);
@@ -318,7 +321,7 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
     return !!box && box.width === 1920 && box.height === 953;
   };
   await picture("Xia").hover();
-  await stage.getByRole("button", { name: "Show Xia's webcam fullscreen" }).click();
+  await stage.getByRole("button", { name: "Show Xia’s webcam fullscreen" }).click();
   await expect.poll(() => fills("Xia")).toBe(true);
   await picture("Xia").hover();
   await expect(stage.getByRole("button", { name: "Leave fullscreen" })).toBeVisible();
@@ -377,12 +380,12 @@ test("with shares live, the empty stage offers each one by name, and a click wat
   await join("Davi");
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
-  await expect(stage.getByRole("heading", { name: "You're not watching anything yet." })).toBeVisible();
+  await expect(stage.getByRole("heading", { name: "You’re not watching anything yet." })).toBeVisible();
   await expect(stage.getByRole("button", { name: "Watch Cleo, webcam" })).toBeVisible();
 
   await stage.getByRole("button", { name: "Watch Davi, webcam" }).click();
-  await expect(stage.getByRole("img", { name: "Davi's webcam, with no picture" })).toBeVisible();
-  await expect(stage.getByRole("img", { name: "Cleo's webcam, with no picture" })).toHaveCount(0);
+  await expect(stage.getByRole("img", { name: "Davi’s webcam, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Cleo’s webcam, with no picture" })).toHaveCount(0);
   // The same watch as the row's icon, which lights.
-  await expect(here.getByRole("button", { name: "Stop watching Davi's webcam" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Stop watching Davi’s webcam" })).toBeVisible();
 });

@@ -202,7 +202,7 @@
           </Button>
         </div>
         {#if nameFailed}
-          <p class="text-muted-foreground text-xs" role="alert">
+          <p class="text-muted-foreground text-xs text-pretty" role="alert">
             {t().you.displayName.failed}
           </p>
         {/if}
@@ -224,14 +224,14 @@
             {@const asking = device.current && confirmingThis}
             <li
               class={[
-                "flex h-item-row items-center gap-4 rounded-md pr-2 pl-3 transition-colors duration-150",
+                "flex min-h-item-row items-center gap-4 rounded-md py-1.5 pr-2 pl-3 transition-colors duration-150",
                 asking ? "bg-raised" : "hover:bg-raised",
               ]}
               aria-label={label}
             >
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{label}</span>
-                <span id="device-{device.id}-when" class="text-muted-foreground truncate text-xs">
+                <span id="device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
                   {#if asking}
                     {t().you.devices.confirmThis}
                   {:else if device.current}
@@ -275,7 +275,7 @@
         <div class="flex items-center gap-3">
           <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
           {#if addFailed}
-            <p class="text-muted-foreground text-xs" role="alert">{t().you.devices.addFailed}</p>
+            <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().you.devices.addFailed}</p>
           {/if}
         </div>
 
@@ -285,18 +285,18 @@
             {#if expired}
               <div class="grid gap-0.5">
                 <p class="font-medium">{t().you.devices.expiredHeading}</p>
-                <p class="text-muted-foreground text-xs">{t().you.devices.expiredBody}</p>
+                <p class="text-muted-foreground text-xs text-pretty">{t().you.devices.expiredBody}</p>
               </div>
             {:else}
               {@const expires = timeLeft(invite.expiresAt, now)}
               <div class="grid gap-0.5">
                 <p class="font-medium">{copied ? t().you.devices.copiedHeading : t().you.devices.readyHeading}</p>
-                <p class="text-muted-foreground text-xs">
+                <p class="text-muted-foreground text-xs text-pretty tabular-nums">
                   {copied ? t().you.devices.copiedBody(expires) : t().you.devices.readyBody(expires)}
                 </p>
               </div>
               <!-- The whole link, wrapped, so it can be checked against the one pasted. -->
-              <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 text-xs break-all select-all" aria-label={t().you.devices.linkLabel}>
+              <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().you.devices.linkLabel}>
                 {linkTo(invite)}
               </p>
               <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover w-fit min-w-28" onclick={copyAgain}>

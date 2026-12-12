@@ -49,13 +49,13 @@ describe("message catalogs", () => {
     expect(textOf(en.words.watchersLine(["Bia"]))).toBe("Bia watching");
     expect(textOf(en.words.watchersLine(["Bia", "Caio"]))).toBe("Bia and Caio watching");
     expect(textOf(en.words.watchersLine(["Bia", "Caio", "Duda"]))).toBe("Bia, Caio and Duda watching");
-    expect(textOf(en.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio and 2 others watching");
+    expect(textOf(en.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio and 2\u00A0others watching");
 
     expect(textOf(pt.words.watchersLine([]))).toBe("Ninguém assistindo");
     expect(textOf(pt.words.watchersLine(["Bia"]))).toBe("Bia assistindo");
     expect(textOf(pt.words.watchersLine(["Bia", "Caio"]))).toBe("Bia e Caio assistindo");
     expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda"]))).toBe("Bia, Caio e Duda assistindo");
-    expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio e mais 2 assistindo");
+    expect(textOf(pt.words.watchersLine(["Bia", "Caio", "Duda", "Edu"]))).toBe("Bia, Caio e mais\u00A02 assistindo");
     expect(pt.words.watchersLine(["Bia", "Caio"]).filter((p) => p.strong).map((p) => p.text)).toEqual(["Bia", "Caio"]);
   });
 
@@ -65,24 +65,24 @@ describe("message catalogs", () => {
     const hour = 60 * min;
     const day = 24 * hour;
 
-    expect(en.words.timeLeft(now + 7 * day, now)).toBe("in 7 days");
-    expect(en.words.timeRemaining(now + 10 * min, now)).toBe("10 minutes left");
+    expect(en.words.timeLeft(now + 7 * day, now)).toBe("in 7\u00A0days");
+    expect(en.words.timeRemaining(now + 10 * min, now)).toBe("10\u00A0minutes left");
     expect(en.words.timeRemaining(now + 30_000, now)).toBe("a minute left");
     expect(en.words.timeAgo(now - 5_000, now)).toBe("just now");
     expect(en.words.timeAgo(now - min, now)).toBe("a minute ago");
-    expect(en.words.timeAgo(now - 3 * hour, now)).toBe("3 hours ago");
-    expect(en.words.timeAgo(now - 21 * day, now)).toBe("3 weeks ago");
-    expect(en.words.timeAgo(now - 90 * day, now)).toBe("3 months ago");
+    expect(en.words.timeAgo(now - 3 * hour, now)).toBe("3\u00A0hours ago");
+    expect(en.words.timeAgo(now - 21 * day, now)).toBe("3\u00A0weeks ago");
+    expect(en.words.timeAgo(now - 90 * day, now)).toBe("3\u00A0months ago");
 
-    expect(pt.words.timeLeft(now + 7 * day, now)).toBe("em 7 dias");
+    expect(pt.words.timeLeft(now + 7 * day, now)).toBe("em 7\u00A0dias");
     expect(pt.words.timeLeft(now + 30_000, now)).toBe("em um minuto");
-    expect(pt.words.timeRemaining(now + 10 * min, now)).toBe("10 minutos restantes");
-    expect(pt.words.timeRemaining(now + 30_000, now)).toBe("1 minuto restante");
+    expect(pt.words.timeRemaining(now + 10 * min, now)).toBe("10\u00A0minutos restantes");
+    expect(pt.words.timeRemaining(now + 30_000, now)).toBe("1\u00A0minuto restante");
     expect(pt.words.timeAgo(now - 5_000, now)).toBe("agora mesmo");
     expect(pt.words.timeAgo(now - min, now)).toBe("há um minuto");
-    expect(pt.words.timeAgo(now - 3 * hour, now)).toBe("há 3 horas");
-    expect(pt.words.timeAgo(now - 21 * day, now)).toBe("há 3 semanas");
-    expect(pt.words.timeAgo(now - 90 * day, now)).toBe("há 3 meses");
+    expect(pt.words.timeAgo(now - 3 * hour, now)).toBe("há 3\u00A0horas");
+    expect(pt.words.timeAgo(now - 21 * day, now)).toBe("há 3\u00A0semanas");
+    expect(pt.words.timeAgo(now - 90 * day, now)).toBe("há 3\u00A0meses");
 
     expect(en.words.deviceLabel("Chrome", "Windows")).toBe("Chrome on Windows");
     expect(en.words.deviceLabel("Unknown", "Linux")).toBe("A browser on Linux");
@@ -96,8 +96,8 @@ describe("message catalogs", () => {
   it("formats gigabytes, whole numbers, lists, USD amounts, and UTC days per locale", () => {
     const dec15 = Date.UTC(2026, 11, 15, 0, 0, 0);
 
-    expect(en.words.gigabytes(1000)).toBe("1,000 GB");
-    expect(en.words.gigabytes(0.4)).toBe("0.4 GB");
+    expect(en.words.gigabytes(1000)).toBe("1,000\u00A0GB");
+    expect(en.words.gigabytes(0.4)).toBe("0.4\u00A0GB");
     expect(en.words.wholeNumber(1000)).toBe("1,000");
     expect(en.words.andList([])).toBe("");
     expect(en.words.andList(["Den"])).toBe("Den");
@@ -106,8 +106,8 @@ describe("message catalogs", () => {
     expect(en.words.dollars(50)).toBe("$50.00");
     expect(en.words.day(dec15)).toBe("15 December");
 
-    expect(pt.words.gigabytes(1000)).toBe("1.000 GB");
-    expect(pt.words.gigabytes(0.4)).toBe("0,4 GB");
+    expect(pt.words.gigabytes(1000)).toBe("1.000\u00A0GB");
+    expect(pt.words.gigabytes(0.4)).toBe("0,4\u00A0GB");
     expect(pt.words.wholeNumber(1000)).toBe("1.000");
     expect(pt.words.andList([])).toBe("");
     expect(pt.words.andList(["Sala 1"])).toBe("Sala 1");
@@ -123,11 +123,22 @@ describe("message catalogs", () => {
 
     const six = ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil"];
     const seven = [...six, "Hana"];
-    expect(en.words.namesLine(["Bia"])).toBe("Bia");
-    expect(en.words.namesLine(six)).toBe("Bia, Caio, Duda, Edu, Fê and Gil");
-    expect(en.words.namesLine(seven)).toBe("Bia, Caio, Duda, Edu, Fê and 2 others");
-    expect(pt.words.namesLine(six)).toBe("Bia, Caio, Duda, Edu, Fê e Gil");
-    expect(pt.words.namesLine(seven)).toBe("Bia, Caio, Duda, Edu, Fê e mais 2");
+    expect(textOf(en.words.namesLine(["Bia"]))).toBe("Bia");
+    expect(strongOf(en.words.namesLine(["Bia"]))).toEqual(["Bia"]);
+    expect(textOf(en.words.namesLine(six))).toBe("Bia, Caio, Duda, Edu, Fê and Gil");
+    expect(strongOf(en.words.namesLine(six))).toEqual(six);
+    expect(textOf(en.words.namesLine(seven))).toBe("Bia, Caio, Duda, Edu, Fê and 2\u00A0others");
+    expect(strongOf(en.words.namesLine(seven))).toEqual(six.slice(0, 5));
+    expect(textOf(pt.words.namesLine(six))).toBe("Bia, Caio, Duda, Edu, Fê e Gil");
+    expect(textOf(pt.words.namesLine(seven))).toBe("Bia, Caio, Duda, Edu, Fê e mais\u00A02");
+    expect(strongOf(pt.words.namesLine(seven))).toEqual(six.slice(0, 5));
+
+    const stays = en.owner.rooms.addressStays("graeae.example/r/den");
+    expect(textOf(stays)).toBe("The address stays graeae.example/r/den");
+    expect(strongOf(stays)).toEqual(["graeae.example/r/den"]);
+    const staysPt = pt.owner.rooms.addressStays("graeae.example/r/den");
+    expect(textOf(staysPt)).toBe("O endereço continua graeae.example/r/den");
+    expect(strongOf(staysPt)).toEqual(["graeae.example/r/den"]);
 
     const one = en.setup.missingBody(1, ".secrets");
     expect(textOf(one)).toBe("Sharing and watching need this secret. Add it to .secrets and deploy again.");
@@ -141,7 +152,7 @@ describe("message catalogs", () => {
     expect(textOf(adds)).toBe("This can add up to $50.00 a month to your Cloudflare bill.");
     expect(strongOf(adds)).toEqual(["$50.00"]);
     expect(textOf(en.owner.usage.raise.addsZero("$0.00", "1,000"))).toBe(
-      "This adds $0.00 to your Cloudflare bill. It stays within the 1,000 GB Cloudflare includes each month.",
+      "This adds $0.00 to your Cloudflare bill. It stays within the 1,000\u00A0GB Cloudflare includes each month.",
     );
     expect(textOf(pt.owner.usage.raise.adds("US$ 50,00"))).toBe("Isso pode somar até US$ 50,00 por mês à sua fatura da Cloudflare.");
 
@@ -188,7 +199,7 @@ describe("message catalogs", () => {
   it("formats watch toggle labels across own/other and screen/webcam", () => {
     expect(
       en.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }),
-    ).toBe("Watch Bia's screen");
+    ).toBe("Watch Bia’s screen");
     expect(
       en.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
     ).toBe("Stop watching your webcam, reconnecting");

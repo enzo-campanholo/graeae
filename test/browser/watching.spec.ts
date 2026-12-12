@@ -44,34 +44,34 @@ test("a share is watched in one click, its sharer sees who watches, and it leave
   // Nothing is watched on arrival, and the stage says so.
   const stage = owner.getByRole("main", { name: "Stage" });
   const bar = owner.getByRole("region", { name: "Here" });
-  await expect(stage.getByText("You're not watching anything yet.")).toBeVisible();
-  const picture = stage.getByRole("img", { name: "Jade's webcam, with no picture" });
+  await expect(stage.getByText("You’re not watching anything yet.")).toBeVisible();
+  const picture = stage.getByRole("img", { name: "Jade’s webcam, with no picture" });
   await expect(picture).toHaveCount(0);
 
   // One click on the icon watches it: on the stage, the icon lit, and Jade sees who watches.
-  await bar.getByRole("button", { name: "Watch Jade's webcam" }).click();
+  await bar.getByRole("button", { name: "Watch Jade’s webcam" }).click();
   await expect(picture).toBeVisible();
   await expect(stage.getByText("Jade", { exact: true })).toBeVisible();
-  const lit = bar.getByRole("button", { name: "Stop watching Jade's webcam" });
+  const lit = bar.getByRole("button", { name: "Stop watching Jade’s webcam" });
   await expect(lit).toHaveAttribute("aria-pressed", "true");
   await expect(jade.getByText("Owner watching")).toBeVisible();
 
   // The icon again takes it off.
   await lit.click();
   await expect(picture).toHaveCount(0);
-  await expect(stage.getByText("You're not watching anything yet.")).toBeVisible();
+  await expect(stage.getByText("You’re not watching anything yet.")).toBeVisible();
   await expect(jade.getByText("No one watching")).toBeVisible();
 
   // "Stop watching" on the share takes it off too.
-  await bar.getByRole("button", { name: "Watch Jade's webcam" }).click();
+  await bar.getByRole("button", { name: "Watch Jade’s webcam" }).click();
   await expect(picture).toBeVisible();
   await picture.hover();
-  await stage.getByRole("button", { name: "Stop watching Jade's webcam" }).click();
+  await stage.getByRole("button", { name: "Stop watching Jade’s webcam" }).click();
   await expect(picture).toHaveCount(0);
   await expect(jade.getByText("No one watching")).toBeVisible();
 
   // A share that ends leaves the stage of everyone watching it.
-  await bar.getByRole("button", { name: "Watch Jade's webcam" }).click();
+  await bar.getByRole("button", { name: "Watch Jade’s webcam" }).click();
   await expect(picture).toBeVisible();
   await expect(jade.getByText("Owner watching")).toBeVisible();
   await jade.getByRole("button", { name: "Stop sharing your webcam" }).click();
@@ -142,11 +142,11 @@ async function ownerWatchingThrough(browser: Browser, baseURL: string | undefine
     member,
     route,
     stage,
-    watch: bar.getByRole("button", { name: `Watch ${name}'s webcam` }),
-    lit: bar.getByRole("button", { name: `Stop watching ${name}'s webcam` }),
-    connecting: stage.getByRole("img", { name: `${name}'s webcam, connecting` }),
-    picture: stage.getByRole("img", { name: `${name}'s webcam, with no picture` }),
-    nothing: stage.getByText("You're not watching anything yet."),
+    watch: bar.getByRole("button", { name: `Watch ${name}’s webcam` }),
+    lit: bar.getByRole("button", { name: `Stop watching ${name}’s webcam` }),
+    connecting: stage.getByRole("img", { name: `${name}’s webcam, connecting` }),
+    picture: stage.getByRole("img", { name: `${name}’s webcam, with no picture` }),
+    nothing: stage.getByText("You’re not watching anything yet."),
   };
 }
 

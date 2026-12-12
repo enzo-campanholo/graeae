@@ -80,8 +80,8 @@
   </div>
 {:else if following}
   <div class="grid gap-1 text-center">
-    <p class="text-soft font-medium">{t().room.stage.empty.followingIdle(following)}</p>
-    <p class="text-muted-foreground">{t().room.stage.empty.followingHint}</p>
+    <p class="text-soft font-medium text-balance wrap-break-word">{t().room.stage.empty.followingIdle(following)}</p>
+    <p class="text-muted-foreground text-pretty">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}
   <div class="grid justify-items-center gap-6 text-center">

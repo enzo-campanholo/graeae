@@ -274,7 +274,8 @@ export interface Messages {
       onlyYouAccess: string;
       renameFormLabel: (name: string) => string;
       renameFailed: string;
-      addressStays: (address: string) => string;
+      /** The room's fixed address, set apart so it can render in monospace without translation. */
+      addressStays: (address: string) => Part[];
       addressLabel: string;
       rename: string;
       access: string;
@@ -324,8 +325,8 @@ export interface Messages {
   };
   words: {
     watchersLine: (names: readonly string[]) => Part[];
-    /** Who is present, as the list of rooms shows it: up to six names, then how many more. */
-    namesLine: (names: readonly string[]) => string;
+    /** Who is present, as the list of rooms shows it: up to six names, then how many more, names set apart for `<bdi>`. */
+    namesLine: (names: readonly string[]) => Part[];
     gigabytes: (value: number) => string;
     wholeNumber: (value: number) => string;
     andList: (names: readonly string[]) => string;

@@ -104,7 +104,7 @@
 </script>
 
 {#snippet line(id: string, label: string, value: string, tone = "text-soft", strong = false)}
-  <div class="border-raised-2 flex h-item-row items-center justify-between gap-6 border-b last:border-b-0">
+  <div class="border-raised-2 flex min-h-item-row items-center justify-between gap-6 border-b py-2 last:border-b-0">
     <dt id="usage-{id}" class={strong ? "font-medium" : "text-muted-foreground"}>{label}</dt>
     <dd aria-labelledby="usage-{id}" class={["tabular-nums", tone]}>{value}</dd>
   </div>
@@ -115,7 +115,7 @@
 {:else}
   <div class="owner-columns">
     <section class="grid gap-3" aria-labelledby="usage-month">
-      <h2 class="text-muted-foreground flex h-control-sm items-center justify-between text-xs font-normal">
+      <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span id="usage-month">{t().owner.usage.thisMonth}</span>
         <span class="text-dim tabular-nums">{t().owner.usage.period(day(current.since), day(current.until))}</span>
       </h2>
@@ -157,7 +157,7 @@
             aria-hidden="true"
           ></span>
         </div>
-        <p class="text-muted-foreground text-xs tabular-nums">
+        <p class="text-muted-foreground text-xs text-pretty tabular-nums">
           {t().owner.usage.progress(Math.round((figures.used / figures.budget) * 100), month.today, month.days)}
         </p>
       </div>
@@ -173,11 +173,11 @@
         {@render line("reset", t().owner.usage.nextReset, t().owner.usage.resetAt(day(current.until)))}
       </dl>
 
-      <div class="text-dim grid gap-1 text-xs">
+      <div class="text-dim grid max-w-md gap-1 text-xs">
         {#if runsOut}
-          <p class="text-muted-foreground">{t().owner.usage.runsOut}</p>
+          <p class="text-muted-foreground text-pretty">{t().owner.usage.runsOut}</p>
         {/if}
-        <p>
+        <p class="text-pretty">
           {t().owner.usage.footnote}
         </p>
       </div>
@@ -185,7 +185,7 @@
 
     <Inspector label={t().owner.usage.settingsLabel}>
       <form class="grid gap-3" aria-label={t().owner.usage.usageBudget} onsubmit={saveBudget} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.usageBudget}</h2>
+        <h2 class="flex min-h-control-sm items-center text-sm font-medium">{t().owner.usage.usageBudget}</h2>
         <div class="grid gap-1.5">
           <label for="usage-budget-gb" class="text-muted-foreground text-xs">{t().owner.usage.gbPerMonth}</label>
           <div class="flex items-center gap-1.5">
@@ -218,15 +218,15 @@
         </div>
         <div class="grid gap-1 text-xs">
           {#if budgetProblem}
-            <p class="text-muted-foreground" role="alert">
+            <p class="text-muted-foreground text-pretty" role="alert">
               {budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}
             </p>
           {:else if stopsWatching}
-            <p class="text-warn flex items-center gap-2" role="status">
+            <p class="text-warn flex items-center gap-2 text-pretty" role="status">
               <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}
             </p>
           {/if}
-          <p class="text-dim">
+          <p class="text-dim text-pretty">
             {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
           </p>
         </div>
@@ -241,7 +241,7 @@
       />
 
       <form class="grid gap-3" aria-label={t().owner.usage.resetDayHeading} onsubmit={save} novalidate>
-        <h2 class="flex h-control-sm items-center text-sm font-medium">{t().owner.usage.resetDayHeading}</h2>
+        <h2 class="flex min-h-control-sm items-center text-sm font-medium">{t().owner.usage.resetDayHeading}</h2>
         <div class="grid gap-1.5">
           <label for="usage-reset-day" class="text-muted-foreground text-xs">{t().owner.usage.dayOfMonth}</label>
           <div class="flex items-center gap-1.5">
@@ -265,13 +265,13 @@
         </div>
         <div class="grid gap-1 text-xs">
           {#if problem}
-            <p class="text-muted-foreground" role="alert">
+            <p class="text-muted-foreground text-pretty" role="alert">
               {problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}
             </p>
           {:else}
-            <p class="text-soft tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
+            <p class="text-soft text-pretty tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
           {/if}
-          <p class="text-dim">
+          <p class="text-dim text-pretty">
             {t().owner.usage.resetDayHint}
           </p>
         </div>

@@ -62,7 +62,7 @@ const sharerName = options["sharer-name"]!;
 const otherName = options["other-name"]!;
 const watcherName = options["watcher-name"]!;
 const sharing = has("Stop sharing your webcam");
-const watchingSharer = has(`Stop watching ${sharerName}'s webcam`);
+const watchingSharer = has(`Stop watching ${sharerName}’s webcam`);
 const wait = (ms: number) => new Promise((wake) => setTimeout(wake, ms));
 const utc = () => new Date().toISOString().slice(11, 23);
 
@@ -84,7 +84,7 @@ async function picturesOver(watcher: Member, ms: number): Promise<number> {
 
 /** Has the watcher watch the other member's webcam, until it decodes frames. */
 async function watchOther(watcher: Member) {
-  await watcher.until(has(`Watch ${otherName}'s webcam`), 30_000, "saw the other webcam to watch");
+  await watcher.until(has(`Watch ${otherName}’s webcam`), 30_000, "saw the other webcam to watch");
   await watcher.run(`watch "${otherName}" webcam`);
   let first = 0;
   for (let tries = 0; first === 0 && tries < 12; tries++) first = await framesOver(watcher, 1000);
@@ -95,7 +95,7 @@ async function watchOther(watcher: Member) {
 async function shareWebcam(sharer: Member, watcher: Member) {
   if (!(await sharer.eval<boolean>(sharing))) await sharer.run("share webcam");
   await sharer.until(sharing, 30_000, "went live");
-  await watcher.until(has(`Watch ${sharerName}'s webcam`), 30_000, "saw the webcam to watch");
+  await watcher.until(has(`Watch ${sharerName}’s webcam`), 30_000, "saw the webcam to watch");
 }
 
 const sharer = new Member(sharerName, options.sharer, "0,0");

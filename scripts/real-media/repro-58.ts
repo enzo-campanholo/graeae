@@ -60,7 +60,7 @@ try {
 
   for (let run = 1; run <= RUNS; run++) {
     await sharer.run("reload", 60_000);
-    await sharer.until(has(`Watch ${watcherName}'s webcam`), 30_000, `saw ${watcherName}'s webcam to watch`);
+    await sharer.until(has(`Watch ${watcherName}’s webcam`), 30_000, `saw ${watcherName}'s webcam to watch`);
     const published: string[] = [];
     const watches: string[] = [];
     let shares = 0;

@@ -12,10 +12,10 @@
 {/snippet}
 
 {#if actions}
-  <div class="flex h-control-sm items-center justify-between pr-0.5 pl-2">
+  <div class="flex min-h-control-sm items-center justify-between pr-0.5 pl-2">
     <h2 class="text-muted-foreground flex items-baseline gap-1.5 text-xs font-normal">{@render text()}</h2>
     {@render actions()}
   </div>
 {:else}
-  <h2 class="text-muted-foreground flex h-control-sm items-center justify-between px-2 text-xs font-normal">{@render text()}</h2>
+  <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between px-2 text-xs font-normal">{@render text()}</h2>
 {/if}

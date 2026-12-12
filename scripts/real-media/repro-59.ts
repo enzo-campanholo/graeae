@@ -84,7 +84,7 @@ try {
 
   for (let run = 1; run <= RUNS; run++) {
     await watcher.run("reload", 60_000);
-    await watcher.until(`${has(`Watch ${camName}'s webcam`)} && ${has(`Watch ${screenName}'s screen`)}`, 30_000, "saw both shares to watch");
+    await watcher.until(`${has(`Watch ${camName}’s webcam`)} && ${has(`Watch ${screenName}’s screen`)}`, 30_000, "saw both shares to watch");
     const published: string[] = [];
     const watches: string[] = [];
     let shares = 0;

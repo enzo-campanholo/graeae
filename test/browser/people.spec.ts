@@ -67,8 +67,8 @@ test("the owner grants a room, then removes a present member from a room and fro
   const ownerRoom = await ownerContext.newPage();
   await ownerRoom.goto(jo.url());
   const stage = ownerRoom.getByRole("main", { name: "Stage" });
-  const picture = stage.getByRole("img", { name: "Jo's webcam, with no picture" });
-  await ownerRoom.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Jo's webcam" }).click();
+  const picture = stage.getByRole("img", { name: "Jo’s webcam, with no picture" });
+  await ownerRoom.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Jo’s webcam" }).click();
   await expect(picture).toBeVisible();
   await expect(jo.getByText("Owner watching")).toBeVisible();
 
@@ -102,7 +102,7 @@ test("the owner grants a room, then removes a present member from a room and fro
   const final = admin.getByRole("alertdialog", { name: "Remove Jo from graeae?" });
   // The confirm asks the instance afresh, so it knows where Jo is now.
   await expect(final).toContainText("Jo is in Late nights now.");
-  await expect(final).toContainText("They aren't sharing anything.");
+  await expect(final).toContainText("They aren’t sharing anything.");
   await expect(final).toContainText("Their device is forgotten. Coming back takes a new invite.");
   await final.getByRole("button", { name: "Remove Jo", exact: true }).click();
   await expect(jo.getByRole("heading", { name: "Nothing here" })).toBeVisible({ timeout: CUT_OFF_MS });

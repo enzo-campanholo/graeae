@@ -70,7 +70,7 @@ try {
   for (let run = 1; run <= RUNS; run++) {
     for (const gap of GAPS) {
       await watcher.run("reload", 60_000);
-      await watcher.until(has(`Watch ${sharerName}'s webcam`), 30_000, "saw the webcam to watch");
+      await watcher.until(has(`Watch ${sharerName}’s webcam`), 30_000, "saw the webcam to watch");
       const first = await watchOnce(watcher, 12_000);
       if (first === 0) throw new NoVerdict(`${watcherName}'s first watch decoded nothing`);
       await watcher.run(`unwatch "${sharerName}" webcam`);
@@ -85,7 +85,7 @@ try {
       const at = new Date().toISOString().slice(11, 23);
       const frames = await watchOnce(watcher, 12_000);
       const made = (await watcher.eval<number>("window.__realMedia.connections.length")) - madeBefore;
-      const showing = await watcher.eval<boolean>(has(`Stop watching ${sharerName}'s webcam`));
+      const showing = await watcher.eval<boolean>(has(`Stop watching ${sharerName}’s webcam`));
       const red = frames === 0;
       if (red) verdict = 1;
       console.log(

@@ -78,13 +78,13 @@ test("a screen share goes straight to the picker after a notice shown once, carr
   const mia = await join("Mia");
   const here = owner.getByRole("region", { name: "Here" });
   const stage = owner.getByRole("main", { name: "Stage" });
-  const miasScreen = here.getByRole("button", { name: "Watch Mia's screen" });
+  const miasScreen = here.getByRole("button", { name: "Watch Mia’s screen" });
   const shareScreen = inBar(mia).getByRole("button", { name: "Share screen" });
   const notice = mia.getByRole("dialog", { name: "Before you pick" });
 
   // The first time on this device, a short notice comes first: click 1 of 4.
   await shareScreen.click();
-  await expect(notice).toContainText("A tab or a game's window sends its sound. A whole screen is video only.");
+  await expect(notice).toContainText("A tab or a game’s window sends its sound. A whole screen is video only.");
   await expect(notice).not.toContainText("borderless");
   expect(await asked(mia), "the picker opened before the notice was read").toEqual([]);
   // Then the browser's picker, where the member picks a tab and presses Share: 2 more clicks.
@@ -108,34 +108,34 @@ test("a screen share goes straight to the picker after a notice shown once, carr
   // A name watches the screen and the webcam together. A share with sound says nothing of it.
   await inBar(mia).getByRole("button", { name: "Share webcam" }).click();
   await here.getByRole("button", { name: "Mia", exact: true }).click();
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toBeVisible();
-  await expect(stage.getByRole("img", { name: "Mia's webcam, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Mia’s webcam, with no picture" })).toBeVisible();
   await expect(stage.getByText("video only")).toHaveCount(0);
   await expect(mia.getByText("Owner watching")).toHaveCount(2);
 
   // Stop ends it for everyone.
   await mia.getByRole("button", { name: "Stop sharing your screen" }).click();
   await expect(miasScreen).toHaveCount(0);
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toHaveCount(0);
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toHaveCount(0);
 
   // Afterwards, straight to the picker: no notice.
   await shareScreen.click();
   await expect(mia.getByRole("img", { name: "Your screen, with no picture" })).toBeVisible();
   await expect(notice).toHaveCount(0);
   // Following Mia, the owner gets the new screen by itself.
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toBeVisible();
 
   // The browser's own "stop sharing" bar ends it too, as does closing the shared tab.
   await browserEndsScreen(mia);
   await expect(mia.getByRole("img", { name: "Your screen, with no picture" })).toHaveCount(0);
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toHaveCount(0);
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toHaveCount(0);
   await expect(shareScreen).toBeEnabled();
 
   // Closing the picker without picking shares nothing and says nothing.
   await picks(mia, "cancel");
   await shareScreen.click();
   await expect(shareScreen).toBeEnabled();
-  await expect(mia.getByText("didn't start")).toHaveCount(0);
+  await expect(mia.getByText("didn’t start")).toHaveCount(0);
   await expect(miasScreen).toHaveCount(0);
 
   // A whole screen is video only: one line tells the sharer, and viewers see "video only".
@@ -143,7 +143,7 @@ test("a screen share goes straight to the picker after a notice shown once, carr
   await shareScreen.click();
   await expect(mia.getByText("Video only. No one hears this share.")).toBeVisible();
   await expect(mia.getByRole("button", { name: "Turn your screen audio off" })).toHaveCount(0);
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toBeVisible();
   await expect(stage.getByText("video only")).toBeVisible();
 
   // One screen share per member: another tab of Mia's cannot start a second, only offer to take this one over.
@@ -159,7 +159,7 @@ test("a screen share goes straight to the picker after a notice shown once, carr
   // Leaving ends it.
   await mia.close();
   await expect(miasScreen).toHaveCount(0);
-  await expect(stage.getByRole("img", { name: "Mia's screen, with no picture" })).toHaveCount(0);
+  await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toHaveCount(0);
 });
 
 test("on Firefox the notice says a screen share is video only, and the collapsed rail still shares a screen", async ({
@@ -177,11 +177,11 @@ test("on Firefox the notice says a screen share is video only, and the collapsed
   await expect(notice).toContainText(
     "In Firefox, a screen share is video only and may be less smooth. A Chromium browser such as Chrome sends sound too.",
   );
-  await expect(notice).not.toContainText("A tab or a game's window sends its sound");
+  await expect(notice).not.toContainText("A tab or a game’s window sends its sound");
   await notice.getByRole("button", { name: "Choose what to share" }).click();
 
   // Firefox is asked for no audio, so even a window comes back video only.
-  await expect(here.getByRole("button", { name: "Watch Oli's screen" })).toBeVisible();
+  await expect(here.getByRole("button", { name: "Watch Oli’s screen" })).toBeVisible();
   expect(await asked(oli)).toMatchObject([{ audio: false }]);
   await oli.getByRole("button", { name: "Show the bar" }).click();
   await expect(oli.getByText("Video only. No one hears this share.")).toBeVisible();
@@ -203,8 +203,8 @@ test("the gear and your own name open their pages over the room, so a live share
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await notice.getByRole("button", { name: "Choose what to share" }).click();
   await expect(inBar(owner).getByRole("button", { name: "Screen live" })).toBeDisabled();
-  await uma.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner's screen" }).click();
-  const watched = uma.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner's screen, with no picture" });
+  await uma.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner’s screen" }).click();
+  const watched = uma.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner’s screen, with no picture" });
   await expect(watched).toBeVisible();
 
   // The gear opens the owner page over the room, in the same tab, with the focus in it.
@@ -268,7 +268,7 @@ test("the gear and your own name open their pages over the room, so a live share
   await uma.mouse.click(4, 4);
   await expect(youPanel).toHaveCount(0);
   await expect(uma).toHaveURL(room);
-  await expect(uma.getByRole("region", { name: "Here" }).getByRole("button", { name: "Stop watching Owner's screen" })).toBeVisible();
+  await expect(uma.getByRole("region", { name: "Here" }).getByRole("button", { name: "Stop watching Owner’s screen" })).toBeVisible();
   await expect(watched).toBeVisible();
 
   // A reload keeps the overlay over the room, and closing still goes back to the room.
@@ -328,9 +328,9 @@ test("a tab that watches share after share on one media connection gets every ne
   const { owner, join } = await ownerInRoom(browser, baseURL);
   const ivo = await join("Ivo");
   const here = owner.getByRole("region", { name: "Here" });
-  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Ivo's screen, with no picture" });
+  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Ivo’s screen, with no picture" });
   const shareScreen = inBar(ivo).getByRole("button", { name: "Share screen" });
-  const watch = here.getByRole("button", { name: "Watch Ivo's screen" });
+  const watch = here.getByRole("button", { name: "Watch Ivo’s screen" });
 
   await shareScreen.click();
   await ivo.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();

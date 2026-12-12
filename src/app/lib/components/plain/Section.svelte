@@ -10,7 +10,7 @@
 <section class="grid gap-3">
   <div class="grid gap-0.5">
     <h2 class="text-sm font-medium">{title}</h2>
-    {#if description}<p class="text-muted-foreground">{description}</p>{/if}
+    {#if description}<p class="text-muted-foreground text-pretty">{description}</p>{/if}
   </div>
   {@render children()}
 </section>

@@ -346,7 +346,7 @@ async function run(line: string) {
       return page.getByRole("button", { name: `Turn your screen audio ${rest[0]}` }).click();
     case "watch":
     case "unwatch":
-      return here.getByRole("button", { name: `${command === "watch" ? "Watch" : "Stop watching"} ${rest[0]}'s ${kind(1)}` }).click();
+      return here.getByRole("button", { name: `${command === "watch" ? "Watch" : "Stop watching"} ${rest[0]}’s ${kind(1)}` }).click();
     case "follow":
       return here.getByRole("button", { name: new RegExp(`^${escape(rest[0] ?? "")}`) }).first().click();
     case "everything":
@@ -361,7 +361,7 @@ async function run(line: string) {
     case "fullscreen": {
       hovered = { name: rest[0]!, kind: kind(1) };
       await hover();
-      const share = `${rest[0]}'s ${kind(1)}`;
+      const share = `${rest[0]}’s ${kind(1)}`;
       const name = { focus: `Focus ${share}`, unfocus: "Show watched shares", fullscreen: `Show ${share} fullscreen` }[command];
       return page.getByRole("main", { name: "Stage" }).getByRole("button", { name, exact: true }).first().click();
     }

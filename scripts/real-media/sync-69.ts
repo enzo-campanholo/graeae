@@ -134,7 +134,7 @@ try {
   await sharer.eval(`(() => { const off = ${button("Turn your screen audio on")}; if (off) off.click(); return !!off; })()`);
   await sharer.run("raise");
 
-  await watcher.until(`!!${button(`Watch ${sharerName}'s screen`)}`, 30_000, "saw the screen to watch");
+  await watcher.until(`!!${button(`Watch ${sharerName}’s screen`)}`, 30_000, "saw the screen to watch");
   if (options.group) {
     // Every sound the media server offers joins the first picture's stream, so Chrome's own
     // A/V sync pairs them (each has a stream of its own otherwise).
@@ -143,7 +143,7 @@ try {
     );
   }
   await watcher.run(`watch "${sharerName}" screen`);
-  await watcher.until(has(`Stop watching ${sharerName}'s screen`), 30_000, "watched the screen");
+  await watcher.until(has(`Stop watching ${sharerName}’s screen`), 30_000, "watched the screen");
   // From here on, each second: both targets, and what the sound's receiver stretched,
   // squeezed and filled in since the second before (SECONDS reads them back).
   await watcher.eval(STEERING);

@@ -45,8 +45,8 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
   await expect(laptop.getByText("No one watching")).toBeVisible();
   const stage = owner.getByRole("main", { name: "Stage" });
   const bar = owner.getByRole("region", { name: "Here" });
-  await bar.getByRole("button", { name: "Watch Vera's webcam" }).click();
-  const picture = stage.getByRole("img", { name: "Vera's webcam, with no picture" });
+  await bar.getByRole("button", { name: "Watch Vera’s webcam" }).click();
+  const picture = stage.getByRole("img", { name: "Vera’s webcam, with no picture" });
   await expect(picture).toBeVisible();
   await expect(laptop.getByText("Owner watching")).toBeVisible();
 
@@ -62,7 +62,7 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
   // "Share webcam" there offers to stop it on the laptop and share from here. Cancel leaves it be.
   const offer = phone.getByRole("dialog", { name: "Your webcam is already live" });
   await inBar(phone).getByRole("button", { name: "Share webcam" }).click();
-  await expect(offer).toContainText("It's live from another tab or device. Stop it there and share from here?");
+  await expect(offer).toContainText("It’s live from another tab or device. Stop it there and share from here?");
 
   if (process.env.GRAEAE_SCREENSHOTS) {
     for (const colorScheme of ["dark", "light"] as const) {
@@ -97,7 +97,7 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
     await laptop.evaluate(`document.documentElement.classList.toggle("dark", true)`);
   }
   await expect(picture).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Stop watching Vera's webcam" })).toHaveAttribute("aria-pressed", "true");
+  await expect(bar.getByRole("button", { name: "Stop watching Vera’s webcam" })).toHaveAttribute("aria-pressed", "true");
 
   // A screen share hands over the same way, with the first-time notice on the way to the picker.
   await inBar(laptop).getByRole("button", { name: "Share screen" }).click();
@@ -162,8 +162,8 @@ test("a watcher whose receiving connection is replaced as the share it watches i
   await laptop.getByRole("button", { name: "Join as Elio" }).click();
   await expect(laptop).toHaveURL(room);
   await inBar(laptop).getByRole("button", { name: "Share webcam" }).click();
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Elio's webcam" }).click();
-  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Elio's webcam, with no picture" });
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Elio’s webcam" }).click();
+  const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Elio’s webcam, with no picture" });
   await expect(picture).toBeVisible();
   const added = await laptopContext.request.post("/api/me/devices");
   const { invite: deviceInvite } = (await added.json()) as DeviceInviteAnswer;

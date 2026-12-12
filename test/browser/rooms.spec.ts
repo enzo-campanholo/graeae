@@ -160,3 +160,44 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await gilHas.click();
   await expect(gil.getByRole("heading", { name: "First room" })).toBeVisible();
 });
+
+test("long room names and 6 or 7+ long present names wrap cleanly without ellipsis swallowing the overflow count", async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [locale, expectedOthers] of [
+    ["en-US", "and 3\u00A0others"],
+    ["pt-BR", "e mais\u00A03"],
+  ] as const) {
+    const context = await browser.newContext({ baseURL, locale, viewport: { width: 1366, height: 768 } });
+    opened.push(context);
+    const page = await context.newPage();
+    await page.goto("/?sample=long-rooms");
+
+    const sixRow = page.getByRole("link", { name: /Weekend strategy & late-night watch room/ });
+    await expect(sixRow).toContainText("Bernardo Figueiredo Tavares");
+
+    const eightRow = page.getByRole("link", { name: /Friday night raids/ });
+    await expect(eightRow).toContainText("Constança Medeiros Peixoto");
+    await expect(eightRow).toContainText(expectedOthers);
+
+    const unbrokenRow = page.getByRole("link", { name: /SupercalifragilisticexpialidociousRoomsX/ });
+    await expect(unbrokenRow).toContainText("AlexandrinaVasconcelosCavalcantiNogueira");
+
+    // Nothing clips behind an ellipsis and no row overflows horizontally.
+    for (const row of [sixRow, eightRow, unbrokenRow]) {
+      const check = await row.evaluate((el) => {
+        const view = el.ownerDocument.defaultView!;
+        const spans = [...el.querySelectorAll("span")];
+        const clipped = spans.some((span) => view.getComputedStyle(span).textOverflow === "ellipsis");
+        return {
+          clipped,
+          fits: el.scrollWidth <= el.clientWidth + 0.5,
+        };
+      });
+      expect(check.clipped, `${locale}: ellipsis must not truncate wrapped room rows`).toBe(false);
+      expect(check.fits, `${locale}: room row must not overflow horizontally`).toBe(true);
+    }
+    expect(await page.evaluate<boolean>("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).toBe(true);
+  }
+});

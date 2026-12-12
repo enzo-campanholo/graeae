@@ -117,6 +117,17 @@ and word, one eye colour that means watching.
 - D6 (06): errors carry an fg `circle-alert` icon and soft text, so they differ from hints by
   shape, not by spending red.
 - Rejected: D7, a 0.96 press scale on every button. Press states stay tonal.
+- D8 (03): Geist Mono extends from keyboard hints alone to literal code and addresses (`.secrets`,
+  missing secret names, invite and device links, room addresses), always with `translate="no"`;
+  numbers and prose stay in Geist with tabular figures. Amends "The Mono Is For Keys Rule" in
+  DESIGN.md.
+  **Made in 03** (M28): `.secrets` and `TURN_KEY_ID` on Setup were Geist sans in raised pills that
+  looked like buttons above the primary, and invite/device links and room addresses sat in prose
+  sans. Setting them in Geist Mono (already loaded) makes literal technical values scan apart from
+  prose and removes the false button pills on Setup. Surfaces: Setup (missing secrets), You (device
+  link), owner Invites (invite link), owner People (let-back-in link), owner Rooms (room address
+  and rename hint). Compare `setup--secrets-missing.*`, `owner--invites.*`, `owner--rooms.*`,
+  `you--*` in `p3-typography` against `p2-writing-r3`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

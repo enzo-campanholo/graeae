@@ -87,10 +87,10 @@ try {
   await sharer.until(has("Stop sharing your screen"), 30_000, "went live");
   await sharer.eval(`(() => { const off = ${button("Turn your screen audio on")}; if (off) off.click(); return !!off; })()`);
 
-  await watcher.until(`!!${button(`Watch ${sharerName}'s screen`)}`, 30_000, "saw the screen to watch");
+  await watcher.until(`!!${button(`Watch ${sharerName}’s screen`)}`, 30_000, "saw the screen to watch");
   await watcher.run("sample 1000");
   await watcher.run(`watch "${sharerName}" screen`);
-  await watcher.until(has(`Stop watching ${sharerName}'s screen`), 30_000, "watched the screen");
+  await watcher.until(has(`Stop watching ${sharerName}’s screen`), 30_000, "watched the screen");
   // The receivers have their target from the pull's offer; the buffers take a few seconds to fill.
   await wait(5000);
 

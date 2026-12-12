@@ -13,7 +13,7 @@ import { inBar, SETUP_SECRET } from "./app.ts";
 /** The page's global, as a journey reads it inside `page.evaluate`. */
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
-const AT_48 = "Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps.";
+const AT_48 = "Capturing at 48\u00A0fps. Windows limits capture on a 144\u00A0Hz monitor. Set it to 120\u00A0Hz for 60\u00A0fps.";
 const UPLOAD = "Your upload is too slow for 1080p";
 const SOFTWARE = "Encoded in software";
 
@@ -103,8 +103,8 @@ test("a sharer is told, on their own share alone, of capture stuck at 48 fps and
   await expect(quim.getByText(AT_48)).toHaveCount(0);
 
   await shareScreen(quim);
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Quim's screen" }).click();
-  await expect(owner.getByRole("img", { name: "Quim's screen, with no picture" })).toBeVisible();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Quim’s screen" }).click();
+  await expect(owner.getByRole("img", { name: "Quim’s screen, with no picture" })).toBeVisible();
   await expect(own).toBeVisible();
   await expect(quim.getByText(AT_48)).toHaveCount(0);
 
@@ -120,7 +120,7 @@ test("a sharer is told, on their own share alone, of capture stuck at 48 fps and
   // Back at 48, it comes back; dismissed, it stays away while the capture stays at 48.
   await readings(quim, 5, sent({ fps: 48 }), 20);
   await expect(own.getByText(AT_48)).toBeVisible();
-  await own.getByRole("button", { name: "Dismiss the note on 48 fps" }).click();
+  await own.getByRole("button", { name: "Dismiss the note on 48\u00A0fps" }).click();
   await expect(quim.getByText(AT_48)).toHaveCount(0);
   await readings(quim, 5, sent({ fps: 48 }), 30);
   await expect(quim.getByText(AT_48)).toHaveCount(0);
@@ -156,8 +156,8 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
     fake.stepDown = true;
   });
   await shareScreen(rosa);
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Rosa's screen" }).click();
-  await expect(owner.getByRole("img", { name: "Rosa's screen, with no picture" })).toBeVisible();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Rosa’s screen" }).click();
+  await expect(owner.getByRole("img", { name: "Rosa’s screen, with no picture" })).toBeVisible();
   const { offers } = await sending(rosa);
   expect(await sending(rosa)).toEqual({ full: true, offers });
 
@@ -172,7 +172,7 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
 
   // Still limited once 720p has settled: frame rate drops to 30.
   await readings(rosa, 16, sent({ limited: true, f: false }), 34);
-  await expect(own.getByText(`${UPLOAD}, so this share is at 720p and 30 fps.`)).toBeVisible();
+  await expect(own.getByText(`${UPLOAD}, so this share is at 720p and 30\u00A0fps.`)).toBeVisible();
 
   // The note never blocks: it is dismissed, and the share is still live and can be stopped.
   await own.getByRole("button", { name: "Dismiss the note on your upload" }).click();
@@ -181,12 +181,12 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
 
   // However long it stays weak, the share stays live for its viewer.
   await readings(rosa, 30, sent({ limited: true, f: false }), 66);
-  await expect(owner.getByRole("img", { name: "Rosa's screen, with no picture" })).toBeVisible();
+  await expect(owner.getByRole("img", { name: "Rosa’s screen, with no picture" })).toBeVisible();
 
   // The upload recovers: 30 seconds later a step back up, and 30 more, 1080p again.
   await readings(rosa, 16, sent({ f: false }), 126);
   await readings(rosa, 16, sent({ f: false }), 158);
   await expect.poll(() => sending(rosa)).toEqual({ full: true, offers });
   await expect(rosa.getByText(UPLOAD)).toHaveCount(0);
-  await expect(owner.getByRole("img", { name: "Rosa's screen, with no picture" })).toBeVisible();
+  await expect(owner.getByRole("img", { name: "Rosa’s screen, with no picture" })).toBeVisible();
 });

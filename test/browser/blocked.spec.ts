@@ -88,14 +88,14 @@ test("a watch refused as blocked replaces the receiving connection, keeping what
   const { owner, route, media } = await ownerAndSharer(browser, baseURL, "Xavi");
   const here = owner.getByRole("region", { name: "Here" });
   const stage = owner.getByRole("main", { name: "Stage" });
-  await here.getByRole("button", { name: "Watch Xavi's screen" }).click();
-  await expect(stage.getByRole("img", { name: "Xavi's screen, with no picture" })).toBeVisible();
+  await here.getByRole("button", { name: "Watch Xavi’s screen" }).click();
+  await expect(stage.getByRole("img", { name: "Xavi’s screen, with no picture" })).toBeVisible();
 
   route.blocking = true;
-  await here.getByRole("button", { name: "Watch Xavi's webcam" }).click();
+  await here.getByRole("button", { name: "Watch Xavi’s webcam" }).click();
 
-  await expect(stage.getByRole("img", { name: "Xavi's webcam, with no picture" })).toBeVisible();
-  await expect(stage.getByRole("img", { name: "Xavi's screen, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Xavi’s webcam, with no picture" })).toBeVisible();
+  await expect(stage.getByRole("img", { name: "Xavi’s screen, with no picture" })).toBeVisible();
   expect(sentOf(route, "replace")).toHaveLength(1);
   expect(sentOf(route, "watch")).toHaveLength(3);
   expect(route.heard.map((message) => message.change?.type)).toContain("replaced");

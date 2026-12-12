@@ -44,19 +44,16 @@
 <main class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
   <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
-  <!-- Always in the page, so a screen reader hears the note appear. Under a warning it sits
-       below the budget strip: the stage's padding, the strip (`h-control`) and the gap. -->
-  <div
-    class={["pointer-events-none absolute inset-x-0 z-10 flex justify-center", warning ? "top-[calc(var(--control)+1.5rem)]" : "top-3"]}
-    role="status"
-  >
-    {#if reconnecting}
-      <p class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
-        <Mark size="sm" loading />{t().room.stage.reconnecting}
-      </p>
-    {/if}
-  </div>
-  <div class="min-h-0 flex-1">
+  <div class="relative min-h-0 flex-1">
+    <!-- Always in the page, so a screen reader hears the note appear; pinned to the top of
+         the shares area so it never overlaps a wrapped budget strip above it. -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
+      {#if reconnecting}
+        <p class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
+          <Mark size="sm" loading />{t().room.stage.reconnecting}
+        </p>
+      {/if}
+    </div>
     {#if count === 0}
       <div class="grid h-full place-items-center">{@render empty?.()}</div>
     {:else if focused}

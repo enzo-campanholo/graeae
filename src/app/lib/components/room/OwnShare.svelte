@@ -60,9 +60,9 @@
     {@render children?.()}
   </div>
   <figcaption class="text-muted-foreground grid px-0.5 text-xs">
-    <div class="flex h-control-lg items-center justify-between gap-2">
-      <span class="truncate" title={line.map((part) => part.text).join("")}>
-        {#each line as part, i (i)}{#if part.strong}<span class="text-soft font-medium">{part.text}</span>{:else}{part.text}{/if}{/each}
+    <div class="flex min-h-control-lg items-center justify-between gap-2">
+      <span class="truncate tabular-nums" title={line.map((part) => part.text).join("")}>
+        {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
       </span>
       <span class="flex shrink-0 items-center gap-1">
         {#if audio}
