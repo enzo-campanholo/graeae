@@ -1,5 +1,5 @@
 // The room and the plain pages with the made-up data of `?sample`, whose shares draw
-// pictures, under `vite dev --mode fake-media`. See capture.config.ts.
+// pictures, in the fake-media build. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
 import { shoot } from "./shoot.ts";
@@ -52,7 +52,10 @@ test("the room, with pictures", async ({ page }) => {
   // The rail: the bar folded.
   await open(page, "/r/den");
   await page.getByRole("button", { name: "Hide the bar" }).click();
-  await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
+  const showBar = page.getByRole("button", { name: "Show the bar" });
+  await expect(showBar).toBeVisible();
+  // The pointer stays on the button, so the shot has its tooltip, which opens after 400ms.
+  await expect(showBar).toHaveAccessibleDescription(/^Show the bar/);
   await shoot(page, "room--sample-rail");
   await page.getByRole("button", { name: "Show the bar" }).click();
 });

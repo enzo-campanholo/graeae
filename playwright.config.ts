@@ -1,5 +1,6 @@
-// Seam 2: a few journeys in a real Chromium against the whole app running locally. One
-// headless browser and one app at a time, so it stays light on the machine.
+// Seam 2: a few journeys in a real Chromium against the whole app running locally, and
+// beside them the media client's loopback, which needs no app. Two headless browsers at
+// most and one app, so it stays light on the machine.
 
 import { createServer } from "node:net";
 import { defineConfig } from "@playwright/test";
@@ -13,7 +14,8 @@ const baseURL = `http://localhost:${process.env.GRAEAE_SEAM_2_PORT}`;
 export default defineConfig({
   testDir: "./test/browser",
   testMatch: "*.spec.ts",
-  workers: 1,
+  // The journeys in one worker, one at a time, and the loopback in the other.
+  workers: 2,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   reporter: "list",
@@ -26,16 +28,18 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.GRAEAE_CHROMIUM || undefined },
     trace: "retain-on-failure",
   },
-  // Journeys share one instance. A journey that gives the owner a second room changes
-  // where the root address and setup take the owner, so those run last, in their own
-  // project, once every other journey has run.
+  // Journeys share one instance, so they run one at a time (each journey project's
+  // `workers: 1`). A journey that gives the owner a second room changes where the root
+  // address and setup take the owner, so those run last, in their own project, once every
+  // other journey has run.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "people.spec.ts"] },
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "people.spec.ts"], workers: 1 },
     {
       name: "several rooms",
       use: { browserName: "chromium" },
       testMatch: "rooms.spec.ts",
       dependencies: ["chromium"],
+      workers: 1,
     },
     // The People journey uses the second room the one before makes.
     {
@@ -43,11 +47,14 @@ export default defineConfig({
       use: { browserName: "chromium" },
       testMatch: "people.spec.ts",
       dependencies: ["several rooms"],
+      workers: 1,
     },
-    // The real media client against a stand-in media server, on no app (test/loopback).
+    // The real media client against a stand-in media server, on no app (test/loopback),
+    // beside the journeys.
     {
       name: "media client",
       testDir: "./test/loopback",
+      workers: 1,
       use: {
         browserName: "chromium",
         launchOptions: {

@@ -72,6 +72,14 @@ test("a Brazilian Portuguese browser sees pt-BR copy and can override it on the 
   await shareScreen.click();
   const notice = lara.getByRole("dialog", { name: "Antes de escolher" });
   await expect(notice).toBeVisible();
+  // Measured once it has arrived: it rises 4px as it fades in.
+  await notice.evaluate((node) =>
+    Promise.all(
+      (node as unknown as { getAnimations(options: { subtree: boolean }): { finished: Promise<unknown> }[] })
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    ),
+  );
   const noticeBox = (await notice.boundingBox())!;
   const cancelBox = (await notice.getByRole("button", { name: "Cancelar" }).boundingBox())!;
   const pickBox = (await notice.getByRole("button", { name: "Escolher o que mostrar" }).boundingBox())!;

@@ -1,5 +1,6 @@
-// The shape of the made-up data the shells can be filled with under `pnpm dev`, so a
-// page can be checked against its design before the real data reaches it.
+// The shape of the made-up data the shells can be filled with under `pnpm dev` and in
+// the fake-media build, so a page can be checked against its design before the real
+// data reaches it.
 
 import type { Component } from "svelte";
 import type { MeAnswer } from "../../shared/api.ts";

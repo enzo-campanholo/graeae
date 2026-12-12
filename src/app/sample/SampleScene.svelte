@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Stand-ins for a share's picture under `pnpm dev`, drawn so the stage can be judged
-  // with colour in it, the way real shares will fill it. Never part of a production build.
+  // Stand-ins for a share's picture under `pnpm dev` and in the fake-media build, drawn
+  // so the stage can be judged with colour in it, the way real shares will fill it.
+  // Never part of a production build.
   import type { Scene } from "./types.ts";
 
   let { scene }: { scene: Scene } = $props();

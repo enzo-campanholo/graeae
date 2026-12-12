@@ -36,7 +36,8 @@ export interface Match {
 // shows "nothing here" there from its first frame, rather than drawing what belongs at the
 // address and then asking the instance, which only says what the load already did. A move
 // to another address, the setup page's into the room, is the instance's to answer again.
-// A sample under `pnpm dev` draws its page for a browser the instance does not know.
+// A sample (`pnpm dev`, the fake-media build) draws its page for a browser the instance
+// does not know.
 const refusedAt =
   document.documentElement.hasAttribute(REFUSED_MARK) && !sample ? window.location.pathname : null;
 

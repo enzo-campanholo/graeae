@@ -204,7 +204,10 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
   await shoot(duda, "room--reconnecting-pill");
   await expect(hereOf(owner).getByRole("button", { name: /^Duda/ })).toContainText("· reconnecting", { timeout: 20_000 });
+  // The pointer leaves "Hide the bar", where the click on "Show the bar" left it, and its
+  // tooltip closes.
   await owner.mouse.move(0, 0);
+  await expect(owner.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
   await shoot(owner, "room--member-reconnecting");
   dudaLine.online = true;
   await expect(hereOf(owner).getByRole("button", { name: /^Duda/ })).not.toContainText("reconnecting", { timeout: 15_000 });

@@ -30,9 +30,10 @@ export default defineConfig(({ command, mode }) => ({
   resolve: {
     alias: {
       $lib: app("lib"),
-      // The made-up data the page shells take under `pnpm dev` with `?sample`. A build
-      // gets an empty stand-in, so none of it ships.
-      $sample: app(command === "serve" ? "sample/index.ts" : "sample/none.ts"),
+      // The made-up data the page shells take with `?sample`, under `pnpm dev` and in the
+      // fake-media build, where `pnpm capture` shoots it (no address without `?sample`
+      // reads it). Every other build gets an empty stand-in, so none of it ships.
+      $sample: app(command === "serve" || mode === FAKE_MEDIA_MODE ? "sample/index.ts" : "sample/none.ts"),
     },
   },
 }));

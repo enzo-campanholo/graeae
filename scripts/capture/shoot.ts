@@ -35,8 +35,9 @@ export async function shoot(page: Page, name: string, { redo }: ShootOptions = {
       await page.evaluate(`document.documentElement.classList.toggle("dark", ${theme === "dark"})`);
       if (redo) await redo(page);
       await page.evaluate("document.fonts.ready");
-      // Past the colours' 150ms transitions and any 180–240ms arrival.
-      await page.waitForTimeout(350);
+      // No wait for the colours' 150ms transitions or any 180–240ms arrival: with
+      // animations disabled, the screenshot runs every finite transition and animation
+      // to its end before it is taken.
       await page.screenshot({
         path: join(DIR, `${name}.${theme}.${size.width}x${size.height}.png`),
         animations: "disabled",
