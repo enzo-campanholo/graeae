@@ -1,7 +1,7 @@
 # Writing: every word in en and pt-BR
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 Spec: ../spec.md
 
@@ -102,3 +102,17 @@ Addressed all 14 triaged items from Round 1 reviews (4 blocking, 5 should, 5 nit
 - `pnpm test`: 40/40 Vitest files (591/591 tests) + 84/84 Playwright browser tests passed.
 - `pnpm perf`: 1/1 passed (20/20 moves ok, zero loading flashes).
 - `GRAEAE_CAPTURE=p2-writing-r2 GRAEAE_CAPTURE_AGAINST=p1-colors-r3 pnpm capture`: 5/5 passed. Inspected `rooms--list`, `owner--usage`, `owner--pt-BR-usage`, `owner--pt-BR-people-member`, `owner--removal-modal`, `invite--pt-BR-sample`, `you--pt-BR-sample`, and `rooms--sample-no-rooms` across dark/light and both sizes; all clean.
+
+### Round 3 (orchestrator, 12 December 2026)
+
+Round 2 (`b02b36be`): Neon design approve (zero findings), Neon code review approve (1 nit on unbroken 40-char words in `ConfirmDialog.svelte`), Sol design `changes required` (1 blocking: the same 40-char unbroken name overflow in `ConfirmDialog.svelte`; 2 shoulds; 1 nit). Fixed directly by the orchestrator in `1efad9e1` + `b2448276`:
+
+- `src/app/pages/owner/ConfirmDialog.svelte`: added `grid-cols-1` on `AlertDialog.Content` and both nested grids (`min-w-0 grid-cols-1`) plus `wrap-break-word` on `AlertDialog.Title` and `AlertDialog.Description`, so unbroken 40-character names wrap cleanly inside the 440px card (`scrollWidth <= clientWidth`) without pushing the button row past the edge.
+- `test/browser/people.spec.ts`: added a browser regression test verifying a 40-character unbroken member name (`"W".repeat(40)`) keeps `dialog.scrollWidth <= dialog.clientWidth` and both buttons inside the dialog at 1366×768.
+- `index.html`: upgraded the pt-BR `<noscript>` title from `<p>` to `<h2>` so both language blocks are navigable by heading.
+
+Carried to phase 03 (`better-typography`): long-name wrapping/truncation in `Rooms.svelte` so ellipsis cannot swallow `"and N others"` / `"e mais N"`. Dropped: renaming `"Cost so far"` to `"Estimated cost so far"` (single-reviewer tweak beside `"Projected cost"` and the usage footnote).
+
+### Closed (orchestrator)
+
+Round 3 (`1efad9e1`, `b2448276`) approved by Neon code review with zero remaining findings. Checked on the final branch: `pnpm typecheck` and `pnpm lint` clean, 591 Vitest and 85 browser tests pass, `pnpm perf` passes (20/20 moves), 236 captures (`p2-writing-r3` against `p1-colors-r3`). Merged into `main` at `b2448276` and deployed to `graeae-test`, Current Version ID `7114cef9-14c3-434b-a3d3-df6263e106a7` (not pushed to GitHub).
