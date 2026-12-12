@@ -1,0 +1,19 @@
+# Accessibility: WCAG 2.2 on every surface
+
+Type: task
+Status: ready-for-agent
+Blocked by: 04
+Spec: ../spec.md
+
+Skill: `better-accessibility` (`~/.claude/skills/better-accessibility/SKILL.md`).
+Captures: `GRAEAE_CAPTURE=p5-accessibility`, against the label of the last merged phase (the orchestrator names it in the worker's prompt).
+
+## What to do
+
+Keyboard paths and focus order, the focus indicator, accessible names, ARIA only where native elements cannot, forms and their errors, live announcements (who joins, who shares, who watches, reconnecting, the budget), hit areas, reduced motion and 200% zoom, against the skill. Audit by reading the code and by keyboard runs in Playwright on the fakes; no axe or lighthouse. Rule on whether borderless inputs and controls meet 1.4.11 non-text contrast. Take the accessibility findings from ticket 00's map.
+
+## Done when
+
+The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
+
+## Comments

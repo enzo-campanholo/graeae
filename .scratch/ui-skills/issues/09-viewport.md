@@ -1,0 +1,19 @@
+# Every width
+
+Type: task
+Status: ready-for-agent
+Blocked by: 08
+Spec: ../spec.md
+
+Skill: `viewport-audit` (`~/.claude/skills/viewport-audit/SKILL.md`).
+Captures: `GRAEAE_CAPTURE=p9-viewport`, against the label of the last merged phase (the orchestrator names it in the worker's prompt).
+
+## What to do
+
+Sweep every surface at every width the app supports (desktop first: 1024 to 2560, plus 1280 at 200% zoom; report narrower widths without redesigning for phones), fix what overflows or looks awkward, and add the skill's overflow regression spec to the Playwright journeys (on the fakes). Reimplement the sweep under `.impeccable/review/p9-viewport/` with `GRAEAE_CHROMIUM`; do not run the skill's sweep.mjs. Evidence in that folder, never the Desktop.
+
+## Done when
+
+The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
+
+## Comments
