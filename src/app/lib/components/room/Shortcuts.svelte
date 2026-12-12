@@ -30,7 +30,7 @@
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
       pressed={lit}
-      class={lit ? "bg-raised-2 text-fg inset-ring inset-ring-edge hover:bg-raised-2-hover" : "text-faint"}
+      class={lit ? "bg-raised-2 text-fg inset-ring inset-ring-edge hover:bg-raised-2-hover forced-colors:border" : "text-faint"}
       onclick={() => onpick?.(shortcut.what)}
     >
       <shortcut.icon />

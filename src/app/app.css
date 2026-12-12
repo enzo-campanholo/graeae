@@ -19,8 +19,9 @@
   --raised-2: #dcdcdf; /* an avatar, a tooltip, a pressed control */
   /*
    * A control that already rests on raised-2, under the pointer: a state, not a fourth surface.
-   * It is worked out where it is declared, so any block that sets --raised-2 or --fg (a theme,
-   * or a part of the page in another theme) declares it again, as .dark does.
+   * It is worked out where it is declared, so a block on an element below the root that sets
+   * --raised-2 or --fg (a part of the page in another theme) declares it again; a block on the
+   * root itself (.dark, the more-contrast blocks) needs not.
    */
   --raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%);
   --fg: #0b0b0c; /* names, headings, values */
@@ -38,7 +39,7 @@
   /* A share's kind on the letterbox while its picture has not arrived: faint's grey, but
      it moves from the letterbox, which stays near-black in both themes, so under more
      contrast it lightens where faint darkens. */
-  --letterbox-icon: #7a7a81;
+  --letterbox-icon: var(--faint);
   --mark-dot: #d4d4d8; /* the mark's two unlit sisters */
   --selection: color-mix(in srgb, var(--fg) 14%, transparent);
   color-scheme: light;
@@ -62,7 +63,7 @@
   --stop: #f87372;
   --warn: #f0b45a;
   --letterbox: #050506;
-  --letterbox-icon: #717178;
+  --letterbox-icon: var(--faint);
   --mark-dot: #2e2e33;
   --selection: color-mix(in srgb, var(--fg) 22%, transparent);
   color-scheme: dark;
@@ -72,7 +73,8 @@
  * More contrast, asked for by the system. Each role moves further from the surfaces, each
  * theme its own way: the greys (and the foreground) by 0.15 of OKLCH lightness, so labels,
  * counts, faint icons, fields' edges, the watched pill's edge and the focus ring all stand
- * out more, their order kept; the track by 0.08, away from the surfaces and toward its fill;
+ * out more, their order kept; the track away from the surfaces (in dark only as far as its
+ * amber and red fills still gain contrast against it);
  * the eye, warn and stop by as much as each still reads as its hue (0.06 to 0.15), so they
  * stay above the greys they sit among. Soft in dark stops at 0.12, short of the foreground.
  * These blocks belong to graeae's two themes alone: a later theme, under its own selector
@@ -98,7 +100,7 @@
     --dim: #b9b9c1;
     --faint: #9e9ea5;
     --letterbox-icon: #9e9ea5;
-    --track: #4f4f55;
+    --track: #46464b;
     --eye: #7eecf9;
     --warn: #ffc97e;
     --stop: #fe9d99;

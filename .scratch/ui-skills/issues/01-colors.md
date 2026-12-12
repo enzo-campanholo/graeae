@@ -359,3 +359,26 @@ The gate (code review approve; Sol and Neon "changes required", `.impeccable/rev
 | selected text (fg) on selection over raised-2 | light | 4.5:1 | 10.69 | 11.22 |
 | selected text (fg) on selection over raised-2-hover | dark | 4.5:1 | 5.95 | 6.50 |
 | selected text (fg) on selection over raised-2-hover | light | 4.5:1 | 9.50 | 9.91 |
+
+### Round 3 (orchestrator, 12 December 2026)
+
+Round 2 (6617eb08): Neon approve, code review approve, Sol changes required. Both design reviewers
+and the code review named the same two gaps, fixed here by the orchestrator:
+
+- Forced colours dropped the watched pill and the lit shortcut's edge (a shadow), so watched and
+  not watched looked alike there: both take `forced-colors:border`, as fields and ticks do.
+- The reconnecting dot held at 55% under reduced motion (2.64 to 2.98:1 in light) although it can
+  be the only sign: it stays solid under reduced motion and breathes no lower than 65% (Sol: 3.26:1
+  on the worst light hovered pill).
+- Also: the dark more-contrast track goes to `#46464b` (Sol: amber and red fills gain contrast
+  against it, 6.21 and 4.69:1, where `#4f4f55` lost it); the dashed forecast moves with the fill
+  (`transition-[left,width] duration-300`), so the 2px gap holds; the comments and DESIGN.md say
+  the dashes are soft, or amber when heading past the budget; the derived-token comments say only a
+  block below the root redeclares them; `--letterbox-icon` reads `var(--faint)` in the base blocks.
+- Correction to round 2's item 8: an unwatched icon's glyph turns fg on hover (the ghost variant),
+  as the design.json specimen shows.
+
+Dropped as scope creep: a forced-colours drawing of the usage meter (its figures say the same in
+text). Carried: the tile pill and volume rail over video to 06; focus under forced colours (a
+pre-existing gap) to 05. The capture wait at `journeys.capture.ts:304-307` is left as is: today's
+run starts near 0 GB, so it waits on the right figures.

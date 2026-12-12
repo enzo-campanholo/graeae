@@ -17,3 +17,9 @@ Keyboard paths and focus order, the focus indicator, accessible names, ARIA only
 The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
 
 ## Comments
+
+### Carried from 01 (orchestrator)
+
+- Focus is invisible under forced colours: input, checkbox and button use `outline-none` with
+  shadow rings, which forced colours drop. Use `outline-hidden` (or a transparent outline) so a
+  focus outline shows there. Check fields, ticks, buttons and focus over video.

@@ -108,8 +108,11 @@
     class={[
       // Watched: the eye on a raised-2 pill inside the edge, which holds 3:1 on every row and on
       // the pill, so watching shows without its colour. Not watched: a faint ghost that hovers
-      // to raised-2, the row under it being raised by then.
-      share.watched ? "bg-raised-2 text-eye inset-ring inset-ring-edge hover:bg-raised-2-hover hover:text-eye" : "text-faint hover:bg-raised-2",
+      // to raised-2, the row under it being raised by then. Forced colours drop the pill and
+      // its edge (a shadow), so there a border draws it.
+      share.watched
+        ? "bg-raised-2 text-eye inset-ring inset-ring-edge hover:bg-raised-2-hover hover:text-eye forced-colors:border"
+        : "text-faint hover:bg-raised-2",
       share.reconnecting && "share-reconnecting relative",
     ]
       .filter(Boolean)
@@ -139,15 +142,16 @@
     background: var(--soft);
     animation: share-reconnecting 1.6s ease-in-out infinite alternate;
   }
+  /* It breathes no lower than 65%, where it still holds 3:1 on every row and pill: the dot can
+     be the only sign, when another of the member's devices keeps their name unmarked. */
   @keyframes share-reconnecting {
     to {
-      opacity: 0.4;
+      opacity: 0.65;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     :global(.share-reconnecting)::after {
       animation: none;
-      opacity: 0.55;
     }
   }
   @media (forced-colors: active) {

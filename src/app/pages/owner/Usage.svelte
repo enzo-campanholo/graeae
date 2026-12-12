@@ -124,8 +124,9 @@
         <div class="relative">
           <!--
             The solid fill is the month so far. Past a 2px gap of track, where it ends, a dashed
-            stretch in the same colour runs on to where the month is heading: actual, projected and
-            empty differ by shape, each in full colour against the track.
+            stretch runs on to where the month is heading, in soft, or amber when it heads past the
+            budget: actual, projected and empty differ by shape, each in full colour against the
+            track. The stretch moves with the fill, so the gap holds while the figures change.
           -->
           <div
             class="bg-track relative h-1 overflow-hidden rounded-full"
@@ -137,7 +138,7 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["projected absolute inset-y-0", runsOut ? "text-warn" : "text-soft"]}
+              class={["projected absolute inset-y-0 transition-[left,width] duration-300", runsOut ? "text-warn" : "text-soft"]}
               style:left="calc({usedShare * 100}% + 2px)"
               style:width="max(0px, calc({(projectedShare - usedShare) * 100}% - 2px))"
             ></div>
@@ -280,7 +281,7 @@
 {/if}
 
 <style>
-  /* Where the month is heading: 4px dashes of the fill's colour with 3px of track between. */
+  /* Where the month is heading: 4px dashes (soft, or amber past the budget) with 3px of track between. */
   .projected {
     background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
   }

@@ -400,7 +400,7 @@
       },
       {
         "name": "reconnecting-breath",
-        "value": "a slow alternation between full and 40% opacity (held at 55% under reduced motion)",
+        "value": "a slow alternation between full and 40% opacity for the avatar (held at 55% under reduced motion); between full and 65% for the share icon's dot (solid under reduced motion)",
         "purpose": "A reconnecting member's avatar, and the dot in a reconnecting share icon's corner (the icon itself stays whole)."
       },
       {
