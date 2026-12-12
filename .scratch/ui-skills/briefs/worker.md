@@ -30,7 +30,7 @@ meta tags, favicon). Not the Persona 4 theme (`feat/persona4-theme`), never touc
 
 ## How to work
 
-- Run node only as `nix-shell --run '<command>'`. Edit files with the Edit tool.
+- Run node only as `bash scripts/shell.sh '<command>'` (the cached nix shell: 60 ms and no extra memory per start; `nix-shell --run` also works but costs ~260 MB and 1.5 s). Edit files with the Edit tool.
 - Any Playwright script you write launches Chromium with
   `executablePath: process.env.GRAEAE_CHROMIUM`, against `pnpm dev:fake-media` or the
   fake-media build. Never `pnpm dev`, never npx, never install a package, never `gh`, never a
@@ -47,7 +47,7 @@ meta tags, favicon). Not the Persona 4 theme (`feat/persona4-theme`), never touc
 - Memory: every agent and everything it starts share one cgroup, `app-t3code.slice`, throttled
   at 4352 MB, killed at 4608 MB, and killed by oomd at 80% memory pressure. So: never start a
   subagent; run one heavy command at a time (`pnpm test`, `capture`, `perf` queue anyway);
-  chain quick node scripts into one `nix-shell --run` (each start costs ~260 MB) and never run
+  chain quick node scripts into one `scripts/shell.sh` call and never run
   one beside a heavy run; stop any dev server you start as soon as you are done with it. A
   watchdog stops the current heavy run if the cgroup passes 4500 MB or memory pressure gets high: if
   yours dies by a signal, read `~/.local/share/graeae-memguard/log`, then rerun it once nothing
@@ -55,9 +55,9 @@ meta tags, favicon). Not the Persona 4 theme (`feat/persona4-theme`), never touc
 
 ## Before you report
 
-1. `nix-shell --run 'pnpm typecheck && pnpm lint && pnpm test'` all pass. Give the counts.
-2. `nix-shell --run 'pnpm perf'` passes.
-3. `nix-shell --run 'GRAEAE_CAPTURE=<your label> GRAEAE_CAPTURE_AGAINST=<previous label> pnpm capture'`
+1. `bash scripts/shell.sh 'pnpm typecheck && pnpm lint && pnpm test'` all pass. Give the counts.
+2. `bash scripts/shell.sh 'pnpm perf'` passes.
+3. `bash scripts/shell.sh 'GRAEAE_CAPTURE=<your label> GRAEAE_CAPTURE_AGAINST=<previous label> pnpm capture'`
    (labels are in your ticket). Look at the contact sheet yourself, in both themes and sizes,
    and fix anything that is worse before you report.
 4. Commit on the current branch (`feat/ui-skills`) with a message in the repo's style (see
