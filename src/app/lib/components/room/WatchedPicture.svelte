@@ -124,7 +124,7 @@
 {:else if arriving}
   <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>
 {:else}
-  <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}>
+  <div class="text-letterbox-icon grid size-full place-items-center" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "noPicture")}>
     {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}

@@ -85,6 +85,12 @@ and word, one eye colour that means watching.
   pill (4.19:1; 3.71:1 hovered) and keeps the luminance gap it had from faint (1.35:1). The
   favicon and README icon take the same value. Surfaces: the room's bar, the mark, the favicon.
   Compare `room--sample-busy.*`, `room--everything.*` in `p1-colors` against `p0-baseline`.
+  **Amended in 01, round 2** (the gate: the pill alone is 1.13:1 against a followed or hovered
+  row, 1.26:1 against ground): the pill sits inside a 1px `--edge` (`inset-ring inset-ring-edge`),
+  3.94:1 or more against the pill inside and the row around it in every state; the lit shortcut
+  takes the same edge, so the two read as one pill. A reconnecting share keeps its icon whole and
+  breathes a 5px soft dot in its corner instead of fading the button. Compare
+  `room--sample-mixed.*`, `room--sample-mixed-hover.*`, `room--sample-one.*` in `p1-colors-r2`.
 - D2 (01): inputs get a 1px ring and unchecked checkboxes a 1.5px ring, in `--dim`, so a field is
   visible (WCAG 1.4.11). "Tone Not Lines" in DESIGN.md is amended to allow control edges.
   **Made in 01**, through a role token `--edge` (pointing at `--dim`): `inset-ring inset-ring-edge`
@@ -93,7 +99,8 @@ and word, one eye colour that means watching.
   Why: a field was 1.06:1 (dark) to 1.21:1 (light) against what holds it, and an unticked box
   1.00:1 on a hovered inspector row. Edge on every surface: 3.94:1 or more. Surfaces: You (name),
   owner Invites, Rooms, People, Usage. Compare `you--*`, `owner--*` in `p1-colors` against
-  `p0-baseline`.
+  `p0-baseline`. Round 2: under forced colours, which drop the shadow, a border of the same width,
+  set only there, draws the edge (`forced-colors:border`), and invalid adds the stop inset ring.
 - D3 (01): controls on raised-2 get a hover step, a mix of raised-2 toward fg, not a fourth
   named surface grey.
   **Made in 01**: `--raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%)` per theme

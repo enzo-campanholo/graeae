@@ -11,9 +11,11 @@
   // One member in the bar. A present member's name follows them (watches everything they
   // share, now and later); each icon watches or stops watching one live share. An icon
   // lights with the eye while you watch that share, from the click on: the picture may
-  // take a moment to arrive. Your own row leads to the "You" page,
+  // take a moment to arrive. A watched icon also sits on a raised-2 pill inside the edge,
+  // so watching never rests on the eye's colour alone. Your own row leads to the "You" page,
   // and shows the icons of your shares sent from another tab or device, to watch them here.
-  // A share whose sending device has gone quiet breathes, as a reconnecting avatar does.
+  // A share whose sending device has gone quiet gets a breathing dot in its icon's corner,
+  // as a reconnecting avatar breathes; the icon itself stays whole.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -103,7 +105,15 @@
     size="icon-xs"
     side="right"
     pressed={share.watched}
-    class={[share.watched ? "bg-raised-2 text-eye hover:bg-raised-2-hover hover:text-eye" : "text-faint", share.reconnecting && "share-reconnecting"].filter(Boolean).join(" ")}
+    class={[
+      // Watched: the eye on a raised-2 pill inside the edge, which holds 3:1 on every row and on
+      // the pill, so watching shows without its colour. Not watched: a faint ghost that hovers
+      // to raised-2, the row under it being raised by then.
+      share.watched ? "bg-raised-2 text-eye inset-ring inset-ring-edge hover:bg-raised-2-hover hover:text-eye" : "text-faint hover:bg-raised-2",
+      share.reconnecting && "share-reconnecting relative",
+    ]
+      .filter(Boolean)
+      .join(" ")}
     onclick={(event) => {
       // A double-click is one click: its second would take the share straight off again.
       if (event.detail < 2) ontoggle?.(kind);
@@ -114,8 +124,19 @@
 {/snippet}
 
 <style>
-  /* The device sending this share has gone quiet: its icon breathes as a reconnecting avatar does. */
-  :global(.share-reconnecting) {
+  /*
+   * The device sending this share has gone quiet: a soft dot in the icon's corner breathes as
+   * a reconnecting avatar does. The glyph and its pill stay whole, as the control still works.
+   */
+  :global(.share-reconnecting)::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--soft);
     animation: share-reconnecting 1.6s ease-in-out infinite alternate;
   }
   @keyframes share-reconnecting {
@@ -124,9 +145,14 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    :global(.share-reconnecting) {
+    :global(.share-reconnecting)::after {
       animation: none;
       opacity: 0.55;
+    }
+  }
+  @media (forced-colors: active) {
+    :global(.share-reconnecting)::after {
+      background: CanvasText;
     }
   }
 </style>

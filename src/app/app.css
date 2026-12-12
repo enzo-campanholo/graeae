@@ -17,7 +17,11 @@
   --stage: #ffffff; /* the inset panel: the stage, the owner page's content */
   --raised: #e9e9eb; /* a hovered or chosen row, a secondary button, an input */
   --raised-2: #dcdcdf; /* an avatar, a tooltip, a pressed control */
-  /* A control that already rests on raised-2, under the pointer: a state, not a fourth surface. */
+  /*
+   * A control that already rests on raised-2, under the pointer: a state, not a fourth surface.
+   * It is worked out where it is declared, so any block that sets --raised-2 or --fg (a theme,
+   * or a part of the page in another theme) declares it again, as .dark does.
+   */
   --raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%);
   --fg: #0b0b0c; /* names, headings, values */
   --soft: #3a3a3f; /* secondary text */
@@ -31,6 +35,10 @@
   --stop: #9b1f1d;
   --warn: #985400;
   --letterbox: #0b0b0c; /* behind a share's picture, in either mode */
+  /* A share's kind on the letterbox while its picture has not arrived: faint's grey, but
+     it moves from the letterbox, which stays near-black in both themes, so under more
+     contrast it lightens where faint darkens. */
+  --letterbox-icon: #7a7a81;
   --mark-dot: #d4d4d8; /* the mark's two unlit sisters */
   --selection: color-mix(in srgb, var(--fg) 14%, transparent);
   color-scheme: light;
@@ -54,28 +62,46 @@
   --stop: #f87372;
   --warn: #f0b45a;
   --letterbox: #050506;
+  --letterbox-icon: #717178;
   --mark-dot: #2e2e33;
   --selection: color-mix(in srgb, var(--fg) 22%, transparent);
   color-scheme: dark;
 }
 
 /*
- * More contrast, asked for by the system: the quieter greys move about 0.1 of OKLCH
- * lightness further from the surfaces, each theme its own way, so labels, counts, faint
- * icons, fields' edges and the focus ring all stand out more. The order of the greys stays.
+ * More contrast, asked for by the system. Each role moves further from the surfaces, each
+ * theme its own way: the greys (and the foreground) by 0.15 of OKLCH lightness, so labels,
+ * counts, faint icons, fields' edges, the watched pill's edge and the focus ring all stand
+ * out more, their order kept; the track by 0.08, away from the surfaces and toward its fill;
+ * the eye, warn and stop by as much as each still reads as its hue (0.06 to 0.15), so they
+ * stay above the greys they sit among. Soft in dark stops at 0.12, short of the foreground.
+ * These blocks belong to graeae's two themes alone: a later theme, under its own selector
+ * (`[data-theme]`), carries its own prefers-contrast variant.
  */
 @media (prefers-contrast: more) {
-  :root:not(.dark) {
-    --soft: #28282d;
-    --muted-text: #323239;
-    --dim: #3f3f45;
-    --faint: #57575e;
+  :root:not(.dark, [data-theme]) {
+    --fg: #000000;
+    --soft: #16161a;
+    --muted-text: #28282e;
+    --dim: #37373d;
+    --faint: #505056;
+    --letterbox-icon: #9e9ea5;
+    --track: #a6a6aa;
+    --eye: #044c54;
+    --warn: #713d01;
+    --stop: #5d0004;
   }
-  .dark {
-    --soft: #d0d0d6;
-    --muted-text: #bdbdc4;
-    --dim: #b0b0b7;
-    --faint: #97979f;
+  .dark:not([data-theme]) {
+    --fg: #ffffff;
+    --soft: #e0e0e6;
+    --muted-text: #c9c9d0;
+    --dim: #b9b9c1;
+    --faint: #9e9ea5;
+    --letterbox-icon: #9e9ea5;
+    --track: #4f4f55;
+    --eye: #7eecf9;
+    --warn: #ffc97e;
+    --stop: #fe9d99;
   }
 }
 
@@ -156,7 +182,11 @@
   --border: var(--raised-2);
   --input: var(--raised);
   --ring: var(--dim);
-  /* A field's and an unticked box's edge: what tone alone cannot show is a control at 3:1. */
+  /*
+   * A field's and an unticked box's edge, and the watched pill's: what tone alone cannot show
+   * is a control at 3:1. Like --ring, it takes --dim where it is declared, so a block that sets
+   * --dim on part of the page declares both again.
+   */
   --edge: var(--dim);
   --radius: 6px;
   /* The system's one shadow, the tooltip's soft drop: it lifts what floats off what it covers. */
@@ -224,6 +254,7 @@
   --color-stop: var(--stop);
   --color-warn: var(--warn);
   --color-letterbox: var(--letterbox);
+  --color-letterbox-icon: var(--letterbox-icon);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -275,8 +306,10 @@
     min-height: 100dvh;
     background: var(--ground);
   }
+  /* Selected words turn foreground, whatever grey they were, so they keep 4.5:1 on the wash. */
   ::selection {
     background: var(--selection);
+    color: var(--fg);
   }
   :focus-visible {
     outline: 2px solid var(--ring);

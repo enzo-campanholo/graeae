@@ -122,7 +122,11 @@
 
       <div class="grid gap-2">
         <div class="relative">
-          <!-- The fill is the month so far; the faint stretch beyond it, where the month is heading. -->
+          <!--
+            The solid fill is the month so far. Past a 2px gap of track, where it ends, a dashed
+            stretch in the same colour runs on to where the month is heading: actual, projected and
+            empty differ by shape, each in full colour against the track.
+          -->
           <div
             class="bg-track relative h-1 overflow-hidden rounded-full"
             role="meter"
@@ -133,8 +137,9 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["absolute inset-y-0 left-0 rounded-full opacity-50", runsOut ? "bg-warn" : "bg-soft"]}
-              style:width="{projectedShare * 100}%"
+              class={["projected absolute inset-y-0", runsOut ? "text-warn" : "text-soft"]}
+              style:left="calc({usedShare * 100}% + 2px)"
+              style:width="max(0px, calc({(projectedShare - usedShare) * 100}% - 2px))"
             ></div>
             <div
               class={[
@@ -273,3 +278,10 @@
     </Inspector>
   </div>
 {/if}
+
+<style>
+  /* Where the month is heading: 4px dashes of the fill's colour with 3px of track between. */
+  .projected {
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+  }
+</style>

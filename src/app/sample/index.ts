@@ -12,7 +12,9 @@ export { SampleScene };
 const DAY = 86_400_000;
 
 const variant = new URLSearchParams(window.location.search).get("sample");
-const isBusy = variant === "busy";
+// `?sample=mixed` is the busy room with some shares not watched, so a row holds a watched icon beside one that is not.
+const isBusy = variant === "busy" || variant === "mixed";
+const MIXED_OFF = new Set(["bia-webcam", "duda-screen"]);
 
 const stage: SampleShare[] = [
   { id: "bia-screen", name: "Bia", kind: "screen", scene: "game" },
@@ -29,7 +31,7 @@ const busy: SampleShare[] = [
 ];
 
 function build(): Sample {
-  const onStage = variant === "one" ? stage.filter((share) => share.id === "caio-screen") : variant === "none" ? [] : isBusy ? busy : stage;
+  const onStage = variant === "one" ? stage.filter((share) => share.id === "caio-screen") : variant === "none" ? [] : variant === "mixed" ? busy.filter((share) => !MIXED_OFF.has(share.id)) : isBusy ? busy : stage;
   const watched = (id: string) => onStage.some((share) => share.id === id);
   return {
     room: {
@@ -65,7 +67,7 @@ function build(): Sample {
       away: isBusy ? ["Fê"] : ["Edu", "Fê"],
       mine: [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
       stage: onStage,
-      picked: variant === "none" ? "nothing" : isBusy ? "everything" : null,
+      picked: variant === "none" ? "nothing" : variant === "busy" ? "everything" : null,
     },
     rooms: [
       { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },

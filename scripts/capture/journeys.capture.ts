@@ -300,6 +300,14 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     owner.evaluate((bytes) => ((globalThis as unknown as Fake).graeaeFakeMedia.bytes = bytes), Math.ceil(budget * share * GIGABYTE - before));
   const strip = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "usage budget" });
 
+  // Under 80%: the soft fill, the dashed stretch to where the month is heading, and track left over.
+  await reach(0.2);
+  await expect(async () => {
+    await admin.reload();
+    await expect(admin.getByRole("region", { name: "This month" }).getByLabel("Used")).not.toHaveText("0 GB", { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await shoot(admin, "owner--usage-under-80");
+
   await reach(0.82);
   await expect(strip(owner)).toHaveText(/past 80%/, { timeout: 15_000 });
   await owner.mouse.move(0, 0);

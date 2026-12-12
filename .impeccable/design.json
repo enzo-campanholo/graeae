@@ -214,6 +214,11 @@
         "displayName": "Letterbox",
         "canonical": "#050506"
       },
+      "letterbox-icon": {
+        "role": "neutral",
+        "displayName": "Letterbox Icon",
+        "canonical": "#717178"
+      },
       "mark-dot": {
         "role": "neutral",
         "displayName": "Mark Dot",
@@ -298,6 +303,11 @@
         "role": "neutral",
         "displayName": "Letterbox (light)",
         "canonical": "#0b0b0c"
+      },
+      "letterbox-icon-light": {
+        "role": "neutral",
+        "displayName": "Letterbox Icon (light)",
+        "canonical": "#7a7a81"
       },
       "mark-dot-light": {
         "role": "neutral",
@@ -391,7 +401,7 @@
       {
         "name": "reconnecting-breath",
         "value": "a slow alternation between full and 40% opacity (held at 55% under reduced motion)",
-        "purpose": "A reconnecting member's avatar and a reconnecting share's icon."
+        "purpose": "A reconnecting member's avatar, and the dot in a reconnecting share icon's corner (the icon itself stays whole)."
       },
       {
         "name": "mark-tag-arrive",
@@ -451,9 +461,9 @@
       "name": "Person Row",
       "kind": "nav",
       "refersTo": "person-row",
-      "description": "A member in the bar; following lights the eye on the avatar, a watched share icon lights in the eye on a raised-2 pill. A member not here is dimmed, the avatar an empty circle.",
+      "description": "A member in the bar; following lights the eye on the avatar, a watched share icon lights in the eye on a raised-2 pill inside a dim edge. A member not here is dimmed, the avatar an empty circle.",
       "html": "<div class=\"ds-row ds-row-followed\"><span class=\"ds-avatar\">B<i class=\"ds-eye\"></i></span><span class=\"ds-name\">Bia</span><button class=\"ds-share ds-share-watched\" aria-label=\"Stop watching Bia's screen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/></svg></button></div><div class=\"ds-row\"><span class=\"ds-avatar\">D</span><span class=\"ds-name\">Duda</span><button class=\"ds-share\" aria-label=\"Watch Duda's webcam\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/></svg></button></div><div class=\"ds-row ds-row-away\"><span class=\"ds-avatar ds-avatar-away\">E</span><span>Edu</span></div>",
-      "css": ".ds-row { display: flex; align-items: center; gap: 10px; width: 300px; height: 40px; padding: 0 2px 0 8px; border-radius: 6px; color: var(--soft, #b9b9bf); font: 500 15px/22px 'Geist Variable', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms, color 150ms; } .ds-row:hover, .ds-row-followed { background: var(--raised, #18181b); color: var(--fg, #ececee); } .ds-row-away { color: var(--dim, #8b8b92); font-weight: 400; } .ds-row-away:hover { background: transparent; color: var(--dim, #8b8b92); } .ds-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-avatar { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raised-2, #232326); color: var(--soft, #b9b9bf); font: 600 12px/1 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-avatar-away { background: transparent; box-shadow: inset 0 0 0 1px var(--raised-2, #232326); color: var(--dim, #8b8b92); } .ds-eye { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--eye, #62d2de); box-shadow: 0 0 0 2px var(--raised, #18181b); animation: ds-light 220ms cubic-bezier(0.16, 1, 0.3, 1); } @keyframes ds-light { from { transform: scale(0); } } .ds-share { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--faint, #717178); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-share svg { width: 16px; height: 16px; } .ds-share:hover { background: var(--raised-2, #232326); color: var(--fg, #ececee); } .ds-share-watched { background: var(--raised-2, #232326); color: var(--eye, #62d2de); } .ds-share-watched:hover { background: color-mix(in srgb, var(--raised-2, #232326), var(--fg, #ececee) 6%); color: var(--eye, #62d2de); } .ds-share:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ground, #0b0b0c), 0 0 0 4px var(--dim, #8b8b92); } @media (prefers-reduced-motion: reduce) { .ds-eye { animation: none; } }"
+      "css": ".ds-row { display: flex; align-items: center; gap: 10px; width: 300px; height: 40px; padding: 0 2px 0 8px; border-radius: 6px; color: var(--soft, #b9b9bf); font: 500 15px/22px 'Geist Variable', ui-sans-serif, system-ui, sans-serif; transition: background-color 150ms, color 150ms; } .ds-row:hover, .ds-row-followed { background: var(--raised, #18181b); color: var(--fg, #ececee); } .ds-row-away { color: var(--dim, #8b8b92); font-weight: 400; } .ds-row-away:hover { background: transparent; color: var(--dim, #8b8b92); } .ds-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-avatar { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raised-2, #232326); color: var(--soft, #b9b9bf); font: 600 12px/1 'Geist Variable', ui-sans-serif, system-ui, sans-serif; } .ds-avatar-away { background: transparent; box-shadow: inset 0 0 0 1px var(--raised-2, #232326); color: var(--dim, #8b8b92); } .ds-eye { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--eye, #62d2de); box-shadow: 0 0 0 2px var(--raised, #18181b); animation: ds-light 220ms cubic-bezier(0.16, 1, 0.3, 1); } @keyframes ds-light { from { transform: scale(0); } } .ds-share { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--faint, #717178); cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-share svg { width: 16px; height: 16px; } .ds-share:hover { background: var(--raised-2, #232326); color: var(--fg, #ececee); } .ds-share-watched { background: var(--raised-2, #232326); color: var(--eye, #62d2de); box-shadow: inset 0 0 0 1px var(--dim, #8b8b92); } .ds-share-watched:hover { background: color-mix(in srgb, var(--raised-2, #232326), var(--fg, #ececee) 6%); color: var(--eye, #62d2de); } .ds-share:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ground, #0b0b0c), 0 0 0 4px var(--dim, #8b8b92); } @media (prefers-reduced-motion: reduce) { .ds-eye { animation: none; } }"
     },
     {
       "name": "Stage with Tile",

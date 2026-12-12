@@ -353,9 +353,11 @@
                       {t().common.forget}
                     </Button>
                   {:else}
+                    <!-- On the hovered row's raised-2, lighter tint steps keep the red words at 4.5:1. -->
                     <Button
                       variant="destructive"
                       size="sm"
+                      class="hover:bg-stop/8 active:bg-stop/15"
                       disabled={forgetting === device.id}
                       onclick={() => forget(entry, device)}
                     >

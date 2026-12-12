@@ -248,3 +248,114 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 01: colours ..."). Capture
 | projected stretch vs soft fill | light | none | 4.96 | 2.74 |
 | projected warn stretch vs track | dark | none | 1.98 | 2.70 |
 | projected warn stretch vs track | light | none | 1.44 | 1.76 |
+
+### Round 2 (worker, 01)
+
+The gate (code review approve; Sol and Neon "changes required", `.impeccable/review/p1-colors/review-sol.md`, `review-neon.md`), fixed in one new commit on `feat/ui-skills` after 76f3b9b7. Captures: `p1-colors-r2` against `p0-baseline`. Three new states: `room--sample-mixed` (the busy room with Bia's webcam and Duda's screen not watched, so rows hold a watched icon beside one that is not, and Duda reconnecting), `room--sample-mixed-hover` (Bia's mixed row hovered) and `owner--usage-under-80` (the soft meter with fill, projection and track left over); the followed row is in `room--sample-one`. The numbers are from `.impeccable/review/p1-colors/r2.mjs`, which reads both themes and both contrast settings from `app.css`; the built CSS was also read in Chromium (`contrast-more.mjs`).
+
+**Blocking**
+
+1. `::selection`: done. Selected words turn `fg` (`color: var(--fg)` beside the wash), whatever grey they were. On the wash, dark / light: ground 9.27 / 13.20, stage 8.61 / 14.46, raised 7.89 / 12.01, raised-2 6.90 / 10.69, raised-2-hover 5.95 / 9.50; higher under more contrast. Round 1 left soft at 4.17 (dark, raised-2), muted at 3.63 and dim at 3.00 (dark, stage).
+2. M1 watched cue: done. The pill sits inside a 1px `--edge` (`inset-ring inset-ring-edge`); the eye stays on the glyph, and the unwatched icon gets no edge. The edge against the pill inside it: 4.63 both themes (3.94 / 4.09 hovered); against the row around it: 5.81 / 5.76 at rest (ground), 5.24 / 5.22 hovered or followed (raised). The pill alone was 1.13 to 1.26. The lit shortcut takes the same edge, so the two still read as one pill. Seen in `room--sample-mixed*` and `room--sample-one`, both themes: Bia's hovered row and Duda's row put an edged eye beside a faint ghost.
+3. M3 reconnecting: done. The button no longer fades. The glyph, the pill and the edge stay at full strength (the eye 8.80 / 4.19 on its pill, where round 1 put the whole button at 40%), and a 5px soft dot in the icon's top-right corner breathes as a reconnecting avatar does (1.6s, to 40%, still at 55% under reduced motion, CanvasText under forced colours). At its peak the dot is 8.03 / 8.26 on the pill and 9.07 to 10.29 on the row. At its 40% trough it is 2.02 to 2.47, which is the motion itself; the name's "· reconnecting" and the icon's accessible name carry the state.
+4. M8 usage forecast: done. The empty track stays. The month so far is solid; past a 2px gap of track where it ends, a dashed stretch in the same full colour (4px dashes, 3px track) runs on to the projection. Actual, projected and empty differ by shape, each against the track at soft 5.79 / 6.17, warn 6.13 / 3.18, stop 4.14 / 4.39 (the fill's end against the gap, and each dash against the track between them). Seen in `owner--usage-under-80` (soft) and `owner--usage-past-80` (warn, where the projection runs to the end), both themes.
+5. M6 Forget on a hovered device row: done. That Forget (`People.svelte`, the row not asking) takes `hover:bg-stop/8 active:bg-stop/15`; glyph and confirm unchanged. On raised-2: hover 5.11 / 5.18, pressed 4.55 / 4.62 (were 4.02 / 4.10 pressed).
+
+**Should**
+
+6. `prefers-contrast: more`: done. The eye, warn and stop move in both themes (hue kept, chroma cut to the gamut), and so does dark soft. Neon's values check out (right direction, hue kept), but some fall short of the shift; the ones used go as far as each hue allows:
+   - light: eye #044c54 (L −0.12; Neon's #00525c −0.10), warn #713d01 (−0.10, the same as Neon's #703c00), stop #5d0004 (−0.15; #781110 −0.08)
+   - dark: soft #e0e0e6 (+0.12; #d8d8de +0.10), eye #7eecf9 (+0.08), warn #ffc97e (+0.06), stop #fe9d99 (+0.08; #ff9492 +0.065)
+   - the greys move 0.15 (dark fg stops at white, +0.056), the track 0.08
+   - the 0.15 target is met for the greys and light stop. Dark's signals turn pastel or white past about 0.08, and light's eye and warn turn brown or black, so those stop short.
+
+   The order on every surface holds: on raised-2, eye 7.08 over faint 5.85 (light) and 11.38 over 5.89 (dark). Warn in light (7.31 on raised) sits under dim (9.75) and over faint, as in normal contrast. The luminance gap between eye and faint narrows under more (1.21 light), and the edge now carries watching.
+7. Scoped: done. The blocks are `:root:not(.dark, [data-theme])` and `.dark:not([data-theme])`. Read in Chromium: a `[data-theme]` root keeps its normal tokens under more. The block's comment and DESIGN.md's One Block Rule say a theme carries its own prefers-contrast variant.
+8. PersonRow unwatched hover: done, `hover:bg-raised-2` (faint 3.24 / 3.11 on it; the glyph is unchanged on hover).
+9. Forced colours: done. `forced-colors:border` on both input branches and `forced-colors:border-[1.5px]` on the checkbox, so the edge is drawn where the shadow is dropped. Read in Chromium: no border normally (shadow set), and under `forced-colors: active` a 1px solid system-colour border, with the shadow gone. The box's 1.5px snaps to 1px at 1x.
+
+**Nits**: all done.
+- `aria-invalid:inset-ring-destructive` is on both input branches.
+- Comments beside `--raised-2-hover` and `--edge`, plus the One Block Rule, say a block that sets `--raised-2`, `--fg` or `--dim` declares the derived tokens again.
+- DESIGN.md's contrast paragraph names no exception now. It says which two things are measured but held to no ratio (the pill's fill against the row; a breathing trough) and gives the more-contrast shifts as they are.
+- The Usage comment describes the dashes.
+- PersonRow's header names the watched cue and the reconnecting dot.
+
+**Found while measuring, fixed**: under more contrast in light, faint darkened toward the letterbox, so a share's kind waiting for its picture fell to 2.46:1. It now reads a new `--letterbox-icon` (faint's grey in each theme, #9e9ea5 under more in both): 4.21 / 4.62, and 7.65 / 7.39 under more. It is in DESIGN.md's frontmatter and colours, and in the sidecar.
+
+**Docs**:
+- DESIGN.md covers: the Stop Red lighter steps, Dim and the Tone Not Lines rule (the pill's edge, the forced-colours border), Letterbox Icon, the selection, the Contrast paragraph, the One Block Rule, Inputs (the invalid inset ring, forced colours), Person Row (the edge, the unwatched hover, the dot) and the Usage Meter (dashes and gap).
+- `.impeccable/design.json`: the watched specimen's edge, the motion entry for the dot, and the letterbox-icon tokens.
+- The spec: D1 amended (the edge, the dot, the new captures) and D2's forced-colours note.
+
+**Carried to phase 06, not done**: the tile pill and the volume rail over video (Sol 6, Neon 5).
+
+**Not verified**:
+- Forced colours in a real Windows High Contrast theme: Chromium's emulation only.
+- `prefers-contrast: more` was read as computed tokens, not captured.
+- Pictures over bright frames, as before.
+
+| Pair | Theme | Needs | Round 2 | Round 2, more contrast |
+| --- | --- | --- | --- | --- |
+| stop text on stop/22 over raised-2 (round 1's press on a hovered device row; no longer drawn) | dark | none | 4.02 | 4.93 |
+| stop text on stop/22 over raised-2 (round 1's press on a hovered device row; no longer drawn) | light | none | 4.10 | 6.63 |
+| stop text on stop/8 over raised-2 (Forget hovered on a hovered device row) | dark | 4.5:1 | 5.11 | 6.72 |
+| stop text on stop/8 over raised-2 (Forget hovered on a hovered device row) | light | 4.5:1 | 5.18 | 8.93 |
+| stop text on stop/15 over raised-2 (Forget pressed on a hovered device row) | dark | 4.5:1 | 4.55 | 5.78 |
+| stop text on stop/15 over raised-2 (Forget pressed on a hovered device row) | light | 4.5:1 | 4.62 | 7.73 |
+| warn text on raised (Usage inspector) | dark | 4.5:1 | 9.60 | 11.73 |
+| warn text on raised (Usage inspector) | light | 4.5:1 | 4.81 | 7.31 |
+| eye icon on raised-2 (D1 pill) | dark | 3:1 | 8.80 | 11.38 |
+| eye icon on raised-2 (D1 pill) | light | 3:1 | 4.19 | 7.08 |
+| eye icon on raised-2-hover (D1 pill hovered) | dark | 3:1 | 7.49 | 9.53 |
+| eye icon on raised-2-hover (D1 pill hovered) | light | 3:1 | 3.71 | 6.22 |
+| faint icon on raised (unwatched on a followed or hovered row) | dark | 3:1 | 3.66 | 6.65 |
+| faint icon on raised (unwatched on a followed or hovered row) | light | 3:1 | 3.51 | 6.60 |
+| faint icon on raised-2 | dark | 3:1 | 3.24 | 5.89 |
+| faint icon on raised-2 | light | 3:1 | 3.11 | 5.85 |
+| letterbox-icon on letterbox (a picture not yet arrived) | dark | 3:1 | 4.21 | 7.65 |
+| letterbox-icon on letterbox (a picture not yet arrived) | light | 3:1 | 4.62 | 7.39 |
+| pill edge vs the pill's raised-2 (inside) | dark | 3:1 | 4.63 | 8.04 |
+| pill edge vs the pill's raised-2 (inside) | light | 3:1 | 4.63 | 8.64 |
+| pill edge vs the hovered pill's raised-2-hover (inside) | dark | 3:1 | 3.94 | 6.73 |
+| pill edge vs the hovered pill's raised-2-hover (inside) | light | 3:1 | 4.09 | 7.59 |
+| pill edge vs ground (row at rest) | dark | 3:1 | 5.81 | 10.09 |
+| pill edge vs ground (row at rest) | light | 3:1 | 5.76 | 10.76 |
+| pill edge vs raised (row hovered or followed) | dark | 3:1 | 5.24 | 9.09 |
+| pill edge vs raised (row hovered or followed) | light | 3:1 | 5.22 | 9.75 |
+| raised-2 pill vs ground (round 1's only cue) | dark | none | 1.26 | 1.26 |
+| raised-2 pill vs ground (round 1's only cue) | light | none | 1.24 | 1.24 |
+| raised-2 pill vs raised (round 1's only cue) | dark | none | 1.13 | 1.13 |
+| raised-2 pill vs raised (round 1's only cue) | light | none | 1.13 | 1.13 |
+| soft dot on raised-2 (watched, reconnecting) | dark | 3:1 | 8.03 | 11.92 |
+| soft dot on raised-2 (watched, reconnecting) | light | 3:1 | 8.26 | 13.19 |
+| soft dot on ground (unwatched, row at rest) | dark | 3:1 | 10.08 | 14.97 |
+| soft dot on ground (unwatched, row at rest) | light | 3:1 | 10.29 | 16.42 |
+| soft dot on raised (unwatched, row hovered) | dark | 3:1 | 9.07 | 13.48 |
+| soft dot on raised (unwatched, row hovered) | light | 3:1 | 9.33 | 14.88 |
+| soft dot at 40% on raised-2 (trough) | dark | none | 2.47 | 3.12 |
+| soft dot at 40% on raised-2 (trough) | light | none | 2.02 | 2.42 |
+| soft dot at 40% on ground (trough) | dark | none | 2.47 | 3.15 |
+| soft dot at 40% on ground (trough) | light | none | 2.12 | 2.52 |
+| eye glyph on its pill while reconnecting (round 1: whole button at 40%) | dark | 3:1 | 8.80 | 11.38 |
+| eye glyph on its pill while reconnecting (round 1: whole button at 40%) | light | 3:1 | 4.19 | 7.08 |
+| projected soft dash vs track (between dashes and the gap) | dark | 3:1 | 5.79 | 6.19 |
+| projected soft dash vs track (between dashes and the gap) | light | 3:1 | 6.17 | 7.44 |
+| projected warn dash vs track | dark | 3:1 | 6.13 | 5.39 |
+| projected warn dash vs track | light | 3:1 | 3.18 | 3.65 |
+| actual fill's end vs the 2px gap of track (soft) | dark | 3:1 | 5.79 | 6.19 |
+| actual fill's end vs the 2px gap of track (soft) | light | 3:1 | 6.17 | 7.44 |
+| actual fill's end vs the 2px gap of track (warn) | dark | 3:1 | 6.13 | 5.39 |
+| actual fill's end vs the 2px gap of track (warn) | light | 3:1 | 3.18 | 3.65 |
+| actual fill's end vs the 2px gap of track (stop) | dark | 3:1 | 4.14 | 4.07 |
+| actual fill's end vs the 2px gap of track (stop) | light | 3:1 | 4.39 | 5.90 |
+| selected text (fg) on selection over ground | dark | 4.5:1 | 9.27 | 10.25 |
+| selected text (fg) on selection over ground | light | 4.5:1 | 13.20 | 13.88 |
+| selected text (fg) on selection over stage | dark | 4.5:1 | 8.61 | 9.52 |
+| selected text (fg) on selection over stage | light | 4.5:1 | 14.46 | 15.21 |
+| selected text (fg) on selection over raised | dark | 4.5:1 | 7.89 | 8.72 |
+| selected text (fg) on selection over raised | light | 4.5:1 | 12.01 | 12.62 |
+| selected text (fg) on selection over raised-2 | dark | 4.5:1 | 6.90 | 7.62 |
+| selected text (fg) on selection over raised-2 | light | 4.5:1 | 10.69 | 11.22 |
+| selected text (fg) on selection over raised-2-hover | dark | 4.5:1 | 5.95 | 6.50 |
+| selected text (fg) on selection over raised-2-hover | light | 4.5:1 | 9.50 | 9.91 |

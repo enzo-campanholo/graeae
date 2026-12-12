@@ -2,7 +2,8 @@
   // One-off picks for the whole room, as three icons at the right of the "Here" heading:
   // every webcam, everything, nothing. They follow nobody. Each is named by its tooltip
   // ("Watch every webcam", "Watch everything", "Watch nothing"), and the group is "Watch".
-  // The one whose pick the stage holds rests lit, as a pressed control; none is while the
+  // The one whose pick the stage holds rests lit, as a pressed control: a raised-2 pill
+  // inside the edge, as a watched share icon. None is while the
   // stage holds anything else. "Nothing" is a closed eye, not the eye-off that stops
   // watching one share on a tile.
   import EyeClosed from "@lucide/svelte/icons/eye-closed";
@@ -29,7 +30,7 @@
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
       pressed={lit}
-      class={lit ? "bg-raised-2 text-fg hover:bg-raised-2-hover" : "text-faint"}
+      class={lit ? "bg-raised-2 text-fg inset-ring inset-ring-edge hover:bg-raised-2-hover" : "text-faint"}
       onclick={() => onpick?.(shortcut.what)}
     >
       <shortcut.icon />

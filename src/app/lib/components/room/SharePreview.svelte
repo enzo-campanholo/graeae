@@ -28,7 +28,7 @@
     aria-label={t().room.ownShare.previewLabel(kind, true)}
   ></video>
 {:else}
-  <div class="text-faint grid size-full place-items-center" role="img" aria-label={t().room.ownShare.previewLabel(kind, false)}>
+  <div class="text-letterbox-icon grid size-full place-items-center" role="img" aria-label={t().room.ownShare.previewLabel(kind, false)}>
     {#if kind === "screen"}<Monitor class="size-7" aria-hidden="true" />{:else}<Video class="size-7" aria-hidden="true" />{/if}
   </div>
 {/if}

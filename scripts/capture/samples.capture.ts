@@ -41,6 +41,14 @@ test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "none");
   await shoot(page, "room--sample-none");
 
+  // Rows that hold a watched icon beside one that is not, at rest and with Bia's row hovered.
+  await open(page, "/r/den", "mixed");
+  await expect(stageOf(page).getByRole("figure")).toHaveCount(5);
+  await shoot(page, "room--sample-mixed");
+  const bia = page.getByRole("region", { name: "Here", exact: true }).getByText("Bia", { exact: true });
+  await shoot(page, "room--sample-mixed-hover", { redo: () => bia.hover() });
+  await page.mouse.move(0, 0);
+
   // The rail: the bar folded.
   await open(page, "/r/den");
   await page.getByRole("button", { name: "Hide the bar" }).click();
