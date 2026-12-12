@@ -67,7 +67,7 @@ export interface Messages {
     displayName: {
       title: string;
       description: string;
-      failed: (max: number) => string;
+      failed: string;
     };
     devices: {
       title: string;
@@ -324,7 +324,7 @@ export interface Messages {
   };
   words: {
     watchersLine: (names: readonly string[]) => Part[];
-    /** Who is present, as the list of rooms shows it: up to three names, then how many more. */
+    /** Who is present, as the list of rooms shows it: up to six names, then how many more. */
     namesLine: (names: readonly string[]) => string;
     gigabytes: (value: number) => string;
     wholeNumber: (value: number) => string;

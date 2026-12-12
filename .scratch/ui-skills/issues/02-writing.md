@@ -75,3 +75,30 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 02: ..."). Captures: `p2-w
 - `GRAEAE_CAPTURE=p2-writing GRAEAE_CAPTURE_AGAINST=p1-colors-r3 pnpm capture`: 5/5 passed (237 PNGs including new `no-rooms` and pt-BR captures). Inspected changed surfaces and pt-BR captures across both themes and sizes: `invite--fresh`, `invite--pt-BR-sample`, `rooms--sample-no-rooms`, `rooms--pt-BR-sample-no-rooms`, `rooms--pt-BR-sample`, `owner--people`, `owner--invites`, `owner--rooms`, `owner--removal-modal`, `owner--usage`, `owner--pt-BR-usage`, `owner--pt-BR-raise-confirm`, `owner--pt-BR-people-member`, `room--choices`, `room--pt-BR-sample-busy`, `room--pt-BR-sample-none`, `room--pt-BR-budget-95-member`, `you--pt-BR-sample`, `setup--secrets-missing`. Nothing regressed; pt-BR captures also document M24/M33 wrapping for Phases 03 and 04.
 
 **Direction changes**: none.
+
+### Round 2 (worker, 02)
+
+Commit: see `git log` on `feat/ui-skills` ("UI skills 02, round 2: ..."). Captures: `p2-writing-r2` against `p1-colors-r3`.
+
+Addressed all 14 triaged items from Round 1 reviews (4 blocking, 5 should, 5 nits):
+
+- **Usage footnote**: Separated Cloudflare's bill from graeae's budget count and translated `relay` in pt-BR: `"The usage budget does not limit your Cloudflare bill. graeae counts watching through Cloudflare's relay twice toward the budget."` (used `does not limit` rather than `is not a cap on` so it stays free of `GLOSSARY.md:81`'s `_Avoid_: cap` and parallels pt-BR) and `"O orçamento de uso não limita a fatura da Cloudflare. O graeae conta em dobro no orçamento o que é assistido pelo retransmissor da Cloudflare."`
+- **Tile unfocus label**: Changed `"Show every share"` / `"Mostrar todos os compartilhamentos"` to `"Show watched shares"` / `"Mostrar o que você está assistindo"` across `en.ts`, `pt-BR.ts`, `DESIGN.md`, `StageTile.svelte` comment, scripts (`owner-checks.sh`, `real-media/member.ts`, `samples.capture.ts`, `journeys.capture.ts`), and tests (`audio.spec.ts`, `stage.spec.ts`), leaving zero old literals behind.
+- **Rooms list present-names cap**: Raised `namesLine` from 3 to 6 names in full, capping 7+ to the first 5 plus `"and N others"` / `"e mais N"` so `rooms--list` shows all 5 present members without hiding anyone while still capping crowded rooms; updated `test/i18n.test.ts`.
+- **Display name save error**: Changed `you.displayName.failed` from a function taking `max` to a plain string (`"Couldn't save your name. Try again."` / `"Não foi possível salvar seu nome. Tente de novo."`) and updated `You.svelte` and `types.ts`.
+- **Confirm dialog long action button**: Added `min-w-0` on the button row and `min-w-20 max-w-full shrink` + `<span class="truncate">{action}</span>` on both action button branches in `ConfirmDialog.svelte`, so a 40-char `"Remove <name>"` truncates inside the button without pushing `Cancel` off the modal.
+- **Owner Forget own warning, RaiseConfirm already-paid branch, and pt-BR polish**:
+  - `owner.people.forgetOwnWarning`: `"This browser will lose access."` / `"Este navegador vai perder o acesso."`
+  - `owner.usage.raise.addsDetail`: `At ${amount} GB, watching can cost up to ${maxCost} a month.` / `Com ${amount} GB, assistir pode custar até ${maxCost} por mês.`
+  - `pt-BR` `setup.missingBody`: `"…Adicione no {file} e faça o deploy de novo."`
+  - `pt-BR` `owner.people.letBackInHint`: `"Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, mas ela mantém o nome e o acesso às salas. Ele funciona uma vez e expira ${expires}."`
+  - `pt-BR` `invite.remember`: `"O graeae vai reconhecer você neste navegador."` (fits on one line in captures), `you.devices.description`: `"Navegadores em que o graeae reconhece você."`, `owner.people.notInAnyRoom`: `"Não está em nenhuma sala agora"`.
+- **Safety, semantics & cleanup**: Guarded `parts.ts` `fill()` lookup with `Object.hasOwn(values, key)` (tested with `{toString}` in `test/i18n.test.ts`); wrapped `index.html` `<noscript>` in `<main>` with `margin: 0` on `<h1>`/`<p>` and `var(--title, 17px)` / `var(--title-lh, 24px)` fallbacks; shared `shareWord(kind)` between `room.shareKind` and `watchShareLabel` in `en.ts`; upgraded `Rooms.svelte` empty-state title to `<h2>` (asserted via `getByRole("heading")` in `test/browser/rooms.spec.ts`); updated `DESIGN.md:189` to quote `"Remove Bia"`.
+
+**Verification (Round 2)**
+
+- `pnpm typecheck`: `wrangler types --check` up to date, `tsc -b` 0 errors, `svelte-check --fail-on-warnings` 0 errors, 0 warnings.
+- `pnpm lint`: `eslint .` 0 errors, 0 warnings.
+- `pnpm test`: 40/40 Vitest files (591/591 tests) + 84/84 Playwright browser tests passed.
+- `pnpm perf`: 1/1 passed (20/20 moves ok, zero loading flashes).
+- `GRAEAE_CAPTURE=p2-writing-r2 GRAEAE_CAPTURE_AGAINST=p1-colors-r3 pnpm capture`: 5/5 passed. Inspected `rooms--list`, `owner--usage`, `owner--pt-BR-usage`, `owner--pt-BR-people-member`, `owner--removal-modal`, `invite--pt-BR-sample`, `you--pt-BR-sample`, and `rooms--sample-no-rooms` across dark/light and both sizes; all clean.

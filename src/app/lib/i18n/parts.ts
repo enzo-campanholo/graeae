@@ -10,7 +10,7 @@ export function fill(sentence: string, values: Readonly<Record<string, string>>)
     .filter((piece) => piece !== "")
     .map((piece) => {
       const key = /^\{(\w+)\}$/.exec(piece)?.[1];
-      const value = key === undefined ? undefined : values[key];
+      const value = key !== undefined && Object.hasOwn(values, key) ? values[key] : undefined;
       return value === undefined ? { text: piece, strong: false } : { text: value, strong: true };
     });
 }

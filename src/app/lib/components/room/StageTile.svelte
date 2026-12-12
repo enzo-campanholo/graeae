@@ -61,7 +61,7 @@
     onstop?: () => void;
     /** Focus this share: from the grid's control, or a click on it in the strip. */
     onfocus?: () => void;
-    /** Show every share again, from the focused share. */
+    /** Show watched shares again, from the focused share. */
     onunfocus?: () => void;
     children?: Snippet;
   } = $props();

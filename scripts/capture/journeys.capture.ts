@@ -178,13 +178,13 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   // Focused, with the strip, and the strip's smaller pill.
   await biaScreen.hover();
   await stage.getByRole("button", { name: "Focus Bia's screen" }).click();
-  await expect(stage.getByRole("button", { name: "Show every share" })).toBeAttached();
+  await expect(stage.getByRole("button", { name: "Show watched shares" })).toBeAttached();
   await owner.mouse.move(0, 0);
   await shoot(owner, "room--focus");
   const stripTile = stage.getByRole("figure").last();
   await shoot(owner, "room--focus-strip-hover", { redo: () => stripTile.hover() });
   await stage.getByRole("figure").first().hover();
-  await stage.getByRole("button", { name: "Show every share" }).click();
+  await stage.getByRole("button", { name: "Show watched shares" }).click();
 
   // The rail, with everyone in it.
   await owner.getByRole("button", { name: "Hide the bar" }).click();

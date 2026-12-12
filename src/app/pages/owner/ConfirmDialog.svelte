@@ -42,7 +42,7 @@
           {@render children()}
         </AlertDialog.Description>
       </div>
-      <div class="flex justify-end gap-1.5">
+      <div class="flex min-w-0 justify-end gap-1.5">
         <AlertDialog.Cancel>
           {#snippet child({ props })}
             <Button {...props} variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
@@ -51,14 +51,16 @@
         {#if destructive}
           <Button
             variant="destructive"
-            class="bg-stop/14 text-stop hover:bg-stop/22 min-w-20"
+            class="bg-stop/14 text-stop hover:bg-stop/22 min-w-20 max-w-full shrink"
             disabled={busy}
             onclick={onconfirm}
           >
-            {action}
+            <span class="truncate">{action}</span>
           </Button>
         {:else}
-          <Button class="min-w-20" disabled={busy} onclick={onconfirm}>{action}</Button>
+          <Button class="min-w-20 max-w-full shrink" disabled={busy} onclick={onconfirm}>
+            <span class="truncate">{action}</span>
+          </Button>
         {/if}
       </div>
     </AlertDialog.Content>

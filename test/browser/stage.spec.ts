@@ -302,12 +302,12 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   expect(focused.height).toBeGreaterThan(small.height * 3);
   expect(small.y).toBeGreaterThan(focused.y + focused.height);
 
-  // A share in the strip is focused in one click, and the focused one returns to showing every share.
+  // A share in the strip is focused in one click, and the focused one returns to showing watched shares.
   await strip.getByRole("button", { name: "Focus Wil's webcam" }).click();
   await expect(strip.getByRole("button", { name: "Focus Vera's webcam" })).toBeVisible();
   await expect(strip.getByRole("button", { name: "Focus Wil's webcam" })).toHaveCount(0);
   await picture("Wil").hover();
-  await stage.getByRole("button", { name: "Show every share" }).click();
+  await stage.getByRole("button", { name: "Show watched shares" }).click();
   await expect(strip).toHaveCount(0);
   await expect.poll(columns).toBe(2);
 

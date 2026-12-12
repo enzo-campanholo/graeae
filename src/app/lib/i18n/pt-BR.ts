@@ -66,7 +66,7 @@ export const ptBR: Messages = {
     title: "Convite",
     heading: "Seu convite para o graeae",
     joinAs: (name) => `Entrar como ${name}`,
-    remember: "O graeae vai lembrar deste navegador como seu.",
+    remember: "O graeae vai reconhecer você neste navegador.",
   },
   setup: {
     missingTitle: "Segredos faltando",
@@ -74,8 +74,8 @@ export const ptBR: Messages = {
     missingBody: (count, file) =>
       fill(
         count === 1
-          ? "Compartilhar e assistir precisam deste segredo. Adicione esse segredo ao {file} e faça o deploy de novo."
-          : "Compartilhar e assistir precisam destes segredos. Adicione esses segredos ao {file} e faça o deploy de novo.",
+          ? "Compartilhar e assistir precisam deste segredo. Adicione no {file} e faça o deploy de novo."
+          : "Compartilhar e assistir precisam destes segredos. Adicione no {file} e faça o deploy de novo.",
         { file },
       ),
     missingListLabel: "Segredos faltando",
@@ -94,11 +94,11 @@ export const ptBR: Messages = {
     displayName: {
       title: "Nome de exibição",
       description: "O nome que todo mundo vê nas suas salas.",
-      failed: (max) => `Não foi possível salvar esse nome. Use de 1 a ${max} caracteres e tente de novo.`,
+      failed: "Não foi possível salvar seu nome. Tente de novo.",
     },
     devices: {
       title: "Dispositivos",
-      description: "Os navegadores que o graeae lembra como seus.",
+      description: "Navegadores em que o graeae reconhece você.",
       listLabel: "Seus dispositivos",
       thisDevice: "Este dispositivo",
       lastUsed: (ago) => `Último uso ${ago}`,
@@ -220,7 +220,7 @@ export const ptBR: Messages = {
       },
       tile: {
         focus: (name, kind) => `Focar ${shareDefinite(name, kind)}`,
-        unfocus: "Mostrar todos os compartilhamentos",
+        unfocus: "Mostrar o que você está assistindo",
         leaveFullscreen: "Sair da tela cheia",
         fullscreen: (name, kind) => `Mostrar ${shareDefinite(name, kind)} em tela cheia`,
         stopWatching: (name, kind) => `Parar de assistir ${shareTo(name, kind)}`,
@@ -289,18 +289,18 @@ export const ptBR: Messages = {
       summary: (total, hereNow) => `${total} membros, ${hereNow} aqui agora`,
       pickHint: "Escolha alguém para mudar as salas, ver os dispositivos, deixar entrar de novo ou remover.",
       ownerSubtitle: "O dono, com acesso a todas as salas",
-      notInAnyRoom: "Em nenhuma sala agora",
+      notInAnyRoom: "Não está em nenhuma sala agora",
       presentIn: (rooms) => `Presente em ${rooms}`,
       hereTag: "aqui",
       devicesHeading: "Dispositivos",
       noDeviceLeft: 'Não sobrou nenhum dispositivo. "Deixar entrar de novo" cria um novo convite.',
-      forgetOwnWarning: 'Esta página vai passar a dizer "Nada por aqui".',
+      forgetOwnWarning: "Este navegador vai perder o acesso.",
       letBackIn: "Deixar entrar de novo",
       removeFromGraeae: "Remover do graeae",
       letBackInCopied: (name) => `O link de ${name} está na sua área de transferência`,
       letBackInReady: (name) => `O link de ${name} está pronto`,
       letBackInHint: (expires) =>
-        `Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, e o nome e as salas continuam. Ele funciona uma vez e expira ${expires}.`,
+        `Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, mas ela mantém o nome e o acesso às salas. Ele funciona uma vez e expira ${expires}.`,
       inviteLinkLabel: "Link do convite",
       cancelInvite: "Cancelar convite",
       inviteFailed: "Não foi possível criar o convite. Tente de novo.",
@@ -349,7 +349,7 @@ export const ptBR: Messages = {
       resetAt: (day) => `${day}, meia-noite UTC`,
       runsOut: "Nesse ritmo, o orçamento de uso acaba antes do fim do mês.",
       footnote:
-        "O orçamento de uso limita o que os membros assistem, não toda a fatura da Cloudflare. O graeae conta um pouco mais de uso do que a Cloudflare, e o dobro quando alguém assiste pelo relay da Cloudflare.",
+        "O orçamento de uso não limita a fatura da Cloudflare. O graeae conta em dobro no orçamento o que é assistido pelo retransmissor da Cloudflare.",
       settingsLabel: "Configurações de uso",
       gbPerMonth: "GB por mês",
       costPerMonth: (zero, formatted) => (zero ? `${formatted} por mês` : `Até ${formatted} por mês`),
@@ -369,7 +369,7 @@ export const ptBR: Messages = {
         action: (amount) => `Aumentar para ${amount} GB`,
         adds: (cost) => fill("Isso pode somar até {cost} por mês à sua fatura da Cloudflare.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
-          `O que passar de ${includedGb} GB custa ${perGbCost} por GB assistido.${currentCostPositive ? ` Com ${amount} GB, um mês custa no máximo ${maxCost}.` : ""}`,
+          `O que passar de ${includedGb} GB custa ${perGbCost} por GB assistido.${currentCostPositive ? ` Com ${amount} GB, assistir pode custar até ${maxCost} por mês.` : ""}`,
         addsZero: (cost, includedGb) =>
           fill(`Isso soma {cost} à sua fatura da Cloudflare. Continua dentro dos ${includedGb} GB que a Cloudflare inclui por mês.`, {
             cost,
@@ -393,7 +393,7 @@ export const ptBR: Messages = {
       parts.push({ text: " assistindo", strong: false });
       return parts;
     },
-    namesLine: (names) => (names.length <= 3 ? andList(names) : `${names.slice(0, 2).join(", ")} e mais ${names.length - 2}`),
+    namesLine: (names) => (names.length <= 6 ? andList(names) : `${names.slice(0, 5).join(", ")} e mais ${names.length - 5}`),
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
       return `${value.toLocaleString("pt-BR", { maximumFractionDigits: digits })} GB`;

@@ -203,7 +203,7 @@
         </div>
         {#if nameFailed}
           <p class="text-muted-foreground text-xs" role="alert">
-            {t().you.displayName.failed(NAME_MAX)}
+            {t().you.displayName.failed}
           </p>
         {/if}
       </form>

@@ -154,7 +154,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
     .click();
   await expect(lateNights.getByRole("checkbox", { name: /^Gil/ })).not.toBeChecked();
   await gil.goto("/");
-  await expect(gil.getByText("No rooms yet")).toBeVisible();
+  await expect(gil.getByRole("heading", { name: "No rooms yet" })).toBeVisible();
   await expect(gil.getByText("Ask the owner for access to a room. Once you have it, it opens here.")).toBeVisible();
   await every.getByRole("listitem", { name: "First room" }).getByRole("button").click();
   await gilHas.click();

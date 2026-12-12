@@ -17,8 +17,12 @@ function span(left: number): string {
   return minutes >= 2 ? `${minutes} minutes` : "a minute";
 }
 
+function shareWord(kind: "screen" | "webcam"): string {
+  return kind;
+}
+
 function sharePhrase(name: string, kind: "screen" | "webcam"): string {
-  return `${name}'s ${kind}`;
+  return `${name}'s ${shareWord(kind)}`;
 }
 
 export const en: Messages = {
@@ -79,7 +83,7 @@ export const en: Messages = {
     displayName: {
       title: "Display name",
       description: "The name everyone in your rooms sees.",
-      failed: (max) => `Couldn't save that name. Use 1 to ${max} characters, then try again.`,
+      failed: "Couldn't save your name. Try again.",
     },
     devices: {
       title: "Devices",
@@ -131,7 +135,7 @@ export const en: Messages = {
       everything: "Watch everything",
       nothing: "Watch nothing",
     },
-    shareKind: (kind) => kind,
+    shareKind: shareWord,
     shareButtons: {
       shareScreen: "Share screen",
       shareWebcam: "Share webcam",
@@ -188,7 +192,7 @@ export const en: Messages = {
         noOneSharing: "No one is sharing yet.",
         pickShareHint: "Pick a share to watch it, or watch everything.",
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
-        watchShareLabel: (name, kind) => `Watch ${name}, ${kind}`,
+        watchShareLabel: (name, kind) => `Watch ${name}, ${shareWord(kind)}`,
         watchEverything: "Watch everything",
       },
       budgetStrip: {
@@ -198,7 +202,7 @@ export const en: Messages = {
       },
       tile: {
         focus: (name, kind) => `Focus ${sharePhrase(name, kind)}`,
-        unfocus: "Show every share",
+        unfocus: "Show watched shares",
         leaveFullscreen: "Leave fullscreen",
         fullscreen: (name, kind) => `Show ${sharePhrase(name, kind)} fullscreen`,
         stopWatching: (name, kind) => `Stop watching ${sharePhrase(name, kind)}`,
@@ -272,7 +276,7 @@ export const en: Messages = {
       hereTag: "here",
       devicesHeading: "Devices",
       noDeviceLeft: 'No device left. "Let back in" makes them a new invite.',
-      forgetOwnWarning: 'This page will then say "Nothing here".',
+      forgetOwnWarning: "This browser will lose access.",
       letBackIn: "Let back in",
       removeFromGraeae: "Remove from graeae",
       letBackInCopied: (name) => `${name}'s link is on your clipboard`,
@@ -327,7 +331,7 @@ export const en: Messages = {
       resetAt: (day) => `${day}, midnight UTC`,
       runsOut: "At this rate the usage budget runs out before the month ends.",
       footnote:
-        "The usage budget limits what members watch, not the whole Cloudflare bill. graeae counts a little more usage than Cloudflare does, and twice as much when watching goes through Cloudflare's relay.",
+        "The usage budget does not limit your Cloudflare bill. graeae counts watching through Cloudflare's relay twice toward the budget.",
       settingsLabel: "Usage settings",
       gbPerMonth: "GB a month",
       costPerMonth: (zero, formatted) => (zero ? `${formatted} a month` : `Up to ${formatted} a month`),
@@ -347,7 +351,7 @@ export const en: Messages = {
         action: (amount) => `Raise to ${amount} GB`,
         adds: (cost) => fill("This can add up to {cost} a month to your Cloudflare bill.", { cost }),
         addsDetail: (includedGb, perGbCost, currentCostPositive, amount, maxCost) =>
-          `Watched media past ${includedGb} GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount} GB, a month costs at most ${maxCost}.` : ""}`,
+          `Watched media past ${includedGb} GB costs ${perGbCost} per GB.${currentCostPositive ? ` At ${amount} GB, watching can cost up to ${maxCost} a month.` : ""}`,
         addsZero: (cost, includedGb) =>
           fill(`This adds {cost} to your Cloudflare bill. It stays within the ${includedGb} GB Cloudflare includes each month.`, {
             cost,
@@ -372,7 +376,7 @@ export const en: Messages = {
       return parts;
     },
     namesLine: (names) =>
-      names.length <= 3 ? andList(names) : `${names.slice(0, 2).join(", ")} and ${names.length - 2} others`,
+      names.length <= 6 ? andList(names) : `${names.slice(0, 5).join(", ")} and ${names.length - 5} others`,
     gigabytes: (value) => {
       const digits = value < 10 ? 1 : 0;
       return `${value.toLocaleString("en", { maximumFractionDigits: digits })} GB`;

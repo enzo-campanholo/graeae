@@ -132,7 +132,7 @@ test("a viewer hears every watched share with sound at once, and sets each one's
     await stage.getByRole("button", { name: "Unmute Dani's screen" }).hover();
     await owner.screenshot({ path: `${process.env.GRAEAE_SCREENSHOTS}/audio-strip.png` });
   }
-  await stage.getByRole("button", { name: "Show every share" }).click();
+  await stage.getByRole("button", { name: "Show watched shares" }).click();
 
   // With one share with sound left, "hear only" has nothing to choose between.
   await stage.getByRole("button", { name: "Stop watching Eli's screen" }).click();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogs } from "../src/app/lib/i18n/catalogs.ts";
 import { isLanguageChoice, isLocale, LOCALES, resolveLocale } from "../src/app/lib/i18n/locale.ts";
+import { fill } from "../src/app/lib/i18n/parts.ts";
 
 describe("locale resolution", () => {
   it("picks Brazilian Portuguese for Portuguese tags", () => {
@@ -120,17 +121,21 @@ describe("message catalogs", () => {
     const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
     const strongOf = (parts: readonly { text: string; strong: boolean }[]) => parts.filter((p) => p.strong).map((p) => p.text);
 
+    const six = ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil"];
+    const seven = [...six, "Hana"];
     expect(en.words.namesLine(["Bia"])).toBe("Bia");
-    expect(en.words.namesLine(["Bia", "Caio", "Duda"])).toBe("Bia, Caio and Duda");
-    expect(en.words.namesLine(["Bia", "Caio", "Duda", "Edu"])).toBe("Bia, Caio and 2 others");
-    expect(pt.words.namesLine(["Bia", "Caio", "Duda"])).toBe("Bia, Caio e Duda");
-    expect(pt.words.namesLine(["Bia", "Caio", "Duda", "Edu"])).toBe("Bia, Caio e mais 2");
+    expect(en.words.namesLine(six)).toBe("Bia, Caio, Duda, Edu, Fê and Gil");
+    expect(en.words.namesLine(seven)).toBe("Bia, Caio, Duda, Edu, Fê and 2 others");
+    expect(pt.words.namesLine(six)).toBe("Bia, Caio, Duda, Edu, Fê e Gil");
+    expect(pt.words.namesLine(seven)).toBe("Bia, Caio, Duda, Edu, Fê e mais 2");
 
     const one = en.setup.missingBody(1, ".secrets");
     expect(textOf(one)).toBe("Sharing and watching need this secret. Add it to .secrets and deploy again.");
     expect(strongOf(one)).toEqual([".secrets"]);
     expect(textOf(en.setup.missingBody(2, ".secrets"))).toBe("Sharing and watching need these secrets. Add them to .secrets and deploy again.");
+    expect(textOf(pt.setup.missingBody(1, ".secrets"))).toBe("Compartilhar e assistir precisam deste segredo. Adicione no .secrets e faça o deploy de novo.");
     expect(strongOf(pt.setup.missingBody(2, ".secrets"))).toEqual([".secrets"]);
+    expect(textOf(fill("Leave {toString} alone, fill {file}.", { file: ".secrets" }))).toBe("Leave {toString} alone, fill .secrets.");
 
     const adds = en.owner.usage.raise.adds("$50.00");
     expect(textOf(adds)).toBe("This can add up to $50.00 a month to your Cloudflare bill.");

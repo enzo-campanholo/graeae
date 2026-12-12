@@ -716,7 +716,7 @@ if pending t32-fullscreen-strip; then
   step "letterbox, the pill shows in a corner while you move the mouse. Esc to leave."
   step "Hover the webcam's tile and press Focus: the game drops to the strip at 96px. Does the game"
   step "read as a picture, and does the caption keep your name whole (the kind gives way first)?"
-  step "Look in dark and light. Then Show every share, and stop the webcam and the game's share in Chrome."
+  step "Look in dark and light. Then Show watched shares, and stop the webcam and the game's share in Chrome."
   record t32-fullscreen-strip "Ticket 32: a real game fullscreen and in the strip, on Windows"
 fi
 

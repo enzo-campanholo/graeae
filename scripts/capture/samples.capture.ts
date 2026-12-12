@@ -26,7 +26,7 @@ test("the room, with pictures", async ({ page }) => {
   // One share focused, the rest in the strip beneath it.
   await tile.hover();
   await tile.getByRole("button", { name: /^Focus / }).click();
-  await expect(stage.getByRole("button", { name: "Show every share" })).toBeAttached();
+  await expect(stage.getByRole("button", { name: "Show watched shares" })).toBeAttached();
   await page.mouse.move(0, 0);
   await shoot(page, "room--sample-focus");
 

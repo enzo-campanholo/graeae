@@ -48,7 +48,7 @@
     {#if rooms !== null && rooms.length === 0}
       <!-- A member whose last room was taken away: what would fill the list, and who can. -->
       <div class="grid gap-1">
-        <p class="font-medium">{t().rooms.emptyTitle}</p>
+        <h2 class="font-medium">{t().rooms.emptyTitle}</h2>
         <p class="text-muted-foreground">{t().rooms.emptyBody}</p>
       </div>
     {:else}
