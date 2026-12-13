@@ -4,6 +4,7 @@
 
 import type { Component } from "svelte";
 import type { MeAnswer } from "../../shared/api.ts";
+import type { SharerNotes } from "../lib/media/sending.ts";
 import type { Shortcut } from "../lib/room-client.svelte.ts";
 import type { ShareKind } from "../lib/share.ts";
 
@@ -33,7 +34,7 @@ export interface SampleRoom {
   me: string;
   people: SamplePerson[];
   away: string[];
-  mine: { kind: ShareKind; watchers: string[]; scene: Scene }[];
+  mine: { kind: ShareKind; watchers: string[]; scene: Scene; notes?: SharerNotes }[];
   stage: SampleShare[];
   /** The watch shortcut the stage holds, lit in the "Here" heading. */
   picked: Shortcut | null;

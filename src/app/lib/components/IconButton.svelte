@@ -50,12 +50,10 @@
 
   const name = $derived(typeof label === "string" ? label : textOf(label));
   let tip = $state(false);
-  $effect(() => {
-    if (quiet) tip = false;
-  });
 </script>
 
-<Tooltip.Root bind:open={tip} disabled={quiet}>
+<!-- Refused while quiet, so an open its pointer timer started before the panel came is not taken. -->
+<Tooltip.Root bind:open={() => tip, (value) => (tip = value && !quiet)} disabled={quiet}>
   <Tooltip.Trigger {id}>
     {#snippet child({ props })}
       <Button

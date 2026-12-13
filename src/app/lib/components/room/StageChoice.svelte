@@ -20,6 +20,7 @@
     name,
     disabled = false,
     starting = false,
+    quiet = false,
     onclick,
   }: {
     /** What it says: an action, or for a share its sharer's name. */
@@ -36,6 +37,8 @@
     disabled?: boolean;
     /** Off while its share starts: dimmed, as the bar's button is then. */
     starting?: boolean;
+    /** Holds its tooltip shut while the panel it opened sits where the tooltip would show. */
+    quiet?: boolean;
     onclick?: () => void;
   } = $props();
 
@@ -65,7 +68,7 @@
 <!-- One button, mounted whether or not it has a key: the key goes when the press it starts
      makes the choice live, and a button made anew there would drop the keyboard's focus (and
      leave the panel it opened giving the focus back to one no longer on the page). -->
-<Tooltip.Root bind:open disabled={!key}>
+<Tooltip.Root bind:open={() => open, (value) => (open = value && !quiet)} disabled={!key || quiet}>
   <Tooltip.Trigger>
     {#snippet child({ props })}{@render choice(props)}{/snippet}
   </Tooltip.Trigger>
@@ -128,6 +131,7 @@
     .choice.starting {
       color: GrayText;
       border-color: GrayText;
+      -webkit-text-fill-color: GrayText;
     }
     .choice.starting > :global(*) {
       opacity: 1;

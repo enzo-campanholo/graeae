@@ -163,8 +163,10 @@ function crowd(base: Sample): Sample {
       })),
       away: AWAY,
       mine: [
-        { kind: "screen", watchers: CROWD.slice(0, 14), scene: "game" },
-        { kind: "webcam", watchers: CROWD.slice(2, 9), scene: "webcam-2" },
+        // A 144 Hz monitor, no hardware encoder and a weak upload: notes that run the foot past
+        // what it holds at 1366x768 (at 1920x953 the people leave it room for every note).
+        { kind: "screen", watchers: CROWD.slice(0, 14), scene: "game", notes: { at48: true, software: true, upload: "720p" } },
+        { kind: "webcam", watchers: CROWD.slice(2, 9), scene: "webcam-2", notes: { at48: false, software: true, upload: null } },
       ],
       stage: [
         ...sharing.map((name, i): SampleShare => ({ id: `${name}-screen`, name, kind: "screen", scene: i % 2 ? "race" : "game" })),

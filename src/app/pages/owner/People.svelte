@@ -170,6 +170,8 @@
   // gets it back when Keep is pressed; a device forgotten hands it to the next one's Forget.
   let confirming = $state<string | null>(null);
   let forgetting = $state<string | null>(null);
+  // The device whose forgetting failed: it keeps asking, with a line that says so.
+  let failed = $state<string | null>(null);
   let keepButton = $state<HTMLElement | null>(null);
   let devicesList = $state<HTMLElement | null>(null);
   let letBackInButton = $state<HTMLElement | null>(null);
@@ -177,6 +179,7 @@
   async function keep() {
     const id = confirming;
     confirming = null;
+    failed = null;
     await settled();
     devicesList?.querySelector<HTMLElement>(`[data-device="${CSS.escape(id ?? "")}"] [data-forget]`)?.focus();
   }
@@ -185,6 +188,7 @@
     if (forgetting) return;
     if (confirming !== device.id) {
       confirming = device.id;
+      failed = null;
       await settled();
       keepButton?.focus();
       return;
@@ -192,20 +196,31 @@
     const at = entry.devices.indexOf(device);
     const back = holdFocus();
     forgetting = device.id;
+    failed = null;
     const done = await send("DELETE", `/api/owner/people/${entry.id}/devices/${device.id}`);
     forgetting = null;
-    confirming = null;
     // This browser is a stranger here now: show what any stranger sees.
-    if (device.current && done !== null) window.location.reload();
-    else if (done !== null) {
-      change(entry.id, (now) => ({ ...now, devices: now.devices.filter((d) => d.id !== device.id) }));
-      // Only if the focus is still where the press left it, or on nothing: the owner may have gone
-      // on elsewhere while it was sent.
-      await back(() => {
-        const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
-        return left[Math.min(at, left.length - 1)] ?? letBackInButton;
-      });
-    } else await refresh();
+    if (device.current && done !== null) {
+      window.location.reload();
+      return;
+    }
+    if (done !== null) change(entry.id, (now) => ({ ...now, devices: now.devices.filter((d) => d.id !== device.id) }));
+    else {
+      await refresh();
+      // Still there: it keeps asking and says so, and its Forget keeps the focus.
+      const still = people.find((other) => other.id === entry.id)?.devices.some((d) => d.id === device.id);
+      if (still) {
+        failed = device.id;
+        return;
+      }
+    }
+    confirming = null;
+    // Only if the focus is still where the press left it, or on nothing: the owner may have gone
+    // on elsewhere while it was sent.
+    await back(() => {
+      const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
+      return left[Math.min(at, left.length - 1)] ?? letBackInButton;
+    });
   }
 
   // Let back in: a fresh invite for this member, copied at the press and shown too.
@@ -262,6 +277,7 @@
     picked = entry.id;
     removedName = null;
     confirming = null;
+    failed = null;
     inviteFailed = false;
   }
 
@@ -390,25 +406,25 @@
                 <li
                   data-device={device.id}
                   class={[
-                    "flex min-h-item-row items-center gap-3 rounded-md py-1.5 ps-2 pe-1 transition-colors duration-150",
+                    "flex min-h-item-row flex-wrap items-center gap-x-3 gap-y-1 rounded-md py-1.5 ps-2 pe-1 transition-colors duration-150",
                     // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
                     asking ? "" : "hover:bg-raised-2",
                   ]}
                 >
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="truncate font-medium">{label}</span>
-                    <span id="member-device-{device.id}-when" class={["text-muted-foreground text-xs tabular-nums", asking ? "text-pretty" : "truncate"]}>
-                      {#if asking}
-                        {device.current ? t().owner.people.forgetOwnWarning : t().you.devices.confirmOther}
-                      {:else if device.current}
-                        {t().you.devices.thisDevice}
-                      {:else}
-                        {t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
-                      {/if}
+                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
+                      {device.current ? t().you.devices.thisDevice : t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                     </span>
+                    {#if asking}
+                      <span id="member-device-{device.id}-asks" class="text-muted-foreground text-xs text-pretty">
+                        {device.current ? t().owner.people.forgetOwnWarning : t().you.devices.confirmOther}
+                      </span>
+                    {/if}
                   </span>
                   {#if asking}
                     <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" onclick={keep}>{t().common.keep}</Button>
+                    <!-- The second press of a double-click is not a second answer. -->
                     <Button
                       variant="destructive"
                       size="sm"
@@ -416,12 +432,14 @@
                       class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
                       aria-disabled={forgetting === device.id ? "true" : undefined}
                       aria-label={device.current ? t().you.devices.forgetThis : t().you.devices.forgetLabel(label)}
-                      aria-describedby="member-device-{device.id}-when"
-                      onclick={() => forget(entry, device)}
+                      aria-describedby="member-device-{device.id}-when member-device-{device.id}-asks member-device-{device.id}-failed"
+                      onclick={(event) => event.detail < 2 && forget(entry, device)}
                     >
                       <!-- "Forget this device", as on You, would squeeze the warning beside it out of the inspector's column. -->
                       {t().common.forget}
                     </Button>
+                    <!-- There while it asks, so a failure is heard as it appears. -->
+                    <Problem id="member-device-{device.id}-failed" live="alert" class="basis-full empty:sr-only" text={failed === device.id && t().you.devices.forgetFailed} />
                   {:else}
                     <!-- On the hovered row's raised-2, lighter tint steps keep the red words at 4.5:1.
                          Named for its device, since two can share a label. -->
@@ -495,4 +513,6 @@
     {removing}
     onconfirm={remove}
   />
+{:else}
+  <div class="col-span-full grid h-40 place-items-center"><Problem live="alert" text={t().owner.loadFailed} /></div>
 {/if}

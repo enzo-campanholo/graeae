@@ -299,4 +299,6 @@
       {/if}
     </Inspector>
   </div>
+{:else}
+  <div class="col-span-full grid h-40 place-items-center"><Problem live="alert" text={t().owner.loadFailed} /></div>
 {/if}

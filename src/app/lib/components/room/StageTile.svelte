@@ -185,7 +185,7 @@
     <span class="text-soft min-w-0 truncate font-medium" title={name}><bdi>{name}</bdi></span>
     <span class="text-dim shrink-0 text-xs">{t().room.shareKind(kind)}</span>
     {#if videoOnly || audio?.muted}
-      <span class="text-dim -ms-1.5 min-w-0 shrink-[100] truncate text-xs"><span aria-hidden="true">&nbsp;·</span> {videoOnly ? t().room.stage.tile.videoOnlyTag : t().room.stage.tile.mutedTag}</span>
+      <span class="text-dim -ms-1.5 min-w-0 shrink-[10000] truncate text-xs"><span aria-hidden="true">&nbsp;·</span> {videoOnly ? t().room.stage.tile.videoOnlyTag : t().room.stage.tile.mutedTag}</span>
     {/if}
     {#if lower}
       <span class="arrive-fade bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"

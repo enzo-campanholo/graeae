@@ -18,6 +18,7 @@
   import { Announcer } from "$lib/announce.svelte.js";
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
+  import { holdFocus } from "$lib/focus.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { language, LANGUAGE_CHOICES, LOCALE_NAMES, t } from "$lib/i18n/index.svelte.js";
@@ -82,6 +83,8 @@
   // again takes an invite, and this one loses graeae at once.
   let confirming = $state<string | null>(null);
   let forgetting = $state<string | null>(null);
+  // The device whose forgetting failed: it keeps asking, with a line that says so.
+  let failed = $state<string | null>(null);
   // The focus follows the swap: Keep holds it once a device asks, and that device's Forget
   // gets it back when Keep is pressed; a device forgotten hands it to the next one's Forget.
   let keepButton = $state<HTMLElement | null>(null);
@@ -91,6 +94,7 @@
   async function keep() {
     const id = confirming;
     confirming = null;
+    failed = null;
     await tick();
     devicesList?.querySelector<HTMLElement>(`[data-device="${CSS.escape(id ?? "")}"] [data-forget]`)?.focus();
   }
@@ -99,26 +103,40 @@
     if (!you || sample || forgetting) return;
     if (confirming !== device.id) {
       confirming = device.id;
+      failed = null;
       await tick();
       keepButton?.focus();
       return;
     }
     const at = you.devices.indexOf(device);
+    const back = holdFocus();
     forgetting = device.id;
+    failed = null;
     const response = await fetch(`/api/me/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }).catch(
       () => null,
     );
     forgetting = null;
-    confirming = null;
     // This browser is a stranger here now: the whole tab, the page under "You" with it,
     // shows what any stranger sees, as the owner page does for the owner's own device.
-    if (device.current && response?.ok) window.location.reload();
-    else if (response?.ok) {
-      you.devices = you.devices.filter((d) => d.id !== device.id);
-      await tick();
+    if (device.current && response?.ok) {
+      window.location.reload();
+      return;
+    }
+    if (response?.ok) you.devices = you.devices.filter((d) => d.id !== device.id);
+    else {
+      await refresh();
+      // Still there: it keeps asking and says so, and its Forget keeps the focus.
+      if (known.state === "loaded" && known.data.devices.some((d) => d.id === device.id)) {
+        failed = device.id;
+        return;
+      }
+    }
+    confirming = null;
+    // Only if the focus is still where the press left it, or on nothing.
+    await back(() => {
       const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
-      (left[Math.min(at, left.length - 1)] ?? addButton)?.focus();
-    } else await refresh();
+      return left[Math.min(at, left.length - 1)] ?? addButton;
+    });
   }
 
   // Add a device: a link for another browser, copied at the press and shown too.
@@ -257,36 +275,38 @@
             <li
               data-device={device.id}
               class={[
-                "flex min-h-item-row items-center gap-4 rounded-md py-1.5 ps-3 pe-2 transition-colors duration-150",
+                "flex min-h-item-row flex-wrap items-center gap-x-4 gap-y-1 rounded-md py-1.5 ps-3 pe-2 transition-colors duration-150",
                 asking ? "bg-raised" : "hover:bg-raised",
               ]}
             >
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{label}</span>
-                <span id="device-{device.id}-when" class={["text-muted-foreground text-xs tabular-nums", asking ? "text-pretty" : "truncate"]}>
-                  {#if asking}
-                    {device.current ? t().you.devices.confirmThis : t().you.devices.confirmOther}
-                  {:else if device.current}
-                    {t().you.devices.thisDevice}
-                  {:else}
-                    {t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
-                  {/if}
+                <span id="device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
+                  {device.current ? t().you.devices.thisDevice : t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                 </span>
+                {#if asking}
+                  <span id="device-{device.id}-asks" class="text-muted-foreground text-xs text-pretty">
+                    {device.current ? t().you.devices.confirmThis : t().you.devices.confirmOther}
+                  </span>
+                {/if}
               </span>
               {#if asking}
                 <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" onclick={keep}>{t().common.keep}</Button>
+                <!-- The second press of a double-click is not a second answer. -->
                 <Button
                   variant="destructive"
                   size="sm"
                   data-forget
                   class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
                   aria-label={device.current ? undefined : t().you.devices.forgetLabel(label)}
-                  aria-describedby="device-{device.id}-when"
+                  aria-describedby="device-{device.id}-when device-{device.id}-asks device-{device.id}-failed"
                   aria-disabled={forgetting === device.id ? "true" : undefined}
-                  onclick={() => forget(device)}
+                  onclick={(event) => event.detail < 2 && forget(device)}
                 >
                   {device.current ? t().you.devices.forgetThis : t().common.forget}
                 </Button>
+                <!-- There while it asks, so a failure is heard as it appears. -->
+                <Problem id="device-{device.id}-failed" live="alert" class="basis-full empty:sr-only" text={failed === device.id && t().you.devices.forgetFailed} />
               {:else}
                 <!-- Named for its device, since two can share a label; the line under it says when it was last used. -->
                 <Button

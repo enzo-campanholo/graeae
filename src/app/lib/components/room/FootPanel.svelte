@@ -14,7 +14,6 @@
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
-  import { pressedByKey } from "$lib/last-press.js";
 
   let {
     id,
@@ -38,9 +37,15 @@
   } = $props();
 
   let go = $state<HTMLButtonElement | null>(null);
-  const byKey = pressedByKey();
+  // Whether its way on shows a focus ring once it has the focus, as it does when a key opened
+  // the panel; read in the same frame, so the panel comes at once with the ring already whole.
+  let byKey = $state(false);
 
-  $effect(() => go?.focus());
+  $effect(() => {
+    if (!go) return;
+    go.focus();
+    byKey = go.matches(":focus-visible");
+  });
 
   // The button that opened it has the focus back when it closes, whichever way it closes,
   // so the focus is not left on nothing. Not when a shortcut opened it. Read as it is made,
@@ -71,8 +76,8 @@
   class={[
     "bg-raised grid gap-3 rounded-lg p-3 text-start forced-colors:border",
     // It arrives moving away from the button that opened it: up from the foot and beside the
-    // rail, down under the stage's share buttons. Opened by a key, it is there at once, so the
-    // focus ring on its way on does not fade in with it.
+    // rail, down under the stage's share buttons. When its way on takes the focus with a ring
+    // (opened by a key), it is there at once, so the ring does not fade in with it.
     !byKey && (place === "stage" ? "arrive-down" : "arrive-up"),
     place === "foot" && "mb-2",
     place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",

@@ -104,3 +104,48 @@ overflowing ones, which `?sample=crowd` now keeps.
 
 **Direction changes**: D14 (above), and three within DESIGN's intent recorded beside it in the
 spec (M52; the fades, the caption and the starting card).
+
+### Handoff, round 2 (worker)
+
+Checks: typecheck clean; lint clean but for the round 2 reviewer's untracked
+`.impeccable/review/p8-states/review-opus/*.mjs` (`process`, `console` undefined), not part of
+the tree; Vitest 595 in 41 files; Playwright 92 (78 journeys + 14 loopback); perf 20/20 moves,
+none flashing; capture `p8-states-r2` against `p7-motion-r2`, 268 PNGs. Against round 1's
+`p8-states`, only `room--sample-crowd` and `-crowd-end` change (the foot's notes); the rest is
+a random invite link or room address, a usage tick and a few antialiased pixels. Evidence in
+`.impeccable/review/p8-states/r2/` (untracked), listed in its `notes.md`.
+
+- Blocking, the fade over a focused row: `scroll-fade` adds `scroll-padding-block: 20px` (the
+  16px fade, then the 2px ring at a 2px offset). Tab and Shift+Tab at both ends of the bar's
+  people, the rail and the crowded empty stage now stop 20px from the edge (0px before;
+  `r2/before`, `r2/after`). DESIGN.md says so beside the fades.
+- The foot's overflow capture: `?sample=crowd`'s screen carries the 48fps, upload and software
+  notes (with "video only") and its webcam the software note, so the foot scrolls 24px at
+  1366x768 and `-crowd-end` shows its end. At 1920x953 the people keep 387px and the foot fits
+  every note, as DESIGN.md intends; no realistic content overflows it there. The handed-over
+  note and the share-failed line contradict two live shares, so they were not used.
+- Forced colours: `.choice.starting` also takes `-webkit-text-fill-color: GrayText`.
+- Tooltips: the stage's Share screen (`StageChoice` `quiet`, passed while the stage panel is
+  open) stays shut over its notice, its name unchanged. `IconButton`, `ShareButtons` and
+  `StageChoice` refuse to open while quiet through a function binding, so both `$effect`s are
+  gone and bits-ui's 400ms timer cannot open one after the panel comes.
+- Forget (You and People): the asking Forget ignores the second click of a double-click
+  (`event.detail < 2`); "Last used" or "This device" stays and the warning sits under it, both
+  in the action's description; a failure keeps the row asking with an announced Problem line
+  ("Couldn't forget the device. Try again." / "Não foi possível esquecer o dispositivo. Tente de
+  novo.") and the focus on Forget, and if the refresh shows the device gone, the focus goes as on
+  success. You uses `holdFocus()` on success, as People does.
+- D14: the panel and the confirm come at once when what took the focus (the way on; Cancel,
+  which the confirm now focuses itself through `onOpenAutoFocus`, where bits-ui focused the
+  panel) matches `:focus-visible`. `lib/last-press.ts` is deleted; spec.md and DESIGN.md say so.
+- Owner sections whose load fails: People, Invites and Rooms show "Couldn't load this section.
+  Reload the page to try again." (`owner.loadFailed`, both locales) as a Problem line where the
+  loading mark sat; Usage does the same once its first ask fails (`OwnerUsage.failed`) instead
+  of spinning, and still asks every 15 seconds.
+- Tests: `you.spec.ts` checks Keep returns the focus to that row's Forget and "Last used" stays;
+  `people.spec.ts` has the owner forget one of Nilo's two devices (asks, Keep, Forget, the focus
+  on the Forget left); `presence.spec.ts` checks the crowd bar's `data-below`/`data-above` at
+  each end; `stage.spec.ts` checks a keyboard-opened notice runs no animation.
+- Nits: `scroll-edges.ts` observes `subtree: false`, its comment corrected; the tile caption's
+  tag shrinks at `shrink-[10000]`.
+- Carried to 11: the invite page's join with no answer read as refused.

@@ -118,6 +118,7 @@ export const en: Messages = {
       forgetLabel: (device) => `Forget ${device}`,
       add: "Add a device",
       addFailed: "Couldn’t make the link. Try again.",
+      forgetFailed: "Couldn’t forget the device. Try again.",
       linkRegionLabel: "Link for another browser",
       expiredHeading: "That link has expired",
       expiredBody: "Click Add a device for a new one.",
@@ -267,6 +268,7 @@ export const en: Messages = {
   },
   owner: {
     navLabel: "Owner page",
+    loadFailed: "Couldn’t load this section. Reload the page to try again.",
     sections: {
       people: {
         label: "People",

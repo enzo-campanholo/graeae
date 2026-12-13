@@ -91,3 +91,17 @@ async function foldBar(page: Page) {
   await page.getByRole("button", { name: "Hide the bar" }).click();
   await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
 }
+
+test("a crowded bar's people fade only at an end with more beyond it", async ({ browser, baseURL }) => {
+  const context = await newBrowser(browser, baseURL);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // The crowded sample: 19 here and 12 not here, more than the bar shows.
+  await page.goto("/r/den?sample=crowd");
+  const people = page.locator("aside .people");
+  await expect(people).toHaveAttribute("data-below", "");
+  await expect(people).not.toHaveAttribute("data-above");
+  await people.evaluate((list) => (list.scrollTop = list.scrollHeight));
+  await expect(people).toHaveAttribute("data-above", "");
+  await expect(people).not.toHaveAttribute("data-below");
+});

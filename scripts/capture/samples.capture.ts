@@ -67,9 +67,9 @@ test("the room, with pictures", async ({ page }) => {
   await expect(page.locator("aside figure")).toHaveCount(2);
   await shoot(page, "room--sample-sharing");
 
-  // A full evening: 20 here, 12 away, your two shares live. The bar's list, its foot and the
-  // rail have more than they show, and fade only at an end with more beyond it: each is shot
-  // scrolled to its top and to its bottom.
+  // A full evening: 20 here, 12 away, your two shares live with their notes. The bar's list,
+  // the rail and, at 1366x768, the foot have more than they show, and fade only at an end with
+  // more beyond it: each is shot scrolled to its top and to its bottom.
   await open(page, "/r/den", "crowd");
   await expect(stageOf(page).getByRole("figure")).toHaveCount(6);
   await shoot(page, "room--sample-crowd", { redo: scrolled("top", "aside .people", "aside .foot") });

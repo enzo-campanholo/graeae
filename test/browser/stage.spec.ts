@@ -378,6 +378,8 @@ test("while no one shares, the empty stage offers sharing as the bar does, the s
   await expect(inBar(owner).getByRole("dialog")).toHaveCount(0);
   const goOn = notice.getByRole("button", { name: "Choose what to share" });
   await expect(goOn).toBeFocused();
+  // Opened from the keyboard, it is there at once, so the ring on its way on is whole from the first frame.
+  expect(await notice.evaluate((panel) => panel.getAnimations().length)).toBe(0);
   await owner.keyboard.press("Enter");
   await expect(owner.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   const screenLive = stage.getByRole("button", { name: "Screen live" });

@@ -19,6 +19,9 @@ export class OwnerUsage {
   /** The figures as the instance last gave them; null until the first answer. */
   current = $state<UsageAnswer | null>(null);
 
+  /** Whether the latest ask went unanswered or was refused. */
+  failed = $state(false);
+
   /** The figures in gigabytes; null until the first answer. */
   get figures(): UsageFigures | null {
     const current = this.current;
@@ -48,6 +51,7 @@ export class OwnerUsage {
 
   async refresh() {
     const answer = await getJson<UsageAnswer>("/api/owner/usage").catch(() => null);
+    this.failed = !answer;
     if (answer) this.current = answer;
   }
 

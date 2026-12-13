@@ -129,6 +129,7 @@ export const ptBR: Messages = {
       forgetLabel: (device) => `Esquecer ${device}`,
       add: "Adicionar dispositivo",
       addFailed: "Não foi possível criar o link. Tente de novo.",
+      forgetFailed: "Não foi possível esquecer o dispositivo. Tente de novo.",
       linkRegionLabel: "Link para outro navegador",
       expiredHeading: "Esse link expirou",
       expiredBody: "Clique em Adicionar dispositivo para gerar um novo.",
@@ -285,6 +286,7 @@ export const ptBR: Messages = {
   },
   owner: {
     navLabel: "Página do dono",
+    loadFailed: "Não foi possível carregar esta seção. Recarregue a página para tentar de novo.",
     sections: {
       people: {
         label: "Pessoas",

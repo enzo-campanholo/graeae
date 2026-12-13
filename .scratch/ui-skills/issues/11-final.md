@@ -31,3 +31,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 07
 
 - Motion is checked only as paused frames in headless Chromium: check real playback at 60 and 144Hz, Firefox, Safari, and Windows's own "Animation effects" setting (reduced motion).
+
+### Carried from 08
+
+- The invite page treats a join with no answer as refused (`Invite.svelte:39-41`: a dropped connection, caught as `null`, becomes `{ state: "refused" }`). A member on a flaky connection then sees "Nothing here", as for a used or expired invite, and may ask for a new one when pressing Join again would have worked. Tell the two apart and offer Join again when nothing answered.

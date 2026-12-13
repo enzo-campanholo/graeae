@@ -260,20 +260,32 @@ and word, one eye colour that means watching.
   else moved; each motion, plain and reduced, is in the phase's frame strips
   (`.impeccable/review/p7-motion/*.png`, listed in its `notes.md`, untracked).
 - D14 (08): a panel that takes the focus as it opens (the owner page's confirms, the screen
-  notice and the hand-over offer) is there at once when a key opened it, and only the dim
-  fades; under a pointer it arrives as before. Amends DESIGN.md's Arrival Rule.
+  notice and the hand-over offer) is there at once when what takes the focus shows a ring (a
+  key opened it), and only the dim fades; under a pointer it arrives as before. Amends
+  DESIGN.md's Arrival Rule.
   **Made in 08** (carried from 07, Sol's suggestion). Why: the first focus ring faded in with
   the panel (past 60% within about 30ms), so for the one user who needs it, it began faint.
-  Which press opened it is read from the latest `keydown` or `pointerdown` (`lib/last-press.ts`).
+  Read from whether what took the focus (Cancel in a confirm, the way on in the panel) matches
+  `:focus-visible` once it has it, in the frame the panel opens (round 2; round 1 read the
+  latest `keydown` or `pointerdown`).
   Captures disable animations, so they show no difference.
 - M52 (08, within DESIGN's intent, recorded here as it changes a described behaviour): Forget on
-  any device, not only this one, asks first in its row (Keep, and Forget in the stop tint, over
-  "Using it again takes a new invite."), on You and in the owner's People inspector.
+  any device, not only this one, asks first in its row (Keep, and Forget in the stop tint, with
+  "Using it again takes a new invite." under "Last used" or "This device", which stay), on You
+  and in the owner's People inspector. The second press of a double-click is not an answer; if
+  forgetting fails, the row keeps asking with a Problem line under it ("Couldn't forget the
+  device. Try again."), heard as it appears, and its Forget keeps the focus (round 2).
 - 08, also within DESIGN's intent: the bar's people, its foot, the rail and the empty stage fade
   only at an edge with more beyond it (the people faded at the bottom always and never at the
   top); a stage tile's caption keeps its kind and truncates the name instead; under forced
   colours a starting empty-stage card turns GrayText. DESIGN.md says each. Compare
-  `room--sample-crowd*` (new) and `room--*` in `p8-states` against `p7-motion-r2`.
+  `room--sample-crowd*` (new) and `room--*` in `p8-states` against `p7-motion-r2`. Round 2: a
+  keyboard Tab or Shift+Tab scrolls a control 20px clear of a fading edge (`scroll-padding`);
+  an owner section whose data does not load says "Couldn't load this section. Reload the page
+  to try again." as a Problem line where it would be, rather than staying blank or spinning;
+  the stage's Share screen tooltip stays shut while its notice is open. Compare
+  `room--sample-crowd*` in `p8-states-r2` (the foot now holds its shares' notes and scrolls at
+  1366x768) against `p8-states`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

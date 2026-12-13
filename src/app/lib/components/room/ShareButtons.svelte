@@ -46,9 +46,6 @@
   // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
   const keyed = $derived(labels.keyed && keyShortcuts.on);
   let screenTip = $state(false);
-  $effect(() => {
-    if (asking) screenTip = false;
-  });
 
   // Live, a share button states what is live rather than offering an action: no fill, muted,
   // and not dimmed as an action that is off (or starting) is, so the button still on offer is
@@ -91,7 +88,7 @@
   <div class="flex flex-wrap gap-1.5">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
-    <Tooltip.Root bind:open={screenTip} disabled={asking}>
+    <Tooltip.Root bind:open={() => screenTip, (value) => (screenTip = value && !asking)} disabled={asking}>
       <Tooltip.Trigger id="share-screen">
         {#snippet child({ props })}
           <Button

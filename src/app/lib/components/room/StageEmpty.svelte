@@ -120,6 +120,7 @@
           key={labels.keyed && keyShortcuts.on ? "S" : undefined}
           disabled={!labels.keyed}
           starting={sharing.screenStarting}
+          quiet={!!panel}
           onclick={onscreen}
         />
         <StageChoice

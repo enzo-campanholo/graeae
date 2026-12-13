@@ -2,14 +2,14 @@
   // The owner page's confirm: a modal with a title, what the action means, and Cancel
   // beside the action's own button, with no countdown and no undo. Cancel holds the focus
   // when it opens, so Enter alone never confirms. It comes in as the overlay's panel does
-  // (the dim fades, the panel grows from 98.5%) and goes at once. Opened by a key, the panel is
-  // there at once and only the dim fades, so the focus ring on Cancel does not fade in with it.
+  // (the dim fades, the panel grows from 98.5%) and goes at once. When Cancel takes the focus
+  // with a ring (a key opened it), the panel is there at once and only the dim fades, so the
+  // ring does not fade in with it.
   import type { Snippet } from "svelte";
   import { AlertDialog } from "bits-ui";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t, type Part } from "$lib/i18n/index.svelte.js";
-  import { pressedByKey } from "$lib/last-press.js";
 
   let {
     open = $bindable(false),
@@ -33,14 +33,28 @@
     children: Snippet;
   } = $props();
 
-  // Read as it opens, from the press that opened it.
-  const byKey = $derived(open && pressedByKey());
+  let content = $state<HTMLElement | null>(null);
+  // Whether Cancel shows a focus ring once it has the focus, as it does when a key opened the
+  // confirm; read in the same frame, so the panel comes at once with the ring already whole.
+  let byKey = $state(false);
+
+  // Cancel takes the focus as the confirm opens, rather than the panel itself.
+  function arrive(event: Event) {
+    const cancel = content?.querySelector<HTMLElement>("[data-cancel]");
+    byKey = false;
+    if (!cancel) return;
+    event.preventDefault();
+    cancel.focus({ preventScroll: true });
+    byKey = cancel.matches(":focus-visible");
+  }
 </script>
 
 <AlertDialog.Root bind:open>
   <AlertDialog.Portal>
     <AlertDialog.Overlay class="bg-letterbox/60 data-[state=open]:arrive-fade fixed inset-0 z-50" />
     <AlertDialog.Content
+      bind:ref={content}
+      onOpenAutoFocus={arrive}
       class="bg-raised fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none forced-colors:border {byKey
         ? ''
         : 'data-[state=open]:arrive-grow'}"
@@ -56,7 +70,7 @@
       <div class="flex min-w-0 justify-end gap-1.5">
         <AlertDialog.Cancel>
           {#snippet child({ props })}
-            <Button {...props} variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
+            <Button {...props} data-cancel variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
           {/snippet}
         </AlertDialog.Cancel>
         {#if destructive}

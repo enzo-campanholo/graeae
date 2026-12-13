@@ -18,13 +18,13 @@ export const scrollEdges: Attachment<HTMLElement> = (element) => {
     sizes.observe(element);
     for (const child of element.children) sizes.observe(child);
   };
-  // A row added or taken inside a child that keeps its size (a share's note, someone arriving)
-  // shows as a resize of that child; a child added or taken is observed anew.
+  // Only its own children come and go here: a row added or taken deeper in (a share's note,
+  // someone arriving in a section) changes the size of the child it is in, which `sizes` sees.
   const rows = new MutationObserver(() => {
     watch();
     mark();
   });
-  rows.observe(element, { childList: true, subtree: true });
+  rows.observe(element, { childList: true, subtree: false });
   watch();
   mark();
   element.addEventListener("scroll", mark, { passive: true });

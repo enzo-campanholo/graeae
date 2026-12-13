@@ -84,6 +84,8 @@ export interface Messages {
       forgetLabel: (device: string) => string;
       add: string;
       addFailed: string;
+      /** Under a device still asking, when forgetting it failed. */
+      forgetFailed: string;
       linkRegionLabel: string;
       expiredHeading: string;
       expiredBody: string;
@@ -228,6 +230,8 @@ export interface Messages {
   };
   owner: {
     navLabel: string;
+    /** In place of a section whose data did not load. */
+    loadFailed: string;
     sections: {
       people: { label: string; description: string };
       invites: { label: string; description: string };

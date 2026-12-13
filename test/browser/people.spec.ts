@@ -4,7 +4,7 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 // The owner page's People section, with a second browser removed while it is present
 // and sharing, and its share leaving the stage of the owner watching it.
 // It needs the owner's two rooms, so it runs in the "several rooms" project after
-// rooms.spec.ts (see playwright.config.ts). Its member is Jo, whom no other journey uses.
+// rooms.spec.ts (see playwright.config.ts). Its members are Jo and Nilo, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
@@ -269,4 +269,45 @@ test("a 40-character unbroken name gives way to its row's trailing words, in the
   const tick = admin.getByRole("complementary").locator("label").filter({ hasText: longName });
   await expect(tick).toBeVisible();
   await wholeInside(tick, tick.getByText("here", { exact: true }));
+});
+
+test("the owner forgets one of a member's two devices, asked first in its row", async ({ browser, baseURL }) => {
+  const ownerContext = await newBrowser(browser, baseURL);
+  const admin = await ownerContext.newPage();
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
+
+  // Nilo, whom no other journey uses, joins on one browser and adds a second with a device link.
+  const { rooms } = (await (await ownerContext.request.get("/api/owner/people")).json()) as { rooms: { address: string }[] };
+  const made = await ownerContext.request.post("/api/owner/invites", { data: { name: "Nilo", rooms: [rooms[0]!.address] } });
+  const { invite } = (await made.json()) as { invite: { code: string } };
+  const phone = await newBrowser(browser, baseURL);
+  expect((await phone.request.post(`/api/invites/${invite.code}`, { data: {} })).ok()).toBe(true);
+  const deviceLink = (await (await phone.request.post("/api/me/devices", { data: {} })).json()) as { invite: { code: string } };
+  const laptop = await newBrowser(browser, baseURL);
+  expect((await laptop.request.post(`/api/invites/${deviceLink.invite.code}`, { data: {} })).ok()).toBe(true);
+
+  await admin.goto("/owner/people");
+  await admin.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Nilo\b/ }).click();
+  const devices = admin.getByRole("complementary", { name: "Nilo" }).getByRole("region", { name: "Devices" }).getByRole("listitem");
+  await expect(devices).toHaveCount(2);
+
+  // Forget asks first, in the row, with Keep holding the focus and when it was last used still shown.
+  const row = devices.nth(1);
+  const forget = row.getByRole("button", { name: /^Forget / });
+  await forget.click();
+  const keep = row.getByRole("button", { name: "Keep" });
+  await expect(keep).toBeFocused();
+  await expect(row).toContainText("Last used");
+  await expect(forget).toHaveAccessibleDescription(/^Last used .+ Using it again takes a new invite\.$/);
+  // Keep puts the row back, with the focus on its Forget.
+  await keep.click();
+  await expect(keep).toHaveCount(0);
+  await expect(forget).toBeFocused();
+  // Asked again and answered, the row goes and the focus moves to the Forget left.
+  await forget.click();
+  await expect(keep).toBeFocused();
+  await forget.click();
+  await expect(devices).toHaveCount(1);
+  await expect(devices.first().getByRole("button", { name: /^Forget / })).toBeFocused();
 });

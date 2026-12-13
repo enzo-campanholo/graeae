@@ -440,8 +440,10 @@
     !!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up" && others.length === 0,
   );
   const askOnStage = $derived(pressedOn === "stage" && stageOffers);
-  // A panel open in the bar or beside the rail, over the share buttons.
-  const askInBar = $derived(!askOnStage && ((notice && !!client) || offer !== null));
+  // Whether a press of a share button is asking first, and where: over the share buttons in the
+  // bar or beside the rail, whose tooltips then stay shut, or on the empty stage.
+  const asking = $derived((notice && !!client) || offer !== null);
+  const askInBar = $derived(!askOnStage && asking);
 </script>
 
 {#if !refused}<PageTitle title={name ? t().common.pageTitle(name) : "graeae"} />{/if}
@@ -561,7 +563,7 @@
 
         {#snippet foot()}
           {#each room?.mine ?? [] as share (share.kind)}
-            <OwnShare kind={share.kind} watchers={share.watchers}>
+            <OwnShare kind={share.kind} watchers={share.watchers} notes={share.notes}>
               <SampleScene scene={share.scene} />
             </OwnShare>
           {/each}
@@ -614,7 +616,7 @@
             onwatch={(share) => toggle(share.member, share.kind)}
             onscreen={() => shareScreen("stage")}
             onwebcam={() => shareWebcam("stage")}
-            panel={askOnStage ? askFirstOnStage : undefined} />{:else}<Loading />{/if}
+            panel={askOnStage && asking ? askFirstOnStage : undefined} />{:else}<Loading />{/if}
       {/snippet}
     </Stage>
   </div>

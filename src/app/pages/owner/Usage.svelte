@@ -21,7 +21,7 @@
 
   const current = $derived(usage.current);
   const figures = $derived(usage.figures);
-  holdUntil(() => figures !== null);
+  holdUntil(() => figures !== null || usage.failed);
 
   const fraction = (value: number) => (figures && figures.budget > 0 ? Math.min(value / figures.budget, 1) : 1);
   const usedShare = $derived(figures ? fraction(figures.used) : 0);
@@ -128,7 +128,9 @@
   </div>
 {/snippet}
 
-{#if !current || !figures}
+{#if (!current || !figures) && usage.failed}
+  <div class="col-span-full grid h-40 place-items-center"><Problem live="alert" text={t().owner.loadFailed} /></div>
+{:else if !current || !figures}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else}
   <p class="sr-only" role="status">{said.text}</p>
