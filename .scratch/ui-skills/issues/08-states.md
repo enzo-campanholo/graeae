@@ -30,5 +30,6 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 
 ### Carried from 07
 
-- A mouse click on the You menu's button makes Chromium draw the focus outline around the open menu (pointer focus showing a ring). (Phase 07 worker.)
+- ~~A mouse click on the You menu's button draws the focus outline around the open menu.~~ Done in 07 round 2 (`outline-none` on the panel).
 - The "Share screen" tooltip can cover the screen notice's Cancel button. (Phase 07 worker.)
+- When a confirm or the foot panel opens from the keyboard, its first focus ring fades in with the panel (it passes 60% within about 30ms; kept from before 07). Sol suggests showing the panel at once for a keyboard open and animating only the backdrop. (Sol, 07 round 2.)

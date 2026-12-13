@@ -111,3 +111,9 @@ The worker wrote every round 2 change and then stopped on an API rate limit befo
 - Nits: the theme hold runs on an OS scheme change only when the choice is "system"; the two confirms snapshot what they asked in `$state.raw` from `$effect.pre`, not a side effect in `$derived.by`.
 
 Gate: typecheck and lint clean; Vitest 595 in 41 files; Playwright 90; perf ok, no flashes; capture `p7-motion-r2` against `p6-ui-r4`, 252 shots; strips regenerated in `.impeccable/review/p7-motion/` (round 1's in `r1/`).
+
+### Reviews, round 2
+
+- Design: Opus (standing in for Neon) approve; Sol approve. Both agree with D13.
+- Code: Opus approve, two nits. The old reduced-motion swap was still in design.json's `ds-eye`/`ds-tile` specimens; the orchestrator changed them to the custom properties. The meter's leading end is a little squarer than a half-circle, because the clip reaches 1px past the 4px track. That is accepted: it isn't visible at normal size, and the half-pixel gap it fixes was.
+- Sol's should, that a panel's first focus ring fades in with the panel, is carried to 08.
