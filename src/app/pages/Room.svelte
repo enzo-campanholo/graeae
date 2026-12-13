@@ -3,7 +3,7 @@
   // and what is live come over the tab's socket; your own shares sit at the bar's foot.
   // A share's icon on its sharer's row puts it on this tab's stage or takes it off.
   import { tick, untrack } from "svelte";
-  import { sample, SampleScene } from "$sample";
+  import { sample, SampleScene, variants } from "$sample";
   import type { Scene } from "../sample/types.ts";
   import BarHeader from "$lib/components/room/BarHeader.svelte";
   import BudgetStrip from "$lib/components/room/BudgetStrip.svelte";
@@ -46,6 +46,10 @@
   let { params }: { params: Params } = $props();
 
   const room = sample?.room ?? null;
+  // Phase 10's variants of the bar's foot and the empty stage, under `?sample=<state>:<variant>`
+  // only (`src/app/sample/variants/`); the real ones everywhere else.
+  const BarHere = variants.Bar ?? Bar;
+  const StageEmptyHere = variants.StageEmpty ?? StageEmpty;
 
   // The tab's one connection to the room, for as long as the page is mounted. Leaving the
   // page closes it once the next page swaps in, at most 300ms later (see
@@ -502,7 +506,7 @@
         {/snippet}
       </Rail>
     {:else}
-      <Bar>
+      <BarHere>
         {#snippet header()}
           <BarHeader
             {name}
@@ -598,7 +602,7 @@
           {#if !askOnStage}{@render askFirst("foot")}{/if}
           <ShareButtons {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}
-      </Bar>
+      </BarHere>
     {/if}
 
     <Stage
@@ -613,7 +617,7 @@
       {/each}
       {#snippet empty()}
         <!-- Until the room is known, the stage says only that it is loading. -->
-        {#if room || view}<StageEmpty
+        {#if room || view}<StageEmptyHere
             shares={others}
             {yoursLive}
             sharing={shareButtons}

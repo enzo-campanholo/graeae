@@ -29,3 +29,46 @@ Both reviewers ranked the first two. The third is Neon's; Sol dropped it only be
 Protected (both reviewers): the watched stage, its tiles, the focus strip and the tile pill; the bar's people list and watch controls; the owner overlay's shell and Usage meter.
 
 Process: build every set's variants as `?sample=` fixtures (the real page's chrome and data, three per set; the current design is not one of them but is the baseline they are judged against), capture them at 1920x953 and 1366x768 in both themes, plus the narrow and zoomed widths phase 09 made work (320 and 683x384) where the piece shows there, and report. The reviewers then pick one per set, or keep the current design where no variant beats it. You then promote each winner into the real component, delete the fixtures, and run the full gate. Capture label for the variants: `p10-variants`; for the promoted result: `p10-variants-final`, against `p9-viewport-r3`.
+
+### Worker: variants built (first half; nothing promoted)
+
+Three variants per piece, each a `?sample=<state>:<name>` fixture over the real page's chrome and the sample's data. Without `:<name>`, a sample is the current design. The shots are in `.impeccable/review/p10-variants/variants/<set>/` (untracked): each set has an `index.md` (name, axis position, trade-off, file names) and `compare/` side-by-sides of the four designs. `shots.spec.ts` and `shots.config.ts` beside them retake the shots against the fake-media build: `bash scripts/shell.sh 'pnpm exec playwright test -c .impeccable/review/p10-variants/shots.config.ts'`.
+
+- **choices** (`/r/den?sample=none:…`, and `quiet:…` alone): `person` (one card per sharer with a button per share), `rows` (one raised panel of 40px rows, "Watch everything" its last row), `frames` (unlit 16:9 letterbox frames with the tile's caption).
+- **rooms** (`/?sample=many-rooms:…`, `long-rooms:…`, `default:…`): `paired` (live count as a tag on the name's line), `sheet` (one raised panel with 1px rules), `active-first` (rooms with anyone or anything live first, empty ones as compact lines below).
+- **foot** (`/r/den?sample=default:…` one share, `sharing:…`, `notes:…`, `crowd:…`): `compact` (status rows with a 64px thumbnail), `contained` (one raised unit per share, stepping down to a 128px thumbnail on a short bar), `one-slot` (one preview with a Screen/Webcam switch, stepping down likewise). In all three, the share buttons offer only the kinds not live, so "Screen live" and "Webcam live" are gone.
+
+The seam:
+- `$sample` exports `variants`, which is `{}` in `none.ts` and without `:<name>`.
+- `Room.svelte` draws `variants.Bar ?? Bar` and `variants.StageEmpty ?? StageEmpty`.
+- `Rooms.svelte` has one `{:else if variants.RoomsList}` branch.
+
+The current design renders the same as before: `room--sample-none`, `-sharing`, `-crowd`, `rooms--sample` and `-long` match `p9-viewport-r3` pixel for pixel at both sizes and in both themes (`.impeccable/review/p10-variants/same/`).
+
+New sample states:
+- `quiet`: nobody else sharing, nothing of yours live.
+- `notes`: `sharing` with every note.
+- `many-rooms`: six rooms.
+
+The variants' own strings ("Your shares" and "with notes", en and pt-BR) are in `src/app/sample/variants/copy.ts`. They move into i18n with a winner.
+
+On promotion:
+- The winners are built into the real components.
+- `src/app/sample/variants/`, the seam in `Room.svelte` and `Rooms.svelte`, `variants` in `types.ts` and `none.ts`, and `copy.ts` all go.
+- Any sample state the captures do not need goes too.
+
+Fixed while looking:
+- Compact and Contained were blank at first: a `bind:ref` started as undefined against a prop with a fallback.
+- Contained's unbroken watcher overflowed its unit.
+- One-slot had no step-down at 683x384, so it hid the people.
+- One-slot's quiet note was drawn in fg body text.
+- Frames' caption was off its baseline.
+
+Not checked:
+- Hover states (only one stays in a still).
+- Screen-reader output.
+- 200% zoom.
+
+Shots are with reduced motion on, so Duda's reconnecting avatar is still.
+
+Gate: `pnpm typecheck && pnpm lint && pnpm test` passes (Vitest 595 in 41 files, Playwright 103 journeys and loopback).

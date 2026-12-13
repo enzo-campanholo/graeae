@@ -6,18 +6,24 @@
 
 import SampleScene from "./SampleScene.svelte";
 import type { Sample, SampleModule, SampleShare } from "./types.ts";
+import { VARIANTS } from "./variants/index.ts";
 
 export { SampleScene };
 
 const DAY = 86_400_000;
 
-const variant = new URLSearchParams(window.location.search).get("sample");
+// `?sample=<state>:<variant>` draws one of phase 10's variants in place of the real piece
+// (`./variants/`), over the sample `<state>` (any name the states below do not know, such as
+// `default`, is the plain room).
+const [variant = null, design = null] = new URLSearchParams(window.location.search).get("sample")?.split(":") ?? [];
+
+export const variants: SampleModule["variants"] = (design && VARIANTS[design]) || {};
 // `?sample=mixed` is the busy room with some shares not watched, so a row holds a watched icon beside one that is not.
 const isBusy = variant === "busy" || variant === "mixed";
 const MIXED_OFF = new Set(["bia-webcam", "duda-screen"]);
 // `?sample=sharing` is the plain room with your screen and webcam both live, one of their
 // watchers a 40-character name with no space in it, here with the others.
-const isSharing = variant === "sharing";
+const isSharing = variant === "sharing" || variant === "notes";
 const UNBROKEN = "AlexandrinaVasconcelosCavalcantiNogueira";
 
 const stage: SampleShare[] = [
@@ -122,7 +128,18 @@ function build(): Sample {
                 live: 1,
               },
             ]
-          : [
+          : variant === "many-rooms"
+            ? // `?sample=many-rooms`: a friend group's six rooms, oldest first, two of them
+              // quiet and one with someone in it and nothing live (phase 10's variants of the rows).
+              [
+                { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
+                { address: "games", name: "Game night", present: [], live: 0 },
+                { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
+                { address: "movies", name: "Movie club", present: ["Malu"], live: 0 },
+                { address: "study", name: "Study hall", present: ["Fê", "Gabi", "Hugo", "Iara", "João", "Kaká", "Lia"], live: 2 },
+                { address: "quiet", name: "Quiet room", present: [], live: 0 },
+              ]
+            : [
               { address: "den", name: "The den", present: ["Bia", "Caio", "Duda"], live: 4 },
               { address: "late", name: "Late shift", present: ["Edu"], live: 1 },
               { address: "quiet", name: "Quiet room", present: [], live: 0 },
@@ -177,5 +194,39 @@ function crowd(base: Sample): Sample {
   };
 }
 
+// `?sample=quiet`: the den with no one else sharing and nothing of yours live, so the empty
+// stage offers sharing (phase 10's variants of its choices).
+function quiet(base: Sample): Sample {
+  return {
+    ...base,
+    room: {
+      ...base.room,
+      people: base.room.people.map((person) => ({ ...person, followed: false, reconnecting: false, screen: null, webcam: null })),
+      mine: [],
+      stage: [],
+      picked: null,
+    },
+  };
+}
+
+// `?sample=notes`: `sharing`, with every note each share can carry (phase 10's variants of
+// the bar's foot): 48 fps and the upload on the screen, which has no sound, and software on
+// the webcam.
+function noted(base: Sample): Sample {
+  const notes = {
+    screen: { at48: true, software: false, upload: "720p" as const },
+    webcam: { at48: false, software: true, upload: null },
+  };
+  return { ...base, room: { ...base.room, mine: base.room.mine.map((share) => ({ ...share, notes: notes[share.kind] })) } };
+}
+
 export const sample: SampleModule["sample"] =
-  variant === null ? null : variant === "crowd" ? crowd(build()) : build();
+  variant === null
+    ? null
+    : variant === "crowd"
+      ? crowd(build())
+      : variant === "quiet"
+        ? quiet(build())
+        : variant === "notes"
+          ? noted(build())
+          : build();

@@ -2,8 +2,11 @@
 // the fake-media build, so a page can be checked against its design before the real
 // data reaches it.
 
-import type { Component } from "svelte";
+import type { Component, ComponentProps } from "svelte";
+import type Bar from "../lib/components/room/Bar.svelte";
+import type StageEmpty from "../lib/components/room/StageEmpty.svelte";
 import type { MeAnswer } from "../../shared/api.ts";
+import type { ListedRoom } from "../../shared/socket/list.ts";
 import type { SharerNotes } from "../lib/media/sending.ts";
 import type { Shortcut } from "../lib/room-client.svelte.ts";
 import type { ShareKind } from "../lib/share.ts";
@@ -48,8 +51,24 @@ export interface Sample {
   owner: { used: number; budget: number };
 }
 
+/**
+ * Phase 10's variants (throwaway, `.scratch/ui-skills/issues/10-variants.md`): a piece drawn
+ * another way in place of the real one, chosen by the second half of `?sample=<state>:<variant>`.
+ * Each takes the props of what it stands in for. Empty in every other load, and in a
+ * production build, so the real page draws as it always does.
+ */
+export interface Variants {
+  /** The empty stage, in place of `StageEmpty`. */
+  StageEmpty?: Component<ComponentProps<typeof StageEmpty>>;
+  /** The bar, in place of `Bar`: the same header and people, its own foot. */
+  Bar?: Component<ComponentProps<typeof Bar>>;
+  /** The list of rooms' rows, in place of the list's `<ul>`. */
+  RoomsList?: Component<{ rooms: ListedRoom[] }>;
+}
+
 export interface SampleModule {
   /** The sample for this page load, or null when the address has no `?sample`. */
   sample: Sample | null;
   SampleScene: Component<{ scene: Scene }>;
+  variants: Variants;
 }

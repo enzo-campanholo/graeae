@@ -2,7 +2,7 @@
   // The list of rooms, at the root address for a member with more than one (or none,
   // which it says): who is present in each, kept live over the list's own connection.
   // Looking does not make you present anywhere, and how many shares are live in each.
-  import { sample } from "$sample";
+  import { sample, variants } from "$sample";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import PlainPage from "$lib/components/plain/PlainPage.svelte";
   import { ListClient } from "$lib/list-client.svelte.js";
@@ -52,6 +52,9 @@
         <h2 class="font-medium">{t().rooms.emptyTitle}</h2>
         <p class="text-muted-foreground max-w-lg text-pretty">{t().rooms.emptyBody}</p>
       </div>
+    {:else if variants.RoomsList && rooms}
+      <!-- Phase 10's variants of the rows, under `?sample=<state>:<variant>` only. -->
+      <variants.RoomsList {rooms} />
     {:else}
       <ul class="-mx-3 grid gap-0.5">
         {#if rooms === null}
