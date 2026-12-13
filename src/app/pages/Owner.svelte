@@ -75,7 +75,7 @@
 {:else if !owner}
   <NothingHere />
 {:else}
-  <div class="flex h-full py-2 pr-2">
+  <div class="flex h-full py-2 pe-2">
     <aside class="flex w-owner-nav shrink-0 flex-col px-2">
       <!-- As the room's bar: a row for tools, then the page's name under it at the headline
            step. No house: closing goes back to the page under it. Not a heading: each
@@ -114,17 +114,22 @@
       </a>
     </aside>
 
-    <main class="bg-stage min-w-0 flex-1 overflow-y-auto rounded-xl">
+    <!-- The close button sits in a band the height of the bar's tools, which the content starts
+         under, so the section's name is on the line "Owner" is on, and nothing scrolls into
+         view under the button (`scroll-pt-header`). -->
+    <main class="bg-stage min-w-0 flex-1 scroll-pt-header overflow-y-auto overscroll-contain rounded-xl">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
-        <div class="pt-2.5 pr-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
+        <div class="pt-2.5 pe-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
-      <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
+      <div class="mx-auto max-w-owner px-10 pt-header pb-16">
         <Swap key={section} value={section} onshow={(key) => (shown = key)}>
           {#snippet children(key)}
-            <div class="grid gap-8">
+            <div class="grid gap-6">
               <div class="grid gap-1">
                 <h1 class="text-xl font-medium">{t().owner.sections[key].label}</h1>
-                <p class="text-muted-foreground max-w-[35rem] text-balance">{t().owner.sections[key].description}</p>
+                <!-- Two lines are kept for the intro, which a longer one (pt-BR People) takes,
+                     so the list and its inspector start on one line in every section. -->
+                <p class="text-muted-foreground min-h-[2lh] max-w-[35rem] text-balance">{t().owner.sections[key].description}</p>
               </div>
               {#if key === "people" && !sample}<People />{/if}
               {#if key === "invites" && !sample}<Invites />{/if}

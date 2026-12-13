@@ -54,7 +54,7 @@
   {#if !compact}
     <input
       type="range"
-      class={["volume mr-1.5 ml-0.5", { muted }]}
+      class={["volume ms-0.5 me-1.5", { muted }]}
       min="0"
       max="100"
       step="5"

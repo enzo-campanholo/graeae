@@ -226,7 +226,7 @@
       <button
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-left font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -242,7 +242,7 @@
             <button
               type="button"
               class={[
-                "flex h-row w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 on ? "bg-raised" : "hover:bg-raised",
               ]}
               aria-current={on ? "true" : undefined}
@@ -354,7 +354,7 @@
                     disabled={entry.owner || granting === entry.id || removing}
                   />
                   <span class="truncate font-medium"><bdi>{entry.name}</bdi></span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
+                  {#if entry.present.includes(room.address)}<span class="text-dim ms-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}

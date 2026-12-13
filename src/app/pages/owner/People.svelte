@@ -241,7 +241,7 @@
             <button
               type="button"
               class={[
-                "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 chosen ? "bg-raised" : "hover:bg-raised",
               ]}
               aria-current={chosen ? "true" : undefined}
@@ -249,7 +249,7 @@
             >
               <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
               <span class="min-w-0 flex-1 truncate font-medium">
-                <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ml-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
+                <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ms-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
               </span>
               <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
             </button>
@@ -309,7 +309,7 @@
                     disabled={entry.owner || granting === room.address || removing}
                   />
                   <span class="truncate font-medium"><bdi>{room.name}</bdi></span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ml-auto text-xs">{t().owner.people.hereTag}</span>{/if}
+                  {#if entry.present.includes(room.address)}<span class="text-dim ms-auto text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}
@@ -327,7 +327,7 @@
                 {@const asking = device.current && confirmingThis}
                 <li
                   class={[
-                    "flex min-h-item-row items-center gap-3 rounded-md py-1.5 pr-1 pl-2 transition-colors duration-150",
+                    "flex min-h-item-row items-center gap-3 rounded-md py-1.5 ps-2 pe-1 transition-colors duration-150",
                     // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
                     asking ? "" : "hover:bg-raised-2",
                   ]}

@@ -12,8 +12,8 @@
 
 <div
   class={[
-    "strip bg-warn/8 flex min-h-control shrink-0 items-center gap-2 rounded-lg py-1 pl-3 text-xs",
-    owner ? "pr-1" : "pr-3",
+    "strip bg-warn/8 flex min-h-control shrink-0 items-center gap-2 rounded-lg py-1 ps-3 text-xs",
+    owner ? "pe-1" : "pe-3",
   ]}
 >
   <CircleAlert class="text-warn size-icon-sm shrink-0" aria-hidden="true" />

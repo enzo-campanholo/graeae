@@ -53,9 +53,9 @@
   aria-labelledby={id}
   tabindex="-1"
   class={[
-    "panel bg-raised grid gap-3 rounded-lg p-3 text-left",
+    "panel bg-raised grid gap-3 rounded-lg p-3 text-start",
     place === "foot" && "mb-2",
-    place === "rail" && "floating absolute bottom-1 left-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",
+    place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",
     // Under the stage's share buttons, without moving them.
     place === "stage" && "floating absolute top-[calc(100%+12px)] left-1/2 z-20 w-[calc(var(--bar)-1rem)] -translate-x-1/2",
   ]}

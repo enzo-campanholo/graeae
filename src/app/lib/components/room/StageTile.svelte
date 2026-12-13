@@ -104,13 +104,13 @@
         onclick={onfocus}
       ></button>
     {/if}
-    <div class={["controls bg-raised/90 absolute flex gap-0.5 rounded-md p-0.5", place === "strip" ? "top-1 right-1" : "top-2 right-2"]}>
+    <div class={["controls bg-raised/90 absolute flex gap-0.5 rounded-md p-0.5", place === "strip" ? "top-1 inset-e-1" : "top-2 inset-e-2"]}>
       {#if audio}
-        <div class={{ "mr-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+        <div class={{ "me-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
       {/if}
       <!-- Too small to choose from in the strip: focus the share to choose. -->
       {#if quality && place !== "strip"}
-        <div class="mr-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
+        <div class="me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
         <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onfocus}><LayoutPanelTop /></IconButton>

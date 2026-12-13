@@ -63,7 +63,7 @@
         </div>
         {#if strip && count > 1}
           <!-- Overflowing, the strip scrolls under a soft fade at each end, as the bar's people do. -->
-          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto px-4" aria-label={t().room.stage.otherShares}>
+          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain px-4" aria-label={t().room.stage.otherShares}>
             {@render strip()}
           </ul>
         {/if}

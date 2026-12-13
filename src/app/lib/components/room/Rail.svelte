@@ -39,7 +39,8 @@
   <div class="grid h-header place-items-center">
     <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
   </div>
-  <ul class="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3">
+  <!-- As in the bar, the people scroll under a 16px fade, which the padding lets the last one clear. -->
+  <ul class="people flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overscroll-contain pt-3 pb-4">
     {#each people as person (person.id)}
       <li>
         <Tooltip.Root>
@@ -76,3 +77,9 @@
   </ul>
   {@render foot?.()}
 </aside>
+
+<style>
+  .people {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  }
+</style>

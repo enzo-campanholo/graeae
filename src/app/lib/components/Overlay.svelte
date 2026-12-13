@@ -91,7 +91,7 @@
     class={[
       "shadow-lift relative w-full rounded-xl outline-none",
       shown && "panel-in",
-      size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden" : "bg-stage max-w-you-panel max-h-full overflow-y-auto",
+      size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden" : "bg-stage max-w-you-panel max-h-full overflow-y-auto overscroll-contain",
     ]}
   >
     {@render children(() => (shown = true))}

@@ -138,13 +138,13 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["projected absolute inset-y-0 transition-[left,width] duration-300", runsOut ? "text-warn" : "text-soft"]}
-              style:left="calc({usedShare * 100}% + 2px)"
+              class={["projected absolute inset-y-0 transition-[inset-inline-start,width] duration-300", runsOut ? "text-warn" : "text-soft"]}
+              style:inset-inline-start="calc({usedShare * 100}% + 2px)"
               style:width="max(0px, calc({(projectedShare - usedShare) * 100}% - 2px))"
             ></div>
             <div
               class={[
-                "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
+                "absolute inset-y-0 inset-s-0 rounded-full transition-[width] duration-300",
                 { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level],
               ]}
               style:width="{usedShare * 100}%"
@@ -153,7 +153,7 @@
           <!-- Today, as far along the track as the month is gone: a fill short of it is a budget that lasts. -->
           <span
             class="bg-fg absolute -top-1.5 h-4 w-0.5 rounded-full"
-            style:left="calc({month.gone * 100}% - 1px)"
+            style:inset-inline-start="calc({month.gone * 100}% - 1px)"
             aria-hidden="true"
           ></span>
         </div>
@@ -198,25 +198,27 @@
               value={budgetShown}
               aria-invalid={budgetProblem === "invalid" ? true : undefined}
               aria-describedby="usage-budget-cost"
-              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-28 [appearance:textfield] text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-28 [appearance:textfield] text-end tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 budgetDraft = event.currentTarget.value;
                 budgetProblem = null;
               }}
             />
             <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={budgetDraft === null || budgetSaving}>{t().common.save}</Button>
-            <!-- The dollar equivalent of what is typed, beside it. -->
-            <p id="usage-budget-cost" class="text-soft ml-3 text-xs tabular-nums" aria-live="polite">
-              {#if budgetTyped === null}
-                &nbsp;
-              {:else}
-                {@const cost = budgetCost(budgetTyped)}
-                {t().owner.usage.costPerMonth(cost === 0, dollars(cost))}
-              {/if}
-            </p>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
+          <!-- The dollar equivalent of what is typed, first under the field, as the reset day's
+               next reset is under its own: beside the field, a longer sum or pt-BR's wording
+               ran out of room and broke the line in two. -->
+          <p id="usage-budget-cost" class="text-soft text-pretty tabular-nums" aria-live="polite">
+            {#if budgetTyped === null}
+              &nbsp;
+            {:else}
+              {@const cost = budgetCost(budgetTyped)}
+              {t().owner.usage.costPerMonth(cost === 0, dollars(cost))}
+            {/if}
+          </p>
           {#if budgetProblem}
             <p class="text-muted-foreground text-pretty" role="alert">
               {budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}

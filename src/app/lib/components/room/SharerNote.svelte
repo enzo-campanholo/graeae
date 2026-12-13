@@ -20,7 +20,7 @@
 </script>
 
 {#if ondismiss}
-  <div class="note bg-raised mb-2 flex items-start gap-1 rounded-lg py-1.5 pr-1 pl-2.5">
+  <div class="note bg-raised mb-2 flex items-start gap-1 rounded-lg py-1.5 ps-2.5 pe-1">
     <p class="text-soft flex-1 py-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))] text-xs text-pretty">{@render children()}</p>
     <IconButton label={label ?? t().common.dismiss} size="icon-xs" side="top" class="hover:bg-raised-2 shrink-0" onclick={ondismiss}>
       <X />

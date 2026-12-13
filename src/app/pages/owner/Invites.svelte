@@ -122,7 +122,7 @@
       <button
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-left font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -140,7 +140,7 @@
               <button
                 type="button"
                 class={[
-                  "flex h-row w-full items-center gap-3 rounded-md px-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   on ? "bg-raised" : "hover:bg-raised",
                 ]}
                 aria-current={on ? "true" : undefined}
@@ -148,7 +148,7 @@
               >
                 <span class="min-w-0 flex-1 truncate">
                   <span class="font-medium"><bdi>{invite.name}</bdi></span>
-                  <span class="text-muted-foreground ml-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
+                  <span class="text-muted-foreground ms-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
                 </span>
                 <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
               </button>

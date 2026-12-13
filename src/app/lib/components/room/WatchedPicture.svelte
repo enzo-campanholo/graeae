@@ -111,7 +111,7 @@
     <button
       type="button"
       class={[
-        "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 left-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
+        "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
         small ? "w-control-sm justify-center" : "px-2.5",
       ]}
       aria-label={small ? t().room.stage.tile.clickForSoundLabel(name, kind) : undefined}

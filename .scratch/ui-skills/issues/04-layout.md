@@ -21,3 +21,48 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 03
 
 - Switching owner sections moves the inspector: a two-line section intro (pt-BR People, 94 characters, wrapped at the 35rem measure) starts the inspector 22px lower than a one-line one (Usage). Sol (round 2) wants the measure dropped; the measure stays, so fix it in the layout (for example, the inspector aligned to a fixed line, not to the intro's end).
+
+### Handoff (worker, 04)
+
+Commit: see `git log` on `feat/ui-skills` ("UI skills 04: ..."). Captures: `p4-layout` against `p3-typography-r3`.
+
+**What changed, by area**
+
+- **Owner page, the carried inspector shift (`pages/Owner.svelte`, `owner/Inspector.svelte`)**: each section's intro keeps two lines (`min-h-[2lh]`, the 35rem measure kept), which pt-BR People's takes, so the list and the inspector start on one line in every section and both languages (y 196 at 1366x768 in `owner--pt-BR-people-member` and `owner--pt-BR-usage`). The heading-to-columns gap went from 32px to 24px so the reserved line costs little. The content now starts 52px down (`pt-header`), so the section's name sits on the line "Owner" sits on (it was 16px above it) and the sticky close button is centred in its own clear 52px band. `<main>` has `scroll-pt-header`, and the inspector sticks at `top-header`, not under the bare X (M32's "room kept clear for it").
+- **Room bar with two own shares on a short window (M31, `room/OwnShare.svelte`, `room/Bar.svelte`, `pages/Room.svelte`)**: under 800px tall with screen and webcam both live, each share is a row: a 160x90 thumbnail with who is watching beside it (wrapping, at most three lines, full text in its title) and the audio switch and Stop at the row's bottom end; its notes run the bar's width beneath. The figcaption takes both columns as a subgrid so the notes stay inside it. The 112px-high thumbnails with about 100px empty beside them are gone. The people list keeps a floor of its heading and three rows (`min-h`, about 180px). Past that, the own shares give way: they scroll in their own region above the share buttons. The buttons, the screen notice or hand-over offer, "handed over" and the failure line moved into a new `actions` snippet that never scrolls. At 1366x768 all five people now show beside both shares with notes open (`room--sharer`, `room--sharer-notes`). The sample room passes `paired` too. Nothing changes at 1080p.
+- **The foot's fade (`room/Bar.svelte`)**: the foot fades 16px only at an edge it can scroll past. This is static `mask-image` classes toggled by a ResizeObserver on the scroller and its content, plus a scroll listener. My first version used a scroll-driven CSS animation (`animation-timeline: scroll(self)`). Such an animation never finishes, so `document.getAnimations()` kept it running forever, and the `settled` helpers in `moves.spec.ts` and `stage.spec.ts` timed out (4 failures in my first run). Per the orchestrator, the fix is in the app: there is no animation now. Neither `settled` helper was changed; both still wait for every animation they waited for before.
+- **Scroll containment (M32)**: `overscroll-contain` on the You panel (`Overlay.svelte`), the owner `<main>`, the bar's people, the rail's list, the new foot scroller, and `overscroll-x-contain` on the stage strip, so scrolling past one no longer scrolls the room beneath.
+- **Usage budget row (M33, `owner/Usage.svelte`)**: the dollar equivalent ("Up to $50.00 a month") moved from beside Save to the first line under the field. That is where "Next reset …" sits under Reset day, so the two settings now share one layout, and it no longer breaks "month" onto its own line (`owner--raise-confirm`). It keeps its id, `aria-describedby` and `aria-live`.
+- **Rail (M34, `room/Rail.svelte`)**: the list has the bar's 16px bottom fade, `pb-4` so the last avatar scrolls clear, and `overscroll-contain`.
+- **Logical properties (cheap RTL readiness, no RTL mode)**: start/end in place of left/right where it was free: `pe-2` on the room and owner frames, the owner X's `pe-2.5`, SharerNote, StageTile's pill (`inset-e-*`, `me-1`), WatchedPicture's sound pill (`inset-s-2`), FootPanel (`text-start`, the rail panel's `inset-s-[…]`), BudgetStrip, PeopleHeading, PersonRow (paddings, `-ms-1` tags, `text-start`, the reconnecting dot's `inset-inline-end`), ShareAudio, Avatar's eye badge, PlainPage's back link, You, owner People, Invites and Rooms (`text-start`, `ms-*`), and Usage (meter fill, projection and today tick on `inset-inline-start`, the field `text-end`). Left alone on purpose: centring (`left-1/2 -translate-x-1/2`), the stage strip's symmetric mask, the volume slider's fill gradient and SampleScene's drawings. ConfirmDialog's width is `min(440px, 100% - 48px)` instead of `100vw`, so a scrollbar is never counted.
+- **Tests**: `moves.spec.ts`'s "every owner section puts its side column at the same place" now compares `y` too, and runs in English and pt-BR (it compared only `x` and width, which is how the 22px shift got through).
+- **Docs**: DESIGN.md's room paragraph (people floor, scrolling own shares, fixed buttons, the 160x90 row, the rail's fade), owner page (52px band, scroll padding, two-line intro) and Usage (cost under the field). `.impeccable/design.json` and `surfaces/src-app.md` hold nothing at this level.
+
+**Map findings**
+
+- M31: fixed as above, with a third route beside the map's two (side by side at half width, or a one-line row). Half width left about 140px per caption for watchers, sound and Stop. A one-line row lost the picture, which is how the sharer checks what goes out.
+- M32: fixed (five scrollers plus the new foot; scroll padding and a clear band for the X).
+- M33: fixed.
+- M34: fixed.
+
+**Skill findings not fixed, and why**
+
+- No RTL mode, mirrored icons or `dir` handling: graeae ships no RTL locale (ticket scope).
+- Container queries for the bar and inspector: both have fixed widths (316px, 360px), so the only responsive axis that matters is window height, which M31's media query covers.
+- Changes forced outside layout: none to colour, copy or type. The new `actions` snippet moves the hand-over note and failure line out of the scroll. Their markup and live regions are unchanged.
+
+**Direction changes**
+
+- None. These are layout changes within DESIGN.md's identity.
+
+**Not verified**
+
+- The foot's fade on a foot that actually overflows: no captured state has enough notes to overflow it at 1366x768, and screenshots cannot scroll. The masks are static classes, measured on resize and scroll.
+- A long pt-BR watchers line ("Bia, Caio e mais 3 assistindo") in the 128px caption column: it wraps and clamps at three lines by construction, but has no capture.
+
+**Verification**
+
+- `pnpm typecheck`: wrangler types up to date, `tsc -b` 0 errors, `svelte-check --fail-on-warnings` 0 errors, 0 warnings. `pnpm lint`: clean.
+- `pnpm test` (clean run after the fade fix): 40/40 Vitest files (591/591 tests), 86/86 Playwright browser tests.
+- `pnpm perf`: 1/1 passed, 20/20 moves ok, no loading flashes.
+- `GRAEAE_CAPTURE=p4-layout GRAEAE_CAPTURE_AGAINST=p3-typography-r3 pnpm capture`: 5/5 passed, 244 PNGs. Inspected `room--sharer` and `room--sharer-notes` (1366 dark and light, 1920 light), `owner--pt-BR-people-member`, `owner--pt-BR-usage`, `owner--usage-past-80` (light 1366), `owner--raise-confirm` (1920), `room--rail`, `room--sample-one` and `you--owner`. The byte-level differences in the room captures are behind the stage (the bar's foot is now its own scroller), and the pictures are the same to the eye. Nothing regressed.

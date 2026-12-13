@@ -178,7 +178,7 @@
 {:else}
   <PageTitle title={t().common.pageTitle(t().you.title)} />
   <div class="grid gap-8 px-8 pt-6 pb-8">
-    <div class="-mr-4 flex items-center justify-between">
+    <div class="-me-4 flex items-center justify-between">
       <h1 class="text-xl font-medium">{t().you.title}</h1>
       <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
     </div>
@@ -224,7 +224,7 @@
             {@const asking = device.current && confirmingThis}
             <li
               class={[
-                "flex min-h-item-row items-center gap-4 rounded-md py-1.5 pr-2 pl-3 transition-colors duration-150",
+                "flex min-h-item-row items-center gap-4 rounded-md py-1.5 ps-3 pe-2 transition-colors duration-150",
                 asking ? "bg-raised" : "hover:bg-raised",
               ]}
               aria-label={label}

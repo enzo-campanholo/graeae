@@ -31,7 +31,7 @@
   <header class="flex h-control items-center justify-between">
     <a
       href="/"
-      class="text-soft hover:text-fg -ml-2 flex h-control items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="text-soft hover:text-fg -ms-2 flex h-control items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Mark />graeae
     </a>

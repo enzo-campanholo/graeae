@@ -243,22 +243,26 @@ test("every owner section puts its side column at the same place", async ({ brow
   await owner.setViewportSize({ width: 1920, height: 953 });
   // Each section's inspector as it opens: People with nobody picked, Invites and Rooms on
   // their "New" forms.
-  const sides = {
-    people: owner.getByRole("complementary", { name: "Member" }),
-    invites: owner.getByRole("complementary", { name: "New invite" }),
-    rooms: owner.getByRole("complementary", { name: "New room" }),
-    usage: owner.getByRole("complementary", { name: "Usage settings" }),
+  // In English, and in pt-BR, where People's intro takes two lines and Usage's one: the
+  // intro keeps two lines in every section, so the side column starts on one line too.
+  const labels = {
+    en: { people: "Member", invites: "New invite", rooms: "New room", usage: "Usage settings" },
+    "pt-BR": { people: "Membro", invites: "Novo convite", rooms: "Nova sala", usage: "Configurações de uso" },
   };
 
-  const placed = new Map<string, { x: number; width: number }>();
-  for (const [section, side] of Object.entries(sides)) {
-    await owner.goto(`/owner/${section}`);
-    await expect(side).toBeVisible();
-    await settled(owner);
-    const { x, width } = (await side.boundingBox())!;
-    placed.set(section, { x, width });
+  const placed = new Map<string, { x: number; y: number; width: number }>();
+  for (const [language, sides] of Object.entries(labels)) {
+    await owner.evaluate((language) => localStorage.setItem("graeae:language", language), language);
+    for (const [section, name] of Object.entries(sides)) {
+      await owner.goto(`/owner/${section}`);
+      const side = owner.getByRole("complementary", { name, exact: true });
+      await expect(side).toBeVisible();
+      await settled(owner);
+      const { x, y, width } = (await side.boundingBox())!;
+      placed.set(`${language} ${section}`, { x, y, width });
+    }
   }
 
-  const people = placed.get("people");
+  const people = placed.get("en people");
   for (const [section, box] of placed) expect(box, section).toEqual(people);
 });

@@ -10,6 +10,6 @@
   let { label, children }: { label: string; children: Snippet } = $props();
 </script>
 
-<aside class="bg-raised sticky top-0 grid min-w-0 grid-cols-1 gap-6 rounded-xl p-5" aria-label={label}>
+<aside class="bg-raised sticky top-header grid min-w-0 grid-cols-1 gap-6 rounded-xl p-5" aria-label={label}>
   {@render children()}
 </aside>

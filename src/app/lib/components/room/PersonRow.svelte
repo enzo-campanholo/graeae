@@ -55,7 +55,7 @@
     <span class="truncate"><bdi>{name}</bdi></span>
   </div>
 {:else if you}
-  <div class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-150">
+  <div class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pe-0.5 transition-colors duration-150">
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
     <a
       href="/you"
@@ -63,7 +63,7 @@
     >
       <Avatar {name} />
       <span class="truncate font-medium"><bdi>{name}</bdi></span>
-      <span class="text-dim -ml-1 shrink-0">· {t().room.bar.youTag}</span>
+      <span class="text-dim -ms-1 shrink-0">· {t().room.bar.youTag}</span>
     </a>
     {#if screen}
       {@render shareIcon("screen", screen, true)}
@@ -76,19 +76,19 @@
   <div
     class={[
       // 2px between a member's share icons, so two watched pills read as two.
-      "group flex h-row items-center gap-0.5 rounded-md pr-0.5 transition-colors duration-150",
+      "group flex h-row items-center gap-0.5 rounded-md pe-0.5 transition-colors duration-150",
       followed ? "bg-raised text-fg" : "text-soft hover:bg-raised hover:text-fg",
     ]}
   >
     <button
       type="button"
-      class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
       aria-pressed={followed}
       onclick={onfollow}
     >
       <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
       <span class="truncate font-medium"><bdi>{name}</bdi></span>
-      {#if reconnecting}<span class="text-dim -ml-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
+      {#if reconnecting}<span class="text-dim -ms-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
     </button>
     {#if screen}
       {@render shareIcon("screen", screen, false)}
@@ -135,7 +135,7 @@
     content: "";
     position: absolute;
     top: 3px;
-    right: 3px;
+    inset-inline-end: 3px;
     width: 5px;
     height: 5px;
     border-radius: 9999px;

@@ -12,7 +12,7 @@
 {/snippet}
 
 {#if actions}
-  <div class="flex min-h-control-sm items-center justify-between pr-0.5 pl-2">
+  <div class="flex min-h-control-sm items-center justify-between ps-2 pe-0.5">
     <h2 class="text-muted-foreground flex items-baseline gap-1.5 text-xs font-normal">{@render text()}</h2>
     {@render actions()}
   </div>

@@ -310,7 +310,7 @@
 {#if refused}
   <NothingHere />
 {:else}
-  <div class="flex h-dvh py-2 pr-2">
+  <div class="flex h-dvh py-2 pe-2">
     {#if folded}
       <Rail
         people={room
@@ -405,7 +405,7 @@
 
         {#snippet foot()}
           {#each room?.mine ?? [] as share (share.kind)}
-            <OwnShare kind={share.kind} watchers={share.watchers}>
+            <OwnShare kind={share.kind} paired={(room?.mine.length ?? 0) > 1} watchers={share.watchers}>
               <SampleScene scene={share.scene} />
             </OwnShare>
           {/each}
@@ -423,6 +423,10 @@
               <SharePreview kind={share.kind} stream={share.capture?.stream ?? null} />
             </OwnShare>
           {/each}
+        {/snippet}
+        {#snippet actions()}
+          <!-- What happened to a share and what is asked before one stay by the buttons, out
+               of the foot's scroll. -->
           {#if client?.handedOver.length}
             <div aria-live="polite">
               <SharerNote label={t().common.dismiss} ondismiss={() => client?.dismissHandedOver()}>{t().room.ownShare.handedOver}</SharerNote>

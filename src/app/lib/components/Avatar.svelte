@@ -81,7 +81,7 @@
   }
   .eye {
     position: absolute;
-    right: -2px;
+    inset-inline-end: -2px;
     bottom: -2px;
     width: 9px;
     height: 9px;
