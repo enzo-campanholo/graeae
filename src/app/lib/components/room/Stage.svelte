@@ -44,7 +44,8 @@
   // many as leave each tile that wide (the stage zoomed to 200%, or narrow beside the bar).
   // Where even those rows are too tall for the stage, the tiles fill their column instead and
   // the grid scrolls, under a fade at each edge with more beyond it, so a tile's controls are
-  // never cut off by its picture.
+  // never cut off by its picture. Scrolling, it keeps its scrollbar's gutter, so a scrollbar
+  // that takes room cannot drop a column a frame after it appears.
   /** The gap between tiles. */
   const GAP = 12;
   /**
@@ -108,8 +109,16 @@
       <!-- Scrolls on a stage too short for it (many live shares to choose from, or the room at
            200% zoom), starting from its top rather than cut at both ends, under a fade at each
            edge with more beyond it; the padding keeps a focus outline at its edge whole. A
-           container, so a panel under the share buttons (FootPanel.svelte) keeps within its width. -->
-      <div class="@container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1" {@attach scrollEdges}>{@render empty?.()}</div>
+           container, so a panel under the share buttons (FootPanel.svelte) keeps within its width.
+           While "Reconnecting…" shows, 40px above and below keep what it holds from under the
+           note, still centred where there is room. -->
+      <div
+        class={["@container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1", reconnecting && "py-10"]}
+        style:scroll-padding-top={reconnecting ? "2.5rem" : undefined}
+        {@attach scrollEdges}
+      >
+        {@render empty?.()}
+      </div>
     {:else if focused}
       <div class="flex h-full flex-col gap-3">
         <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>
@@ -125,14 +134,17 @@
       </div>
     {:else}
       <div
-        class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain"]}
+        class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain [scrollbar-gutter:stable]", fit.scroll && reconnecting && "pt-10"]}
         style:--cols={columns}
         style:--rows={rows}
         style:--fill={fit.scroll ? 1 : 0}
+        style:scroll-padding-top={fit.scroll && reconnecting ? "2.5rem" : undefined}
         {@attach measured}
         {@attach scrollEdges}
       >
-        <!-- Rows of `columns` tiles, the last one centred under the others when it is short. -->
+        <!-- Rows of `columns` tiles, the last one centred under the others when it is short. A grid
+             that scrolls starts from its top, so while "Reconnecting…" shows it starts 40px
+             down, its top row's controls clear of the note. -->
         <div class="tiles mx-auto flex min-h-full flex-wrap content-center items-start justify-center gap-3">
           {@render children?.()}
         </div>

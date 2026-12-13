@@ -98,3 +98,66 @@ height-limited size, so a picture is never smaller than 160px wide.
 sweep; its width is capped to the window by arithmetic only. Real zoom in a browser (as opposed
 to a CSS viewport of the zoomed size) and touch screens were not tried. Windows and Firefox not
 run.
+
+### Handoff, round 2 (worker)
+
+**Fixed**
+
+- Blocking 1: under 40rem the owner page keeps 8px of its panel at each side of the content
+  (`max-sm:ps-2` on the row; the aside keeps its `px-2`, so the navigation lines up with the content). A
+  journey checks it at 320.
+- Blocking 2: the close button's row sits on a 40px square of the content's tone (`sm:bg-stage`
+  on its `pt-2 pe-2` box), so between 640 and 1032 a row scrolls under the square instead of
+  showing through around the button. The keyboard's stop moves to `scroll-pt-11` (44px). The
+  button and the heading don't move. Scrolled and hovered shots at 1024x768, 800x600 and
+  683x384 are in `.impeccable/review/p9-viewport/r2/`.
+- Blocking 3: a journey at 683x384 with five watched shares (Oto screen and webcam, Uli screen,
+  Bel and Nil webcams; two screens with sound). It goes through all 21 controls with Tab and then
+  Shift+Tab, and at each one asserts:
+  - the control matches `:focus-visible`;
+  - it is inside its picture;
+  - its 4px ring is clear of the 16px fade;
+  - the grid scrolled.
+
+  Every picture is at least 160px wide there, and in the busy sample at 640x400 and 683x384. The
+  keyboard frames are `r2/keyboard-683x384-*.png`.
+- Blocking 4: while "Reconnecting…" shows, the empty stage keeps 40px clear above and below,
+  still centred where there is room, and a scrolling grid starts 40px down with
+  `scroll-padding-top` to match. See `r2/pt-room-budget-95-owner-reconnecting-683x384-round2.png`.
+- Should 5: two journeys, the screen notice on the empty stage at 640x400 and beside the folded
+  rail at 320x844. Each runs `fits()` and keeps the dialog inside the window. The rail case
+  failed: an empty stage's choice is a fixed 224px, and beside the rail at 320 its scroller
+  leaves 216px, so it scrolled 8px sideways. The choice is now `min(var(--choice), 100cqw)`.
+- Should 6: the bar's foot budget leaves the people list its own padding, so at 683x384 in the
+  crowd "Screen live" and "Webcam live" are whole in the window. This is a repair in `fit`, not a
+  redesign.
+- Nits:
+  - D15's wording now reads "the default font size and colours, with 20 shares or fewer", in
+    spec.md and DESIGN.md.
+  - Comments: FootPanel (380px), scroll-edges (the room page scrolls under 40rem), app.css (the
+    stage grid listed) and Owner.svelte (under 40rem the button scrolls away and comes after
+    the navigation in Tab order).
+  - `scrollbar-gutter: stable` on `.area` in scroll mode.
+  - Rooms at 320 in pt-BR: the row wraps (`max-sm:flex-wrap`), so the live count goes under the
+    name. The 40-character name now takes 2 lines instead of 4, and the page no longer scrolls
+    at 320 and 360.
+
+**Changed by the gutter**: at 683x384 the crowd and the five-share grid (335px) take one column
+of 320px instead of two of 162. Headless Chromium hides scrollbars but reserves the gutter. A
+Windows browser's classic thin scrollbar already dropped the second column one frame after it
+appeared, so the gutter only makes that stable. Overlay scrollbars (macOS) reserve nothing and
+keep two columns.
+
+**Checks**:
+- `pnpm typecheck` and `pnpm lint` are clean.
+- `pnpm test`: Vitest 595 passed in 41 files; Playwright 102 passed (88 journeys and 14
+  loopback).
+- `pnpm perf`: 20 moves, all ok.
+- `pnpm capture` `p9-viewport-r2` against `p8-states-r4`: 268 PNGs. Against round 1 at
+  1366x768 and 1920x953, nothing moved. 3 anti-aliasing pixels at the owner panel's corner in
+  light come from the square, and the rest are made-fresh data, a caret-like strip on Usage and a
+  fade caught at another moment; all of these are listed in `r2/notes.md`.
+- The sweep's after pass (`after-r2/`): both its tests passed, with no new sideways scroll, cut control or
+  overlap.
+
+**Not verified**: real browser zoom, touch, Windows and Firefox, as in round 1.

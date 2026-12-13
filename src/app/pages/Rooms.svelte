@@ -64,11 +64,12 @@
         {:else}
           {#each rooms as room (room.address)}
             <li>
+              <!-- Under 40rem, the live count goes under the name rather than squeeze it under 12rem. -->
               <a
                 href="/r/{room.address}"
-                class="hover:bg-raised flex min-h-list-row items-center gap-4 rounded-md px-3 py-2.5 transition-colors duration-150 focus-visible:outline-offset-0"
+                class="hover:bg-raised flex min-h-list-row items-center gap-x-4 gap-y-0.5 rounded-md px-3 py-2.5 transition-colors duration-150 focus-visible:outline-offset-0 max-sm:flex-wrap"
               >
-                <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
+                <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5 max-sm:basis-48">
                   <span class="font-medium wrap-break-word"><bdi>{room.name}</bdi></span>
                   <span class={["text-xs text-pretty tabular-nums wrap-break-word", room.present.length ? "text-muted-foreground" : "text-dim"]}>
                     {#if room.present.length}

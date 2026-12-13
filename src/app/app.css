@@ -399,8 +399,9 @@
 
 /*
  * A list that scrolls on its own (the bar's people and its foot, the rail, the empty stage's
- * choices): a 16px fade at each edge it can scroll past, so a row cut there reads as "more"
- * rather than as a sliver, and none at an edge it cannot. `scrollEdges` (`$lib/scroll-edges.ts`)
+ * choices, and the stage's grid where its rows would be too short, as at 200% zoom): a 16px
+ * fade at each edge it can scroll past, so a row cut there reads as "more" rather than as a
+ * sliver, and none at an edge it cannot. `scrollEdges` (`$lib/scroll-edges.ts`)
  * marks the edges. A control the keyboard reaches is scrolled 20px clear of either edge (the
  * fade, then its 2px focus ring at a 2px offset), so neither it nor its ring is faded.
  */

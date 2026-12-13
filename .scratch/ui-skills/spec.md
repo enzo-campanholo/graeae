@@ -301,14 +301,27 @@ and word, one eye colour that means watching.
   of dimmed page. The stage's grid takes fewer columns than its table where a tile would be
   under 160px (10rem), and scrolls with its tiles filling their columns where even those rows
   are too short; the panel under the empty stage's share buttons keeps within the stage.
-  Desktop first stays: nothing changes at 1024 and up at 100% zoom. Amends DESIGN.md's room,
-  stage, "You", owner page and Overlay.
+  Desktop first stays: at 1024 and up, at 100% zoom, the default font size and colours, with 20
+  shares or fewer, nothing changes (more shares at 1024x768 scroll the grid too). Amends
+  DESIGN.md's room, stage, "You", owner page and Overlay.
   **Made in 09** (carried from 04). Why: at 320 (WCAG 1.4.10) the 316px bar left the stage 0px
   and the 240px owner navigation left its form about 8px, and at 200% zoom (640x400, 683x384)
   the grid's 64 to 104px pictures cut their own Focus, Fullscreen and Stop, which still took the
   focus (2.4.7, 2.4.11). Captures at 1920x953 and 1366x768 show no difference (`p9-viewport`
   against `p8-states-r4`); the narrow and zoomed widths are in `.impeccable/review/p9-viewport/`
   (`evidence/`, `notes.md`).
+  **Round 2** (Sol, Neon, the code review): the owner page under 40rem gets its 8px start inset
+  (main was flush on the panel's start edge); above it, the close button sits on a 40px square
+  of the content's tone that the rows pass under, and a row the keyboard reaches stops 44px down
+  (`scroll-pt-11`, was 9), so between 640 and 1032 nothing scrolls under the button; while
+  "Reconnecting…" shows, the empty stage keeps 40px above and below and a scrolling grid starts
+  40px down, so the note covers nothing; the bar's foot leaves the people their padding, so the
+  share buttons stay in the window (the crowd at 683x384); under 40rem a room's live count on
+  the list of rooms goes under its name; an empty stage's choice is never wider than its
+  scroller (216px beside the rail at 320, where it scrolled 8px sideways); a grid that scrolls
+  keeps its scrollbar's room (`scrollbar-gutter: stable`), so at 683x384 the crowd takes one
+  column of 160px or more rather than two narrower. Compare `p9-viewport-r2` against `p8-states-r4`;
+  `.impeccable/review/p9-viewport/r2/`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

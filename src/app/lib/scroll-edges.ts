@@ -38,7 +38,9 @@ export const scrollEdges: Attachment<HTMLElement> = (element) => {
   // `scroll-padding`: the browser leaves one alone that already shows 32px or more (a picture in
   // the strip, half past its end). Not at a click, which would move a row from under the pointer.
   // It assumes a list in a shell that does not scroll and holds no text input: `scrollIntoView`
-  // moves every scrolling ancestor too, and a clicked input matches `:focus-visible`.
+  // moves every scrolling ancestor too, and a clicked input matches `:focus-visible`. Under 40rem
+  // the room's page does scroll (the bar above the stage); with `nearest` it moves only as far
+  // as the control needs, which is what a Tab would do anyway.
   const reveal = (event: FocusEvent) => {
     const target = event.target as HTMLElement;
     if (target !== element && target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" });

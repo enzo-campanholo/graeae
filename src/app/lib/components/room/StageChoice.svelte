@@ -77,9 +77,11 @@
 </Tooltip.Root>
 
 <style>
+  /* Never wider than the empty stage's scroller (its container), as beside the rail at 320,
+     where its scrollbar leaves 216px. */
   .choice {
     display: grid;
-    width: var(--choice);
+    width: min(var(--choice), 100cqw);
     min-height: var(--choice-h);
     padding: 12px;
     place-content: center;

@@ -3,10 +3,13 @@
 // inside its picture. 640x400 and 683x384 are 1280x800 and 1366x768 at 200% zoom; 320 is a
 // 1280px window at 400% (WCAG 1.4.10), where the bar and the owner's navigation go above
 // what they squeezed. The room and "You" are the samples (`?sample`), which ask the
-// instance nothing; the owner page is the owner's, on the instance the journeys share.
+// instance nothing; the owner page is the owner's, on the instance the journeys share, as
+// are the screen notice on an empty stage and the keyboard's walk through a grid that
+// scrolls, whose members Oto, Uli, Bel and Nil no other journey uses.
 
-import { expect, test, type Page } from "@playwright/test";
-import { SETUP_SECRET } from "./app.ts";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Run in the page. Strings, since these files know no DOM.
 const SIDEWAYS = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
@@ -20,6 +23,31 @@ const CUT_CONTROLS = `[...document.querySelectorAll('main figure')].flatMap((fig
     })
     .map((control) => control.getAttribute('aria-label'));
 })`;
+/**
+ * Where the focus is, if on a tile's control: whole on its picture, and clear of the fade at
+ * whichever edge of the grid has more beyond it (its 2px ring at a 2px offset counted).
+ */
+const FOCUSED = `(() => {
+  const control = document.activeElement;
+  const picture = control.closest('figure')?.querySelector('.picture');
+  if (!picture) return null;
+  const area = control.closest('.area');
+  const [c, p, a] = [control, picture, area].map((element) => element.getBoundingClientRect());
+  return {
+    name: control.getAttribute('aria-label'),
+    visible: control.matches(':focus-visible'),
+    onPicture: c.left >= p.left - 0.5 && c.right <= p.right + 0.5 && c.top >= p.top - 0.5 && c.bottom <= p.bottom + 0.5,
+    clear: (!area.hasAttribute('data-above') || c.top - 4 >= a.top + 16 - 0.5) && (!area.hasAttribute('data-below') || c.bottom + 4 <= a.bottom - 16 + 0.5),
+    scrolled: area.scrollTop,
+  };
+})()`;
+interface Focused {
+  name: string;
+  visible: boolean;
+  onPicture: boolean;
+  clear: boolean;
+  scrolled: number;
+}
 /** Boxes that scroll sideways where nothing should: every element but the focused share's strip. */
 const SIDEWAYS_BOXES = `[...document.querySelectorAll('body *')]
   .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && !el.classList.contains('scroll-fade-inline') && el.scrollWidth > el.clientWidth + 1)
@@ -47,6 +75,10 @@ test.describe("the room", () => {
       expect(await page.evaluate<string[]>(CUT_CONTROLS)).toEqual([]);
       // The stage keeps a width a picture can be watched at, beside the bar or under it.
       expect((await stage.boundingBox())!.width).toBeGreaterThanOrEqual(300);
+      // At 200% zoom, no picture under 10rem: the grid takes fewer columns and scrolls.
+      if (viewport.width >= 640)
+        for (const width of await stage.locator(".picture").evaluateAll((pictures) => pictures.map((p) => p.getBoundingClientRect().width)))
+          expect(width).toBeGreaterThanOrEqual(160);
     });
   }
 
@@ -89,4 +121,121 @@ test("the owner page fits at 320 and 639, its navigation above the section", asy
     // The form keeps the width of the panel, not a sliver beside the navigation.
     expect((await page.getByLabel("Display name").boundingBox())!.width).toBeGreaterThan(viewport.width / 2);
   }
+});
+
+test("the owner page under 40rem keeps 8px of its panel at each side of its content", async ({ page }) => {
+  await page.goto(`/setup#${SETUP_SECRET}`);
+  await expect(page.getByRole("heading", { name: "First room" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/owner/people");
+  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  const panel = page.getByRole("dialog", { name: "Owner" });
+  const [outer, content] = [(await panel.boundingBox())!, (await panel.getByRole("main").boundingBox())!];
+  expect(Math.round(content.x - outer.x)).toBe(8);
+  expect(Math.round(outer.x + outer.width - (content.x + content.width))).toBe(8);
+});
+
+const opened: BrowserContext[] = [];
+test.afterEach(async () => {
+  await leave(opened);
+});
+
+async function newPage(browser: Browser, baseURL: string | undefined): Promise<Page> {
+  const context = await browser.newContext({ baseURL });
+  opened.push(context);
+  return context.newPage();
+}
+
+/** The owner, alone in the first room at `viewport`. */
+async function ownerAt(browser: Browser, baseURL: string | undefined, viewport: { width: number; height: number }) {
+  const owner = await newPage(browser, baseURL);
+  await owner.setViewportSize(viewport);
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  return owner;
+}
+
+/** The panel the share buttons open first, whole in the window, which scrolls nowhere sideways. */
+async function noticeInWindow(page: Page) {
+  const notice = page.getByRole("dialog", { name: "Before you pick" });
+  await expect(notice).toBeVisible();
+  await notice.evaluate((element) => element.scrollIntoView({ block: "nearest" }));
+  await fits(page);
+  const box = (await notice.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+}
+
+test("the screen notice keeps within the empty stage at 640x400, and beside the rail at 320", async ({ browser, baseURL }) => {
+  const owner = await ownerAt(browser, baseURL, { width: 640, height: 400 });
+  await owner.getByRole("main", { name: "Stage" }).getByRole("button", { name: "Share screen" }).click();
+  await noticeInWindow(owner);
+
+  const narrow = await ownerAt(browser, baseURL, { width: 320, height: 844 });
+  await narrow.getByRole("button", { name: "Hide the bar" }).click();
+  await inBar(narrow).getByRole("button", { name: "Share screen" }).click();
+  await noticeInWindow(narrow);
+});
+
+test("at 683x384, five watched shares with two audible screens: Tab and Shift+Tab reach each control whole on its picture, clear of the fade", async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await ownerAt(browser, baseURL, { width: 683, height: 384 });
+  const room = owner.url();
+  async function join(name: string): Promise<Page> {
+    const made = await owner.request.post("/api/owner/invites", { data: { name } });
+    expect(made.status(), "the invite was refused").toBe(200);
+    const { invite } = (await made.json()) as CreateInviteAnswer;
+    const page = await newPage(browser, baseURL);
+    await page.goto(`/invite/${invite.code}`);
+    await page.getByRole("button", { name: `Join as ${name}` }).click();
+    await expect(page).toHaveURL(room);
+    await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
+    return page;
+  }
+  const share = async (page: Page, kind: "screen" | "webcam") => {
+    await inBar(page).getByRole("button", { name: kind === "screen" ? "Share screen" : "Share webcam" }).click();
+    if (kind === "screen") await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+    await expect(page.getByRole("button", { name: `Stop sharing your ${kind}` })).toBeVisible();
+  };
+  const oto = await join("Oto");
+  await share(oto, "screen");
+  await share(oto, "webcam");
+  await share(await join("Uli"), "screen");
+  await share(await join("Bel"), "webcam");
+  await share(await join("Nil"), "webcam");
+
+  const stage = owner.getByRole("main", { name: "Stage" });
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Nil’s webcam" })).toBeVisible();
+  await owner.getByRole("group", { name: "Watch" }).getByRole("button", { name: "Watch everything" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(5);
+  await expect(stage.getByRole("button", { name: "Hear only Oto’s screen" })).toBeAttached();
+  expect(await owner.evaluate<string[]>(CUT_CONTROLS)).toEqual([]);
+  for (const width of await stage.locator(".picture").evaluateAll((pictures) => pictures.map((p) => p.getBoundingClientRect().width)))
+    expect(width).toBeGreaterThanOrEqual(160);
+
+  const where = () => owner.evaluate<Focused | null>(FOCUSED);
+  await owner.getByRole("link", { name: "Skip to the stage" }).focus();
+  await owner.keyboard.press("Enter");
+  const reached: string[] = [];
+  let scrolled = 0;
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let step = 0; step < 40; step++) {
+      await owner.keyboard.press(key);
+      const here = await where();
+      if (!here) break;
+      expect(here, `${key} to ${here.name}`).toMatchObject({ visible: true, onPicture: true, clear: true });
+      reached.push(`${key} ${here.name}`);
+      scrolled = Math.max(scrolled, here.scrolled);
+    }
+  }
+  // Every control of the five tiles, both ways, and the grid scrolled to reach them.
+  const controls = await stage.locator(".controls button, .controls input").count();
+  expect(controls).toBeGreaterThanOrEqual(20);
+  expect(reached.filter((step) => step.startsWith("Tab "))).toHaveLength(controls);
+  expect(reached.filter((step) => step.startsWith("Shift+Tab "))).toHaveLength(controls);
+  expect(scrolled).toBeGreaterThan(0);
 });
