@@ -285,8 +285,8 @@
               ]}
             >
               <span class="grid min-w-0 flex-1 gap-0.5">
-                <span class="truncate font-medium">{label}</span>
-                <span id="device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
+                <span class="font-medium wrap-break-word">{label}</span>
+                <span id="device-{device.id}-when" class="text-muted-foreground text-xs text-pretty tabular-nums">
                   {device.current ? t().you.devices.thisDevice : t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                 </span>
                 {#if asking}

@@ -634,3 +634,14 @@
     opacity: 0;
   }
 }
+
+/* A tooltip that closes because another has opened (the focus or the pointer moved on to the
+   next control) goes at once instead of fading out under it, so a quick Tab along a row of
+   controls shows one tooltip at a time. One closing with none opening still fades. */
+body:has([data-slot="tooltip-content"]:is([data-state="delayed-open"], [data-state="instant-open"]))
+  [data-slot="tooltip-content"][data-state="closed"] {
+  animation: none;
+  /* Its 100ms duration would also hold visibility, which changes at a transition's end. */
+  transition: none;
+  visibility: hidden;
+}

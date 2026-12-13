@@ -43,6 +43,9 @@
   import { withAccess } from "./access.js";
   import { removalFromInstance, removalFromRoom, roomName } from "./removal.js";
 
+  /** The inspector's own actions wrap their label rather than run past a narrow card (Portuguese at 640). */
+  const wraps = "h-auto min-h-control max-w-full py-1.5 text-start whitespace-normal";
+
   let known = $state<Load<PeopleAnswer>>({ state: "loading" });
   load<PeopleAnswer>("/api/owner/people", (value) => (known = value));
   holdUntil(() => known.state !== "loading");
@@ -416,9 +419,10 @@
                     asking ? "" : "hover:bg-raised-2",
                   ]}
                 >
+                  <!-- Wrapped, not cut: in a narrow inspector (Portuguese at 640) a cut label or time would have no way to be read. -->
                   <span class="grid min-w-0 flex-1 gap-0.5">
-                    <span class="truncate font-medium">{label}</span>
-                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
+                    <span class="font-medium wrap-break-word">{label}</span>
+                    <span id="member-device-{device.id}-when" class="text-muted-foreground text-xs text-pretty tabular-nums">
                       {device.current ? t().you.devices.thisDevice : t().you.devices.lastUsed(timeAgo(device.lastUsed, now))}
                     </span>
                     {#if asking}
@@ -497,10 +501,10 @@
 
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
-                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40" bind:ref={letBackInButton} aria-disabled={inviting ? "true" : undefined} onclick={() => letBackIn(entry)}>
+                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40 {wraps}" bind:ref={letBackInButton} aria-disabled={inviting ? "true" : undefined} onclick={() => letBackIn(entry)}>
                   <KeyRound />{t().owner.people.letBackIn}
                 </Button>
-                <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
+                <Button variant="destructive" class={wraps} onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
               <Problem live="alert" class="empty:sr-only" text={inviteFailed && t().owner.people.inviteFailed} />
             </div>
