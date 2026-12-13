@@ -1,7 +1,7 @@
 # Every state, then every stress scenario
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 07
 Spec: ../spec.md
 
@@ -215,3 +215,9 @@ address, usage ticks and a few pixels of a playing picture.
   text input.
 - DESIGN.md: a tooltip shut by a panel goes at once; Keep is among the buttons that turn off
   while holding the focus.
+
+### Closed (orchestrator)
+
+Reviews: round 1 Opus design (for Neon) and Sol changes, code approve; round 2 Opus design approve, Sol changes, code a Must (an open tooltip left over the notice); round 3 Neon and code approve, Sol changes; round 4 Sol, Neon and code approve. The orchestrator made the code review's round 4 should (the strip test waits two frames before measuring) and Neon's nit (every Forget reads as off while one device is pending). Final gate: typecheck and lint clean, Vitest 595, Playwright 91 of 92 with one loopback timing failure (10.5ms against a 10ms bound, in the media client, which 08 doesn't touch; it passed 3 of 3 alone).
+
+Merged to main at 41ee4c3f and deployed to graeae-test as 76851283-06d0-4d56-9aa5-dfd89da098bb (the root answers 404 to a stranger, as it should). The work shown in `.impeccable/review/show/p8.html`.
