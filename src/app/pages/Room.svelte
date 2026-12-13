@@ -280,29 +280,41 @@
   // control takes the focus in its new place. A tile that remounts drops the focus otherwise.
   let claimKey = $state<string | null>(null);
 
-  // What on the stage can take the focus: in a radio group, only its checked option.
-  const STAGE_CONTROLS = '#stage button:not([tabindex="-1"]), #stage a[href], #stage input:not([tabindex="-1"])';
+  // What can take the focus: in a radio group, only its checked option.
+  const CONTROLS = 'button:not([tabindex="-1"]), a[href], input:not([tabindex="-1"])';
 
   /**
    * Stops watching from the tile. From the keyboard, the focus goes to the share's icon on its
-   * row; with the bar folded there is none, so it goes to the stage's next control that is
-   * drawn (one after where the tile was, else the nearest before it, else any), skipping those
-   * a small tile hides, or to the stage itself once nothing is left on it.
+   * row. With the bar folded there is none, so it goes to the nearest tile's control that is
+   * drawn (skipping those a small tile hides): the first of the tile after it, else the last of
+   * the one before it, and so on outwards. Tiles are found again by share (`data-tile`), so the
+   * order holds when they remount in another place. Then any control on the stage, or the stage
+   * itself once nothing is left on it.
    */
   async function stopWatching(share: LiveShare, byKeyboard: boolean) {
     if (!byKeyboard) {
       client?.unwatch(share);
       return;
     }
-    const tile = document.activeElement?.closest("figure") ?? null;
-    const before = [...document.querySelectorAll<HTMLElement>(STAGE_CONTROLS)].filter((control) => !tile?.contains(control));
-    const at = tile ? before.findIndex((control) => tile.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) : -1;
-    const nearest = at === -1 ? before : [...before.slice(at), ...before.slice(0, at).reverse()];
+    const gone = document.activeElement?.closest<HTMLElement>("figure[data-tile]")?.dataset.tile;
+    const keys = [...document.querySelectorAll<HTMLElement>("#stage figure[data-tile]")].map((figure) => figure.dataset.tile ?? "");
+    const at = gone === undefined ? -1 : keys.indexOf(gone);
+    const after = at === -1 ? [] : keys.slice(at + 1);
+    const before = at === -1 ? [] : keys.slice(0, at).reverse();
     client?.unwatch(share);
     await tick();
     const row = document.getElementById(`watch-${share.member}-${share.kind}`);
-    const now = [...document.querySelectorAll<HTMLElement>(STAGE_CONTROLS)];
-    for (const control of [row, ...nearest, ...now]) if (control && focusDrawn(control)) return;
+    if (row && focusDrawn(row)) return;
+    const controlsOf = (key: string) => [
+      ...(document.querySelector(`#stage figure[data-tile="${CSS.escape(key)}"]`)?.querySelectorAll<HTMLElement>(CONTROLS) ?? []),
+    ];
+    for (let step = 0; step < Math.max(after.length, before.length); step++) {
+      const next = after[step];
+      const previous = before[step];
+      if (next !== undefined && controlsOf(next).some(focusDrawn)) return;
+      if (previous !== undefined && controlsOf(previous).reverse().some(focusDrawn)) return;
+    }
+    if ([...(document.getElementById("stage")?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])].some(focusDrawn)) return;
     document.getElementById("stage")?.focus();
   }
 
@@ -637,6 +649,7 @@
       : null}
     lower={tile.lower}
     {place}
+    tile={tile.key}
     onstop={tile.share ? (byKeyboard) => tile.share && stopWatching(tile.share, byKeyboard) : undefined}
     onfocus={(byKeyboard) => {
       claimKey = byKeyboard ? tile.key : null;

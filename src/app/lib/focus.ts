@@ -34,7 +34,8 @@ export function holdFocus(): (target: () => HTMLElement | null | undefined) => P
  * focus landed there, so a caller can go on to the next.
  */
 export function focusDrawn(element: HTMLElement): boolean {
-  if (!element.isConnected || !element.checkVisibility()) return false;
+  // Safari before 17.4 has no `checkVisibility`: there, a control is taken as drawn.
+  if (!element.isConnected || !(element.checkVisibility?.() ?? true)) return false;
   element.focus();
   return document.activeElement === element;
 }

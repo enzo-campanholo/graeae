@@ -83,9 +83,15 @@
    * who is in each room changes meanwhile.
    */
   async function refresh() {
+    const asked = confirmed;
     const value = await getJson<PeopleAnswer>("/api/owner/people").catch(() => null);
-    if (value) people = { state: "loaded", data: value };
+    if (value && asked === confirmed) people = { state: "loaded", data: value };
   }
+
+  // Bumped by every change the instance confirms. A refresh asked for before the latest one
+  // (the one a confirm opens with, answered after the removal it asked about) is older than
+  // what the page shows, and is dropped: the next one brings what is so.
+  let confirmed = 0;
 
   $effect(() => {
     const timer = setInterval(() => {
@@ -96,6 +102,7 @@
 
   /** A change the instance confirmed, made to the member as the page holds them now. */
   function changePerson(member: string, how: (entry: MemberEntry) => MemberEntry) {
+    confirmed++;
     if (people.state !== "loaded") return;
     people.data.people = people.data.people.map((other) => (other.id === member ? how(other) : other));
   }

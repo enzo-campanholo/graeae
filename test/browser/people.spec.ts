@@ -85,8 +85,26 @@ test("the owner grants a room, then removes a present member from a room and fro
   await expect(first).toBeChecked();
   await expect(jo.getByRole("heading", { name: "First room" })).toBeVisible();
 
+  // The confirm asks the instance for everyone afresh. That answer is made now, with Jo still
+  // in the first room, but held back until the removal is confirmed, so it lands last: older
+  // than the removal, it changes nothing.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let fetched!: () => void;
+  const made = new Promise<void>((resolve) => (fetched = resolve));
+  let holding = true;
+  await admin.route("**/api/owner/people", async (route) => {
+    if (route.request().method() !== "GET" || !holding) return route.continue();
+    holding = false;
+    const response = await route.fetch();
+    fetched();
+    await held;
+    await route.fulfill({ response });
+  });
+
   // Confirmed, Jo's webcam leaves the owner's stage, and Jo's page there becomes "nothing here", with no message.
   await first.click();
+  await made;
   await confirm.getByRole("button", { name: "Remove Jo", exact: true }).click();
   await expect(picture).toHaveCount(0, { timeout: CUT_OFF_MS });
   await expect(stage.getByText("No one is sharing yet.")).toBeVisible();
@@ -94,6 +112,13 @@ test("the owner grants a room, then removes a present member from a room and fro
   await expect(confirm).toBeHidden();
   await expect(first).not.toBeChecked();
   await expect(second).toBeChecked();
+  const late = admin.waitForResponse((response) => response.url().endsWith("/api/owner/people") && response.request().method() === "GET");
+  release();
+  await late;
+  await admin.waitForTimeout(300);
+  await expect(first).not.toBeChecked();
+  await expect(panel.getByText("Present in First room")).toHaveCount(0);
+  await admin.unroute("**/api/owner/people");
 
   // Jo goes to the room they kept. Removing them from graeae says what it means.
   await jo.goto("/");

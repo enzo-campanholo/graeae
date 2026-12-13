@@ -190,13 +190,15 @@ test("with the bar folded, Stop watching from the keyboard hands the focus to a 
   await owner.keyboard.press("Enter");
   await expect(stage.getByRole("img", { name: "Lou’s webcam, with no picture" })).toHaveCount(0);
   await expect(quality).toBeHidden();
-  // A control on the stage, and one that is drawn: not the hidden choice, nor nothing.
+  // The nearest control still drawn: the first on the tile that followed, not the hidden choice.
+  await expect(stage.getByRole("button", { name: "Focus Noor’s webcam" })).toBeFocused();
   await expect(owner.locator("#stage :focus")).toBeVisible();
   await expect(hidden.getByRole("radio", { checked: true, includeHidden: true })).not.toBeFocused();
 
-  // Kai's alone: its tile is large again, and still a control on it has the focus.
+  // Kai’s alone, the tile before: its last control, the one nearest, has the focus.
   await stage.getByRole("button", { name: "Stop watching Noor’s webcam" }).focus();
   await owner.keyboard.press("Enter");
   await expect(stage.getByRole("img", { name: "Noor’s webcam, with no picture" })).toHaveCount(0);
+  await expect(stage.getByRole("button", { name: "Stop watching Kai’s screen" })).toBeFocused();
   await expect(owner.locator("#stage :focus")).toBeVisible();
 });

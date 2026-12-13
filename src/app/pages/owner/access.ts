@@ -8,8 +8,9 @@ import type { MemberEntry, RoomSummary } from "../../../shared/api.ts";
 
 /**
  * `entry` with the room at `address` granted (`on`) or taken away. Granted, it takes its place
- * in `rooms`' order (oldest first); taken away, the member is no longer present in it, and
- * their shares there have ended.
+ * in `rooms`' order (oldest first). Taken away, the page also stops showing them present there
+ * or sharing there: the instance cuts them off from the room and ends their shares in the
+ * background, so its answer need not show that yet, and the next refresh says what is so.
  */
 export function withAccess(entry: MemberEntry, address: string, on: boolean, rooms: readonly RoomSummary[]): MemberEntry {
   if (on) {

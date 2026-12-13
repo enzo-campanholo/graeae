@@ -254,3 +254,62 @@ Every focus move added in this round runs only after a keyboard press (`detail` 
 - A real screen reader, and Windows High Contrast on real hardware: forced colours were emulated in Chromium only.
 - The R2 member check was not run against the old code. Its cause (the warning's absence read as "no view") is plain from the code.
 - The S1 race has no test. Two grant answers can't be made to arrive out of order through the harness's fakes without reaching inside the page.
+
+### Handoff (worker, 05, round 4)
+
+**Blocking**
+
+- **F1:** under forced colours a focused chosen segment shows the 2px focus ring again.
+  - Cause: round 3 drew the choice with `forced-colors:outline` (1px, in the utilities layer). It beat the base `:focus-visible` 2px ring on the group's one tab stop.
+  - Fix: selection and focus now draw separately. A new `chosen-edge` utility (app.css) draws the forced-colours choice as a 1px `ButtonText` border on an `::after` at `inset: 0`, with `pointer-events: none`. The outline stays the focus's.
+  - Used on You's three groups and on QualityChoice.
+  - D11(a) in the spec and DESIGN.md (Tone Not Lines, segmented controls) now say this, and that the focus stays the 2px ring under forced colours.
+  - Test: a new you.spec journey runs under `forcedColors: "active"` with the keyboard, no clicks.
+    - Tab goes into each of Appearance, Language and Keyboard shortcuts at its chosen option, then out again.
+    - Focused, the chosen option has a 2px solid outline and its 1px edge.
+    - Unfocused, it keeps the edge and has no outline. The other options draw neither.
+    - No option's x or width moves when the focus comes.
+    - On round 3's code it fails: the focused option's outline was `solid 1px` and it had no edge (`old-code-2.log`).
+  - Scratch screenshots, both schemes, are in `.impeccable/review/p5-accessibility-r4/`: `forced-chosen-focused-*.png` and `forced-chosen-unfocused-*.png`, with values in `r4.log`.
+
+**Should**
+
+- **S1:** with the bar folded, Stop watching from the keyboard now goes to the nearest drawn control, working outward from where the tile was.
+  - Order: the first control of the tile after it, else the last control of the tile before it, then the next tile out on each side.
+  - Tiles are found by key, not element: StageTile carries `data-tile` (the share's key, the same in grid, focus and strip). The order is the key list taken before the unwatch. After it, each key's controls are looked up afresh, so a focus-to-grid remount is no problem.
+  - The quality.spec folded journey now asserts the exact targets:
+    - stopping Lou (middle tile) focuses "Focus Noor's webcam";
+    - stopping Noor (last tile) focuses "Stop watching Kai's screen".
+  - On round 3's code the second assertion fails: the focus went to the first stage control.
+- **S2:** People and Rooms keep a `confirmed` counter.
+  - It is bumped by every change the instance confirms: People's `change()` and its remove-from-graeae branch, and Rooms' `changePerson()`.
+  - `refresh()` drops an answer to a request made before the latest confirmed change.
+  - Test: people.spec's room-removal step routes the GET the confirm opens with. It fetches the answer from the instance right away, while Jo is still in the first room, and holds it back until the removal has been confirmed and applied. Once released, the room stays unticked and "Present in First room" stays gone.
+  - The ordering is done with Playwright's network routing only, not inside the page.
+  - On round 3's `refresh()` it fails: the room came back ticked (`old-code-3.log`).
+
+**Nits**
+
+- StageChoice binds the tooltip's `open` and sets it false when the key goes, so a stale "Share screen S" can't come back with the key.
+- `focusDrawn`: `element.checkVisibility?.() ?? true`, for Safari before 17.4.
+- budget.spec: the precondition looks for the budget status in all of `rui`, as the assertion after it does.
+- `withAccess`'s comment now says the instance ends the shares in the background, rather than claiming the answer confirmed it.
+
+**Verification**
+
+- `pnpm typecheck`: 0 errors (735 files). `pnpm lint`: clean.
+- `pnpm test`: exit 0.
+  - Vitest: 41/41 files, 595/595 tests.
+  - Playwright: 90/90, which is 76 browser journeys (one new) and 14 loopback.
+- `pnpm perf`: 1/1, 20/20 moves ok.
+- `GRAEAE_CAPTURE=p5-accessibility-r4 GRAEAE_CAPTURE_AGAINST=p4-layout-r3 pnpm capture`: 5/5, 252 PNGs.
+  - Against `p5-accessibility-r3` there are 33 differences: Invites' and Rooms' random links, the Usage tick, and 8 pixels in `room--budget-80-owner` at 1920. These are round 3's list, and the captures do not use forced colours.
+- Scratch is in `.impeccable/review/p5-accessibility-r4/`: `r4.check.ts`, `r4.log`, the PNGs above, `old-code*.log` and `diff-r3.txt`.
+
+**Not verified**
+
+- Windows High Contrast on real hardware: forced colours were emulated in Chromium only.
+- QualityChoice under forced colours was not screenshotted. It uses the same class as You's groups.
+- Safari before 17.4 was not run.
+- Rooms' counter has no test of its own. It is the same code as People's, which is tested.
+- One run of the journeys (with only the S2 counter reverted) failed stage.spec's "while no one shares" journey. Noa, from the grid journey before it, was still sharing in the room. That is a leftover between journeys, not this round. It passed in every other run, including the gate (`old-code-3-flake.log`).

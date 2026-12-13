@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { SETUP_SECRET } from "./app.ts";
 
@@ -141,4 +141,62 @@ test("the avatar at the top of the bar opens You and sets the appearance, for a 
   await ownerBar.getByRole("button", { name: "Hide the bar" }).click();
   await owner.getByRole("complementary", { name: "People" }).getByRole("button", { name: "You", exact: true }).click();
   await expect(owner.getByRole("menu").getByRole("menuitem", { name: "You" })).toBeVisible();
+});
+
+test("under forced colours, each choice on You keeps its 2px focus ring when the keyboard reaches it, and its options stay put", async ({
+  browser,
+  baseURL,
+}) => {
+  const owner = await newBrowser(browser, baseURL);
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  await owner.getByRole("link", { name: "Owner · you" }).click();
+  const you = owner.getByRole("dialog", { name: "You" });
+  await expect(you).toBeVisible();
+  await owner.emulateMedia({ forcedColors: "active" });
+  // Measured once the dialog has finished opening, so only the focus could move an option.
+  await owner.evaluate("Promise.all(document.getAnimations().map((animation) => animation.finished))");
+
+  type Styled = { getComputedStyle(node: unknown, pseudo?: string): Record<string, string> };
+  /** How an option is drawn: its outline (the focus), the edge inside it (the choice), and where it sits. */
+  const look = (option: Locator) =>
+    option.evaluate((element) => {
+      const styled = (globalThis as unknown as Styled).getComputedStyle;
+      const style = styled(element);
+      const edge = styled(element, "::after");
+      const box = element.getBoundingClientRect();
+      return {
+        chosen: element.getAttribute("aria-checked") === "true",
+        focus: style.outlineStyle === "none" ? "none" : `${style.outlineStyle} ${style.outlineWidth}`,
+        edge: edge.content === "none" ? "none" : `${edge.borderTopStyle} ${edge.borderTopWidth}`,
+        x: box.left,
+        width: box.width,
+      };
+    });
+
+  // From the control before them, Tab goes into each group at its chosen option and out again.
+  await you.getByRole("button", { name: "Add a device" }).focus();
+  const groups = ["Appearance", "Language", "Keyboard shortcuts"];
+  for (const [at, name] of groups.entries()) {
+    const options = you.getByRole("radiogroup", { name }).getByRole("radio");
+    const chosen = you.getByRole("radiogroup", { name }).getByRole("radio", { checked: true });
+    const resting = await Promise.all((await options.all()).map(look));
+    await owner.keyboard.press("Tab");
+    await expect(chosen).toBeFocused();
+    const focused = await Promise.all((await options.all()).map(look));
+    const chosenAt = resting.findIndex((option) => option.chosen);
+    // Focused, the 2px ring, as anywhere else; the edge inside it says it is chosen.
+    expect(focused[chosenAt], name).toMatchObject({ focus: "solid 2px", edge: "solid 1px" });
+    expect(resting[chosenAt], name).toMatchObject({ focus: "none", edge: "solid 1px" });
+    // The other options draw neither, and nothing moves when the focus comes.
+    for (const [index, option] of focused.entries()) {
+      if (index !== chosenAt) expect(option, name).toMatchObject({ focus: "none", edge: "none" });
+      expect({ x: option.x, width: option.width }, name).toEqual({ x: resting[index]?.x, width: resting[index]?.width });
+    }
+    if (at === groups.length - 1) await owner.keyboard.press("Shift+Tab");
+    else await owner.keyboard.press("Tab");
+    await expect(chosen).not.toBeFocused();
+    expect(await look(chosen), name).toMatchObject({ focus: "none", edge: "solid 1px" });
+    if (at < groups.length - 1) await owner.keyboard.press("Shift+Tab");
+  }
 });

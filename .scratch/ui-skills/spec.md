@@ -170,13 +170,15 @@ and word, one eye colour that means watching.
   shortcuts on You; a watched share's quality on its tile) rested raised-2 on raised, 1.13:1,
   with nothing else saying which was chosen. It now also takes the 1px `--edge` inputs have
   (D2, `inset-ring inset-ring-edge`), 3.94:1 or more against both, and under forced colours, which
-  drop the ring, a 1px outline just inside its edge (round 3: an outline, not a border, so the
-  options keep their widths as the choice moves; a transparent border on every option would be
-  drawn in the system colour on all of them). (b) A strip tile's focus outline (2px dim, inset)
-  sat on the picture, which can be any colour; a 2px letterbox band inside it now makes it two
-  tones, so one of them holds against any picture, and under forced colours the outline is
-  `Highlight`. Why: WCAG 1.4.11 and 2.4.7. (c) At 200% zoom two watched tiles side by side are
-  162px wide, and their controls ran off the picture's start and below its foot. They now wrap
+  drop the ring, a 1px edge drawn just inside it on a pseudo-element (`chosen-edge`). It takes no
+  room, so the options keep their widths as the choice moves (a transparent border on every
+  option would be drawn in the system colour on all of them), and it leaves the outline to the
+  focus, which under forced colours too stays the 2px ring (round 4: an inner outline there beat
+  the focus ring, and the chosen option is its group's one tab stop). (b) A strip tile's focus
+  outline (2px dim, inset) sat on the picture, which can be any colour; a 2px letterbox band
+  inside it now makes it two tones, so one of them holds against any picture, and under forced
+  colours the outline is `Highlight`. Why: WCAG 1.4.11 and 2.4.7. (c) At 200% zoom two watched
+  tiles side by side are 162px wide, and their controls ran off the picture's start and below its foot. They now wrap
   from the end, and on a picture under 240px the volume and the quality choice go, as in the
   strip (Focus brings them back), so mute, Focus, Fullscreen and Stop stay whole (1.4.10).
   Surfaces: You, the tile's quality choice, the focus strip, a small tile. Compare `you--*` in

@@ -35,6 +35,13 @@
     disabled?: boolean;
     onclick?: () => void;
   } = $props();
+
+  // Disabling an open tooltip leaves it open (bits-ui): it is closed as the key goes, so it
+  // does not come back stale with the key.
+  let open = $state(false);
+  $effect(() => {
+    if (!key) open = false;
+  });
 </script>
 
 {#snippet choice(props: Record<string, unknown>)}
@@ -54,7 +61,7 @@
 <!-- One button, mounted whether or not it has a key: the key goes when the press it starts
      makes the choice live, and a button made anew there would drop the keyboard's focus (and
      leave the panel it opened giving the focus back to one no longer on the page). -->
-<Tooltip.Root disabled={!key}>
+<Tooltip.Root bind:open disabled={!key}>
   <Tooltip.Trigger>
     {#snippet child({ props })}{@render choice(props)}{/snippet}
   </Tooltip.Trigger>

@@ -175,7 +175,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     // Setting it below what is used says so before it is saved, and stops watching at once.
     // At 2,000 GB the month is under both warnings, so this goes straight from no warning to
     // used up, and that is said as well, to Rui in a member's words.
-    await expect(ruiStage.getByRole("status").filter({ hasText: "usage budget" })).toHaveCount(0);
+    await expect(rui.getByRole("status").filter({ hasText: "usage budget" })).toHaveCount(0);
     await field.fill(String(budget - 5));
     await expect(form.getByRole("status")).toHaveText(/Members have already used that much\. Saving it stops watching\s+for everyone\./);
     await form.getByRole("button", { name: "Save" }).click();

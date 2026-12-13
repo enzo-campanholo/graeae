@@ -68,10 +68,16 @@
     return () => clearInterval(timer);
   });
 
+  // Bumped by every change the instance confirms. A refresh asked for before the latest one
+  // (the one a confirm opens with, answered after the removal it asked about) is older than
+  // what the page shows, and is dropped: the next one brings what is so.
+  let confirmed = 0;
+
   /** Asks the instance for everyone again: on coming back to the page, and before a removal is confirmed. */
   async function refresh() {
+    const asked = confirmed;
     const value = await getJson<PeopleAnswer>("/api/owner/people").catch(() => null);
-    if (value) known = { state: "loaded", data: value };
+    if (value && asked === confirmed) known = { state: "loaded", data: value };
   }
 
   function onvisibilitychange() {
@@ -80,6 +86,7 @@
 
   /** A change the instance confirmed, made to the member as the page holds them now. */
   function change(member: string, how: (entry: MemberEntry) => MemberEntry) {
+    confirmed++;
     if (known.state !== "loaded") return;
     known.data.people = known.data.people.map((other) => (other.id === member ? how(other) : other));
   }
@@ -147,6 +154,7 @@
     } else {
       const done = await send("DELETE", `/api/owner/people/${what.member}`);
       if (done !== null && known.state === "loaded") {
+        confirmed++;
         known.data.people = known.data.people.filter((entry) => entry.id !== what.member);
         if (picked === what.member) picked = null;
         removedName = name;

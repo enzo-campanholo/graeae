@@ -360,7 +360,7 @@
             tabindex={checked ? 0 : -1}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
-              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:outline forced-colors:-outline-offset-1" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => theme.set(value)}
           >
@@ -388,7 +388,7 @@
             lang={value === "system" ? undefined : value}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
-              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:outline forced-colors:-outline-offset-1" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => language.set(value)}
           >
@@ -416,7 +416,7 @@
             tabindex={checked ? 0 : -1}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
-              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:outline forced-colors:-outline-offset-1" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => keyShortcuts.set(value)}
           >

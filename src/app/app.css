@@ -333,6 +333,26 @@
   }
 }
 
+/*
+ * A segmented control's chosen option under forced colours, which drop its inset ring
+ * (`inset-ring-edge`): a 1px edge drawn just inside it on a pseudo-element. It takes no room,
+ * so the options keep their widths as the choice moves, and it leaves the outline to the
+ * focus, which stays the 2px ring (the chosen option is its group's one tab stop).
+ */
+@utility chosen-edge {
+  @media (forced-colors: active) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid ButtonText;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
+}
+
 @layer base {
   html {
     background: var(--ground);

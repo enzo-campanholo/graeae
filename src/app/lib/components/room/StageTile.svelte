@@ -31,6 +31,7 @@
     lower = false,
     aspect = 16 / 9,
     place = "grid",
+    tile,
     onstop,
     onfocus,
     onunfocus,
@@ -59,6 +60,8 @@
     aspect?: number;
     /** In the grid, the one focused share, or in the strip beneath it. */
     place?: "grid" | "focused" | "strip";
+    /** Which share it shows, the same in every place (`data-tile`), so the focus can find the tiles beside one that goes. */
+    tile?: string;
     /** Stop watching this share. */
     onstop?: (byKeyboard: boolean) => void;
     /** Focus this share: from the grid's control, or a click on it in the strip. */
@@ -101,7 +104,7 @@
 
 <svelte:document {onfullscreenchange} />
 
-<figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect}>
+<figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
   <div
     bind:this={picture}
     class="picture bg-letterbox relative overflow-hidden rounded-lg"
