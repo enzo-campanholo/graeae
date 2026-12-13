@@ -111,12 +111,16 @@
     }
   }
   /* Live, a choice to share keeps its raised fill (a card with none would float loose on the
-     stage) and states what is live in muted text, not dimmed; while it starts it dims to 40%,
-     as the bar's button does then. */
+     stage) and states what is live in muted text, not dimmed; while it starts its fill and
+     what it says dim to 40%, as the bar's button does then. The card keeps the focus, so it
+     is never dimmed whole: that would take its focus ring to 40% too. */
   .choice[aria-disabled="true"] {
     color: var(--muted-text);
   }
   .choice.starting {
+    background: color-mix(in oklab, var(--raised) 40%, transparent);
+  }
+  .choice.starting > :global(*) {
     opacity: 0.4;
   }
   .choice:focus-visible {

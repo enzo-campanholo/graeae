@@ -394,6 +394,22 @@
   }
 }
 
+/*
+ * A button turned off with `aria-disabled` keeps the focus, so it dims what it shows and never
+ * its focus ring: `opacity` would take the 2px ring to 40% with it, under 3:1. Its words and
+ * icons go to 40% here, in whatever colour they have; its fill dims in its variant
+ * (`button.svelte`) or where a caller gives it its own. `--off-dim: 100%` keeps them whole on
+ * a button that states rather than offers (a live share button).
+ */
+@utility dim-off {
+  &[aria-disabled="true"] {
+    -webkit-text-fill-color: color-mix(in oklab, currentColor var(--off-dim, 40%), transparent);
+    & svg {
+      opacity: var(--off-dim, 40%);
+    }
+  }
+}
+
 @layer base {
   html {
     background: var(--ground);

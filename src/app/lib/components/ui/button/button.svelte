@@ -4,13 +4,13 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "aria-disabled:cursor-default rounded-md text-sm font-medium transition-colors duration-150 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		base: "aria-disabled:cursor-default rounded-md text-sm font-medium transition-colors duration-150 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 dim-off [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		variants: {
 			variant: {
 				// The one filled button on a surface: near-white on dark, near-black on light. Filled
 				// buttons keep an edge under forced colours, where their fill goes.
-				default: "bg-primary text-primary-foreground hover:bg-primary/88 forced-colors:border",
-				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2 forced-colors:border",
+				default: "bg-primary text-primary-foreground hover:bg-primary/88 aria-disabled:bg-primary/40 forced-colors:border",
+				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2 aria-disabled:bg-raised/40 forced-colors:border",
 				ghost: "text-muted-foreground hover:bg-raised hover:text-fg aria-expanded:bg-raised aria-expanded:text-fg",
 				// Ending or removing: rests grey like a ghost button and turns red under the pointer.
 				destructive: "text-muted-foreground hover:bg-stop/14 hover:text-stop active:not-aria-disabled:bg-stop/22",

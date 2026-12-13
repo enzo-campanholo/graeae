@@ -278,7 +278,7 @@
                   variant="destructive"
                   size="sm"
                   data-forget
-                  class="bg-stop/14 text-stop hover:bg-stop/22"
+                  class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
                   aria-describedby="device-{device.id}-when"
                   aria-disabled={forgetting === device.id ? "true" : undefined}
                   onclick={() => forget(device)}

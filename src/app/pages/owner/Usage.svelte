@@ -224,7 +224,7 @@
                 budgetProblem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" aria-disabled={budgetDraft === null || budgetSaving ? "true" : undefined}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40" aria-disabled={budgetDraft === null || budgetSaving ? "true" : undefined}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
@@ -278,7 +278,7 @@
                 problem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" aria-disabled={draft === null || saving ? "true" : undefined}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40" aria-disabled={draft === null || saving ? "true" : undefined}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">

@@ -412,7 +412,7 @@
                       variant="destructive"
                       size="sm"
                       data-forget
-                      class="bg-stop/14 text-stop hover:bg-stop/22"
+                      class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
                       aria-disabled={forgetting === device.id ? "true" : undefined}
                       aria-label={t().you.devices.forgetThis}
                       aria-describedby="member-device-{device.id}-when"
@@ -474,7 +474,7 @@
 
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
-                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" bind:ref={letBackInButton} aria-disabled={inviting ? "true" : undefined} onclick={() => letBackIn(entry)}>
+                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40" bind:ref={letBackInButton} aria-disabled={inviting ? "true" : undefined} onclick={() => letBackIn(entry)}>
                   <KeyRound />{t().owner.people.letBackIn}
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>

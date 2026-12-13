@@ -384,7 +384,7 @@
               <Button
                 type="submit"
                 variant="secondary"
-                class="bg-raised-2 hover:bg-raised-2-hover"
+                class="bg-raised-2 hover:bg-raised-2-hover aria-disabled:bg-raised-2/40"
                 aria-disabled={renaming.saving ? "true" : undefined}
               >
                 {t().common.save}

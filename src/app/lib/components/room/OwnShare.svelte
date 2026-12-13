@@ -98,7 +98,7 @@
         <Button
           variant="destructive"
           size="xs"
-          class="bg-raised px-2"
+          class="bg-raised aria-disabled:bg-raised/40 px-2"
           aria-label={t().room.ownShare.stopLabel(kind)}
           aria-describedby="{uid}-watchers"
           bind:ref={stopButton}

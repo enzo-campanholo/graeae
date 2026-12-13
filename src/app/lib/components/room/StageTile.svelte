@@ -107,7 +107,7 @@
 <figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
   <div
     bind:this={picture}
-    class="picture picture-edge bg-letterbox relative overflow-hidden rounded-lg"
+    class="picture picture-edge bg-letterbox relative isolate overflow-hidden rounded-lg"
     style:aspect-ratio={aspect}
     role="presentation"
     ondblclick={toggleFullscreen}
@@ -120,7 +120,7 @@
            forced colours drop the band, and there the outline takes the system's Highlight. -->
       <button
         type="button"
-        class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
+        class="hover:bg-fg/6 absolute inset-0 z-1 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
         aria-label={textOf(t().room.stage.tile.focus(name, kind))}
         onclick={(event) => onfocus(byKeyboard(event))}
       ></button>
@@ -133,7 +133,7 @@
          same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
     <div
       class={[
-        "controls bg-raised shadow-lift absolute flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
+        "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
         place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
       ]}
     >

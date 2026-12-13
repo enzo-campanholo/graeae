@@ -139,14 +139,16 @@ and word, one eye colour that means watching.
   tile's pill goes from 6px to 8px (6px buttons 2px in). The segmented tracks were concentric
   already (6px around 4px, 2px in). Where the inset is over 8px (the stage around its pictures)
   or uneven (the foot panel, a confirm, a sharer's note) the tokens hold. A `picture-edge`
-  utility (a 1px inset outline in `--picture-edge`, black at 10% in light, white at 10% in dark)
+  utility (a 1px inset edge in `--picture-edge`, black at 10% in light, white at 10% in dark,
+  drawn on a layer over the picture, so a mirrored webcam does not cover it, and under the
+  strip's picture button and the pill, so neither's focus or edge is painted over)
   goes on stage pictures and own-share previews, so a white page or a black frame keeps its
   corners; fullscreen drops it. Surfaces: owner page, You Menu, stage tiles, own share. Compare
   `owner--*.*`, `room--sample-busy.*`, `room--sample-sharing.*` in `p6-ui` against
   `p5-accessibility-r5`.
 - D6 (06): errors carry an fg `circle-alert` icon and soft text, so they differ from hints by
   shape, not by spending red.
-  **Made in 06** (M51). A `Problem.svelte` line (16px circle-alert in foreground, soft label text,
+  **Made in 06** (M51). A `Problem.svelte` line (14px circle-alert in foreground, soft label text,
   a failure's line mounted all along under its `alert` or `status` role so a screen reader hears it
   arrive, a missing field's tied to it as its description) now
   says every failure and every missing field: You (name not saved, device not added), owner
