@@ -51,7 +51,9 @@
   const name = $derived(typeof label === "string" ? label : textOf(label));
   // Quiet while a panel it opened sits where the tooltip shows: one already open (on focus,
   // or on hover before a key opened the panel) is closed, since disabling it leaves it open
-  // (bits-ui), and an open its pointer timer started meanwhile is refused.
+  // (bits-ui), and an open its pointer timer started meanwhile is refused. Its content goes at
+  // once (`hidden`: `invisible` would wait out the 100ms transition) rather than fading out
+  // over the panel; every other close fades.
   let tip = $state(false);
   $effect(() => {
     if (quiet && tip) tip = false;
@@ -82,7 +84,7 @@
       </Button>
     {/snippet}
   </Tooltip.Trigger>
-  <Tooltip.Content {side}>
+  <Tooltip.Content {side} class={quiet ? "hidden" : undefined}>
     {#if typeof label === "string"}{label}{:else}<BdiParts parts={label} />{/if}
     {#if key}<Kbd>{key}</Kbd>{/if}
   </Tooltip.Content>

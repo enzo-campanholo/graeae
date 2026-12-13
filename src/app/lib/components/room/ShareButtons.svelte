@@ -46,7 +46,7 @@
   // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
   const keyed = $derived(labels.keyed && keyShortcuts.on);
   // Shut while a press is asking first, as `IconButton`'s `quiet` is: closed if already open,
-  // and an open begun meanwhile refused.
+  // and an open begun meanwhile refused, its content gone at once rather than fading over the notice.
   let screenTip = $state(false);
   $effect(() => {
     if (asking && screenTip) screenTip = false;
@@ -108,7 +108,7 @@
           </Button>
         {/snippet}
       </Tooltip.Trigger>
-      {#if keyed}<Tooltip.Content side="top">{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
+      {#if keyed}<Tooltip.Content side="top" class={asking ? "hidden" : undefined}>{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
     </Tooltip.Root>
     <Button
       id="share-webcam"

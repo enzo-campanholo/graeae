@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl, FakePick } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, leave, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET, tooltipBesideDialog } from "./app.ts";
 
 // Screen shares. The media on every side is fake: the page's media client captures
 // nothing, and a journey tells it what the browser's picker returns and which browser
@@ -323,11 +323,13 @@ test("Share screen names its key in a tooltip, as the rail's buttons do, not bes
   await expect(tooltip).toHaveCount(1);
 
   // The key does what the tooltip says, and the tooltip, open under the pointer, shuts as the
-  // notice opens where it showed.
+  // notice opens where it showed: gone on the notice's first frame, not fading out over it.
+  const barFrame = await tooltipBesideDialog(owner, "Before you pick", "Share screen");
   await owner.keyboard.press("s");
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
   await expect(tooltip).toHaveCount(0);
+  expect(await barFrame()).toBe(false);
   await notice.getByRole("button", { name: "Cancel" }).click();
   await owner.mouse.move(0, 0);
 
@@ -339,9 +341,11 @@ test("Share screen names its key in a tooltip, as the rail's buttons do, not bes
   await railScreen.hover();
   await expect(railScreen).toHaveAccessibleDescription("Share screen S");
   await expect(tooltip).toHaveCount(1);
+  const railFrame = await tooltipBesideDialog(owner, "Before you pick", "Share screen");
   await owner.keyboard.press("s");
   await expect(notice).toBeVisible();
   await expect(tooltip).toHaveCount(0);
+  expect(await railFrame()).toBe(false);
 });
 
 test("the one-key shortcuts turn off on “You”: then neither key does anything, or is named, until they are on again", async ({

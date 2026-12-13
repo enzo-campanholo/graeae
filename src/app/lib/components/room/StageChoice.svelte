@@ -45,7 +45,7 @@
   // Disabling an open tooltip leaves it open (bits-ui), and a hover begun before the key went
   // can still open it after: with no key, or while quiet, it is closed whenever it opens, and
   // one already open (on focus or hover before the panel came) is closed, so it does not come
-  // back stale.
+  // back stale. Quiet, its content goes at once rather than fading out over the panel.
   let open = $state(false);
   $effect(() => {
     if ((!key || quiet) && open) open = false;
@@ -73,7 +73,7 @@
   <Tooltip.Trigger>
     {#snippet child({ props })}{@render choice(props)}{/snippet}
   </Tooltip.Trigger>
-  {#if key}<Tooltip.Content side="bottom">{label} <Kbd>{key}</Kbd></Tooltip.Content>{/if}
+  {#if key}<Tooltip.Content side="bottom" class={quiet ? "hidden" : undefined}>{label} <Kbd>{key}</Kbd></Tooltip.Content>{/if}
 </Tooltip.Root>
 
 <style>

@@ -183,3 +183,35 @@ and a few pixels of a playing picture. Evidence in `.impeccable/review/p8-states
 - `presence.spec.ts`: the crowd test waits for the fonts and scrolls to the end inside `toPass`.
 - Usage's failure line is its own: "Couldn’t load usage. Trying again…" / "Não foi possível
   carregar o uso. Tentando de novo…" (`owner.usage.loadFailed`), as it asks every 15 seconds.
+
+## Handoff, round 4 (worker)
+
+Typecheck and lint clean; Vitest 595 in 41 files; Playwright 92 (78 journeys + 14 loopback),
+exit 0 (a first run lost one Vitest file to a pool worker that could not start, unrelated; the
+rerun was clean); perf 20/20 moves, none flashing; capture `p8-states-r4` against
+`p7-motion-r2`, 268 PNGs, unchanged from `p8-states-r3` but for a random invite link or room
+address, usage ticks and a few pixels of a playing picture.
+
+- A tooltip a panel shuts: its content takes `hidden` while quiet (`IconButton` `quiet`,
+  `ShareButtons` `asking`, `StageChoice` `quiet`), so it is gone on the panel's first frame and
+  never fades over it; every other close keeps its 100ms fade. `invisible` was tried first and
+  does not do it: the content's `duration-100` transitions every property, and `visibility`
+  stays visible through a transition to hidden. `test/browser/app.ts` has
+  `tooltipBesideDialog`, which looks at the notice's first frame (`requestAnimationFrame`) for
+  a visible Share screen tooltip, closing ones included; the bar, the rail and the stage check
+  it. It failed on round 3's build and passes now. (It looks at that tooltip alone: "Show the
+  bar", left by the pointer just before, can still be fading elsewhere.)
+- Keep (You and People) is `aria-disabled` and ignored while a Forget is pending, and back once
+  the failure is known. `you.spec.ts` checks it off and pressed during the held refresh, and on
+  again after.
+- The strip's scroll into view: the crowd journey in `presence.spec.ts` goes on to
+  `?sample=busy` at 1366x768 with a share focused: the last picture shows in part under the end
+  fade; a pointer pressed on it takes the focus without scrolling the strip; every Tab stop to
+  it and every Shift+Tab stop back sits whole in view, 20px clear of an end that fades.
+- `scroll-fade-inline`'s right-to-left rules are keyed as `meter-fill`'s
+  (`:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)`), one per end; the both-ends gradient is
+  symmetric, so it has no right-to-left rule.
+- `scroll-edges.ts` says the reveal assumes a list in a shell that does not scroll and holds no
+  text input.
+- DESIGN.md: a tooltip shut by a panel goes at once; Keep is among the buttons that turn off
+  while holding the focus.

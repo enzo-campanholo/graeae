@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET, tooltipBesideDialog } from "./app.ts";
 
 // Watching from the bar, and how the stage lays out what is watched. The media on every
 // side is fake, so these cover what the owner sees, not pictures. Journeys share one
@@ -375,10 +375,13 @@ test("while no one shares, the empty stage offers sharing as the bar does, the s
   const tooltip = owner.locator('[data-slot="tooltip-content"]:not([data-state="closed"])').filter({ hasText: "Share screen" });
   await shareScreen.focus();
   await expect(tooltip).toHaveCount(1);
+  const frame = await tooltipBesideDialog(owner, "Before you pick", "Share screen");
   await owner.keyboard.press("Enter");
   const notice = stage.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
   await expect(tooltip).toHaveCount(0);
+  // Gone on the notice's first frame, not fading out over it.
+  expect(await frame()).toBe(false);
   await expect(inBar(owner).getByRole("dialog")).toHaveCount(0);
   const goOn = notice.getByRole("button", { name: "Choose what to share" });
   await expect(goOn).toBeFocused();

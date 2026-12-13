@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { leave, SETUP_SECRET } from "./app.ts";
 
@@ -92,7 +92,7 @@ async function foldBar(page: Page) {
   await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
 }
 
-test("a crowded bar's people fade only at an end with more beyond it", async ({ browser, baseURL }) => {
+test("a crowded bar's people and a focused share's strip fade only at an end with more beyond it, and a key brings what it reaches clear of the fade", async ({ browser, baseURL }) => {
   const context = await newBrowser(browser, baseURL);
   const page = await context.newPage();
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -108,4 +108,66 @@ test("a crowded bar's people fade only at an end with more beyond it", async ({ 
     await expect(people).toHaveAttribute("data-above", "", { timeout: 1000 });
     await expect(people).not.toHaveAttribute("data-below", { timeout: 1000 });
   }).toPass();
+
+  // A share focused, the rest go to the strip beneath it, which overflows here: the last picture
+  // shows only in part, under the fade at the strip's end, and nothing fades at its start.
+  await page.goto("/r/den?sample=busy");
+  const stage = page.getByRole("main", { name: "Stage" });
+  const first = stage.getByRole("figure").first();
+  await first.hover();
+  await first.getByRole("button", { name: /^Focus / }).click();
+  await page.mouse.move(0, 0);
+  const strip = stage.getByRole("list", { name: "Other shares" });
+  const pictures = strip.getByRole("button", { name: /^Focus / });
+  await expect(strip).toHaveAttribute("data-end", "");
+  await expect(strip).not.toHaveAttribute("data-start");
+  const place = (control: Locator) =>
+    control.evaluate((element) => {
+      const list = element.closest("ul")!;
+      const box = element.getBoundingClientRect();
+      const edges = list.getBoundingClientRect();
+      return {
+        start: Math.round(box.left - edges.left),
+        end: Math.round(edges.right - box.right),
+        fadesAtStart: list.hasAttribute("data-start"),
+        fadesAtEnd: list.hasAttribute("data-end"),
+        scrolled: list.scrollLeft,
+        focused: element === element.ownerDocument.activeElement,
+      };
+    });
+  const last = pictures.last();
+  const partly = await place(last);
+  expect(partly.end).toBeLessThan(0);
+  expect(partly.start).toBeLessThan(await strip.evaluate((list) => list.clientWidth));
+
+  // A pointer pressed on that picture takes the focus but leaves the strip where it is, so the
+  // picture does not move from under it. (Let go elsewhere, it focuses nothing.)
+  const box = (await last.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(last).toBeFocused();
+  expect((await place(last)).scrolled).toBe(0);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+
+  // Tab, then Shift+Tab, bring each control they reach in it whole into view, 20px clear of a fade.
+  const clear = async () => {
+    const at = await place(page.locator(":focus"));
+    expect(at.start).toBeGreaterThanOrEqual(at.fadesAtStart ? 20 : 0);
+    expect(at.end).toBeGreaterThanOrEqual(at.fadesAtEnd ? 20 : 0);
+  };
+  await pictures.first().focus();
+  for (let step = 0; step < 20 && !(await place(last)).focused; step++) {
+    await page.keyboard.press("Tab");
+    await clear();
+  }
+  await expect(last).toBeFocused();
+  await expect(strip).toHaveAttribute("data-start", "");
+  await expect(strip).not.toHaveAttribute("data-end");
+  for (let step = 0; step < 20 && !(await place(pictures.first())).focused; step++) {
+    await page.keyboard.press("Shift+Tab");
+    await clear();
+  }
+  await expect(pictures.first()).toBeFocused();
+  await expect(strip).not.toHaveAttribute("data-start");
 });

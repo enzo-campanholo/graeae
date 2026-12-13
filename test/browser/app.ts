@@ -19,6 +19,23 @@ export const SECRETS = {
  * since the empty stage offers sharing too, under the same names.
  */
 export const inBar = (page: Page) => page.getByRole("complementary", { name: "People" });
+/**
+ * Watches, from now, for the frame a dialog holding `text` first shows in; the answer it gives
+ * once that dialog has come is whether a tooltip holding `tip` showed in that same frame, even
+ * one still fading out. (Another tooltip may be fading out elsewhere, as one the pointer just
+ * left.) Await it before what opens the dialog, then await what it returns.
+ */
+export async function tooltipBesideDialog(page: Page, text: string, tip: string): Promise<() => Promise<boolean>> {
+  await page.evaluate(`window.__tooltipBesideDialog = new Promise((resolve) => {
+    const look = () => {
+      const dialog = [...document.querySelectorAll('[role="dialog"]')].find((one) => one.textContent.includes(${JSON.stringify(text)}));
+      if (!dialog) return requestAnimationFrame(look);
+      resolve([...document.querySelectorAll('[data-slot="tooltip-content"]')].some((one) => one.textContent.includes(${JSON.stringify(tip)}) && one.checkVisibility({ visibilityProperty: true })));
+    };
+    requestAnimationFrame(look);
+  }); undefined`);
+  return () => page.evaluate<boolean>("window.__tooltipBesideDialog");
+}
 
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;

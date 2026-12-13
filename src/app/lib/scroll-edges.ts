@@ -37,6 +37,8 @@ export const scrollEdges: Attachment<HTMLElement> = (element) => {
   // A control the keyboard reaches comes whole into view, clear of the fade by the list's
   // `scroll-padding`: the browser leaves one alone that already shows 32px or more (a picture in
   // the strip, half past its end). Not at a click, which would move a row from under the pointer.
+  // It assumes a list in a shell that does not scroll and holds no text input: `scrollIntoView`
+  // moves every scrolling ancestor too, and a clicked input matches `:focus-visible`.
   const reveal = (event: FocusEvent) => {
     const target = event.target as HTMLElement;
     if (target !== element && target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" });

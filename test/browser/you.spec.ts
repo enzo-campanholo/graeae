@@ -93,7 +93,7 @@ test("a member renames themselves, adds a second browser, then forgets it while 
 
   // When forgetting goes unanswered, the page asks what is there now, and the row keeps asking
   // and says so, with the focus still on its Forget. Pressed again while the page asks, it sends
-  // nothing more.
+  // nothing more, and Keep does nothing.
   let deletes = 0;
   await fiaRoom.route("**/api/me/devices/*", (route) => {
     deletes++;
@@ -112,10 +112,14 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await asked;
   await expect(forget).toBeFocused();
   await fiaRoom.keyboard.press("Enter");
+  // Keep is off as long, so the row cannot stop asking before the page knows.
+  await expect(keep).toHaveAttribute("aria-disabled", "true");
+  await keep.dispatchEvent("click");
   release();
   await expect(other).toContainText("Couldn’t forget the device. Try again.");
   await expect(forget).toBeFocused();
   await expect(keep).toBeVisible();
+  await expect(keep).not.toHaveAttribute("aria-disabled");
   expect(deletes).toBe(1);
   await fiaRoom.unroute("**/api/me/devices/*");
   await fiaRoom.unroute("**/api/me");

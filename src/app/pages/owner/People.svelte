@@ -177,6 +177,8 @@
   let letBackInButton = $state<HTMLElement | null>(null);
 
   async function keep() {
+    // Off, as Forget is, while the page does not yet know whether the device went.
+    if (forgetting) return;
     const id = confirming;
     confirming = null;
     failed = null;
@@ -426,7 +428,7 @@
                     {/if}
                   </span>
                   {#if asking}
-                    <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" onclick={keep}>{t().common.keep}</Button>
+                    <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" aria-disabled={forgetting ? "true" : undefined} onclick={keep}>{t().common.keep}</Button>
                     <!-- The second press of a double-click is not a second answer. -->
                     <Button
                       variant="destructive"

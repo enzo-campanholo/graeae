@@ -429,14 +429,12 @@
   &[data-start][data-end] {
     mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
-  &:dir(rtl)[data-start] {
+  /* Right to left the start is on the right. Both ends fade the same either way. */
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)[data-start] {
     mask-image: linear-gradient(to left, transparent, #000 16px);
   }
-  &:dir(rtl)[data-end] {
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)[data-end] {
     mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent);
-  }
-  &:dir(rtl)[data-start][data-end] {
-    mask-image: linear-gradient(to left, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
 }
 
