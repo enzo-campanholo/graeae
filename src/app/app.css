@@ -401,7 +401,8 @@
  * (`button.svelte`) or where a caller gives it its own. `--off-dim: 100%` keeps them whole: on
  * the primary button, whose fill alone dims (its words at 40% over its fill at 40% would fade
  * twice), and on a button that states rather than offers (a live share button). Forced
- * colours force the text's colour, so there the words, icons and edge go GrayText instead,
+ * colours force the text's colour, so there the words, icons and edge go GrayText instead
+ * (Chromium draws a focused button's edge in the focus colour all the same),
  * the system's colour for what is off (`--off-fc: ButtonText` keeps a live share button's),
  * and the focus ring keeps the system's focus colour.
  */
@@ -414,6 +415,7 @@
     @media (forced-colors: active) {
       color: var(--off-fc, GrayText);
       -webkit-text-fill-color: var(--off-fc, GrayText);
+      border-color: var(--off-fc, GrayText);
       & svg {
         opacity: 1;
       }
