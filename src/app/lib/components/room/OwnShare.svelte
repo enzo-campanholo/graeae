@@ -1,11 +1,13 @@
 <script lang="ts">
-  // One of your own live shares at the foot of the bar: a small preview, who is
-  // watching it, and Stop. A screen share with sound has its audio switch beside Stop; a
-  // screen share that ended up with no sound says so in one line beneath.
+  // One of your own live shares at the foot of the bar, as one raised unit: a small preview,
+  // what it is ("Your screen"), who is watching it, and Stop. A screen share with sound has
+  // its audio switch beside Stop; a screen share that ended up with no sound says so in one
+  // line beneath. Stop has an id (`stop-screen`, `stop-webcam`), for the focus to go on to
+  // when the share button that started it leaves the bar.
   //
-  // Beneath it too, the notes only you see, from the share's statistics: capture stuck at
-  // 48 fps and an upload that cannot carry 1080p, each until you dismiss it or it no longer
-  // holds, and a quiet line while the share is encoded in software.
+  // Beneath it too, inside the unit, the notes only you see, from the share's statistics:
+  // capture stuck at 48 fps and an upload that cannot carry 1080p, each until you dismiss it
+  // or it no longer holds, and a quiet line while the share is encoded in software.
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { tick, type Snippet } from "svelte";
@@ -66,22 +68,27 @@
   }
 </script>
 
-<figure class="share grid grid-cols-1">
+<figure class="share">
   <div class="preview picture-edge bg-letterbox relative aspect-video overflow-hidden rounded-lg">
     {@render children?.()}
   </div>
-  <figcaption class="caption text-muted-foreground grid grid-cols-1 px-0.5 text-xs">
-    <div class="head flex min-h-control-lg items-center justify-between gap-2">
-      <!-- Cut short (to a line, or to three as a row), who is watching opens whole in a
-           tooltip on hover and on focus; Stop is described by it, so the keyboard hears it. -->
-      <ClippedTip side="top">
-        {#snippet trigger(props, measure)}
-          <span {...props} id="{uid}-watchers" class="watchers truncate tabular-nums" {@attach measure}>
-            {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
-          </span>
-        {/snippet}
-        {#snippet content()}<BdiParts parts={line} />{/snippet}
-      </ClippedTip>
+  <figcaption class="caption">
+    <div class="head">
+      <!-- Which share it is, in words, as forced colours wash the picture out; then who is
+           watching, cut short (to a line, or to three stepped down), whole in a tooltip on
+           hover and on focus. Stop is described by it, so the keyboard hears it. -->
+      <span class="words">
+        <span class="label text-soft text-sm font-medium">{t().room.ownShare.previewLabel(kind, true)}</span>
+        <ClippedTip side="top">
+          {#snippet trigger(props, measure)}
+            <span {...props} id="{uid}-watchers" class="watchers text-muted-foreground truncate text-xs tabular-nums" {@attach measure}>
+              {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
+            </span>
+          {/snippet}
+          {#snippet content()}<BdiParts parts={line} />{/snippet}
+        </ClippedTip>
+      </span>
+      <!-- On the raised unit, both hover to raised-2, and Stop rests on it. -->
       <span class="controls flex shrink-0 items-center gap-1">
         {#if audio}
           <IconButton
@@ -89,16 +96,17 @@
             size="icon-xs"
             side="top"
             disabled={stopping}
-            class={audio === "off" ? "text-dim" : undefined}
+            class={["hover:bg-raised-2", audio === "off" && "text-dim"].filter(Boolean).join(" ")}
             onclick={() => onaudio?.(audio !== "on")}
           >
             {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
           </IconButton>
         {/if}
         <Button
+          id="stop-{kind}"
           variant="destructive"
           size="xs"
-          class="bg-raised aria-disabled:bg-raised/40 px-2"
+          class="bg-raised-2 aria-disabled:bg-raised-2/40 px-2"
           aria-label={t().room.ownShare.stopLabel(kind)}
           aria-describedby="{uid}-watchers"
           bind:ref={stopButton}
@@ -109,64 +117,110 @@
         </Button>
       </span>
     </div>
-    <div class="notes grid" aria-live="polite">
+    <!-- The bar leaves the foot room for the share above its notes (`data-notes`): on a short
+         window the notes scroll, and the people keep their rows. -->
+    <div class="notes" data-notes aria-live="polite">
       {#if notes?.at48 && !dismissed.at48}
-        <SharerNote label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>
+        <SharerNote inShare label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>
           {t().room.ownShare.note48}
         </SharerNote>
       {/if}
       {#if notes?.upload && !dismissed.upload}
-        <SharerNote label={t().room.ownShare.noteUploadDismiss} ondismiss={(event) => dismiss("upload", event)}>
+        <SharerNote inShare label={t().room.ownShare.noteUploadDismiss} ondismiss={(event) => dismiss("upload", event)}>
           {t().room.ownShare.noteUpload(notes.upload)}
         </SharerNote>
       {/if}
       {#if kind === "screen" && audio === null}
-        <SharerNote>{t().room.ownShare.noteVideoOnly}</SharerNote>
+        <SharerNote inShare>{t().room.ownShare.noteVideoOnly}</SharerNote>
       {/if}
       {#if notes?.software}
-        <SharerNote>{t().room.ownShare.noteSoftware}</SharerNote>
+        <SharerNote inShare>{t().room.ownShare.noteSoftware}</SharerNote>
       {/if}
     </div>
   </figcaption>
 </figure>
 
 <style>
+  /* One raised unit: its 12px corners around the 8px preview, 4px in, and under it what the
+     share is, who is watching with Stop, and its notes, so what belongs to which share is
+     drawn. Under forced colours, which drop its tone, an edge. */
+  .share {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--raised);
+  }
+  @media (forced-colors: active) {
+    .share {
+      border: 1px solid;
+    }
+  }
+  /* At the unit's width, not the watchers' unbroken line; the words start 8px in, under the
+     preview's corner. */
+  .caption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 2px 2px 6px;
+  }
+  .head {
+    display: flex;
+    min-height: var(--control-sm);
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .words {
+    display: grid;
+    min-width: 0;
+  }
+  .notes {
+    display: grid;
+    gap: 4px;
+  }
+  .notes:has(> :global(*)) {
+    padding-block: 2px 4px;
+  }
   /* When your shares at full width would not fit the bar's foot (the bar sets
      `data-compact` on the foot from what it measures: two shares on a 1366x768 laptop, or
-     one with its notes on a shorter window), each steps down to a row: a 160x90 thumbnail
-     with who is watching beside it, wrapping, and the sound switch and Stop at the row's
-     bottom end; its notes run the bar's width under it. The caption takes both of the
-     share's columns as a subgrid, so the notes stay in it. Shares are 12px apart, 8px after
-     the last. */
+     one with its notes on a shorter window), each steps down: a 112x63 thumbnail beside
+     what it is, with the sound switch and Stop at the end of that line, and who is watching
+     (to three lines) under it, about the thumbnail's height in all; its notes run the unit's
+     width under both. */
   :global([data-compact]) > .share {
-    grid-template-columns: 160px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: 12px;
-    padding-block-end: 8px;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 0 10px;
   }
-  :global([data-compact]) > .share:not(:last-child) {
-    padding-block-end: 12px;
-  }
-  /* A three-line caption can run taller than the thumbnail; the thumbnail keeps 16:9. */
   :global([data-compact]) > .share .preview {
-    grid-area: 1 / 1;
     align-self: start;
   }
   :global([data-compact]) > .share .caption {
-    grid-area: 1 / 1 / span 2 / -1;
-    grid-template-columns: subgrid;
-    grid-template-rows: subgrid;
+    display: contents;
   }
   :global([data-compact]) > .share .head {
-    grid-area: 1 / 2;
-    min-height: 0;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 4px;
-    padding-block: 2px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label controls"
+      "watchers watchers";
+    align-content: start;
+    align-items: center;
+    gap: 2px 4px;
+    padding-inline-end: 2px;
+  }
+  :global([data-compact]) > .share .words {
+    display: contents;
+  }
+  :global([data-compact]) > .share .label {
+    grid-area: label;
+    overflow-wrap: anywhere;
+  }
+  :global([data-compact]) > .share .controls {
+    grid-area: controls;
   }
   :global([data-compact]) > .share .watchers {
+    grid-area: watchers;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -175,24 +229,11 @@
     overflow-wrap: anywhere;
     text-wrap: pretty;
   }
-  :global([data-compact]) > .share .controls {
-    align-self: flex-end;
-  }
   :global([data-compact]) > .share .notes {
-    grid-area: 2 / 1 / auto / -1;
+    grid-column: 1 / -1;
+    padding-inline: 6px 2px;
   }
   :global([data-compact]) > .share .notes:has(> :global(*)) {
-    padding-block-start: 8px;
-  }
-  :global([data-compact]) > .share .notes > :global(:first-child) {
-    margin-block-start: 0;
-  }
-  /* The share's own padding ends it: the last note's margin goes, and a quiet line's
-     padding, but a dismissible note keeps the padding inside its panel. */
-  :global([data-compact]) > .share .notes > :global(:last-child) {
-    margin-block-end: 0;
-  }
-  :global([data-compact]) > .share .notes > :global(p.note:last-child) {
-    padding-block-end: 0;
+    padding-block: 6px 2px;
   }
 </style>

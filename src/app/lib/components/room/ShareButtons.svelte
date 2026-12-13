@@ -1,13 +1,16 @@
 <script lang="ts">
   // The two ways to start sharing, side by side at the foot of the bar, or stacked as
   // icons in the rail. Share screen is the one filled button in the room. Each reads
-  // "Starting…" once pressed, and is disabled while this tab sends a share of its kind
-  // (`aria-disabled`, so it keeps the focus and its tooltip as it turns off).
+  // "Starting…" once pressed, off while it starts (`aria-disabled`, so it keeps the focus
+  // and its tooltip as it turns off). Once this tab sends a share of its kind, the bar's
+  // button leaves, its share in the foot saying what is live, and the focus it held goes on
+  // to that share's Stop; the rail's stays, as an icon that states what is live.
   // While yours is live from another tab or device it stays enabled: pressing it offers
   // to hand that share over to this tab. Each has an id (`share-screen`, `share-webcam`) for
   // the focus to go back to once a note about its share is dismissed.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
+  import { tick } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -52,9 +55,24 @@
     if (asking && screenTip) screenTip = false;
   });
 
-  // Live, a share button states what is live rather than offering an action: no fill, muted,
-  // and not dimmed as an action that is off (or starting) is, so the button still on offer is
-  // the only one with a surface.
+  // In the bar, a button that leaves as its share goes live, holding the keyboard's focus,
+  // hands it to that share's Stop (`OwnShare`), mounted in the same update, rather than
+  // dropping it to the page. Read before the update, while the button is still there.
+  $effect.pre(() => {
+    if (compact) return;
+    const leaving = [screenLive && "screen", webcamLive && "webcam"].filter((kind) => kind !== false);
+    for (const kind of leaving) {
+      if (document.activeElement?.id !== `share-${kind}`) continue;
+      void tick().then(() => {
+        const now = document.activeElement;
+        if (now === null || now === document.body) document.getElementById(`stop-${kind}`)?.focus();
+      });
+    }
+  });
+
+  // Live, the rail's button states what is live rather than offering an action: no fill,
+  // muted, and not dimmed as an action that is off (or starting) is, so the button still on
+  // offer is the only one with a surface.
   const LIVE = "aria-disabled:text-muted-foreground [--off-dim:100%] [--off-fc:ButtonText]";
 </script>
 
@@ -88,36 +106,40 @@
       <Video />
     </IconButton>
   </div>
-{:else}
-  <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows in longer locales. -->
+{:else if !screenLive || !webcamLive}
+  <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows
+       in longer locales. A live kind's button leaves: its share, just above in the foot, says
+       what is live. Its key is in its tooltip, as the rail's is, so its label sits as "Share
+       webcam"'s does. -->
   <div class="flex flex-wrap gap-1.5">
-    <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
-         its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
-    <Tooltip.Root bind:open={() => screenTip, (value) => (screenTip = value && !asking)} disabled={asking}>
-      <Tooltip.Trigger id="share-screen">
-        {#snippet child({ props })}
-          <Button
-            {...props}
-            variant={screenLive ? "ghost" : "default"}
-            class={["flex-1", screenLive && LIVE].filter(Boolean).join(" ")}
-            aria-disabled={screenLive || screenStarting ? "true" : undefined}
-            aria-keyshortcuts={keyed ? "S" : undefined}
-            onclick={() => !(screenLive || screenStarting) && onscreen?.()}
-          >
-            <Monitor />{labels.screen}
-          </Button>
-        {/snippet}
-      </Tooltip.Trigger>
-      {#if keyed}<Tooltip.Content side="top" class={asking ? "hidden" : undefined}>{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
-    </Tooltip.Root>
-    <Button
-      id="share-webcam"
-      variant={webcamLive ? "ghost" : "secondary"}
-      class={["flex-1", webcamLive && LIVE].filter(Boolean).join(" ")}
-      aria-disabled={webcamLive || webcamStarting ? "true" : undefined}
-      onclick={() => !(webcamLive || webcamStarting) && onwebcam?.()}
-    >
-      <Video />{labels.webcam}
-    </Button>
+    {#if !screenLive}
+      <Tooltip.Root bind:open={() => screenTip, (value) => (screenTip = value && !asking)} disabled={asking}>
+        <Tooltip.Trigger id="share-screen">
+          {#snippet child({ props })}
+            <Button
+              {...props}
+              class="flex-1"
+              aria-disabled={screenStarting ? "true" : undefined}
+              aria-keyshortcuts={keyed ? "S" : undefined}
+              onclick={() => !screenStarting && onscreen?.()}
+            >
+              <Monitor />{labels.screen}
+            </Button>
+          {/snippet}
+        </Tooltip.Trigger>
+        {#if keyed}<Tooltip.Content side="top" class={asking ? "hidden" : undefined}>{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
+      </Tooltip.Root>
+    {/if}
+    {#if !webcamLive}
+      <Button
+        id="share-webcam"
+        variant="secondary"
+        class="flex-1"
+        aria-disabled={webcamStarting ? "true" : undefined}
+        onclick={() => !webcamStarting && onwebcam?.()}
+      >
+        <Video />{labels.webcam}
+      </Button>
+    {/if}
   </div>
 {/if}

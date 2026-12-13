@@ -68,10 +68,10 @@ async function ownerAndSharer(browser: Browser, baseURL: string | undefined, nam
   await sharer.getByRole("button", { name: `Join as ${name}` }).click();
   await expect(sharer).toHaveURL(room);
   await inBar(sharer).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(sharer).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(sharer).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await inBar(sharer).getByRole("button", { name: "Share screen" }).click();
   await sharer.getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(sharer).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(sharer).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   const media = (act: (control: FakeMediaControl) => unknown) =>
     owner.evaluate(`(${act.toString()})(globalThis.graeaeFakeMedia)`) as Promise<unknown>;
   return { owner, route, media };

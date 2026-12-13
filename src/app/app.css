@@ -190,8 +190,6 @@
   --owner-panel-h: 880px;
   --owner-nav: 240px; /* the owner page's navigation, in its panel */
   --you-panel: 640px; /* "You"'s panel */
-  --choice: 224px; /* a large choice on the empty stage: to share, or a live share to watch */
-  --choice-h: 136px;
 }
 
 /* The names shadcn-svelte's components read, mapped onto the theme. */
@@ -256,8 +254,6 @@
   --spacing-header: var(--header);
   --spacing-bar: var(--bar);
   --spacing-rail: var(--rail);
-  --spacing-choice: var(--choice);
-  --spacing-choice-h: var(--choice-h);
   --container-plain: var(--plain);
   --container-owner: var(--owner);
   --container-owner-panel: var(--owner-panel);

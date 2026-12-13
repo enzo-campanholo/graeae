@@ -52,7 +52,7 @@ async function shareScreen(page: Page, pick: FakePick = { surface: "tab", audio:
   }, pick);
   await inBar(page).getByRole("button", { name: "Share screen" }).click();
   await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(page).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(page).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
 }
 
 /** The tile of `share` ("Dani's screen") on the stage. */

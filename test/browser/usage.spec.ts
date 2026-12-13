@@ -39,7 +39,7 @@ async function ownerAndSharer(browser: Browser, baseURL: string | undefined, nam
   await member.getByRole("button", { name: `Join as ${name}` }).click();
   await expect(member).toHaveURL(owner.url());
   await inBar(member).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(member).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(member).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   return { owner, ownerContext, member };
 }
 
@@ -98,7 +98,7 @@ test("a tab reports what its receiving connection has received, and a tab that o
   const fromLia = reports(lia);
   await lia.reload();
   await inBar(lia).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(lia).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(lia).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await received(lia, 700);
   await lia.waitForTimeout(6_000);
   await lia.evaluate(() => (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia.falter("sending"));

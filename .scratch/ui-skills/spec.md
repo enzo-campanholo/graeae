@@ -175,6 +175,7 @@ and word, one eye colour that means watching.
 - M53 (06, within DESIGN's intent, recorded here as it changes a described state): a live share
   button ("Screen live", "Webcam live") rests with no fill instead of raised, so the share
   button still on offer is the only one with a surface; dimming applies only while starting.
+  (D16: in the bar a live share button now leaves; this holds on the rail and the empty stage.)
 - Rejected: D7, a 0.96 press scale on every button. Press states stay tonal.
 - D8 (03): Geist Mono extends from keyboard hints alone to literal code and addresses (`.secrets`,
   missing secret names, invite and device links, room addresses), always with `translate="no"`;
@@ -331,6 +332,28 @@ and word, one eye colour that means watching.
   size is read from its border box, so zooming into a scrolling grid raises no ResizeObserver
   loop error. Compare `p9-viewport-r3` against `p8-states-r4`, where the owner page matches;
   `.impeccable/review/p9-viewport/r3/`.
+- D16 (10): three pieces change shape, picked from three variants each (`?sample=` fixtures,
+  `.impeccable/review/p10-variants/variants/`, by Sol and Neon). The empty stage's choices go
+  from 224x136 cards to 40px rows on one raised panel (12px corners, 4px in), in the bar's row
+  grammar: a live share's row is its sharer's avatar, the name with " · screen" after it and the
+  share's icon at the end, a sharer's rows together with 8px between sharers, and "Watch
+  everything" the panel's last row under a rule, no longer a separate button; alone, Share
+  screen and Share webcam are two rows, the S tooltip above them. The list of rooms sits on one
+  inset panel on the stage's tone, ruled between rows, its loading rows in it, and a room's live
+  count is a quiet tag on its name's line rather than an end column (under forced colours plain
+  text). Each of your shares at the bar's foot is one raised unit holding its preview, "Your
+  screen" / "Your webcam", who is watching, Stop and its notes, now label lines inside it;
+  stepped down it is a 112x63 thumbnail (was 160x90) with the label and Stop on one line. The
+  foot keeps the first share whole down to its notes, which scroll before the people lose their
+  floor. The bar's share button leaves once its share is live (M53's "Screen live" stays on the
+  rail and the empty stage), and the focus it held goes to that share's Stop. Amends DESIGN.md's
+  room, plain pages, shapes, elevation, buttons, empty stage, own share and screen notice.
+  **Made in 10.** Why: the cards showed two of four live shares and lost "Watch everything" at
+  683x384, and drew a sharer's two shares as strangers; the rooms' live count sat at the far end
+  of the row, read with nothing; the foot's previews, notes and Stop floated loose on the bar, so
+  which note or Stop went with which share was guessed, and under forced colours nothing named a
+  preview. Compare `p10-variants-final` against `p9-viewport-r3`; the narrow, zoomed, focus,
+  forced and pt-BR shots of the three pieces are in `.impeccable/review/p10-variants/final/`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

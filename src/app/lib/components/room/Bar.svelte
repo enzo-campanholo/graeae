@@ -24,9 +24,9 @@
   // The foot and the people share what the header and the share buttons leave. The people
   // keep their heading and three rows (their `min-height`); if your shares at full width
   // would leave them fewer than five rows (or fewer than they have), the foot is marked
-  // `data-compact` and each share steps down to a row (OwnShare). On a window so short that
-  // not even one share's row fits beside the people's floor, the people give way, down to
-  // nothing, so Stop stays in view.
+  // `data-compact` and each share steps down to a row (OwnShare). The first share's notes
+  // scroll before the people give way; on a window so short that not even that share's row
+  // fits beside the people's floor, the people give way, down to nothing, so Stop stays in view.
   const fit: Attachment<HTMLElement> = (scroller) => {
     const inner = scroller.firstElementChild as HTMLElement;
     const people = scroller.previousElementSibling as HTMLElement;
@@ -65,7 +65,11 @@
       // foot leaves them that much: else the share buttons are pushed past the window's foot.
       const { paddingTop, paddingBottom } = getComputedStyle(people);
       const padding = parseFloat(paddingTop) + parseFloat(paddingBottom);
-      const foot = Math.max(0, Math.min(first.offsetHeight, room - padding));
+      // The foot keeps the first share whole down to its notes (`data-notes`), which scroll
+      // instead, so on a short window the notes go before the people's rows do.
+      const notes = first.querySelector<HTMLElement>("[data-notes]");
+      const share = first.offsetHeight - (notes?.offsetHeight ?? 0);
+      const foot = Math.max(0, Math.min(share, room - padding));
       const min = `${Math.max(0, Math.min(floor, room - foot))}px`;
       if (room - foot < floor) people.style.setProperty("--people-min", min);
       if (people.scrollTop !== scrolled) people.scrollTop = scrolled;
@@ -111,7 +115,7 @@
     <!-- The foot reaches into the bar's side padding, so Stop's focus ring is not cut by
          its scroll edge; it fades only at an edge it can scroll past. -->
     <div class="foot scroll-fade -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2" {@attach fit} {@attach scrollEdges}>
-      <div class="grid grid-cols-1">{@render foot()}</div>
+      <div class="grid grid-cols-1 gap-2 pb-2">{@render foot()}</div>
     </div>
   {/if}
   {#if actions}

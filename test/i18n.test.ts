@@ -251,7 +251,7 @@ describe("message catalogs", () => {
     ).toEqual(["Bia"]);
     expect(strongOf(pt.room.stage.audio.mute("Bia", "screen"))).toEqual(["Bia"]);
     expect(textOf(pt.room.stage.audio.mute("Bia", "screen"))).toBe("Silenciar a tela de Bia");
-    // The empty stage's choices: the words the card shows, in its order, after "Watch".
+    // The empty stage's choices: the words the row shows, in its order, after "Watch".
     expect(en.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Watch Bia, screen");
     expect(pt.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Assistir: Bia, tela");
   });

@@ -57,7 +57,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
   await rui.getByRole("button", { name: "Join as Rui" }).click();
   await expect(rui).toHaveURL(owner.url());
   await inBar(rui).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(rui).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(rui).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
 
   const ownerStage = owner.getByRole("main", { name: "Stage" });
   const ruiStage = rui.getByRole("main", { name: "Stage" });
@@ -132,7 +132,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
       ruiStage.getByText("Watching stops until the month resets or the owner raises it. Shares stay live."),
     ).toBeVisible();
     await expect(ownerStage.getByRole("status").filter({ hasText: "usage budget" })).toHaveCount(0);
-    await expect(inBar(rui).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+    await expect(inBar(rui).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
     // A new watch is refused: the stage stays as it is, with not even a moment of the
     // share on its way, nor the icon lit.
     const flashed = await owner.evaluate(`(async () => {

@@ -89,7 +89,7 @@ test("a screen share goes straight to the picker after a notice shown once, carr
   await notice.getByRole("button", { name: "Choose what to share" }).click();
   await expect(notice).toHaveCount(0);
   await expect(mia.getByRole("img", { name: "Your screen, with no picture" })).toBeVisible();
-  await expect(inBar(mia).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(mia).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   await expect(miasScreen).toBeVisible();
   // graeae asked for the picker's audio checkbox ticked, and for no toggle of its own.
   expect(await asked(mia)).toMatchObject([{ audioSelection: "preferred", systemAudio: "exclude" }]);
@@ -183,7 +183,7 @@ test("on Firefox the notice says a screen share is video only, and the collapsed
   expect(await asked(oli)).toMatchObject([{ audio: false }]);
   await oli.getByRole("button", { name: "Show the bar" }).click();
   await expect(oli.getByText("Video only. No one hears this share.")).toBeVisible();
-  await expect(inBar(oli).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(oli).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
 });
 
 test("the gear and your own name open their pages over the room, so a live share and watching carry on", async ({
@@ -200,7 +200,7 @@ test("the gear and your own name open their pages over the room, so a live share
   await inBar(owner).getByRole("button", { name: "Share screen" }).click();
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await notice.getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(owner).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(owner).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   await uma.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner’s screen" }).click();
   const watched = uma.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner’s screen, with no picture" });
   await expect(watched).toBeVisible();
@@ -229,7 +229,7 @@ test("the gear and your own name open their pages over the room, so a live share
   await ownerPanel.getByRole("button", { name: "Close" }).click();
   await expect(ownerPanel).toHaveCount(0);
   await expect(owner).toHaveURL(room);
-  await expect(inBar(owner).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(owner).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   await expect(owner.getByRole("button", { name: "Hide the bar" })).toBeVisible();
   await expect(gear).toBeFocused();
   // Forward opens it again, one step at a time; Escape closes it. (The pointer that pressed
@@ -269,7 +269,7 @@ test("the gear and your own name open their pages over the room, so a live share
   await owner.goBack();
   await expect(ownerPanel).toHaveCount(0);
   await expect(owner).toHaveURL(room);
-  await expect(inBar(owner).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(owner).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   // The room kept its one socket all along: opening and closing never reloaded it.
   expect(sockets.filter((path) => path === "/api/socket")).toHaveLength(0);
 

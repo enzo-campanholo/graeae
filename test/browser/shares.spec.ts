@@ -59,16 +59,16 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   const iarasWebcam = ownerHere.getByRole("button", { name: "Watch Iara’s webcam" });
   await expect(iarasWebcam).toHaveCount(0);
 
-  // One press, and no dialog: the share is live for both. This one is the empty stage's card,
+  // One press, and no dialog: the share is live for both. This one is the empty stage's row,
   // pressed from the keyboard, so it keeps the focus while it starts.
   const stage = iara.getByRole("main", { name: "Stage" });
   await stage.getByRole("button", { name: "Share webcam" }).focus();
   await iara.keyboard.press("Enter");
-  // Starting, the card and the bar's button dim what they show as an action that is off, but
+  // Starting, the row and the bar's button dim what they show as an action that is off, but
   // never their focus ring, so neither is dimmed whole; live, they do not dim at all.
-  const card = stage.getByRole("button", { name: "Starting…" });
+  const row = stage.getByRole("button", { name: "Starting…" });
   const starting = inBar(iara).getByRole("button", { name: "Starting…" });
-  await expect(card).toBeFocused();
+  await expect(row).toBeFocused();
   await expect(starting).toBeVisible();
   type Styled = { getComputedStyle(node: unknown): { opacity: string } };
   type Holder = { querySelector(selector: string): unknown };
@@ -78,9 +78,9 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
         Number((globalThis as unknown as Styled).getComputedStyle(inside ? (element as Holder).querySelector(inside) : element).opacity),
       inside,
     );
-  await expect.poll(() => opacity(card, ":scope > *")).toBeLessThan(1);
+  await expect.poll(() => opacity(row, ":scope > *")).toBeLessThan(1);
   await expect.poll(() => opacity(starting, "svg")).toBeLessThan(1);
-  expect(await opacity(card)).toBe(1);
+  expect(await opacity(row)).toBe(1);
   expect(await opacity(starting)).toBe(1);
   // Under forced colours, which force the text's colour, an off button's words are GrayText,
   // the system's colour for what is off; a live one's are not.
@@ -103,8 +103,12 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   release();
   await expect(iara.getByRole("img", { name: "Your webcam, with no picture" })).toBeVisible();
   await expect(iara.getByText("No one watching")).toBeVisible();
-  const live = inBar(iara).getByRole("button", { name: "Webcam live" });
+  // Live, the bar's button has gone (the foot's share says what is live), and the stage's row
+  // stays, stating it, neither GrayText nor dimmed. The row kept the focus throughout.
+  await expect(inBar(iara).getByRole("button", { name: /^(Share webcam|Starting…)$/ })).toHaveCount(0);
+  const live = stage.getByRole("button", { name: "Webcam live" });
   await expect(live).toBeDisabled();
+  await expect(live).toBeFocused();
   expect(await inGrayText(live)).toBe(false);
   await iara.emulateMedia({ forcedColors: null });
   expect(await opacity(live)).toBe(1);
@@ -125,4 +129,51 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await iara.close();
   await expect(iarasWebcam).toHaveCount(0);
   await expect(ownerHere.getByRole("button", { name: "Iara" })).toHaveCount(0);
+});
+
+test("pressed from the keyboard, the bar's Share webcam keeps the focus while it starts, then hands it to the share's Stop as it leaves", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  // The first request to start a share waits until the test lets it go, so "Starting…" holds.
+  let release = () => {};
+  let held = false;
+  await owner.routeWebSocket(/\/api\/socket/, (socket) => {
+    const instance = socket.connectToServer();
+    socket.onMessage((message) => {
+      const parsed = JSON.parse(String(message)) as { request?: { type: string } };
+      if (!held && parsed.request?.type === "start") {
+        held = true;
+        release = () => instance.send(message);
+        return;
+      }
+      instance.send(message);
+    });
+    instance.onMessage((message) => socket.send(message));
+    socket.onClose((code, reason) => void instance.close({ code, reason }));
+  });
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  const bar = inBar(owner);
+  await bar.getByRole("button", { name: "Share webcam" }).focus();
+  await owner.keyboard.press("Enter");
+  // Starting, it stays where it was, off and holding the focus.
+  const starting = bar.getByRole("button", { name: "Starting…" });
+  await expect(starting).toBeFocused();
+  await expect(starting).toHaveAttribute("aria-disabled", "true");
+  release();
+  // Live, the bar offers only the screen, and the focus is on the new share's Stop, not the page.
+  const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
+  await expect(stop).toBeFocused();
+  await expect(bar.getByRole("button", { name: /^(Share webcam|Starting…)$/ })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeVisible();
+  // The share names itself in words, which forced colours would not wash out.
+  await expect(bar.getByRole("figure").filter({ has: owner.getByRole("button", { name: "Stop sharing your webcam" }) })).toContainText("Your webcam");
+
+  // Stopped, the button is back.
+  await owner.keyboard.press("Enter");
+  await expect(bar.getByRole("button", { name: "Share webcam" })).toBeVisible();
 });

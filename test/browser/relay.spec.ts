@@ -103,7 +103,7 @@ async function watchingAndSharing(browser: Browser, baseURL: string | undefined,
   const ownersPicture = member.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner’s webcam, with no picture" });
   await expect(ownersPicture).toBeVisible();
   await inBar(member).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(member).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(member).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   const ownerHere = owner.getByRole("region", { name: "Here" });
   await ownerHere.getByRole("button", { name: `Watch ${name}’s webcam` }).click();
   const membersPicture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: `${name}’s webcam, with no picture` });
@@ -140,7 +140,7 @@ test("a tab on a direct path takes a fresh credential silently on each connectio
   await expect(otto.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0);
   await expect(ownersPicture).toBeVisible();
   await expect(membersPicture).toBeVisible();
-  await expect(inBar(otto).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(otto).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
 
   await otto.close();
   await owner.close();
@@ -163,7 +163,7 @@ test("a tab on the relay restarts its sending connection with the fresh credenti
   // Every share and watch carries on, on the same connections.
   await expect(ownersPicture).toBeVisible();
   await expect(membersPicture).toBeVisible();
-  await expect(inBar(pia).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(pia).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(pia.getByText("Owner watching")).toBeVisible();
   // The sending connection's upload is not counted, so its restart sends no final total.
   await expect.poll(() => requests(route, "usage", "received").at(-1), { timeout: 10_000 }).toEqual({
@@ -199,7 +199,7 @@ test("a tab on the relay sends its final total, then replaces its receiving conn
   await expect(ownersPicture).toBeVisible();
   // Her own share is on the sending connection, which the replacement leaves alone.
   await expect(membersPicture).toBeVisible();
-  await expect(inBar(ria).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(ria).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(ria.getByText("Owner watching")).toBeVisible();
   await expect(ria.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0);
 
@@ -238,7 +238,7 @@ test("a tab whose restart fails reconnects the ordinary way, with its shares and
   // owner's is on the receiving connection, which the reconnect left alone.
   await expect(reconnecting).toHaveCount(0);
   await expect.poll(async () => (await fake(teo)).connections).toEqual({ sending: 2, receiving: 1 });
-  await expect(inBar(teo).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(teo).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(ownersPicture).toBeVisible();
   expect(requests(route, "media", "answer")).toHaveLength(1);
   await expect(ownerHere.getByRole("button", { name: "Watch Teo’s webcam" })).toBeVisible();

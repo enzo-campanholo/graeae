@@ -53,6 +53,11 @@ test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "none");
   await shoot(page, "room--sample-none");
 
+  // No one sharing, beside a full bar: the empty stage offers sharing.
+  await open(page, "/r/den", "quiet");
+  await expect(stageOf(page).getByRole("button", { name: "Share webcam" })).toBeVisible();
+  await shoot(page, "room--sample-quiet");
+
   // Rows that hold a watched icon beside one that is not, at rest and with Bia's row hovered.
   await open(page, "/r/den", "mixed");
   await expect(stageOf(page).getByRole("figure")).toHaveCount(5);

@@ -79,7 +79,7 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
   await inBar(phone).getByRole("button", { name: "Share webcam" }).click();
   await expect(offer.getByRole("button", { name: "Share from here" })).toBeFocused();
   await phone.keyboard.press("Enter");
-  await expect(inBar(phone).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  await expect(inBar(phone).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(phone.getByText("Owner watching")).toBeVisible();
   await expect(laptop.getByText("Now sharing from your other device.")).toBeVisible();
   await expect(laptop.getByRole("button", { name: "Stop sharing your webcam" })).toHaveCount(0);
@@ -100,11 +100,11 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
   // A screen share hands over the same way, with the first-time notice on the way to the picker.
   await inBar(laptop).getByRole("button", { name: "Share screen" }).click();
   await laptop.getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(laptop).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(laptop).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   await inBar(phone).getByRole("button", { name: "Share screen" }).click();
   await phone.getByRole("dialog", { name: "Your screen is already live" }).getByRole("button", { name: "Share from here" }).click();
   await phone.getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(phone).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(phone).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
   await expect(inBar(laptop).getByRole("button", { name: "Share screen" })).toBeEnabled();
 
   // The note goes when dismissed.

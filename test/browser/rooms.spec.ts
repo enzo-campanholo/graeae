@@ -253,3 +253,55 @@ test("long room names and 6 or 7+ long present names wrap cleanly without ellips
     expect(await page.evaluate<boolean>("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).toBe(true);
   }
 });
+
+test("while the list of rooms loads, its placeholder rows wait in the panel the rooms then fill, so the panel does not move", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await newBrowser(browser, baseURL);
+  const page = await context.newPage();
+  // The first journey left the owner two rooms, so the root address shows the list.
+  await page.goto(`/setup#${SETUP_SECRET}`);
+  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible();
+
+  // The list's socket opens, and what it sends waits until the test lets it go.
+  let release = () => {};
+  await page.routeWebSocket(/\/api\/socket/, (socket) => {
+    const instance = socket.connectToServer();
+    const held: (string | Buffer)[] = [];
+    let holding = true;
+    instance.onMessage((message) => (holding ? held.push(message) : socket.send(message)));
+    release = () => {
+      holding = false;
+      for (const message of held.splice(0)) socket.send(message);
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible();
+  const list = page.locator("main ul").first();
+  const placeholders = list.locator(":scope > li[aria-hidden='true']");
+  await expect(placeholders).toHaveCount(3);
+
+  /** Where the panel is, whether it has its own tone, and whether every row is inside it. */
+  const panel = () =>
+    list.evaluate((ul) => {
+      const box = ul.getBoundingClientRect();
+      const rows = [...ul.children].map((row) => row.getBoundingClientRect());
+      return {
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        toned: ul.ownerDocument.defaultView!.getComputedStyle(ul).backgroundColor !== "rgba(0, 0, 0, 0)",
+        inside: rows.every((row) => row.left >= box.left && row.right <= box.right && row.top >= box.top && row.bottom <= box.bottom),
+      };
+    });
+  const loading = await panel();
+  expect(loading.toned).toBe(true);
+  expect(loading.inside).toBe(true);
+
+  release();
+  await expect(list.getByRole("link", { name: /First room/ })).toBeVisible();
+  await expect(placeholders).toHaveCount(0);
+  const loaded = await panel();
+  expect(loaded).toEqual(loading);
+});

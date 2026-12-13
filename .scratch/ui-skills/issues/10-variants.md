@@ -79,3 +79,57 @@ Gate: `pnpm typecheck && pnpm lint && pnpm test` passes (Vitest 595 in 41 files,
 - **Rooms: `paired`, on `sheet`'s panel.** Sol picked paired, Neon sheet with paired's tag borrowed. Combined: the live count is paired's quiet tag on the name's line (Sol: the count belongs to the room; it never sits in an end column), and the rooms sit on sheet's inset panel with its rules (Neon: the list gets the surface the room and owner pages have). No Monitor icon (it means a screen, wrong for a webcam-only room). Fixes: an unbroken room name wraps inside its gutter at 320 (`long.paired.dark.320x844.png`); under forced colours the count is status text, not an outlined badge that looks clickable (`three.paired.forced.1366x768.png`); the rules beside a row hide on `:focus-visible` as on hover (`many.sheet.focus.1366x768.png`); the loading rows sit in the same panel, so nothing shifts when the list arrives.
 - **Foot: `contained`** (both). Fixes: the foot's minimum height comes from the first share's preview and controls, not its notes, so notes scroll before the people list goes (`crowd.contained.dark.683x384.png`, `notes.contained.dark.683x384.png`); borrowed from compact (Sol): each unit's visible "Your screen" / "Your webcam" label, since forced colours wash the previews out (`two.contained.forced.1366x768.png`); the notes' dismiss buttons and the audio toggle hover to raised-2 (raised is invisible on the unit); Stop keeps its dimmed fill while stopping; Share screen / Share webcam stay mounted (aria-disabled) while starting, and when a share goes live and its button leaves, focus moves to that share's Stop, never to the body.
 - Dropped: person, frames, sheet alone, active-first (moves rooms as presence changes, can drop focus), compact (a 64px preview even at 1920), one-slot (hides the second share's Stop and notes).
+
+### Worker: the picks promoted (second half)
+
+The three winners are built into the real components, with every fix the picks list. `src/app/sample/variants/` is gone, as are the `variants` seam in `Room.svelte` and `Rooms.svelte` and `variants` in `types.ts` and `none.ts`.
+
+Sample states:
+- `quiet` stays. `pnpm capture` now takes it as `room--sample-quiet` (the alone choices).
+- `notes` and `many-rooms` are dropped. `crowd`, `room--sharer-notes` and `rooms--sample` / `-long` already cover them.
+
+No new copy was needed. The rows use the existing share labels, and the foot uses the existing "Your screen" / "Your webcam".
+
+By surface:
+- **Empty stage** (`StageEmpty.svelte`, `StageChoice.svelte`): one raised panel of 40px rows, grouped by sharer with 8px between groups.
+  - "Watch everything" is the last row, under a raised-2 rule.
+  - Alone, Share screen and Share webcam are two rows. The S tooltip opens above, clear of Share webcam.
+  - Rows have no fill until hovered (raised-2). Under forced colours each row has a 1px border, and the 2px ring sits at offset 0, inside the 4px gutter between rows.
+  - A live row rests with no fill and muted text (M53).
+  - `--choice` and `--choice-h` are gone from `app.css`.
+- **Rooms list** (`Rooms.svelte`): rooms and the loading rows share one inset panel on the stage's tone, with 1px raised-2 rules between rows.
+  - A rule hides beside a row on hover and on `:focus-visible`.
+  - The live count is a quiet tag on the name's line. Under forced colours it is plain text after a dot.
+  - No Monitor icon.
+  - An unbroken name wraps inside the gutter at 320.
+- **The bar's foot** (`OwnShare.svelte`, `Bar.svelte`, `SharerNote.svelte`, `ShareButtons.svelte`): each share is one raised unit holding its preview, its "Your screen" / "Your webcam" label, the watchers, the audio switch, Stop and its notes, as label lines inside it.
+  - Stepped down, the preview is a 112x63 thumbnail, so the label, the audio switch and Stop share one line. At 128 the label wrapped in `room--sharer-notes`.
+  - The foot's minimum height is the first unit less its notes, so notes scroll before the people lose their floor.
+  - The dismiss buttons and the audio switch hover to raised-2, and Stop keeps a dimmed raised-2 fill while stopping.
+  - The bar's share button stays mounted (`aria-disabled`) while starting and leaves once its share is live. If it held the focus, the focus goes to that share's Stop.
+  - The rail keeps M53's "Screen live".
+
+Tests:
+- The journeys' `"Screen live"` / `"Webcam live"` checks in the bar now look for that share's Stop.
+- `shares.spec.ts` uses the stage's row for those checks, and adds the focus hand-off from Share webcam to Stop. It holds the start and checks Starting… stays focused and `aria-disabled`.
+- `viewport.spec.ts` adds the 683x384 check: notes scroll in the foot while the people keep their heading and three rows, and Stop stays in view.
+- `rooms.spec.ts` adds the loading rows: they sit in the panel the rooms fill, and the panel does not move.
+
+Docs:
+- DESIGN.md has the room's foot, plain pages, shapes, elevation, buttons, Empty Stage, Own Share and Screen Notice.
+- The spec has D16 (capture labels `p10-variants-final` against `p9-viewport-r3`), with a note under M53.
+
+Shots (untracked):
+- `.impeccable/review/captures/p10-variants-final/`, with its contact sheet.
+- `.impeccable/review/p10-variants/final/`: each piece at 320x844, 683x384 and 1366x768 dark, and focus, forced, focus-forced and pt-BR at 1366x768. `final.spec.ts` retakes them with `P10_SPEC=final.spec.ts` and `shots.config.ts`.
+
+Gate:
+- `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 106 (journeys and loopback).
+- `pnpm perf` passes, with no flash.
+- The capture takes 272 shots, 4 of them new (`room--sample-quiet`).
+
+`scripts/shell.sh` now prints a nix warning on each run: nix cannot download `flake-registry.json` and falls back to its cached copy. Every command still ran.
+
+Not checked:
+- Screen-reader output.
+- Hover, beyond what the stills show.

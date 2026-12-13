@@ -65,7 +65,7 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
 async function shareScreen(page: Page) {
   await inBar(page).getByRole("button", { name: "Share screen" }).click();
   await page.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
-  await expect(inBar(page).getByRole("button", { name: "Screen live" })).toBeDisabled();
+  await expect(inBar(page).getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
 }
 
 /** Every share `page` watches arrives at `quality` from now on. */
@@ -166,7 +166,7 @@ test("with the bar folded, Stop watching from the keyboard hands the focus to a 
   for (const name of ["Lou", "Noor"]) {
     const page = await join(name);
     await inBar(page).getByRole("button", { name: "Share webcam" }).click();
-    await expect(inBar(page).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+    await expect(inBar(page).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   }
   for (const share of ["Kai’s screen", "Lou’s webcam", "Noor’s webcam"]) {
     await here.getByRole("button", { name: `Watch ${share}` }).click();

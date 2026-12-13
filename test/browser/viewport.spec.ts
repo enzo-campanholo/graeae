@@ -138,6 +138,37 @@ test.describe("the room", () => {
     expect(beside.x).toBeGreaterThanOrEqual(rail.x + rail.width);
     await fits(page);
   });
+
+  test("at 683x384, your shares' notes scroll in the foot before the people give up their heading and three rows", async ({ page }) => {
+    await page.setViewportSize({ width: 683, height: 384 });
+    // The crowded sample: 20 here, and both your shares live, the screen with all four notes.
+    await page.goto("/r/den?sample=crowd");
+    await page.evaluate("document.fonts.ready.then(() => undefined)");
+    const bar = page.getByRole("complementary", { name: "People" });
+    const stop = bar.getByRole("button", { name: "Stop sharing your screen" });
+    await expect(stop).toBeVisible();
+    await page.evaluate(FRAMES);
+    const measured = await page.evaluate<{ people: number; floor: number; given: string; footScrolls: boolean }>(`(() => {
+      const people = document.querySelector("aside .people");
+      const foot = document.querySelector("aside .foot");
+      const style = getComputedStyle(people);
+      const px = (name) => parseFloat(style.getPropertyValue(name));
+      return {
+        people: people.clientHeight,
+        floor: px("--control-sm") + 3 * px("--row") + 1.75 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        given: people.style.getPropertyValue("--people-min"),
+        footScrolls: foot.scrollHeight > foot.clientHeight,
+      };
+    })()`);
+    // The people keep their floor whole; the foot is what scrolls, the first share's notes past its end.
+    expect(measured.given).toBe("");
+    expect(measured.people).toBeGreaterThanOrEqual(measured.floor - 0.5);
+    expect(measured.footScrolls).toBe(true);
+    // The first share's preview and Stop are whole in the foot as it opens.
+    const [foot, stopBox] = [(await page.locator("aside .foot").boundingBox())!, (await stop.boundingBox())!];
+    expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(foot.y + foot.height + 0.5);
+    await fits(page);
+  });
 });
 
 test("“You” fits at 320", async ({ page }) => {
