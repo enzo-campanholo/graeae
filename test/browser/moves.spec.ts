@@ -244,7 +244,8 @@ test("every owner section puts its side column at the same place", async ({ brow
   // Each section's inspector as it opens: People with nobody picked, Invites and Rooms on
   // their "New" forms.
   // In English, and in pt-BR, where People's intro takes two lines and Usage's one: the
-  // intro keeps two lines in every section, so the side column starts on one line too.
+  // side column starts beside the section's name (the `owner-page` grid), whatever the
+  // intro's length.
   const labels = {
     en: { people: "Member", invites: "New invite", rooms: "New room", usage: "Usage settings" },
     "pt-BR": { people: "Membro", invites: "Novo convite", rooms: "Nova sala", usage: "Configurações de uso" },

@@ -102,3 +102,27 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 04: ..."). Captures: `p4-l
 
 - The 48 fps and upload notes coming and going at the threshold. Only the capture's sharer-notes state (rows at 1366x768) and the sample's "Video only" note were seen. The re-measure on a note's arrival is the same code path as a resize.
 - One frame of the old layout when a share or note arrives: sizing waits a frame to avoid the ResizeObserver loop error. No screenshot can see it.
+
+### Handoff (worker, 04, round 3)
+
+- **Coordinator's nit edits, kept and committed**:
+  - Bar's comment rewrapped;
+  - `floor` read inside `size()` after dropping `--people-min`;
+  - Invites' tick name `min-w-0 flex-1`;
+  - the moves.spec comment;
+  - the 05 carried item.
+  - Review of the Bar change: sound. One side effect: dropping `--people-min` lets `.people` grow back to the floor for that layout, which can clamp its `scrollTop`. `size()` now keeps the people's scroll position and puts it back if it moved.
+- **1 (blocking)**: the people's 180px floor now applies only while the foot holds a share: `aside:has(> .foot > .grid > :global(*)) > .people`. Otherwise the people fall back to a scroll container's `min-height: auto` (0) and shrink.
+  - Checked with a scratch journey on the fakes, 5 people here and no share of yours: the screen notice and the hand-over offer, at 1366x768 and 1366x384, in English and pt-BR. In all 8 cases:
+    - there is no document scroll;
+    - every button of the prompt ("Choose what to share" / "Escolher o que compartilhar", "Share from here" / "Compartilhar por aqui", Cancel) is inside the window;
+    - at 384px the people shrink to 90px (English) or 28px (pt-BR) and scroll.
+  - The round-2 fit check with shares gives the same numbers as before: full at 860, rows from 840, one share full to 700, the people giving way at 420 and 380.
+  - DESIGN.md: the floor holds "while you share".
+- **2 (should)**: a MutationObserver on `.people` (childList, subtree) feeds the same next-frame sizing as the ResizeObserver, and is disconnected on teardown. No wrapper was added. It watches no attributes, so `size()` setting `--people-min` cannot loop it.
+  - Checked live on the fakes: the owner shares webcam and screen with three members here, then the window is sized so full previews leave the people 240px (four rows need 220, five need 260). Eli joining at that fixed 814px height steps the shares down to rows with no resize.
+  - Negative control: with the observer commented out, the same journey stays at full width (Sol's bug).
+
+**Not verified**
+
+- Browser zoom itself: the 384px cases are a 384px-tall viewport at 1x, which is what 1366x768 at 200% gives in CSS pixels. Text rasterisation at 200% was not looked at.

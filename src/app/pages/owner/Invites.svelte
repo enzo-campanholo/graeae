@@ -185,7 +185,7 @@
                       checked={ticked.includes(room.address)}
                       onCheckedChange={(on) => toggle(room.address, on)}
                     />
-                    <span class="truncate font-medium"><bdi>{room.name}</bdi></span>
+                    <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
                   </label>
                 </li>
               {/each}

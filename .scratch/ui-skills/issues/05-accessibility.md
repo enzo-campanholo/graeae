@@ -31,3 +31,4 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 04
 
 - In a compact own share (two own shares in a window under the cutoff), the watchers line is clamped to three lines. Make its full text reachable by keyboard focus, not only by hover, and read in full by a screen reader. (Sol, phase 04 round 1.)
+- The bar's people list (`Bar.svelte`, `.people`, `overflow-y-auto`) clips about 2px of a focused `PersonRow`'s ring on the start side. Give it the foot's bleed (`-mx-2 px-2`) or another fix that shows the whole ring. Pre-existing; Neon, phase 04 round 2.

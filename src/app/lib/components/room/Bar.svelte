@@ -26,13 +26,13 @@
   // The foot and the people share what the header and the share buttons leave. The people
   // keep their heading and three rows (their `min-height`); if your shares at full width
   // would leave them fewer than five rows (or fewer than they have), the foot is marked
-  // `data-compact` and each share steps down to a row (OwnShare). On a window so short that not even one share's row fits beside
-  // the people's floor, the people give way, down to nothing, so Stop stays in view.
+  // `data-compact` and each share steps down to a row (OwnShare). On a window so short that
+  // not even one share's row fits beside the people's floor, the people give way, down to
+  // nothing, so Stop stays in view.
   const fit: Attachment<HTMLElement> = (scroller) => {
     const inner = scroller.firstElementChild as HTMLElement;
     const people = scroller.previousElementSibling as HTMLElement;
     const aside = scroller.parentElement as HTMLElement;
-    const floor = parseFloat(getComputedStyle(people).minHeight);
 
     const edges = () => {
       const above = scroller.scrollTop > 0;
@@ -47,6 +47,11 @@
         scroller.style.minHeight = "";
         return;
       }
+      // The floor is read each time, without `--people-min`, so a new font size counts. The
+      // people grow back to it meanwhile, which can clamp where they were scrolled to.
+      const scrolled = people.scrollTop;
+      people.style.removeProperty("--people-min");
+      const floor = parseFloat(getComputedStyle(people).minHeight);
       const actions = scroller.nextElementSibling as HTMLElement | null;
       const room =
         aside.getBoundingClientRect().bottom -
@@ -65,9 +70,8 @@
       if (inner.offsetHeight > room - want) inner.setAttribute("data-compact", "");
       const foot = Math.max(0, Math.min(first.offsetHeight, room));
       const min = `${Math.max(0, Math.min(floor, room - foot))}px`;
-      if (room - foot < floor) {
-        if (people.style.getPropertyValue("--people-min") !== min) people.style.setProperty("--people-min", min);
-      } else people.style.removeProperty("--people-min");
+      if (room - foot < floor) people.style.setProperty("--people-min", min);
+      if (people.scrollTop !== scrolled) people.scrollTop = scrolled;
       if (scroller.style.minHeight !== `${foot}px`) scroller.style.minHeight = `${foot}px`;
     };
 
@@ -80,19 +84,27 @@
     // or what the foot holds (a share, a note) resizes one of these. Sizing waits for the
     // next frame: done inside the observer, it would resize what is being observed.
     let frame = 0;
-    const observer = new ResizeObserver(() => {
-      edges();
+    const later = () => {
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         size();
         edges();
       });
+    };
+    const observer = new ResizeObserver(() => {
+      edges();
+      later();
     });
     for (const element of [aside, people, scroller, inner, scroller.nextElementSibling]) if (element) observer.observe(element);
+    // Someone arriving or leaving adds or takes a row inside the people, whose own box
+    // keeps its size, so no resize says so.
+    const rows = new MutationObserver(later);
+    rows.observe(people, { childList: true, subtree: true });
     scroller.addEventListener("scroll", edges, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      rows.disconnect();
       scroller.removeEventListener("scroll", edges);
       people.style.removeProperty("--people-min");
     };
@@ -119,11 +131,15 @@
 </aside>
 
 <style>
-  /* The people keep at least their heading and three rows, even with fewer people, unless
-     the bar is so short that your shares need the room (`--people-min`, set by `fit`). */
   .people {
-    min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
     mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  }
+  /* While the foot holds a share of yours, the people keep at least their heading and three
+     rows, even with fewer people, unless the bar is so short that the share needs the room
+     (`--people-min`, set by `fit`). With no share the floor is gone, so on a short window
+     the people scroll and what is asked by the share buttons stays in view. */
+  aside:has(> .foot > .grid > :global(*)) > .people {
+    min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
   }
 
   /* The foot fades only at an edge it can scroll past. */
