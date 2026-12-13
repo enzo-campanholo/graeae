@@ -8,7 +8,7 @@
   // holds, and a quiet line while the share is encoded in software.
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
   import type { ShareKind } from "$lib/share.js";
   import type { SharerNotes } from "$lib/media/sending.js";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -53,6 +53,17 @@
     if (!notes?.at48 && dismissed.at48) dismissed.at48 = false;
     if (!notes?.upload && dismissed.upload) dismissed.upload = false;
   });
+
+  // Its close button goes with the note, so, pressed from the keyboard, the focus goes on to
+  // this share's Stop rather than to nothing. (A click leaves it, as a click anywhere does.)
+  let stopButton = $state<HTMLElement | null>(null);
+  async function dismiss(note: keyof typeof dismissed, event: MouseEvent) {
+    dismissed[note] = true;
+    if (event.detail !== 0) return;
+    await tick();
+    const now = document.activeElement;
+    if (now === null || now === document.body) stopButton?.focus();
+  }
 </script>
 
 <figure class="share grid grid-cols-1">
@@ -90,6 +101,7 @@
           class="bg-raised px-2"
           aria-label={t().room.ownShare.stopLabel(kind)}
           aria-describedby="{uid}-watchers"
+          bind:ref={stopButton}
           aria-disabled={stopping ? "true" : undefined}
           onclick={() => !stopping && onstop?.()}
         >
@@ -99,12 +111,12 @@
     </div>
     <div class="notes grid" aria-live="polite">
       {#if notes?.at48 && !dismissed.at48}
-        <SharerNote label={t().room.ownShare.note48Dismiss} ondismiss={() => (dismissed.at48 = true)}>
+        <SharerNote label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>
           {t().room.ownShare.note48}
         </SharerNote>
       {/if}
       {#if notes?.upload && !dismissed.upload}
-        <SharerNote label={t().room.ownShare.noteUploadDismiss} ondismiss={() => (dismissed.upload = true)}>
+        <SharerNote label={t().room.ownShare.noteUploadDismiss} ondismiss={(event) => dismiss("upload", event)}>
           {t().room.ownShare.noteUpload(notes.upload)}
         </SharerNote>
       {/if}

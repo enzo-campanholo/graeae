@@ -20,6 +20,7 @@
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { language, LANGUAGE_CHOICES, LOCALE_NAMES, t } from "$lib/i18n/index.svelte.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { theme, THEME_VALUES } from "$lib/theme.svelte.js";
   import { deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import type { DeviceInvite, DeviceInviteAnswer, DeviceSummary, Me, MeAnswer } from "../../shared/api.ts";
@@ -177,6 +178,9 @@
   }
 
   // WAI-ARIA radio group navigation for the segmented controls (Appearance and Language).
+  // On, then Off: the room's one-key shortcuts (`lib/shortcuts.svelte.ts`).
+  const SHORTCUT_CHOICES: readonly boolean[] = [true, false];
+
   function onRadioKeydown<T>(
     event: KeyboardEvent,
     values: readonly T[],
@@ -356,7 +360,7 @@
             tabindex={checked ? 0 : -1}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
-              checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:border" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => theme.set(value)}
           >
@@ -384,11 +388,39 @@
             lang={value === "system" ? undefined : value}
             class={[
               "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
-              checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:border" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => language.set(value)}
           >
             {value === "system" ? t().you.language.matchBrowser : LOCALE_NAMES[value]}
+          </button>
+        {/each}
+      </div>
+    </Section>
+
+    <Section title={t().you.shortcuts.title} description={t().you.shortcuts.description} describedId="shortcuts-description">
+      <div
+        class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
+        role="radiogroup"
+        aria-label={t().you.shortcuts.title}
+        aria-describedby="shortcuts-description"
+        tabindex="-1"
+        onkeydown={(event) => onRadioKeydown(event, SHORTCUT_CHOICES, keyShortcuts.on, (value) => keyShortcuts.set(value))}
+      >
+        {#each SHORTCUT_CHOICES as value (value)}
+          {@const checked = keyShortcuts.on === value}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabindex={checked ? 0 : -1}
+            class={[
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
+              checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:border" : "text-muted-foreground hover:text-fg",
+            ]}
+            onclick={() => keyShortcuts.set(value)}
+          >
+            {t().you.shortcuts.options[value ? "on" : "off"]}
           </button>
         {/each}
       </div>

@@ -98,6 +98,13 @@
       width: 48px;
     }
   }
+  /* On one under 240px (two side by side at 200% zoom) it goes, as in the strip: the tile's
+     controls would outgrow the picture's height (`StageTile.svelte`). */
+  @container (width < 15rem) {
+    .volume {
+      display: none;
+    }
+  }
   .volume.muted {
     --fill: var(--dim);
     --knob: var(--dim);

@@ -8,6 +8,7 @@
   import { Input } from "$lib/components/ui/input/index.js";
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
   import { Announcer } from "$lib/announce.svelte.js";
+  import { focusInvalid } from "$lib/focus.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
   import { day, dollars, gigabytes, wholeNumber } from "$lib/words.js";
@@ -48,7 +49,7 @@
   let saving = $state(false);
   let problem = $state<Problem>(null);
   let resetInput = $state<HTMLInputElement | null>(null);
-  // "Saved", for a screen reader: the Save button only turns off.
+  // "Saved", for a screen reader: the Save button only turns off. And a problem pressed again.
   const said = new Announcer();
   const shown = $derived(draft ?? String(current?.resetDay ?? ""));
 
@@ -57,8 +58,11 @@
     if (draft === null || saving) return;
     const value = Number(draft);
     if (!Number.isInteger(value) || value < 1 || value > 31) {
+      // The alert under the field says the problem as it appears; pressed again, it is
+      // unchanged and silent, so the Announcer says it, if the focus is there already.
+      const again = problem === "invalid";
       problem = "invalid";
-      resetInput?.focus();
+      await focusInvalid(resetInput, (text) => again && said.say(text), t().owner.usage.resetDayInvalid);
       return;
     }
     saving = true;
@@ -89,12 +93,14 @@
     budgetDraft !== null && budgetTyped !== null && !!figures && budgetTyped <= figures.used && budgetTyped !== budgetNow,
   );
 
-  function saveBudget(event: SubmitEvent) {
+  async function saveBudget(event: SubmitEvent) {
     event.preventDefault();
     if (budgetDraft === null || budgetSaving) return;
     if (budgetTyped === null) {
+      // As for the reset day, below.
+      const again = budgetProblem === "invalid";
       budgetProblem = "invalid";
-      budgetInput?.focus();
+      await focusInvalid(budgetInput, (text) => again && said.say(text), t().owner.usage.budgetInvalid);
       return;
     }
     budgetProblem = null;
@@ -233,8 +239,8 @@
             {/if}
           </p>
           <!-- Mounted all along, so what lands in them is read out. -->
-          <p id="usage-budget-problem" class="text-muted-foreground text-pretty empty:hidden" role="alert">{#if budgetProblem}{budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}{/if}</p>
-          <p class="text-warn flex items-center gap-2 text-pretty empty:hidden" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
+          <p id="usage-budget-problem" class="text-muted-foreground text-pretty empty:sr-only" role="alert">{#if budgetProblem}{budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}{/if}</p>
+          <p class="text-warn flex items-center gap-2 text-pretty empty:sr-only" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
           <p class="text-dim text-pretty">
             {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
           </p>
@@ -264,7 +270,7 @@
               step={1}
               value={shown}
               aria-invalid={problem === "invalid" ? true : undefined}
-              aria-describedby="usage-reset-problem usage-reset-next"
+              aria-describedby={problem ? "usage-reset-problem" : "usage-reset-next"}
               class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 draft = event.currentTarget.value;
@@ -275,7 +281,7 @@
           </div>
         </div>
         <div class="grid gap-1 text-xs">
-          <p id="usage-reset-problem" class="text-muted-foreground text-pretty empty:hidden" role="alert">{#if problem}{problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}{/if}</p>
+          <p id="usage-reset-problem" class="text-muted-foreground text-pretty empty:sr-only" role="alert">{#if problem}{problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}{/if}</p>
           {#if !problem}
             <p id="usage-reset-next" class="text-soft text-pretty tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
           {/if}

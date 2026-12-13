@@ -28,6 +28,7 @@
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import { Announcer } from "$lib/announce.svelte.js";
+  import { focusIfStill, focusInvalid } from "$lib/focus.js";
   import { getJson, load, patchJson, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
@@ -104,7 +105,8 @@
   /** A press of Create with no name, said under the field until one is typed. */
   let nameMissing = $state(false);
   let nameInput = $state<HTMLInputElement | null>(null);
-  // Outcomes a screen reader would not otherwise hear: a link copied.
+  // Outcomes a screen reader would not otherwise hear: a link copied, a name still wanting
+  // after Enter in its field.
   const said = new Announcer();
 
   async function create(event: SubmitEvent) {
@@ -113,7 +115,7 @@
     // Create stays pressable: a press with no name says so and goes to the field.
     nameMissing = name.trim() === "";
     if (nameMissing) {
-      nameInput?.focus();
+      await focusInvalid(nameInput, (text) => said.say(text), t().owner.rooms.nameMissing);
       return;
     }
     creating = true;
@@ -133,8 +135,7 @@
     void refresh();
     // The form that held the focus is gone: the new room's heading takes it, which says
     // what was made.
-    await tick();
-    roomHeading?.focus();
+    await focusIfStill(() => roomHeading);
   }
 
   // Renaming the room picked, in the inspector's header.
@@ -149,11 +150,13 @@
     renameInput?.select();
   }
 
-  /** Leaves the rename form, the focus going back to Rename, which opened it. */
+  /**
+   * Leaves the rename form, the focus going back to Rename, which opened it (unless, after a
+   * save, the owner has gone on elsewhere meanwhile).
+   */
   async function stopRenaming() {
     renaming = null;
-    await tick();
-    renameButton?.focus();
+    await focusIfStill(() => renameButton);
   }
 
   async function rename(event: SubmitEvent, room: RoomSummary) {
@@ -162,7 +165,7 @@
     const next = renaming.name.trim();
     if (next === "") {
       renaming.missing = true;
-      renameInput?.focus();
+      await focusInvalid(renameInput, (text) => said.say(text), t().owner.rooms.nameMissing);
       return;
     }
     if (next === room.name) {
@@ -185,12 +188,16 @@
     await stopRenaming();
   }
 
-  // Escape undoes the rename and nothing more: the owner page stays open (`data-own-escape`).
-  function onRenameKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
+  // Escape anywhere in the rename form (the field, Save or Cancel) undoes the rename and
+  // nothing more: the owner page stays open (`data-own-escape`).
+  function undoOnEscape(form: HTMLFormElement) {
+    const onkeydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
       event.preventDefault();
       void stopRenaming();
-    }
+    };
+    form.addEventListener("keydown", onkeydown);
+    return () => form.removeEventListener("keydown", onkeydown);
   }
 
   // Which room's link was last copied, so its button can say so for a moment.
@@ -206,23 +213,25 @@
   }
 
   // Access. A tick grants at once; an untick asks first and changes nothing until then.
-  let granting = $state<string | null>(null);
+  // The ticks being sent, by member: one keeps the focus meanwhile (it is not disabled), so a
+  // second press on it waits for it, while a tick on another row goes at once.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: nothing shown reads it
+  const granting = new Set<string>();
   let ask = $state<{ member: string; address: string } | null>(null);
   let removing = $state(false);
   const asked = $derived(ask ? (everyone.find((entry) => entry.id === ask!.member) ?? null) : null);
   const confirm = $derived(ask && asked ? removalFromRoom(asked, ask.address, rooms) : null);
 
   async function setAccess(entry: MemberEntry, address: string, on: boolean) {
-    // A tick being granted keeps the focus (it is not disabled meanwhile); a second press waits for it.
-    if (entry.owner || granting) return;
+    if (entry.owner || granting.has(entry.id)) return;
     if (!on) {
       ask = { member: entry.id, address };
       void refresh();
       return;
     }
-    granting = entry.id;
+    granting.add(entry.id);
     const answer = await send<GrantAnswer>("PUT", `/api/owner/people/${entry.id}/rooms/${address}`);
-    granting = null;
+    granting.delete(entry.id);
     if (answer) replacePerson(answer.person);
     else await refresh();
   }
@@ -339,7 +348,7 @@
         {@const room = chosen}
         {@const present = here(room)}
         {#if renaming?.address === room.address}
-          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)} novalidate>
+          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)} novalidate data-own-escape {@attach undoOnEscape}>
             <div class="flex items-center gap-1.5">
               <Input
                 bind:ref={renameInput}
@@ -350,9 +359,7 @@
                 aria-describedby={renaming.missing ? "rename-missing" : undefined}
                 autocomplete="off"
                 spellcheck={false}
-                data-own-escape
                 class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover flex-1"
-                onkeydown={onRenameKeydown}
                 oninput={() => {
                   if (!renaming) return;
                   renaming.failed = false;

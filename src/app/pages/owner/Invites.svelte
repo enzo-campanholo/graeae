@@ -8,7 +8,6 @@
   import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
-  import { tick } from "svelte";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
@@ -19,6 +18,7 @@
   import { Announcer } from "$lib/announce.svelte.js";
   import { load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
+  import { focusIfStill, focusInvalid } from "$lib/focus.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import { andList, timeLeft, timeRemaining } from "$lib/words.js";
@@ -52,7 +52,8 @@
   let made = $state<{ invite: PendingInvite; copied: boolean } | null>(null);
   /** What the inspector shows: "new" for the form, or the code of the invite picked. */
   let picked = $state("new");
-  // Outcomes a screen reader would not otherwise hear: an invite made, a link copied.
+  // Outcomes a screen reader would not otherwise hear: an invite made, a link copied, what
+  // Create found missing when the focus is already where it would go.
   const said = new Announcer();
 
   // Expiry is shown in whole units, so the clock only needs to move once a minute.
@@ -72,9 +73,12 @@
     // Create stays pressable: a press with something missing says what, under the field,
     // and takes the focus to the first of them.
     missing = { name: name.trim() === "", rooms: ticked.length === 0 };
-    if (missing.name) nameInput?.focus();
-    else if (missing.rooms) roomsList?.querySelector<HTMLElement>("button")?.focus();
-    if (missing.name || missing.rooms) return;
+    if (missing.name || missing.rooms) {
+      const lines = [missing.name && t().owner.invites.nameMissing, missing.rooms && t().owner.invites.roomsMissing].filter(Boolean);
+      const field = missing.name ? nameInput : roomsList?.querySelector<HTMLElement>("button");
+      await focusInvalid(field, (text) => said.say(text), lines.join(" "));
+      return;
+    }
     creating = true;
     failed = false;
     const sent = name;
@@ -104,8 +108,7 @@
       ),
     );
     // The form that held the focus is gone; its place is the invite's, and copying its link.
-    await tick();
-    copyButton?.focus();
+    await focusIfStill(() => copyButton);
   }
 
   function toggle(address: string, on: boolean) {
@@ -123,8 +126,7 @@
     if (picked === invite.code) {
       picked = "new";
       // Cancel went with the invite: the focus goes to "New invite", now picked.
-      await tick();
-      newInviteButton?.focus();
+      await focusIfStill(() => newInviteButton);
     }
   }
 
@@ -228,7 +230,7 @@
             {#if missing.name}<p id="invite-name-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.invites.nameMissing}</p>{/if}
           </div>
 
-          <fieldset class="grid gap-1.5" aria-describedby={missing.rooms ? "invite-rooms-missing" : undefined}>
+          <fieldset class="grid gap-1.5">
             <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
             <ul bind:this={roomsList} class="-mx-2 grid gap-0.5">
               {#each rooms as room (room.address)}

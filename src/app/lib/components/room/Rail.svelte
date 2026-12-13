@@ -16,6 +16,7 @@
   import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import Avatar from "../Avatar.svelte";
   import IconButton from "../IconButton.svelte";
@@ -29,7 +30,7 @@
   }: {
     /** Present members other than you. */
     people: readonly RailPerson[];
-    onexpand: () => void;
+    onexpand: (event: MouseEvent) => void;
     onfollow?: (id: string) => void;
     foot?: Snippet;
   } = $props();
@@ -37,10 +38,11 @@
 
 <aside class="relative flex w-rail shrink-0 flex-col items-center pb-1" aria-label={t().room.bar.peopleLabel}>
   <div class="grid h-header place-items-center">
-    <IconButton label={t().room.bar.show} key="[" side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
+    <IconButton id="bar-show" label={t().room.bar.show} key={keyShortcuts.on ? "[" : undefined} side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
   </div>
-  <!-- As in the bar, the people scroll under a 16px fade, which the padding lets the last one clear. -->
-  <ul class="people flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto overscroll-contain pt-3 pb-4">
+  <!-- As in the bar, the people scroll under a 16px fade, which the padding lets the last one clear.
+       The list takes the rail's whole width, so a focused member's outline is not cut by its scroll. -->
+  <ul class="people flex min-h-0 flex-1 flex-col items-center self-stretch gap-1 overflow-y-auto overscroll-contain pt-3 pb-4">
     {#each people as person (person.id)}
       <li>
         <Tooltip.Root>

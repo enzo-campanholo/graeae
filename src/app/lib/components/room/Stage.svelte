@@ -49,7 +49,7 @@
   aria-label={t().room.stage.label}
 >
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
-  <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
+  <div class="grid shrink-0 empty:sr-only" role="status">{@render warning?.()}</div>
   <div class="relative min-h-0 flex-1">
     <!-- Always in the page, so a screen reader hears the note appear; pinned to the top of
          the shares area so it never overlaps a wrapped budget strip above it. -->

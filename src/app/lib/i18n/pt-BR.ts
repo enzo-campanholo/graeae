@@ -148,6 +148,11 @@ export const ptBR: Messages = {
       title: "Idioma",
       matchBrowser: "Seguir navegador",
     },
+    shortcuts: {
+      title: "Atalhos de teclado",
+      description: "Em uma sala, teclas únicas ocultam ou mostram a barra e compartilham sua tela.",
+      options: { on: "Ativados", off: "Desativados" },
+    },
   },
   room: {
     news: {

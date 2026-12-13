@@ -34,6 +34,7 @@
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
+  import { focusIfStill } from "$lib/focus.js";
   import { t, textOf, type Part } from "$lib/i18n/index.svelte.js";
   import { plain } from "$lib/i18n/parts.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
@@ -93,19 +94,21 @@
   }
 
   // Access. A tick grants at once; an untick asks first and changes nothing until then.
-  let granting = $state<string | null>(null);
+  // The ticks being sent, by room: one keeps the focus meanwhile (it is not disabled), so a
+  // second press on it waits for it, while a tick on another row goes at once.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: nothing shown reads it
+  const granting = new Set<string>();
 
   async function tick(entry: MemberEntry, address: string, on: boolean) {
-    // A tick being granted keeps the focus (it is not disabled meanwhile); a second press waits for it.
-    if (entry.owner || granting) return;
+    if (entry.owner || granting.has(address)) return;
     if (!on) {
       ask = { kind: "room", member: entry.id, address };
       void refresh();
       return;
     }
-    granting = address;
+    granting.add(address);
     const answer = await send<GrantAnswer>("PUT", `/api/owner/people/${entry.id}/rooms/${address}`);
-    granting = null;
+    granting.delete(address);
     if (answer) replace(answer.person);
     else await refresh();
   }
@@ -181,9 +184,12 @@
     if (device.current && done !== null) window.location.reload();
     else if (done !== null) {
       replace({ ...entry, devices: entry.devices.filter((d) => d.id !== device.id) });
-      await settled();
-      const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
-      (left[Math.min(at, left.length - 1)] ?? letBackInButton)?.focus();
+      // Only if the focus is still in the inspector, or on nothing: the owner may have gone
+      // on elsewhere while it was sent.
+      await focusIfStill(() => {
+        const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
+        return left[Math.min(at, left.length - 1)] ?? letBackInButton;
+      });
     } else await refresh();
   }
 
@@ -231,9 +237,9 @@
   async function cancelInvite(entry: MemberEntry, invite: PendingInvite) {
     await fetch(`/api/owner/invites/${encodeURIComponent(invite.code)}`, { method: "DELETE" }).catch(() => null);
     replace({ ...entry, letBackIn: null });
-    // Its cancel button went with it: the focus goes back to "Let back in".
-    await settled();
-    letBackInButton?.focus();
+    // Its cancel button went with it: the focus goes back to "Let back in", unless the owner
+    // has gone on elsewhere meanwhile.
+    await focusIfStill(() => letBackInButton);
   }
 
   function pick(entry: MemberEntry) {
@@ -457,7 +463,7 @@
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
-              <p class="text-muted-foreground text-xs text-pretty empty:hidden" role="alert">{#if inviteFailed}{t().owner.people.inviteFailed}{/if}</p>
+              <p class="text-muted-foreground text-xs text-pretty empty:sr-only" role="alert">{#if inviteFailed}{t().owner.people.inviteFailed}{/if}</p>
             </div>
           </div>
         {/if}

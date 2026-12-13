@@ -116,6 +116,10 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     // The limit: the watching stops, the stage says why, and Rui's share stays live.
     await reach(1.02);
     await expect(ownerStage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+    // As it happens, it is said too: the empty stage is not a region.
+    await expect(
+      owner.getByRole("status").filter({ hasText: "This month’s usage budget is used up. Watching stops until the month resets or you raise it." }),
+    ).toHaveCount(1);
     await expect(picture).toHaveCount(0);
     await expect(ownerStage.getByText("Watching stops until the month resets or you raise it. Shares stay live.")).toBeVisible();
     await expect(ownerStage.getByRole("link", { name: "Raise it in Usage" })).toHaveAttribute("href", "/owner/usage");

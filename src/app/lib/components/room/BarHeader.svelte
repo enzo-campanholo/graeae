@@ -10,6 +10,7 @@
   import PanelLeftClose from "@lucide/svelte/icons/panel-left-close";
   import Settings from "@lucide/svelte/icons/settings";
   import { heldBack } from "../../hold-back.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t } from "../../i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
   import YouMenu from "../YouMenu.svelte";
@@ -27,13 +28,13 @@
     me: string | null;
     home?: boolean;
     gear?: boolean;
-    oncollapse: () => void;
+    oncollapse: (event: MouseEvent) => void;
   } = $props();
 </script>
 
 <header>
   <div class="flex h-header items-center gap-1">
-    <IconButton label={t().room.bar.hide} key="[" onclick={oncollapse}><PanelLeftClose /></IconButton>
+    <IconButton id="bar-hide" label={t().room.bar.hide} key={keyShortcuts.on ? "[" : undefined} onclick={oncollapse}><PanelLeftClose /></IconButton>
     {#if home}
       <IconButton label={t().common.rooms} href="/"><House /></IconButton>
     {/if}

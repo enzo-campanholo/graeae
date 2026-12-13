@@ -12,6 +12,6 @@
 
 <!-- 8px down from the section's name line, level with the name's letters rather than its
      line box, and clear of the close button above its corner; it sticks where it rests. -->
-<aside class="bg-raised sticky top-11 mt-2 grid min-w-0 grid-cols-1 gap-6 rounded-xl p-5" aria-label={label}>
+<aside data-inspector class="bg-raised sticky top-11 mt-2 grid min-w-0 grid-cols-1 gap-6 rounded-xl p-5" aria-label={label}>
   {@render children()}
 </aside>

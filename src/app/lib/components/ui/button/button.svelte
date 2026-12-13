@@ -12,7 +12,7 @@
 				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2",
 				ghost: "text-muted-foreground hover:bg-raised hover:text-fg aria-expanded:bg-raised aria-expanded:text-fg",
 				// Ending or removing: rests grey like a ghost button and turns red under the pointer.
-				destructive: "text-muted-foreground hover:bg-stop/14 hover:text-stop active:bg-stop/22",
+				destructive: "text-muted-foreground hover:bg-stop/14 hover:text-stop active:not-aria-disabled:bg-stop/22",
 				link: "text-fg underline-offset-4 hover:underline",
 			},
 			size: {

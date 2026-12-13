@@ -4,12 +4,14 @@
   // "Starting…" once pressed, and is disabled while this tab sends a share of its kind
   // (`aria-disabled`, so it keeps the focus and its tooltip as it turns off).
   // While yours is live from another tab or device it stays enabled: pressing it offers
-  // to hand that share over to this tab.
+  // to hand that share over to this tab. Each has an id (`share-screen`, `share-webcam`) for
+  // the focus to go back to once a note about its share is dismissed.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
@@ -38,12 +40,14 @@
   // An icon alone says which share is starting.
   const screenLabel = $derived(screenStarting ? t().room.shareButtons.startingScreen : labels.screen);
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
-  const keyed = $derived(labels.keyed);
+  // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
+  const keyed = $derived(labels.keyed && keyShortcuts.on);
 </script>
 
 {#if compact}
   <div class="grid gap-1.5">
     <IconButton
+      id="share-screen"
       label={screenLabel}
       key={keyed ? "S" : undefined}
       variant={screenLive ? "secondary" : "default"}
@@ -56,6 +60,7 @@
       <Monitor />
     </IconButton>
     <IconButton
+      id="share-webcam"
       label={webcamLabel}
       variant="secondary"
       size="icon"
@@ -73,7 +78,7 @@
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
     <Tooltip.Root>
-      <Tooltip.Trigger>
+      <Tooltip.Trigger id="share-screen">
         {#snippet child({ props })}
           <Button
             {...props}
@@ -90,6 +95,7 @@
       {#if keyed}<Tooltip.Content side="top">{t().room.shareButtons.shareScreen} <Kbd>S</Kbd></Tooltip.Content>{/if}
     </Tooltip.Root>
     <Button
+      id="share-webcam"
       variant="secondary"
       class="flex-1 aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"
       aria-disabled={webcamLive || webcamStarting ? "true" : undefined}

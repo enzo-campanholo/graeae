@@ -111,21 +111,33 @@
   >
     {@render children?.()}
     {#if place === "strip" && onfocus}
-      <!-- The whole picture focuses this share; the controls sit above it. -->
+      <!-- The whole picture focuses this share; the controls sit above it. Its focus sits on the
+           picture, whatever it shows, so it is two-toned: the grey outline 2px inside the
+           frame over a 2px letterbox band inside that, one of the two clear of any picture;
+           forced colours drop the band, and there the outline takes the system's Highlight. -->
       <button
         type="button"
-        class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2"
+        class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
         aria-label={textOf(t().room.stage.tile.focus(name, kind))}
         onclick={(event) => onfocus(byKeyboard(event))}
       ></button>
     {/if}
-    <div class={["controls bg-raised/90 absolute flex gap-0.5 rounded-md p-0.5", place === "strip" ? "top-1 inset-e-1" : "top-2 inset-e-2"]}>
+    <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
+         run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
+         even wrapped they outgrow its height: the quality choice and the volume go, as in the
+         strip, and Focus brings them back on a picture large enough. -->
+    <div
+      class={[
+        "controls bg-raised/90 absolute flex flex-wrap justify-end gap-0.5 rounded-md p-0.5",
+        place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
+      ]}
+    >
       {#if audio}
         <div class={{ "me-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
       {/if}
       <!-- Too small to choose from in the strip: focus the share to choose. -->
       {#if quality && place !== "strip"}
-        <div class="me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
+        <div class="quality me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
         <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
@@ -147,8 +159,9 @@
     </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
-    <!-- The name gives way last: in the strip's narrow caption the kind truncates first. -->
-    <span class="text-soft max-w-full shrink-0 truncate font-medium"><bdi>{name}</bdi></span>
+    <!-- The name gives way last: in the strip's narrow caption the kind truncates first, and a
+         name cut there is whole in its title (the picture's button names it in full). -->
+    <span class="text-soft max-w-full shrink-0 truncate font-medium" title={place === "strip" ? name : undefined}><bdi>{name}</bdi></span>
     <span class="text-dim truncate text-xs">{t().room.shareKind(kind)}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.videoOnlyTag}{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.mutedTag}{/if}</span>
     {#if lower}
       <span class="mark bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"
@@ -174,6 +187,11 @@
   /* Its controls fit themselves to the picture's width: a small picture has a shorter volume. */
   .picture {
     container-type: inline-size;
+  }
+  @container (width < 15rem) {
+    .quality {
+      display: none;
+    }
   }
   /* Fullscreen: the picture alone, filling the screen on the letterbox. */
   .picture:fullscreen {

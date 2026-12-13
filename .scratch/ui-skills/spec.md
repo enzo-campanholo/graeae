@@ -151,6 +151,34 @@ and word, one eye colour that means watching.
   `room--budget-used-up-*` in `p5-accessibility` against `p4-layout-r3` for (b). No capture shows
   an empty form's Create, the following state, a focused skip link or a zoomed page; the phase's
   scratch screenshots (`.impeccable/review/p5-accessibility/`, untracked) show (a), (c) and (d).
+- D10 (05, round 2; the orchestrator's call with the owner away): the room's one-key shortcuts
+  can be turned off.
+  **Made in 05, round 2** (M45). "You" gains a fourth choice under Language, "Keyboard shortcuts",
+  On or Off, in the segmented control Appearance and Language use, with a line saying what the
+  keys do ("In a room, single keys hide or show the bar and share your screen."). On by default;
+  kept on this device (`graeae:shortcuts`, and on when the browser keeps nothing). Off, `[` and
+  `S` do nothing in the room, and neither is named: no key hint in a tooltip or on the empty
+  stage's Share screen, no `aria-keyshortcuts`. Why: a single-character shortcut must be possible
+  to turn off or remap (WCAG 2.1.4), since speech input sends letters as it hears words and a
+  stray "s" opened the screen picker. Surfaces: You, the room's bar and rail, the empty stage.
+  Compare `you--*` in `p5-accessibility-r2` against `p4-layout-r3`; the room with them off is in
+  the round's scratch screenshots (`.impeccable/review/p5-accessibility-r2/`, untracked).
+- D11 (05, round 2): the chosen option in a segmented control, and the focus on a strip tile,
+  hold 3:1.
+  **Made in 05, round 2** (M41). (a) The chosen segment (Appearance, Language, Keyboard
+  shortcuts on You; a watched share's quality on its tile) rested raised-2 on raised, 1.13:1,
+  with nothing else saying which was chosen. It now also takes the 1px `--edge` inputs have
+  (D2, `inset-ring inset-ring-edge`), 3.94:1 or more against both, and a border of the same width
+  under forced colours, which drop the ring. (b) A strip tile's focus outline (2px dim, inset)
+  sat on the picture, which can be any colour; a 2px letterbox band inside it now makes it two
+  tones, so one of them holds against any picture, and under forced colours the outline is
+  `Highlight`. Why: WCAG 1.4.11 and 2.4.7. (c) At 200% zoom two watched tiles side by side are
+  162px wide, and their controls ran off the picture's start and below its foot. They now wrap
+  from the end, and on a picture under 240px the volume and the quality choice go, as in the
+  strip (Focus brings them back), so mute, Focus, Fullscreen and Stop stay whole (1.4.10).
+  Surfaces: You, the tile's quality choice, the focus strip, a small tile. Compare `you--*` in
+  `p5-accessibility-r2` against `p4-layout-r3` for (a); the strip focus, forced colours and the
+  zoomed tiles are in the round's scratch screenshots.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

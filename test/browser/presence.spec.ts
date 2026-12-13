@@ -26,6 +26,8 @@ test("two members see each other arrive, leave and come back in the bar", async 
   const ownerHere = owner.getByRole("region", { name: "Here" });
   const ownerAway = owner.getByRole("region", { name: "Not here" });
   await expect(ownerHere.getByRole("link", { name: /Owner/ })).toContainText("you");
+  // A screen reader hears nothing as the room loads (who was here already is read with the bar).
+  await expect(owner.getByRole("status").filter({ hasText: /\S/ })).toHaveCount(0);
 
   // The owner's invite, made the way the owner page makes it.
   const made = await ownerContext.request.post("/api/owner/invites", { data: { name: "Edu" } });
@@ -42,6 +44,8 @@ test("two members see each other arrive, leave and come back in the bar", async 
   await expect(eduHere.getByRole("link", { name: /Edu/ })).toContainText("you");
   await expect(eduHere.getByRole("button", { name: "Owner" })).toBeVisible();
   await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  // Edu arriving is said to the owner's screen reader.
+  await expect(owner.getByRole("status").filter({ hasText: "Edu is here" })).toHaveCount(1);
   await expect(ownerAway.getByText("Edu", { exact: true })).toHaveCount(0);
 
   // A second tab, then closing one of the two: Edu is listed once and still here.

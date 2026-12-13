@@ -84,6 +84,11 @@ test("a name watches everything that member shares, and keeps following them unt
   const sols = stage.getByRole("img", { name: "Sol’s webcam, with no picture" });
   await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeVisible();
 
+  // The skip link before the bar takes the focus to the stage.
+  await owner.getByRole("link", { name: "Skip to the stage" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(stage).toBeFocused();
+
   // A name replaces the stage with everything that member shares.
   await here.getByRole("button", { name: "Watch Sol’s webcam" }).click();
   await expect(sols).toBeVisible();
@@ -126,12 +131,14 @@ test("a name watches everything that member shares, and keeps following them unt
   await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeVisible();
   await expect(sols).toHaveCount(0);
 
-  // Stop watching ends it.
+  // Stop watching ends it. From the keyboard, the focus goes to the share's icon on its row.
   await solName.click();
   await expect(sols).toBeVisible();
   await expect(ruis).toHaveCount(0);
   await sols.hover();
-  await stage.getByRole("button", { name: "Stop watching Sol’s webcam" }).click();
+  await stage.getByRole("button", { name: "Stop watching Sol’s webcam" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(here.getByRole("button", { name: "Watch Sol’s webcam" })).toBeFocused();
   await expect(sols).toHaveCount(0);
   await expect(solName).toHaveAttribute("aria-pressed", "false");
   await stopWebcam(sol);
@@ -313,6 +320,14 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   await stage.getByRole("button", { name: "Show watched shares" }).click();
   await expect(strip).toHaveCount(0);
   await expect.poll(columns).toBe(2);
+  // From the keyboard, Focus and Back keep the focus on the control, in the tile's new place.
+  await picture("Vera").hover();
+  await stage.getByRole("button", { name: "Focus Vera’s webcam" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(stage.getByRole("button", { name: "Show watched shares" })).toBeFocused();
+  await owner.keyboard.press("Enter");
+  await expect(stage.getByRole("button", { name: "Focus Vera’s webcam" })).toBeFocused();
+  await expect(strip).toHaveCount(0);
 
   // Every watched share goes fullscreen from its button or a double-click, and back.
   /** Whether the share's picture fills the whole screen. */

@@ -104,3 +104,94 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 05: ..."). Captures: `p5-a
   - 1 to 3 px of antialiasing at one point of some 1920 room shots.
   
   Inspected both themes at 1366 and 1920 for those surfaces. Nothing is worse.
+
+### Handoff (worker, 05, round 2)
+
+Every focus move added in this round runs only after a keyboard press (`detail` 0) or a key. A click leaves the focus where it is: moving it would open the new control's tooltip under a pointer that is somewhere else, and the tooltip would stay open.
+
+**Blocking**
+
+- **B1.** Every live region added in this phase keeps its box in the accessibility tree while empty (`empty:sr-only` replaces `empty:hidden`). That covers the room's status and the hand-over note, Invites, Rooms, People and Usage.
+  - The change to budget used up is announced once, to members and to the owner, each with their own words.
+  - budget.spec checks the owner's.
+- **B2.** Escape in an overlay:
+  - The overlay skips Escape while a tooltip is open in its panel. A tooltip left open on the inert opener is not the panel's to wait for.
+  - The rooms rename has `data-own-escape` and its Escape handler on the form, so Escape from Save or Cancel undoes the rename.
+  - rooms.spec checks this order:
+    - rename, from the field, Save and Cancel, back to Rename;
+    - the remove confirm;
+    - a tooltip: hover Copy link, Escape closes only the tooltip;
+    - then the overlay.
+  - screen.spec now moves the pointer off Close before its Escape: the tooltip under the pointer otherwise takes that Escape, which is WCAG 1.4.13 working as meant.
+- **B3.** The rail's people list stretches to the rail's width, so its focus outline is no longer clipped (64px in 64px).
+- **B4.** "You" has a Keyboard shortcuts choice, On or Off.
+  - On by default, stored as `graeae:shortcuts`; it works with no storage (`src/app/lib/shortcuts.svelte.ts`).
+  - Off gates `[`, `S`, the hints in the tooltips and on the empty stage, and `aria-keyshortcuts`.
+  - The copy is in both catalogs.
+  - D10 is in the spec, and DESIGN.md is updated (the You page, the You Menu, the room's `[`).
+  - New journey in screen.spec: turn it off, check after a reload, turn it on again.
+- **B5.**
+  - (a) Hide or Show the bar, pressed from the keyboard, hands the focus to its replacement (`#bar-hide` / `#bar-show`). A key press does the same when the focus would otherwise be lost.
+  - (b) Stop watching from the keyboard focuses the share's row. With the bar folded, the focus goes to the next control on the stage, or to `#stage`.
+  - (c) Dismissing a note from the keyboard focuses this share's Stop for "at48" and "upload", and the matching Share button for the hand-over note.
+  - (d) StageChoice and StageEmpty use `aria-disabled` with a click guard.
+- **B6.** (a) The chosen segment (Appearance, Language, Shortcuts, and a tile's quality) adds a 1px `--edge` inset ring, 3.94:1 or more, with a 1px border under forced colours. (b) The strip tile's focus is a 2px outline over a 2px letterbox band, so it shows two tones; under forced colours the outline is `Highlight`. D11 is in the spec and DESIGN.md is updated.
+- **B7.** At 683px (200%), two watched tiles are 162px wide. Their controls wrap from the end, and under 240px of picture the volume and quality choice are hidden, as in the strip; Focus brings them back. The scratch check counts 0 controls outside either tile.
+
+**Should**
+
+- **S1.** Granting is tracked per row: one Set each in Rooms and People.
+- **S2.** `say()` calls within 50ms of each other are joined with ". ", skipping the dot when the first text already ends in a stop.
+- **S3.** `focusInvalid` (`src/app/lib/focus.ts`) awaits `tick()` before focusing the invalid field. When the field already has the focus, it announces instead (rooms.spec checks this).
+- **S4.** usage.spec now checks:
+  - the owner's nav link name ("Usage <n> GB of 1,000 GB") and its href;
+  - that a member has no usage text, no usage-labelled element and no link.
+- **S5.** The new checks:
+  - presence.spec: the status is empty after load, then reads "Edu is here";
+  - stage.spec: Focus, Back and Stop, pressed from the keyboard, keep the focus;
+  - stage.spec: the skip link focuses `#stage`;
+  - rooms.spec: the Invites heading takes the focus when the section changes.
+- **S6.** `focusIfStill` moves the focus after an await only when it is on the body, on nothing, or inside the inspector (`data-inspector`). It is used in Invites, Rooms and People.
+
+**Nits**
+
+- ClippedTip leaves `type` out of the props it spreads.
+- The strip caption has `title={name}`.
+- The reset-day field's `aria-describedby` points only at an id that is mounted.
+- Invites' "Rooms missing" is described once, on the checkbox.
+- `hover:` skips `aria-disabled="true"` (a `@custom-variant` in app.css), and the destructive button's active fill does too.
+- The room reads a departing member's name from the previous look's data.
+
+**Not done**
+
+- 06: the borderless empty-stage cards under forced colours.
+- 09: reflow at 320px.
+- The "Saving…" label, as the brief said.
+
+**Verification**
+
+- `pnpm typecheck`: 0 errors (734 files). `pnpm lint`: clean.
+- `pnpm test`: exit 0.
+  - 41/41 Vitest files, 595/595 tests.
+  - 88/88 Playwright browser tests, including the new shortcuts journey.
+- `pnpm perf`: 1/1, 20/20 moves ok.
+- `GRAEAE_CAPTURE=p5-accessibility-r2 GRAEAE_CAPTURE_AGAINST=p4-layout-r3 pnpm capture`: 5/5, 252 PNGs.
+  - Against `p4-layout-r3`, the round-1 differences are unchanged:
+    - the budget states;
+    - the budget-80 outline;
+    - the Invites and Rooms random links;
+    - the Usage tick;
+    - single pixels at 262,122 in 1920 room shots, also present in round 1.
+  - `you--*` changed: the new section and the chosen segments' edges. Looked at in both themes, at 1920 and 1366, in en and pt-BR.
+- The scratch check (`.impeccable/review/p5-accessibility-r2/r2.check.ts`) passed. It saves its screenshots there and covers:
+  - the segments and quality under forced colours;
+  - shortcuts off in the room;
+  - strip focus, dark, light and forced;
+  - the rail outline;
+  - the zoomed tiles.
+
+**Not verified**
+
+- A real screen reader, or Windows High Contrast on real hardware (only Chromium's `forced-colors` emulation was used).
+- The scratch "light" You screenshot renders dark, because the app's own theme setting wins over the emulated scheme. The light theme is checked from the capture.
+- The scratch check ran before the last change, which made the focus moves keyboard-only. Its subjects (segments, strip focus, zoom, the shortcuts gate) were not touched by that change, and the full test run and the capture came after it.

@@ -1,7 +1,9 @@
 <script lang="ts">
   // A large choice on the empty stage: a raised card with a 28px icon over its label, or,
   // for a live share, the sharer's avatar and the share's icon over the name and kind. A
-  // keyed choice names its key in its tooltip, as the bar's buttons do, never inside.
+  // keyed choice names its key in its tooltip, as the bar's buttons do, never inside. Off, it
+  // stays focusable (`aria-disabled`, its press ignored), as the bar's share buttons do, so
+  // starting a share from it does not drop the focus.
   import type { Component } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
@@ -36,7 +38,7 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown> = {})}
-  <button {...props} type="button" class="choice" {disabled} aria-label={name} aria-keyshortcuts={key} {onclick}>
+  <button {...props} type="button" class="choice" aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key} onclick={() => !disabled && onclick?.()}>
     {#if who}
       <span class="flex items-center gap-2"><Avatar name={who} ring="var(--raised)" /><Icon class="size-icon" /></span>
     {:else}
@@ -80,16 +82,16 @@
   .choice :global(svg) {
     stroke-width: 1.75;
   }
-  .choice:hover:not(:disabled) {
+  .choice:hover:not([aria-disabled="true"]) {
     background: var(--raised-2);
     color: var(--fg);
   }
   /* The avatar is raised-2 too, so under the pointer it steps back to raised to stay a circle. */
-  .choice:hover:not(:disabled) :global(.avatar) {
+  .choice:hover:not([aria-disabled="true"]) :global(.avatar) {
     background: var(--raised);
   }
   /* Live, a choice to share rests as "Webcam live" does in the bar: a state, not dimmed. */
-  .choice:disabled {
+  .choice[aria-disabled="true"] {
     color: var(--muted-text);
   }
   .choice:focus-visible {

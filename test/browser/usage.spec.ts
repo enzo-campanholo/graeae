@@ -128,6 +128,10 @@ test("the owner's meter shows what members have watched, members see nothing of 
   // Members see nothing about usage: not in the room, and not the owner page.
   await expect(nell.getByRole("meter")).toHaveCount(0);
   await expect(nell.getByText(/usage/i)).toHaveCount(0);
+  // Not in text a screen reader alone reads, nor in any name or figure.
+  await expect(nell.locator("body")).not.toContainText(/usage|\bGB\b/i);
+  await expect(nell.locator("[aria-label*='usage' i], [aria-valuetext*='GB']")).toHaveCount(0);
+  await expect(nell.getByRole("link", { name: /usage/i })).toHaveCount(0);
   await nell.goto("/owner/usage");
   await expect(nell.getByRole("heading", { name: "Nothing here" })).toBeVisible();
 
@@ -138,6 +142,13 @@ test("the owner's meter shows what members have watched, members see nothing of 
   await expect(month.getByRole("meter", { name: "Usage this month" })).toBeVisible();
   await expect(month.getByLabel("Used")).toHaveText(/^[\d,.]+\u00A0GB$/);
   await expect(month.getByLabel("Usage budget")).toHaveText("1,000 GB");
+  // The meter at the navigation's foot is drawn for the eye; its link says the same figures.
+  const used = (await month.getByLabel("Used").textContent())!.trim().split(/[\s\u00A0]/)[0]!;
+  const gap = "[\\s\\u00A0]";
+  await expect(admin.getByRole("link", { name: /\bGB of\b/ })).toHaveAccessibleName(
+    new RegExp(`^Usage ${used.replace(/[.,]/g, "\\$&")}${gap}GB of 1,000${gap}GB$`),
+  );
+  await expect(admin.getByRole("link", { name: /\bGB of\b/ })).toHaveAttribute("href", "/owner/usage");
   await expect(month.getByLabel("Projected by the month’s end")).toHaveText(/^[\d,.]+\u00A0GB$/);
   // The pace beside it, and what the month costs past what Cloudflare includes.
   await expect(month.getByText(/^Members have used \d+% of the usage budget by day \d+ of \d+\.$/)).toBeVisible();

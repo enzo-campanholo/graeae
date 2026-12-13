@@ -37,6 +37,7 @@
   import type { LiveShare, Person, ShareKind } from "../../shared/socket/index.ts";
   import { sameShare } from "../../shared/socket/watching.ts";
   import type { Sharing } from "$lib/share.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import type { Params } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
 
@@ -103,11 +104,19 @@
   // screen reader from a region kept for it: the bar shows each, but says none of them.
   const said = new Announcer();
   let looked: RoomLook | null = null;
+  // Everyone's names as of that look. One who has left is read from it: by the time their
+  // leaving is seen, the members may no longer hold them (a member removed goes from both).
+  let lookedNames = new Map<string, string>();
   $effect(() => {
     if (!view) {
       looked = null;
+      lookedNames = new Map();
       return;
     }
+    const names = new Map(view.people.members.map((person) => [person.id, person.name]));
+    const before = lookedNames;
+    lookedNames = names;
+    const nameIn = (id: string, first: Map<string, string>, then: Map<string, string>) => first.get(id) ?? then.get(id) ?? "";
     const you = view.people.you.id;
     const look: RoomLook = {
       present: new Set(view.presence.present.filter((id) => id !== you)),
@@ -124,7 +133,13 @@
     const words = untrack(() => t().room.news);
     said.say(
       news
-        .map((item) => (item.type === "here" || item.type === "left" ? words[item.type](nameOf(item.member)) : words[item.type](nameOf(item.member), item.kind)))
+        .map((item) =>
+          item.type === "left"
+            ? words.left(nameIn(item.member, before, names))
+            : item.type === "here"
+              ? words.here(nameIn(item.member, names, before))
+              : words[item.type](nameIn(item.member, names, before), item.kind),
+        )
         .join(". "),
     );
   });
@@ -264,12 +279,29 @@
   // control takes the focus in its new place. A tile that remounts drops the focus otherwise.
   let claimKey = $state<string | null>(null);
 
-  /** Stops watching from the tile. From the keyboard, the focus goes to the share's icon on its row. */
+  /**
+   * Stops watching from the tile. From the keyboard, the focus goes to the share's icon on its
+   * row; with the bar folded there is none, so it goes to the next control on the stage, or
+   * the stage itself once nothing is left on it.
+   */
   async function stopWatching(share: LiveShare, byKeyboard: boolean) {
     client?.unwatch(share);
     if (!byKeyboard) return;
     await tick();
-    document.getElementById(`watch-${share.member}-${share.kind}`)?.focus();
+    const row = document.getElementById(`watch-${share.member}-${share.kind}`);
+    const next = document.querySelector<HTMLElement>('#stage button:not([tabindex="-1"])');
+    (row ?? next ?? document.getElementById("stage"))?.focus();
+  }
+
+  // "Now sharing from your other device" goes with its close button: pressed from the
+  // keyboard, the focus goes on to the button that shares that kind again from here.
+  async function dismissHandedOver(event: MouseEvent) {
+    const kind = client?.handedOver[0];
+    client?.dismissHandedOver();
+    if (event.detail !== 0) return;
+    await tick();
+    const now = document.activeElement;
+    if (kind && (now === null || now === document.body)) document.getElementById(`share-${kind}`)?.focus();
   }
 
   // What this tab hears of the watched shares with screen audio: all of them at once, each
@@ -297,19 +329,29 @@
   const FOLDED_KEY = "graeae:rail";
   let folded = $state(readStored(FOLDED_KEY) === "1");
 
-  function fold(value: boolean) {
+  // The toggle pressed goes as the other side comes. Pressed from the keyboard, the focus goes
+  // to the toggle that took its place; so it does after "[" when the focus was on the toggle,
+  // which went. A click leaves it, as a click anywhere does (on the new toggle, its tooltip
+  // would open and stay under no pointer).
+  async function fold(value: boolean, by: "keyboard" | "key" | "pointer") {
+    const before = document.activeElement;
     folded = value;
     writeStored(FOLDED_KEY, value ? "1" : "0");
+    if (by === "pointer") return;
+    await tick();
+    const now = document.activeElement;
+    const lost = now !== before && (now === null || now === document.body);
+    if (by === "keyboard" || lost) document.getElementById(value ? "bar-show" : "bar-hide")?.focus();
   }
 
   // A room still on its way to the screen leaves keys to the page that is, and one under an
-  // overlay leaves them to the overlay.
+  // overlay leaves them to the overlay. None works while they are turned off on "You".
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
-    if (!shown()) return;
+    if (!shown() || !keyShortcuts.on) return;
     if (event.key === "[" && isShortcut(event)) {
       event.preventDefault();
-      fold(!folded);
+      void fold(!folded, "key");
     } else if (event.key.toLowerCase() === "s" && !event.altKey && !event.repeat && isShortcut(event)) {
       event.preventDefault();
       shareScreen();
@@ -320,6 +362,19 @@
   // 80%, everyone from 95%. A warning runs across the stage's top; once it is used up
   // the empty stage says so.
   const budget = $derived(view?.usage.budget ?? null);
+  // The budget running out while you are in the room is said: the warning above the shares
+  // goes without a word, and the empty stage that says it is not a region. Not on arriving,
+  // when the stage already says it as the page is read.
+  let budgetBefore: typeof budget = null;
+  $effect(() => {
+    const now = budget;
+    if (now === "used up" && budgetBefore !== null && budgetBefore !== "used up") {
+      const words = untrack(() => t().room.stage.empty);
+      const owner = untrack(() => view?.people.you.owner ?? false);
+      said.say(`${words.budgetUsedUp} ${owner ? words.budgetUsedUpOwner : words.budgetUsedUpMember}`);
+    }
+    budgetBefore = now;
+  });
 
   // Shares others have live, which you could watch, by name, a screen before a webcam.
   // The empty stage offers each of them, or sharing while there are none.
@@ -386,7 +441,7 @@
               sharing: isLive(id, "screen") || isLive(id, "webcam"),
               reconnecting,
             }))}
-        onexpand={() => fold(false)}
+        onexpand={(event) => fold(false, event.detail === 0 ? "keyboard" : "pointer")}
         onfollow={(id) => client?.follow(id)}
       >
         {#snippet foot()}
@@ -403,7 +458,7 @@
             {me}
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
-            oncollapse={() => fold(true)}
+            oncollapse={(event) => fold(true, event.detail === 0 ? "keyboard" : "pointer")}
           />
         {/snippet}
 
@@ -487,8 +542,8 @@
           <!-- What happened to a share and what is asked before one stay by the buttons, out
                of the foot's scroll. -->
           <!-- Both regions stay mounted, so what lands in them is read out. -->
-          <div class="empty:hidden" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={() => client?.dismissHandedOver()}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
-          <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty empty:hidden" role="status">{#if client?.failed}{t().room.ownShare.failed(client.failed)}{/if}</p>
+          <div class="empty:sr-only" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={dismissHandedOver}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
+          <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty empty:sr-only" role="status">{#if client?.failed}{t().room.ownShare.failed(client.failed)}{/if}</p>
           {#if !askOnStage}{@render askFirst("foot")}{/if}
           <ShareButtons {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}

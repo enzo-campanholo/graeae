@@ -137,6 +137,11 @@ export const en: Messages = {
       title: "Language",
       matchBrowser: "Match browser",
     },
+    shortcuts: {
+      title: "Keyboard shortcuts",
+      description: "In a room, single keys hide or show the bar and share your screen.",
+      options: { on: "On", off: "Off" },
+    },
   },
   room: {
     news: {

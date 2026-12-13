@@ -24,6 +24,7 @@
   import type { Snippet } from "svelte";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
   import StageChoice from "./StageChoice.svelte";
@@ -116,7 +117,7 @@
         <StageChoice
           label={labels.screen}
           icon={Monitor}
-          key={labels.keyed ? "S" : undefined}
+          key={labels.keyed && keyShortcuts.on ? "S" : undefined}
           disabled={!labels.keyed}
           onclick={onscreen}
         />

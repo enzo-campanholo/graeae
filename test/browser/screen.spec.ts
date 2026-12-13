@@ -234,9 +234,11 @@ test("the gear and your own name open their pages over the room, so a live share
   await expect(inBar(owner).getByRole("button", { name: "Screen live" })).toBeDisabled();
   await expect(owner.getByRole("button", { name: "Hide the bar" })).toBeVisible();
   await expect(gear).toBeFocused();
-  // Forward opens it again, one step at a time; Escape closes it.
+  // Forward opens it again, one step at a time; Escape closes it. (The pointer that pressed
+  // Close leaves first: still on it, it opens Close's tooltip, which Escape would close first.)
   await owner.goForward();
   await expect(ownerPanel.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+  await owner.mouse.move(0, 0);
   await owner.keyboard.press("Escape");
   await expect(ownerPanel).toHaveCount(0);
   await expect(owner).toHaveURL(room);
@@ -318,6 +320,54 @@ test("Share screen names its key in a tooltip, as the rail's buttons do, not bes
   await expect(railScreen).toHaveAttribute("aria-keyshortcuts", "S");
   await railScreen.hover();
   await expect(railScreen).toHaveAccessibleDescription("Share screen S");
+});
+
+test("the one-key shortcuts turn off on “You”: then neither key does anything, or is named, until they are on again", async ({
+  browser,
+  baseURL,
+}) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  const bar = owner.getByRole("complementary", { name: "People" });
+  const shareScreen = bar.getByRole("button", { name: "Share screen", exact: true });
+  const hide = owner.getByRole("button", { name: "Hide the bar" });
+  const notice = owner.getByRole("dialog", { name: "Before you pick" });
+  const you = owner.getByRole("dialog", { name: "You" });
+  const choice = you.getByRole("radiogroup", { name: "Keyboard shortcuts" });
+
+  // On until turned off, on "You".
+  await expect(hide).toHaveAttribute("aria-keyshortcuts", "[");
+  await owner.getByRole("link", { name: "Owner · you" }).click();
+  await expect(choice.getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
+  await expect(choice).toHaveAccessibleDescription("In a room, single keys hide or show the bar and share your screen.");
+  await choice.getByRole("radio", { name: "Off" }).click();
+  await expect(choice.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+  await you.getByRole("button", { name: "Close" }).click();
+  await expect(you).toHaveCount(0);
+
+  // Off: neither key is named, and neither does a thing; still so after a reload.
+  for (const pass of ["now", "after a reload"]) {
+    if (pass !== "now") await owner.reload();
+    await expect(shareScreen, pass).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(hide, pass).not.toHaveAttribute("aria-keyshortcuts");
+    await shareScreen.hover();
+    await expect(shareScreen, pass).toHaveAccessibleDescription("");
+    await owner.mouse.move(0, 0);
+    await owner.keyboard.press("s");
+    await owner.keyboard.press("[");
+    await expect(hide, pass).toBeVisible();
+    await expect(notice, pass).toHaveCount(0);
+  }
+
+  // On again: both work.
+  await owner.getByRole("link", { name: "Owner · you" }).click();
+  await choice.getByRole("radio", { name: "On" }).click();
+  await you.getByRole("button", { name: "Close" }).click();
+  await expect(shareScreen).toHaveAttribute("aria-keyshortcuts", "S");
+  await owner.keyboard.press("s");
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Cancel" }).click();
+  await owner.keyboard.press("[");
+  await expect(owner.getByRole("button", { name: "Show the bar" })).toHaveAttribute("aria-keyshortcuts", "[");
 });
 
 test("a tab that watches share after share on one media connection gets every new one", async ({ browser, baseURL }) => {

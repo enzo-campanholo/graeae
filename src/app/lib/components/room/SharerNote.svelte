@@ -14,7 +14,8 @@
   }: {
     /** What the close button says it closes. */
     label?: string;
-    ondismiss?: () => void;
+    /** The close button pressed: its click, whose `detail` is 0 from the keyboard. */
+    ondismiss?: (event: MouseEvent) => void;
     children: Snippet;
   } = $props();
 </script>

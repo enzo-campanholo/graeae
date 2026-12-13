@@ -45,7 +45,9 @@
 <Tooltip.Root disabled={!clipped}>
   <Tooltip.Trigger>
     {#snippet child({ props })}
-      {@render trigger({ ...props, "aria-describedby": undefined }, measure)}
+      <!-- Not described by the tooltip (it is for the eye alone), and with no `type`: the
+           trigger is a span or a link as often as a button. -->
+      {@render trigger({ ...props, "aria-describedby": undefined, type: undefined }, measure)}
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Content {side} customAnchor={anchor} class="wrap-break-word">{@render content()}</Tooltip.Content>

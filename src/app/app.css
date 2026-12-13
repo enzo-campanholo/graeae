@@ -7,6 +7,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
+ * A control turned off with `aria-disabled` (it keeps the focus and its press, which says why
+ * it is off) does not answer the pointer: no hover fill or colour, whatever the button's own
+ * or its caller's `hover:` classes. Tailwind's own `hover`, less that, at the same specificity.
+ */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:not(:where([aria-disabled="true"])) {
+      @slot;
+    }
+  }
+}
+
+/*
  * The grey ones. A theme is one block of these tokens: greys for every surface and
  * every word, and three colours that each mean one thing. `--eye` is "watching" and
  * nothing else; `--stop` is ending or removing; `--warn` is a warning. A later theme

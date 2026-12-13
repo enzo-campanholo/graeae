@@ -45,6 +45,9 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await admin.getByRole("button", { name: "Create room" }).click();
   await expect(admin.getByLabel("Room name")).toBeFocused();
   await expect(admin.getByText("Give the room a name.")).toBeVisible();
+  // Enter in the field, where the focus is already, says it aloud instead.
+  await admin.getByLabel("Room name").press("Enter");
+  await expect(admin.getByRole("status").filter({ hasText: "Give the room a name." })).toHaveCount(1);
   await admin.getByLabel("Room name").fill("Late shift");
   await admin.getByRole("button", { name: "Create room" }).click();
   await expect(every.getByRole("listitem").filter({ hasText: "Late shift" })).toBeVisible();
@@ -57,6 +60,22 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await late.getByRole("textbox", { name: "Room name" }).fill("Typo");
   await late.getByRole("textbox", { name: "Room name" }).press("Escape");
   await expect(late.getByRole("button", { name: "Rename" })).toBeFocused();
+  await expect(admin.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
+  // So does Escape from the form's buttons: the whole form takes it before the page.
+  for (const button of ["Save", "Cancel"]) {
+    await late.getByRole("button", { name: "Rename" }).click();
+    await late.getByRole("textbox", { name: "Room name" }).fill("Typo");
+    await late.getByRole("button", { name: button }).focus();
+    await admin.keyboard.press("Escape");
+    await expect(late.getByRole("button", { name: "Rename" }), button).toBeFocused();
+    await expect(late.getByRole("heading", { name: "Late shift" }), button).toBeVisible();
+  }
+  // A tooltip open over the page takes Escape first, and the page stays (WCAG 1.4.13).
+  const tooltip = admin.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
+  await late.getByRole("button", { name: "Copy link" }).hover();
+  await expect(tooltip).toBeVisible();
+  await admin.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
   await expect(admin.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
 
   // Renaming it keeps its address.
@@ -71,6 +90,8 @@ test("the owner makes and renames rooms, and a member with two finds them on the
 
   // Gil's invite, with both rooms ticked.
   await admin.getByRole("link", { name: "Invites" }).click();
+  // Another section of the owner page: its heading takes the focus.
+  await expect(admin.getByRole("heading", { name: "Invites", level: 1 })).toBeFocused();
   const form = admin.getByRole("form", { name: "New invite" });
   await form.getByLabel("Display name").fill("Gil");
   await form.getByRole("checkbox", { name: "Night shift" }).click();

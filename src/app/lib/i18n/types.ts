@@ -98,6 +98,12 @@ export interface Messages {
       title: string;
       matchBrowser: string;
     };
+    /** The room's one-key shortcuts, on or off on this device (`lib/shortcuts.svelte.ts`). */
+    shortcuts: {
+      title: string;
+      description: string;
+      options: Record<"on" | "off", string>;
+    };
   };
   room: {
     /** What changed in the room, read out by a screen reader (`room-news.ts`). */

@@ -65,13 +65,17 @@
     if (shown) panel?.focus({ preventScroll: true });
   });
 
-  // Ahead of everything else, so a confirm or a menu open in it is still there to close
-  // first, by its own handling. A field that undoes itself on Escape (renaming a room) is
-  // marked `data-own-escape`, and there Escape is the field's alone.
+  // Ahead of everything else, so a confirm, a menu or a tooltip open in it is still there to
+  // close first, by its own handling (a tooltip goes on Escape and the panel stays, WCAG
+  // 1.4.13). A form that undoes itself on Escape (renaming a room) is marked
+  // `data-own-escape`, and inside it Escape is the form's alone.
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     if (event.target instanceof Element && event.target.closest("[data-own-escape]")) return;
     if (document.querySelector('[role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+    // A tooltip open on a control in the panel. (One left open on what opened the panel, now
+    // inert under it, is not the panel's to wait for: Escape closes the panel, and it.)
+    if (panel?.querySelector('[data-tooltip-trigger]:not([data-state="closed"])')) return;
     event.preventDefault();
     onclose();
   }
