@@ -1,7 +1,7 @@
 # Variants of the weakest surfaces
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 09
 Spec: ../spec.md
 
@@ -195,3 +195,7 @@ Gate:
 - `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 116.
 - `pnpm perf` passes.
 - No capture this round, since nothing visual changed.
+
+### Closed (orchestrator)
+
+Four review rounds. Neon approved round 2, Sol round 4, the Opus code review every round. Round 4's nit (a modifier alone counting as the keyboard) was made by me in 182175f1. The gate after it: typecheck and lint clean, 595 Vitest, 116 Playwright. Earlier rounds passed perf and captures (`p10-variants-r3`, unchanged in round 4). main fast-forwarded to 182175f1 and deployed to graeae-test as fb5044f0-d208-4d0b-8737-ccafb5a856c0. 11's foot carry is answered here: at 683x384 the crowd keeps the people heading and three rows while the notes scroll.
