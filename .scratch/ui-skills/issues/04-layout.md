@@ -1,7 +1,7 @@
 # Layout: grouping, alignment, reading order
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03
 Spec: ../spec.md
 
@@ -126,3 +126,34 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 04: ..."). Captures: `p4-l
 **Not verified**
 
 - Browser zoom itself: the 384px cases are a 384px-tall viewport at 1x, which is what 1366x768 at 200% gives in CSS pixels. Text rasterisation at 200% was not looked at.
+
+### Closed (orchestrator)
+
+Round 1 reviews:
+- Sol: changes required. `owner--usage-past-80` at 1366x768 was worse. The 800px compact cutoff brought back full previews at 801px and dropped Stop. The compact caption cut unbroken names.
+- Neon: changes required. It flagged the same Usage regression and the 46px gap from the reserved intro line. A three-line caption stretched the preview out of 16:9, and paired shares had weak spacing.
+- Opus code review: two should-fixes, a lost note padding and Stop's clipped focus ring.
+
+Round 2 (3b673894):
+- The owner side column now starts beside the section's name, with no reserved line.
+- The compact switch follows measured fit.
+- Compact captions break long names.
+- The should-fixes are done.
+- Neon and the Opus code review approved. Sol found that the people's floor pushed the share prompts off a 384px-tall window with no local share, and that a person arriving did not re-check the fit.
+
+Round 3 (873ac312) fixed both: the floor applies only while you share, and a MutationObserver re-checks the fit. Sol and the Opus code review approved.
+
+Not taken: Opus's optional `|| 0` guard on the floor read, which only matters without `:has()` support.
+
+Carried:
+- 05: keyboard-reachable full watchers text, and the people list's focus ring.
+- 08: captures of an overflowing foot and rail at both scroll ends.
+- 09: a backing band behind the owner close button.
+
+Final gate on 873ac312:
+- typecheck and lint clean;
+- 591 Vitest and 87 browser tests pass;
+- perf passes;
+- 252 captures (`p4-layout-r3` against `p3-typography-r3`).
+
+Merged into main at 873ac312 and deployed to graeae-test, Current Version ID 1bc4e48b-0486-493b-a7a1-655841b58b34. The deployed instance serves its pages. No real-media check applies: the media path is unchanged.
