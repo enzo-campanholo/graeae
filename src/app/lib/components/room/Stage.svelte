@@ -77,7 +77,9 @@
    * with the scrolling it decides, does not change: so the columns are right in the frame the
    * grid starts to scroll, and the observer never sees the size it set (a "ResizeObserver loop"
    * error). The gutter is measured on a hidden box styled as the grid is when it scrolls (its
-   * gutter kept whether or not a scrollbar shows), at each resize, as a zoom changes it.
+   * gutter kept whether or not a scrollbar shows), at each resize, as a zoom changes it. The box
+   * goes in the body, not the grid, so the scroll fade's observer of the grid's children never
+   * re-observes the grid mid-delivery (which Firefox would report as that error).
    */
   const measured: Attachment<HTMLElement> = (element) => {
     const read = () => {
@@ -85,7 +87,7 @@
       const caption = getComputedStyle(element).getPropertyValue("--caption").trim();
       const probe = document.createElement("div");
       probe.style.cssText = "position: absolute; visibility: hidden; inline-size: 100px; block-size: 50px; overflow-y: auto; scrollbar-gutter: stable";
-      element.append(probe);
+      document.body.append(probe);
       const gutter = probe.offsetWidth - probe.clientWidth;
       probe.remove();
       area = {

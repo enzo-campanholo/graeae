@@ -302,7 +302,9 @@ and word, one eye colour that means watching.
   under 160px (10rem), and scrolls with its tiles filling their columns where even those rows
   are too short; the panel under the empty stage's share buttons keeps within the stage.
   Desktop first stays: at 1024 and up, at 100% zoom, the default font size and colours, with 20
-  shares or fewer, nothing changes (more shares at 1024x768 scroll the grid too). Amends
+  shares or fewer, nothing changes in the room (more shares at 1024x768 scroll the grid too;
+  the owner page, from 640 to 1031 wide, keeps 16px more at the end of its content, clear of
+  its close button, which round 3 adds). Amends
   DESIGN.md's room, stage, "You", owner page and Overlay.
   **Made in 09** (carried from 04). Why: at 320 (WCAG 1.4.10) the 316px bar left the stage 0px
   and the 240px owner navigation left its form about 8px, and at 200% zoom (640x400, 683x384)
@@ -315,7 +317,7 @@ and word, one eye colour that means watching.
   of the content's tone that the rows pass under, and a row the keyboard reaches stops 44px down
   (`scroll-pt-11`, was 9), so between 640 and 1032 nothing scrolls under the button; while
   "Reconnecting…" shows, the empty stage keeps 40px above and below and a scrolling grid starts
-  40px down, so the note covers nothing; the bar's foot leaves the people their padding, so the
+  40px down, so the note covers nothing until the grid is scrolled; the bar's foot leaves the people their padding, so the
   share buttons stay in the window (the crowd at 683x384); under 40rem a room's live count on
   the list of rooms goes under its name; an empty stage's choice is never wider than its
   scroller (216px beside the rail at 320, where it scrolled 8px sideways); a grid that scrolls

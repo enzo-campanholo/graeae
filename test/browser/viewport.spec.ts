@@ -87,7 +87,8 @@ test.describe("the room", () => {
   }
 
   test("zoomed into a grid that scrolls, the grid lays out once at each size and raises no error", async ({ page }) => {
-    // Every error the page raises, a "ResizeObserver loop" among them (which log.ts would send).
+    // Every error the page raises, a "ResizeObserver loop" among them (which log.ts would send). Headless
+    // Chromium has never raised that one, so the layouts below are the real guard.
     await page.addInitScript({ content: "globalThis.errors = []; addEventListener('error', (event) => errors.push(event.message));" });
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/r/den?sample=busy");
