@@ -68,7 +68,14 @@ test("an invite, from the owner page to the new member standing in the room", as
   // The invited person sees one button, and the press takes them into the room.
   const bia = await newBrowser(browser, baseURL);
   await bia.goto(link);
-  await bia.getByRole("button", { name: "Join as Bia" }).click();
+  // A press that gets no answer at all uses nothing up: the page says so and keeps Join.
+  const join = bia.getByRole("button", { name: "Join as Bia" });
+  await bia.route("**/api/invites/*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
+  await join.click();
+  await expect(bia.getByRole("alert")).toHaveText("Couldn’t reach graeae. Check your connection and try again.");
+  await expect(join).not.toHaveAttribute("aria-disabled");
+  await bia.unrouteAll();
+  await join.click();
   await expect(bia).toHaveURL(room);
   await expect(bia.getByRole("heading", { name: "First room" })).toBeVisible();
   await expect(bia.getByRole("link", { name: /Bia/ })).toContainText("you");

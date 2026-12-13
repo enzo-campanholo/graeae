@@ -77,6 +77,7 @@ export const en: Messages = {
     heading: "Your invite to graeae",
     joinAs: (name) => fill("Join as {name}", { name }),
     remember: "graeae will remember this browser as yours.",
+    unreached: "Couldn’t reach graeae. Check your connection and try again.",
   },
   setup: {
     missingTitle: "Missing secrets",
@@ -160,7 +161,9 @@ export const en: Messages = {
       notHere: "Not here",
       youTag: "you",
       reconnectingTag: "reconnecting",
-      follow: (name, reconnecting) => fill(reconnecting ? "Follow {name}, reconnecting" : "Follow {name}", { name }),
+      sharingTag: "sharing",
+      follow: (name, { sharing, reconnecting }) =>
+        fill(["Follow {name}", sharing && "sharing", reconnecting && "reconnecting"].filter(Boolean).join(", "), { name }),
     },
     shortcuts: {
       groupLabel: "Watch",

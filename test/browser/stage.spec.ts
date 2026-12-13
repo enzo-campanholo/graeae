@@ -233,6 +233,8 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   await expect(rail.getByRole("button", { name: "Share screen" })).toBeVisible();
   await expect(rail.getByRole("button", { name: "Share webcam" })).toBeVisible();
   const followTom = rail.getByRole("button", { name: "Follow Tom" });
+  // Tom shares, and his name in the rail says so (his avatar is ringed).
+  await expect(followTom).toHaveAccessibleName("Follow Tom, sharing");
   await followTom.click();
   await expect(toms).toBeVisible();
   await expect(tomsScreen).toBeVisible();

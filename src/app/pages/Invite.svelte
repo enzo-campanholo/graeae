@@ -6,6 +6,7 @@
   import Loading from "$lib/components/Loading.svelte";
   import Mark from "$lib/components/Mark.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { load, postJson, type Load } from "$lib/api.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -20,6 +21,8 @@
 
   let known = $state<Load<InviteAnswer>>(sample ? { state: "loaded", data: sample.invite } : { state: "loading" });
   let joining = $state(false);
+  // The press got no answer at all, not even a refusal: the invite may still be good.
+  let unreached = $state(false);
   holdUntil(() => known.state !== "loading");
 
   $effect(() => {
@@ -36,7 +39,17 @@
   async function join() {
     if (sample || joining) return;
     joining = true;
-    const answer = await postJson<JoinAnswer>(path, {}).catch(() => null);
+    unreached = false;
+    let answer: JoinAnswer | null;
+    try {
+      answer = await postJson<JoinAnswer>(path, {});
+    } catch {
+      // No answer at all (offline, or the connection dropped): nothing was used up, so
+      // Join stays, with a line saying why the press did nothing.
+      joining = false;
+      unreached = true;
+      return;
+    }
     // Refused at the press: used, cancelled or expired since the page was opened.
     if (answer === null) known = { state: "refused" };
     else navigate(answer.to, { replace: true });
@@ -58,6 +71,7 @@
           <!-- Says what the link is to someone who has just opened it, above its one button. -->
           <h1 class="mb-2 text-base font-medium text-balance">{t().invite.heading}</h1>
           <Button size="lg" class="min-w-48" aria-disabled={joining ? "true" : undefined} onclick={join}><BdiParts parts={t().invite.joinAs(known.data.name)} /></Button>
+          <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={unreached && t().invite.unreached} />
           <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
         </div>
       {/if}

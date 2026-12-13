@@ -88,6 +88,7 @@ export const ptBR: Messages = {
     heading: "Seu convite para o graeae",
     joinAs: (name) => fill("Entrar como {name}", { name }),
     remember: "O graeae vai reconhecer você neste navegador.",
+    unreached: "Não foi possível falar com o graeae. Confira sua conexão e tente de novo.",
   },
   setup: {
     missingTitle: "Segredos faltando",
@@ -171,7 +172,9 @@ export const ptBR: Messages = {
       notHere: "Ausentes",
       youTag: "você",
       reconnectingTag: "reconectando",
-      follow: (name, reconnecting) => fill(reconnecting ? "Acompanhar {name}, reconectando" : "Acompanhar {name}", { name }),
+      sharingTag: "compartilhando",
+      follow: (name, { sharing, reconnecting }) =>
+        fill(["Acompanhar {name}", sharing && "compartilhando", reconnecting && "reconectando"].filter(Boolean).join(", "), { name }),
     },
     shortcuts: {
       groupLabel: "Assistir",

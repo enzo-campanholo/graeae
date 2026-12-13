@@ -21,7 +21,7 @@
     away?: boolean;
     /** Present, but not heard for about 10 seconds: the avatar fades in and out while they reconnect. */
     reconnecting?: boolean;
-    /** Brighter while the member has a live share, for the rail. */
+    /** Ringed, and brighter, while the member has a live share, for the rail. */
     sharing?: boolean;
     /** The colour behind the avatar, which the eye dot is cut out of. */
     ring?: string;
@@ -62,8 +62,13 @@
     height: var(--avatar-lg);
     font-size: var(--avatar-lg-text);
   }
+  /* A live share: a 1.5px ring in foreground, held 2px off the circle by what is behind the
+     avatar, as the eye is cut out of it. The initial brightens with it. */
   .sharing {
     color: var(--fg);
+    box-shadow:
+      0 0 0 2px var(--cutout),
+      0 0 0 3.5px var(--fg);
   }
   .away {
     background: transparent;
@@ -114,6 +119,28 @@
     .reconnecting {
       animation: none;
       opacity: 0.55;
+    }
+  }
+  /* Forced colours drop the fill and the shadows: the circle is drawn as a line (grey for
+     someone not here), a live share as a second line outside it, and the eye keeps its fill
+     in the system's highlight, cut out of the canvas. */
+  @media (forced-colors: active) {
+    .avatar {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    .away {
+      outline-color: GrayText;
+    }
+    .sharing {
+      outline: 1.5px solid CanvasText;
+      outline-offset: 2px;
+      border: 1px solid CanvasText;
+    }
+    .eye {
+      forced-color-adjust: none;
+      background: Highlight;
+      box-shadow: 0 0 0 2px Canvas;
     }
   }
 </style>

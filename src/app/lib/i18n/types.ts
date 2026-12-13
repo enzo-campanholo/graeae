@@ -46,6 +46,8 @@ export interface Messages {
     heading: string;
     joinAs: (name: string) => Part[];
     remember: string;
+    /** The press got no answer at all: the invite may still be good, so Join stays. */
+    unreached: string;
   };
   setup: {
     missingTitle: string;
@@ -125,7 +127,9 @@ export interface Messages {
       notHere: string;
       youTag: string;
       reconnectingTag: string;
-      follow: (name: string, reconnecting: boolean) => Part[];
+      /** After a name in the rail's tooltip, while that member has a live share. */
+      sharingTag: string;
+      follow: (name: string, state: { sharing: boolean; reconnecting: boolean }) => Part[];
     };
     shortcuts: {
       groupLabel: string;

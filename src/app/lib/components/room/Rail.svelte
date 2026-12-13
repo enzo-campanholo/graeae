@@ -12,7 +12,8 @@
 <script lang="ts">
   // The bar folded into a thin rail: the present members' initials, still one click to
   // follow someone, and the share buttons at the foot, under which your avatar keeps the
-  // header's menu.
+  // header's menu. A member with a live share has a ring around their initial, and says so
+  // in its tooltip and name.
   import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -56,7 +57,7 @@
                   "grid size-control-lg place-items-center rounded-md transition-colors duration-150 focus-visible:outline-offset-0",
                   person.followed ? "bg-raised" : "hover:bg-raised",
                 ]}
-                aria-label={textOf(t().room.bar.follow(person.name, person.reconnecting))}
+                aria-label={textOf(t().room.bar.follow(person.name, person))}
                 aria-pressed={person.followed}
                 onclick={() => onfollow?.(person.id)}
               >
@@ -72,7 +73,7 @@
             {/snippet}
           </Tooltip.Trigger>
           <Tooltip.Content side="right">
-            <bdi>{person.name}</bdi>{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
+            <bdi>{person.name}</bdi>{#if person.sharing}<span class="text-muted-foreground"> · {t().room.bar.sharingTag}</span>{/if}{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
           </Tooltip.Content>
         </Tooltip.Root>
       </li>
