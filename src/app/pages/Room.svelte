@@ -405,14 +405,13 @@
 
         {#snippet foot()}
           {#each room?.mine ?? [] as share (share.kind)}
-            <OwnShare kind={share.kind} paired={(room?.mine.length ?? 0) > 1} watchers={share.watchers}>
+            <OwnShare kind={share.kind} watchers={share.watchers}>
               <SampleScene scene={share.scene} />
             </OwnShare>
           {/each}
           {#each mine as share (share.kind)}
             <OwnShare
               kind={share.kind}
-              paired={mine.length > 1}
               watchers={view ? watchersOf({ member: view.people.you.id, kind: share.kind }) : []}
               audio={share.audio}
               notes={share.notes}

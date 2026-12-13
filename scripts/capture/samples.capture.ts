@@ -49,6 +49,12 @@ test("the room, with pictures", async ({ page }) => {
   await shoot(page, "room--sample-mixed-hover", { redo: () => bia.hover() });
   await page.mouse.move(0, 0);
 
+  // Your screen and webcam both live, one watcher a name with no space in it: on a short
+  // window the two shares step down to rows.
+  await open(page, "/r/den", "sharing");
+  await expect(page.locator("aside figure")).toHaveCount(2);
+  await shoot(page, "room--sample-sharing");
+
   // The rail: the bar folded.
   await open(page, "/r/den");
   await page.getByRole("button", { name: "Hide the bar" }).click();
@@ -97,6 +103,10 @@ test.describe("in Brazilian Portuguese", () => {
     await open(page, "/r/den", "none");
     await expect(page.getByText("Você ainda não está assistindo a nada.")).toBeVisible();
     await shoot(page, "room--pt-BR-sample-none");
+
+    await open(page, "/r/den", "sharing");
+    await expect(page.locator("aside figure")).toHaveCount(2);
+    await shoot(page, "room--pt-BR-sample-sharing");
 
     await open(page, "/");
     await expect(page.getByRole("heading", { name: "Salas" })).toBeVisible();

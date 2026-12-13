@@ -111,7 +111,7 @@
 {/snippet}
 
 {#if !current || !figures}
-  <div class="grid h-40 place-items-center"><Loading /></div>
+  <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else}
   <div class="owner-columns">
     <section class="grid gap-3" aria-labelledby="usage-month">

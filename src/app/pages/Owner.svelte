@@ -114,22 +114,21 @@
       </a>
     </aside>
 
-    <!-- The close button sits in a band the height of the bar's tools, which the content starts
-         under, so the section's name is on the line "Owner" is on, and nothing scrolls into
-         view under the button (`scroll-pt-header`). -->
-    <main class="bg-stage min-w-0 flex-1 scroll-pt-header overflow-y-auto overscroll-contain rounded-xl">
+    <!-- The close button sits 8px in from the top right, inside the content's 40px side
+         padding, so nothing in the content ever runs under it, however narrow the panel. -->
+    <main class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
-        <div class="pt-2.5 pe-2.5"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
+        <div class="pt-2 pe-2"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
-      <div class="mx-auto max-w-owner px-10 pt-header pb-16">
+      <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
         <Swap key={section} value={section} onshow={(key) => (shown = key)}>
           {#snippet children(key)}
-            <div class="grid gap-6">
-              <div class="grid gap-1">
+            <!-- The side column starts beside the section's name (`owner-page` in app.css),
+                 so however many lines the intro takes, it stays put. -->
+            <div class="owner-page">
+              <div class="col-start-1 row-start-1 grid gap-1">
                 <h1 class="text-xl font-medium">{t().owner.sections[key].label}</h1>
-                <!-- Two lines are kept for the intro, which a longer one (pt-BR People) takes,
-                     so the list and its inspector start on one line in every section. -->
-                <p class="text-muted-foreground min-h-[2lh] max-w-[35rem] text-balance">{t().owner.sections[key].description}</p>
+                <p class="text-muted-foreground max-w-[35rem] text-balance">{t().owner.sections[key].description}</p>
               </div>
               {#if key === "people" && !sample}<People />{/if}
               {#if key === "invites" && !sample}<Invites />{/if}

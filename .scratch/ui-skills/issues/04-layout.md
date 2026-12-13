@@ -66,3 +66,39 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 04: ..."). Captures: `p4-l
 - `pnpm test` (clean run after the fade fix): 40/40 Vitest files (591/591 tests), 86/86 Playwright browser tests.
 - `pnpm perf`: 1/1 passed, 20/20 moves ok, no loading flashes.
 - `GRAEAE_CAPTURE=p4-layout GRAEAE_CAPTURE_AGAINST=p3-typography-r3 pnpm capture`: 5/5 passed, 244 PNGs. Inspected `room--sharer` and `room--sharer-notes` (1366 dark and light, 1920 light), `owner--pt-BR-people-member`, `owner--pt-BR-usage`, `owner--usage-past-80` (light 1366), `owner--raise-confirm` (1920), `room--rail`, `room--sample-one` and `you--owner`. The byte-level differences in the room captures are behind the stage (the bar's foot is now its own scroller), and the pictures are the same to the eye. Nothing regressed.
+
+### Handoff (worker, 04, round 2)
+
+**Blocking**
+
+- **B1**: the side column no longer hangs under the intro. `owner-page` (app.css) is one grid for the section: the name and intro at row 1, column 1, the list or statement at row 2 (24px down), and the section's `owner-columns` is `display: contents`, so its `aside` takes column 2 from row 1. The inspector is `mt-2`, so its top is level with the name's letters and clear of the X. The X is now 8px in, so it sits inside the content's 40px side padding at any panel width. The content starts 36px down (`pt-9`, as in p3), the inspector sticks at 44px (`top-11`), and the scroll padding is `scroll-pt-9`. `min-h-[2lh]` is gone, so no empty line is kept. moves.spec's (x, y, width) check across sections in English and pt-BR is unchanged and passes. owner--usage-past-80 at 1366x768 fits in both themes, the footnote's last line about 20px above the panel's edge. A trade-off: the intro's column is now 512px, not 560px, so pt-BR People's intro takes two lines and its list starts a line lower than in English; the side column does not move. DESIGN.md's owner page paragraph is rewritten to match.
+- **B2**: no media query any more. Bar's `fit` attachment measures the foot's shares at full width each time (it drops `data-compact`, reads the height, and sets it back if needed) and marks the foot `data-compact` when full width would leave the people fewer than five rows, or fewer than they have. It runs on the next frame after any resize of the aside, the people, the foot, the foot's content or the actions. Doing it inside the ResizeObserver callback would resize what is being observed, raising "ResizeObserver loop" errors, which the tab logs. OwnShare follows `:global([data-compact]) > .share`, for any number of shares, so the `paired` prop is gone.
+  - Why five rows rather than the three-row floor: with three, room--sharer at 1366x768 went back to full previews with the people cut at three and a half rows, hiding your own row, which is worse than round 1.
+  - Checked on the `?sample=sharing` fixture (two shares, a "Video only" note), in English and pt-BR:
+    - full at 1920x953 and at 1366x860, with all five people in view; rows at 1366x840 and below;
+    - back to full on the way up;
+    - no sideways overflow, no window errors.
+  - With one share (pt-BR's stacked buttons): full down to 700px, rows from 600px.
+- **B3**: `overflow-wrap: anywhere` on the compact watchers. New `?sample=sharing` (both own shares live, one watcher `AlexandrinaVasconcelosCavalcantiNogueira`, who is in the room) with shoots `room--sample-sharing` and `room--pt-BR-sample-sharing`. The name breaks inside itself in the row and is cut with an ellipsis at full width.
+- **Found while checking B2**: at full width, a long watchers line (`truncate`, so no wrapping) set the share's `auto` grid column to its min-content, and the preview grew to 431px with the foot scrolling sideways. Any long enough watchers line already did this. The foot's grid, the share and its caption are now `grid-cols-1` (`minmax(0, 1fr)`).
+
+**Should**
+
+- **S1**: `margin-block-end: 0` on any last note; the padding reset only on `p.note:last-child`, so a dismissible note keeps its own panel padding.
+- **S2**: the foot is `-mx-2 px-2`, into the bar's side padding, so Stop's ring shows in full; the mask follows the box.
+- **S3**: the compact preview is `align-self: start`, and the compact head's gap is 4px. A three-line caption head is 90px, and the preview stays 160x90.
+- **S4**: 12px after a compact share that is not the last, 8px after the last.
+- **S5**: while the foot holds a share it keeps at least the first share's height (`min-height` set by `fit`). When the bar is too short for that beside the people's floor, the people give way (`--people-min`, down to 0). Checked at 1366x420 with one share and in pt-BR (people 132px, then 92px at 380px; the first share's row and its Stop stay in view), and with two shares at 500 and 420 (the first Stop stays in view, the second scrolls).
+- **S6**: in the inspector ticks (People, Rooms), the name is `min-w-0 flex-1` and "here" is `shrink-0`. The trailing time or count is `shrink-0` in People, Invites and Rooms. A new journey in people.spec checks it with a 40-character unbroken name: in People's list next to "Here now", and in the Rooms inspector's ticks next to "here".
+- **S7**: settled by B1. owner--usage at 1366x768 ends its footnote about 40px above the edge.
+
+**Nits**
+
+- The bar's actions are `shrink-0`.
+- SwapLayer uses `inset-inline-start: 0`.
+- DESIGN.md says "above" for the hand-over and failure lines, and that the people's floor is kept even with fewer people.
+
+**Not verified**
+
+- The 48 fps and upload notes coming and going at the threshold. Only the capture's sharer-notes state (rows at 1366x768) and the sample's "Video only" note were seen. The re-measure on a note's arrival is the same code path as a resize.
+- One frame of the old layout when a share or note arrives: sizing waits a frame to avoid the ResizeObserver loop error. No screenshot can see it.

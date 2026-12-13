@@ -26,7 +26,6 @@
     onaudio,
     notes = null,
     children,
-    paired = false,
   }: {
     kind: ShareKind;
     watchers: readonly string[];
@@ -41,8 +40,6 @@
     notes?: SharerNotes | null;
     /** The preview itself: the local video. */
     children?: Snippet;
-    /** Your screen and webcam are both live, so on a short window each preview steps down. */
-    paired?: boolean;
   } = $props();
 
   const line = $derived(watchersLine(watchers));
@@ -55,11 +52,11 @@
   });
 </script>
 
-<figure class={["grid", paired && "paired"]}>
+<figure class="share grid grid-cols-1">
   <div class="preview bg-letterbox relative aspect-video overflow-hidden rounded-lg">
     {@render children?.()}
   </div>
-  <figcaption class="caption text-muted-foreground grid px-0.5 text-xs">
+  <figcaption class="caption text-muted-foreground grid grid-cols-1 px-0.5 text-xs">
     <div class="head flex min-h-control-lg items-center justify-between gap-2">
       <span class="watchers truncate tabular-nums" title={line.map((part) => part.text).join("")}>
         {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
@@ -104,57 +101,68 @@
 </figure>
 
 <style>
-  /* On a short window (a 1366x768 laptop), two full-width previews and their notes would
-     push the people and the Watch row out of the bar. Each share steps down to a row: a
-     160x90 thumbnail with who is watching beside it, wrapping, and the sound switch and Stop
-     at the row's bottom end; its notes run the bar's width under it. The caption takes both
-     of the share's columns as a subgrid, so the notes stay in it. At 1080p nothing changes. */
-  @media (max-height: 800px) {
-    .paired {
-      grid-template-columns: 160px minmax(0, 1fr);
-      grid-template-rows: auto auto;
-      column-gap: 12px;
-      padding-block-end: 8px;
-    }
-    .paired .preview {
-      grid-area: 1 / 1;
-    }
-    .paired .caption {
-      grid-area: 1 / 1 / span 2 / -1;
-      grid-template-columns: subgrid;
-      grid-template-rows: subgrid;
-    }
-    .paired .head {
-      grid-area: 1 / 2;
-      min-height: 0;
-      flex-direction: column;
-      align-items: stretch;
-      justify-content: space-between;
-      padding-block: 2px 0;
-    }
-    .paired .watchers {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      white-space: normal;
-      text-wrap: pretty;
-    }
-    .paired .controls {
-      align-self: flex-end;
-    }
-    .paired .notes {
-      grid-area: 2 / 1 / auto / -1;
-    }
-    .paired .notes:has(> :global(*)) {
-      padding-block-start: 8px;
-    }
-    .paired .notes > :global(:first-child) {
-      margin-block-start: 0;
-    }
-    .paired .notes > :global(:last-child) {
-      margin-block-end: 0;
-      padding-block-end: 0;
-    }
+  /* When your shares at full width would not fit the bar's foot (the bar sets
+     `data-compact` on the foot from what it measures: two shares on a 1366x768 laptop, or
+     one with its notes on a shorter window), each steps down to a row: a 160x90 thumbnail
+     with who is watching beside it, wrapping, and the sound switch and Stop at the row's
+     bottom end; its notes run the bar's width under it. The caption takes both of the
+     share's columns as a subgrid, so the notes stay in it. Shares are 12px apart, 8px after
+     the last. */
+  :global([data-compact]) > .share {
+    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    padding-block-end: 8px;
+  }
+  :global([data-compact]) > .share:not(:last-child) {
+    padding-block-end: 12px;
+  }
+  /* A three-line caption can run taller than the thumbnail; the thumbnail keeps 16:9. */
+  :global([data-compact]) > .share .preview {
+    grid-area: 1 / 1;
+    align-self: start;
+  }
+  :global([data-compact]) > .share .caption {
+    grid-area: 1 / 1 / span 2 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+  }
+  :global([data-compact]) > .share .head {
+    grid-area: 1 / 2;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 4px;
+    padding-block: 2px 0;
+  }
+  :global([data-compact]) > .share .watchers {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  :global([data-compact]) > .share .controls {
+    align-self: flex-end;
+  }
+  :global([data-compact]) > .share .notes {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  :global([data-compact]) > .share .notes:has(> :global(*)) {
+    padding-block-start: 8px;
+  }
+  :global([data-compact]) > .share .notes > :global(:first-child) {
+    margin-block-start: 0;
+  }
+  /* The share's own padding ends it: the last note's margin goes, and a quiet line's
+     padding, but a dismissible note keeps the padding inside its panel. */
+  :global([data-compact]) > .share .notes > :global(:last-child) {
+    margin-block-end: 0;
+  }
+  :global([data-compact]) > .share .notes > :global(p.note:last-child) {
+    padding-block-end: 0;
   }
 </style>

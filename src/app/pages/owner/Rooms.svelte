@@ -215,7 +215,7 @@
 <svelte:window onfocus={refresh} />
 
 {#if known.state === "loading" || people.state === "loading"}
-  <div class="grid h-40 place-items-center"><Loading /></div>
+  <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
@@ -249,7 +249,7 @@
               onclick={() => pick(room.address)}
             >
               <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
-              <span class={["text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
+              <span class={["shrink-0 text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
                 {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
               </span>
             </button>
@@ -353,8 +353,8 @@
                     bind:checked={() => has, (on) => setAccess(entry, room.address, on)}
                     disabled={entry.owner || granting === entry.id || removing}
                   />
-                  <span class="truncate font-medium"><bdi>{entry.name}</bdi></span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ms-auto text-xs">{t().owner.people.hereTag}</span>{/if}
+                  <span class="min-w-0 flex-1 truncate font-medium"><bdi>{entry.name}</bdi></span>
+                  {#if entry.present.includes(room.address)}<span class="text-dim shrink-0 text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}

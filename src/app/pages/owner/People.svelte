@@ -224,7 +224,7 @@
 <svelte:document {onvisibilitychange} />
 
 {#if known.state === "loading"}
-  <div class="grid h-40 place-items-center"><Loading /></div>
+  <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
   <div class="owner-columns">
@@ -251,7 +251,7 @@
               <span class="min-w-0 flex-1 truncate font-medium">
                 <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ms-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
               </span>
-              <span class={["text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
+              <span class={["shrink-0 text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
             </button>
           </li>
         {/each}
@@ -308,8 +308,8 @@
                     bind:checked={() => has, (on) => tick(entry, room.address, on)}
                     disabled={entry.owner || granting === room.address || removing}
                   />
-                  <span class="truncate font-medium"><bdi>{room.name}</bdi></span>
-                  {#if entry.present.includes(room.address)}<span class="text-dim ms-auto text-xs">{t().owner.people.hereTag}</span>{/if}
+                  <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
+                  {#if entry.present.includes(room.address)}<span class="text-dim shrink-0 text-xs">{t().owner.people.hereTag}</span>{/if}
                 </label>
               </li>
             {/each}

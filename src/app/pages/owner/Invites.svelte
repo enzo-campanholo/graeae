@@ -110,7 +110,7 @@
 </script>
 
 {#if known.state === "loading"}
-  <div class="grid h-40 place-items-center"><Loading /></div>
+  <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
   <div class="owner-columns">
@@ -150,7 +150,7 @@
                   <span class="font-medium"><bdi>{invite.name}</bdi></span>
                   <span class="text-muted-foreground ms-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
                 </span>
-                <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
+                <span class="text-muted-foreground shrink-0 text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
               </button>
             </li>
           {/each}

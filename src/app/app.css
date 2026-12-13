@@ -283,14 +283,32 @@
 }
 
 /*
- * An owner section's two columns: what there is on the left, and on the right a side
- * column at one place in every section, so moving between them moves nothing (ticket 36).
+ * An owner section's two columns (`owner-page`, in Owner.svelte): its name and intro over
+ * what there is on the left, and on the right a side column at one place in every section,
+ * so moving between them moves nothing (ticket 36). The side column starts on the name's
+ * line, beside the intro rather than under it, so an intro of two lines (pt-BR) moves only
+ * the list under it. The section's own `owner-columns` is no box of its own: its list goes
+ * under the intro, its inspector in the side column from the top.
  */
-@utility owner-columns {
+@utility owner-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--owner-side));
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: calc(var(--spacing) * 12);
+  column-gap: calc(var(--spacing) * 12);
+  row-gap: calc(var(--spacing) * 6);
+}
+
+@utility owner-columns {
+  display: contents;
+  & > * {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  & > aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 @layer base {

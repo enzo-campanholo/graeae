@@ -15,6 +15,10 @@ const variant = new URLSearchParams(window.location.search).get("sample");
 // `?sample=mixed` is the busy room with some shares not watched, so a row holds a watched icon beside one that is not.
 const isBusy = variant === "busy" || variant === "mixed";
 const MIXED_OFF = new Set(["bia-webcam", "duda-screen"]);
+// `?sample=sharing` is the plain room with your screen and webcam both live, one of their
+// watchers a 40-character name with no space in it, here with the others.
+const isSharing = variant === "sharing";
+const UNBROKEN = "AlexandrinaVasconcelosCavalcantiNogueira";
 
 const stage: SampleShare[] = [
   { id: "bia-screen", name: "Bia", kind: "screen", scene: "game" },
@@ -63,9 +67,15 @@ function build(): Sample {
           webcam: { watched: watched("duda-webcam"), reconnecting: true },
         },
         ...(isBusy ? [{ id: "edu", name: "Edu", followed: false, screen: { watched: watched("edu-screen") }, webcam: null }] : []),
+        ...(isSharing ? [{ id: "long", name: UNBROKEN, followed: false, screen: null, webcam: null }] : []),
       ],
       away: isBusy ? ["Fê"] : ["Edu", "Fê"],
-      mine: [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
+      mine: isSharing
+        ? [
+            { kind: "screen", watchers: ["Bia", "Caio", "Duda", UNBROKEN], scene: "game" },
+            { kind: "webcam", watchers: [UNBROKEN, "Bia"], scene: "webcam-2" },
+          ]
+        : [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
       stage: onStage,
       picked: variant === "none" ? "nothing" : variant === "busy" ? "everything" : null,
     },

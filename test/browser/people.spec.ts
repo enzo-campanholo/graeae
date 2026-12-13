@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator } from "@playwright/test";
 import { inBar, SETUP_SECRET } from "./app.ts";
 
 // The owner page's People section, with a second browser removed while it is present
@@ -190,4 +190,58 @@ test("a 40-character unbroken name keeps both buttons inside the removal confirm
     expect(box.x).toBeGreaterThanOrEqual(dialogBox.x);
     expect(box.x + box.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width + 0.5);
   }
+});
+
+test("a 40-character unbroken name gives way to its row's trailing words, in the lists and the inspector's ticks", async ({
+  browser,
+  baseURL,
+}) => {
+  const longName = "Q".repeat(40);
+  const ownerContext = await newBrowser(browser, baseURL);
+  const admin = await ownerContext.newPage();
+  await admin.setViewportSize({ width: 1366, height: 768 });
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
+  // A member with that name, present in the first room, beside the instance’s real ones.
+  let firstRoom = "";
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const first = answer.rooms[0].address;
+    firstRoom = answer.rooms[0].name;
+    const member = {
+      id: "long-present",
+      name: longName,
+      owner: false,
+      rooms: [first],
+      present: [first],
+      sharing: [],
+      devices: [],
+      lastVisit: Date.now(),
+      letBackIn: null,
+    };
+    await route.fulfill({ response, json: { ...answer, people: [...answer.people, member] } });
+  });
+
+  /** `words` sits whole inside `row`, not cut and not pushed past its end. */
+  async function wholeInside(row: Locator, words: Locator) {
+    const rowBox = (await row.boundingBox())!;
+    const box = (await words.boundingBox())!;
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
+    expect(await words.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+
+  // People: the member's line keeps "Here now" at its end.
+  await admin.goto("/owner/people");
+  const line = admin.getByRole("region", { name: "Members" }).getByRole("button", { name: new RegExp(`^${longName}`) });
+  await expect(line).toBeVisible();
+  await wholeInside(line, line.getByText("Here now", { exact: true }));
+
+  // Rooms: in the first room's inspector, the member's tick keeps "here" at its end.
+  await admin.goto("/owner/rooms");
+  await admin.getByRole("listitem", { name: firstRoom, exact: true }).getByRole("button").click();
+  const tick = admin.getByRole("complementary").locator("label").filter({ hasText: longName });
+  await expect(tick).toBeVisible();
+  await wholeInside(tick, tick.getByText("here", { exact: true }));
 });
