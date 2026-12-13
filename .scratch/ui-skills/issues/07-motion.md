@@ -1,7 +1,7 @@
 # Motion: what moves and how
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 06
 Spec: ../spec.md
 
@@ -117,3 +117,7 @@ Gate: typecheck and lint clean; Vitest 595 in 41 files; Playwright 90; perf ok, 
 - Design: Opus (standing in for Neon) approve; Sol approve. Both agree with D13.
 - Code: Opus approve, two nits. The old reduced-motion swap was still in design.json's `ds-eye`/`ds-tile` specimens; the orchestrator changed them to the custom properties. The meter's leading end is a little squarer than a half-circle, because the clip reaches 1px past the 4px track. That is accepted: it isn't visible at normal size, and the half-pixel gap it fixes was.
 - Sol's should, that a panel's first focus ring fades in with the panel, is carried to 08.
+
+### Closed (orchestrator)
+
+Merged to main at 19c29ba2 and deployed to graeae-test as 7912d531-ef4f-405d-8b05-6f4799ce9eea (the root answers 404 to a stranger, as it should). The work shown in `.impeccable/review/show/p7.html`.
