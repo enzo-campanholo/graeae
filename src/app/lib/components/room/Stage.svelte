@@ -73,8 +73,9 @@
           <div class="grid h-full place-content-center">{@render focused()}</div>
         </div>
         {#if strip && count > 1}
-          <!-- Overflowing, the strip scrolls under a soft fade at each end, as the bar's people do. -->
-          <ul class="strip flex shrink-0 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain px-4" aria-label={t().room.stage.otherShares}>
+          <!-- Overflowing, the strip scrolls under a soft fade at each end with more beyond it, as
+               the bar's people do. -->
+          <ul class="scroll-fade-inline flex shrink-0 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain px-4" aria-label={t().room.stage.otherShares} {@attach scrollEdges}>
             {@render strip()}
           </ul>
         {/if}
@@ -107,9 +108,6 @@
         ) +
         (var(--cols) - 1) * 12px + 1px
     );
-  }
-  .strip {
-    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
   .note {
     box-shadow: var(--lift);

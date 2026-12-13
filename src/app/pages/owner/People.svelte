@@ -198,15 +198,18 @@
     forgetting = device.id;
     failed = null;
     const done = await send("DELETE", `/api/owner/people/${entry.id}/devices/${device.id}`);
-    forgetting = null;
     // This browser is a stranger here now: show what any stranger sees.
     if (device.current && done !== null) {
       window.location.reload();
       return;
     }
-    if (done !== null) change(entry.id, (now) => ({ ...now, devices: now.devices.filter((d) => d.id !== device.id) }));
-    else {
+    if (done !== null) {
+      forgetting = null;
+      change(entry.id, (now) => ({ ...now, devices: now.devices.filter((d) => d.id !== device.id) }));
+    } else {
+      // Still pending until the page knows whether it went, so another press sends nothing.
       await refresh();
+      forgetting = null;
       // Still there: it keeps asking and says so, and its Forget keeps the focus.
       const still = people.find((other) => other.id === entry.id)?.devices.some((d) => d.id === device.id);
       if (still) {

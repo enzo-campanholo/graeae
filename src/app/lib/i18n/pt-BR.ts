@@ -378,6 +378,7 @@ export const ptBR: Messages = {
       access: "Acesso",
     },
     usage: {
+      loadFailed: "Não foi possível carregar o uso. Tentando de novo…",
       thisMonth: "Este mês",
       period: (since, until) => `${since} a ${until}`,
       progress: (pct, today, days) => `Os membros usaram ${pct}% do orçamento de uso até o dia ${today} de ${days}.`,

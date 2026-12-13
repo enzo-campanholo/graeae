@@ -98,10 +98,14 @@ test("a crowded bar's people fade only at an end with more beyond it", async ({ 
   await page.setViewportSize({ width: 1366, height: 768 });
   // The crowded sample: 19 here and 12 not here, more than the bar shows.
   await page.goto("/r/den?sample=crowd");
+  await page.evaluate("document.fonts.ready.then(() => undefined)");
   const people = page.locator("aside .people");
   await expect(people).toHaveAttribute("data-below", "");
   await expect(people).not.toHaveAttribute("data-above");
-  await people.evaluate((list) => (list.scrollTop = list.scrollHeight));
-  await expect(people).toHaveAttribute("data-above", "");
-  await expect(people).not.toHaveAttribute("data-below");
+  // Scrolled to its end, again each try, as a late font or row can lengthen it after the scroll.
+  await expect(async () => {
+    await people.evaluate((list) => (list.scrollTop = list.scrollHeight));
+    await expect(people).toHaveAttribute("data-above", "", { timeout: 1000 });
+    await expect(people).not.toHaveAttribute("data-below", { timeout: 1000 });
+  }).toPass();
 });

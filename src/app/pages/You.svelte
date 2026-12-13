@@ -115,16 +115,19 @@
     const response = await fetch(`/api/me/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }).catch(
       () => null,
     );
-    forgetting = null;
     // This browser is a stranger here now: the whole tab, the page under "You" with it,
     // shows what any stranger sees, as the owner page does for the owner's own device.
     if (device.current && response?.ok) {
       window.location.reload();
       return;
     }
-    if (response?.ok) you.devices = you.devices.filter((d) => d.id !== device.id);
-    else {
+    if (response?.ok) {
+      forgetting = null;
+      you.devices = you.devices.filter((d) => d.id !== device.id);
+    } else {
+      // Still pending until the page knows whether it went, so another press sends nothing.
       await refresh();
+      forgetting = null;
       // Still there: it keeps asking and says so, and its Forget keeps the focus.
       if (known.state === "loaded" && known.data.devices.some((d) => d.id === device.id)) {
         failed = device.id;

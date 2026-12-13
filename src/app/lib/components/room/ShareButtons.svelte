@@ -45,7 +45,12 @@
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
   // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
   const keyed = $derived(labels.keyed && keyShortcuts.on);
+  // Shut while a press is asking first, as `IconButton`'s `quiet` is: closed if already open,
+  // and an open begun meanwhile refused.
   let screenTip = $state(false);
+  $effect(() => {
+    if (asking && screenTip) screenTip = false;
+  });
 
   // Live, a share button states what is live rather than offering an action: no fill, muted,
   // and not dimmed as an action that is off (or starting) is, so the button still on offer is

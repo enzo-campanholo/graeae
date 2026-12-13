@@ -285,7 +285,12 @@ and word, one eye colour that means watching.
   to try again." as a Problem line where it would be, rather than staying blank or spinning;
   the stage's Share screen tooltip stays shut while its notice is open. Compare
   `room--sample-crowd*` in `p8-states-r2` (the foot now holds its shares' notes and scrolls at
-  1366x768) against `p8-states`.
+  1366x768) against `p8-states`. Round 3: the strip under a focused share fades only at an end
+  with more beyond it (it faded at both always), and a control the keyboard reaches in any
+  fading list comes whole into view, 20px clear, even when part of it showed; Usage's failure
+  line says it is trying again ("Couldn't load usage. Trying again…"), as it asks every 15
+  seconds. At rest the strip's start sits on its padding, so `p8-states-r3` matches
+  `p8-states-r2` there; the strip scrolled is in `.impeccable/review/p8-states/r3/`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

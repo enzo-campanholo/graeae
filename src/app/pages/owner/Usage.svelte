@@ -129,7 +129,7 @@
 {/snippet}
 
 {#if (!current || !figures) && usage.failed}
-  <div class="col-span-full grid h-40 place-items-center"><Problem live="alert" text={t().owner.loadFailed} /></div>
+  <div class="col-span-full grid h-40 place-items-center"><Problem live="alert" text={t().owner.usage.loadFailed} /></div>
 {:else if !current || !figures}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else}

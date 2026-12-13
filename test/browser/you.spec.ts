@@ -90,6 +90,36 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await expect(forget).toBeFocused();
   await forget.click();
   await expect(keep).toBeFocused();
+
+  // When forgetting goes unanswered, the page asks what is there now, and the row keeps asking
+  // and says so, with the focus still on its Forget. Pressed again while the page asks, it sends
+  // nothing more.
+  let deletes = 0;
+  await fiaRoom.route("**/api/me/devices/*", (route) => {
+    deletes++;
+    return route.abort();
+  });
+  let asking!: () => void;
+  const asked = new Promise<void>((resolve) => (asking = resolve));
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await fiaRoom.route("**/api/me", async (route) => {
+    asking();
+    await held;
+    await route.continue();
+  });
+  await forget.click();
+  await asked;
+  await expect(forget).toBeFocused();
+  await fiaRoom.keyboard.press("Enter");
+  release();
+  await expect(other).toContainText("Couldn’t forget the device. Try again.");
+  await expect(forget).toBeFocused();
+  await expect(keep).toBeVisible();
+  expect(deletes).toBe(1);
+  await fiaRoom.unroute("**/api/me/devices/*");
+  await fiaRoom.unroute("**/api/me");
+
   await forget.click();
   await expect(devices).toHaveCount(1);
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();

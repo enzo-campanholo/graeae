@@ -417,6 +417,29 @@
   }
 }
 
+/* The same across, for a row that scrolls sideways (the strip of other shares under a focused one). */
+@utility scroll-fade-inline {
+  scroll-padding-inline: 20px;
+  &[data-start] {
+    mask-image: linear-gradient(to right, transparent, #000 16px);
+  }
+  &[data-end] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  }
+  &[data-start][data-end] {
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+  &:dir(rtl)[data-start] {
+    mask-image: linear-gradient(to left, transparent, #000 16px);
+  }
+  &:dir(rtl)[data-end] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent);
+  }
+  &:dir(rtl)[data-start][data-end] {
+    mask-image: linear-gradient(to left, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+}
+
 /*
  * A meter's fill (`UsageMeter.svelte`, the owner's Usage): the whole track, clipped to the
  * share it shows (`--share`, a percentage) with round ends. It grows and shrinks by its clip

@@ -303,6 +303,8 @@ export interface Messages {
       access: string;
     };
     usage: {
+      /** In place of the figures while they did not load; asked for again every 15 seconds. */
+      loadFailed: string;
       thisMonth: string;
       period: (since: string, until: string) => string;
       progress: (pct: number, today: number, days: number) => string;

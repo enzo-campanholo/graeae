@@ -80,10 +80,23 @@ test("the owner grants a room, then removes a present member from a room and fro
   await expect(confirm).toContainText("Their webcam share there ends for everyone watching.");
   await expect(confirm).toContainText("They keep Late nights.");
   await expect(first).toBeChecked();
-  await confirm.getByRole("button", { name: "Cancel" }).click();
+  // It takes the focus on Cancel, the safe way out.
+  const cancel = confirm.getByRole("button", { name: "Cancel" });
+  await expect(cancel).toBeFocused();
+  await cancel.click();
   await expect(confirm).toBeHidden();
   await expect(first).toBeChecked();
   await expect(jo.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  // Opened from the keyboard, Cancel takes the focus too, and the confirm is there at once, so
+  // its ring is whole from the first frame. Escape keeps the tick.
+  await first.focus();
+  await admin.keyboard.press("Space");
+  await expect(cancel).toBeFocused();
+  expect(await confirm.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+  await admin.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(first).toBeChecked();
 
   // The confirm asks the instance for everyone afresh. That answer is made now, with Jo still
   // in the first room, but held back until the removal is confirmed, so it lands last: older

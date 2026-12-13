@@ -371,10 +371,14 @@ test("while no one shares, the empty stage offers sharing as the bar does, the s
   // than to nothing.
   const shareScreen = stage.getByRole("button", { name: "Share screen" });
   await expect(shareScreen).toHaveAttribute("aria-keyshortcuts", "S");
+  // Its tooltip, open on the focus, shuts as the notice opens over it.
+  const tooltip = owner.locator('[data-slot="tooltip-content"]:not([data-state="closed"])').filter({ hasText: "Share screen" });
   await shareScreen.focus();
+  await expect(tooltip).toHaveCount(1);
   await owner.keyboard.press("Enter");
   const notice = stage.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
+  await expect(tooltip).toHaveCount(0);
   await expect(inBar(owner).getByRole("dialog")).toHaveCount(0);
   const goOn = notice.getByRole("button", { name: "Choose what to share" });
   await expect(goOn).toBeFocused();

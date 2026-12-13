@@ -43,11 +43,12 @@
   } = $props();
 
   // Disabling an open tooltip leaves it open (bits-ui), and a hover begun before the key went
-  // can still open it after: with no key it is closed whenever it opens, so it does not come
-  // back stale with the key.
+  // can still open it after: with no key, or while quiet, it is closed whenever it opens, and
+  // one already open (on focus or hover before the panel came) is closed, so it does not come
+  // back stale.
   let open = $state(false);
   $effect(() => {
-    if (!key && open) open = false;
+    if ((!key || quiet) && open) open = false;
   });
 </script>
 

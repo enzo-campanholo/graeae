@@ -49,10 +49,15 @@
   } = $props();
 
   const name = $derived(typeof label === "string" ? label : textOf(label));
+  // Quiet while a panel it opened sits where the tooltip shows: one already open (on focus,
+  // or on hover before a key opened the panel) is closed, since disabling it leaves it open
+  // (bits-ui), and an open its pointer timer started meanwhile is refused.
   let tip = $state(false);
+  $effect(() => {
+    if (quiet && tip) tip = false;
+  });
 </script>
 
-<!-- Refused while quiet, so an open its pointer timer started before the panel came is not taken. -->
 <Tooltip.Root bind:open={() => tip, (value) => (tip = value && !quiet)} disabled={quiet}>
   <Tooltip.Trigger {id}>
     {#snippet child({ props })}

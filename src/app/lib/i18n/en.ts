@@ -360,6 +360,7 @@ export const en: Messages = {
       access: "Access",
     },
     usage: {
+      loadFailed: "Couldn’t load usage. Trying again…",
       thisMonth: "This month",
       period: (since, until) => `${since} to ${until}`,
       progress: (pct, today, days) => `Members have used ${pct}% of the usage budget by day ${today} of ${days}.`,

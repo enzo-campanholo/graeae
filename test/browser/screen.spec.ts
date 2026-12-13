@@ -317,22 +317,31 @@ test("Share screen names its key in a tooltip, as the rail's buttons do, not bes
   // The label is the action alone, so it sits as "Share webcam"'s does; the key is announced.
   await expect(shareScreen).toBeVisible();
   await expect(shareScreen).toHaveAttribute("aria-keyshortcuts", "S");
+  const tooltip = owner.locator('[data-slot="tooltip-content"]:not([data-state="closed"])').filter({ hasText: "Share screen" });
   await shareScreen.hover();
   await expect(shareScreen).toHaveAccessibleDescription("Share screen S");
+  await expect(tooltip).toHaveCount(1);
 
-  // The key does what the tooltip says. The pointer leaves first, so the tooltip closes.
-  await owner.mouse.move(0, 0);
+  // The key does what the tooltip says, and the tooltip, open under the pointer, shuts as the
+  // notice opens where it showed.
   await owner.keyboard.press("s");
   const notice = owner.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
+  await expect(tooltip).toHaveCount(0);
   await notice.getByRole("button", { name: "Cancel" }).click();
+  await owner.mouse.move(0, 0);
 
-  // Folded into the rail, it is an icon named the same way, with the same key.
+  // Folded into the rail, it is an icon named the same way, with the same key, and its tooltip
+  // shuts the same way.
   await owner.getByRole("button", { name: "Hide the bar" }).click();
   const railScreen = bar.getByRole("button", { name: "Share screen", exact: true });
   await expect(railScreen).toHaveAttribute("aria-keyshortcuts", "S");
   await railScreen.hover();
   await expect(railScreen).toHaveAccessibleDescription("Share screen S");
+  await expect(tooltip).toHaveCount(1);
+  await owner.keyboard.press("s");
+  await expect(notice).toBeVisible();
+  await expect(tooltip).toHaveCount(0);
 });
 
 test("the one-key shortcuts turn off on “You”: then neither key does anything, or is named, until they are on again", async ({

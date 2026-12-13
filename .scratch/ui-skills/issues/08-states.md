@@ -149,3 +149,37 @@ a random invite link or room address, a usage tick and a few antialiased pixels.
 - Nits: `scroll-edges.ts` observes `subtree: false`, its comment corrected; the tile caption's
   tag shrinks at `shrink-[10000]`.
 - Carried to 11: the invite page's join with no answer read as refused.
+
+## Handoff, round 3 (worker)
+
+Typecheck and lint clean; Vitest 595 in 41 files; Playwright 92 (78 journeys + 14 loopback),
+exit 0; perf 20/20 moves, none flashing; capture `p8-states-r3` against `p7-motion-r2`, 268
+PNGs. Against `p8-states-r2` nothing of this round shows at rest (the strip's start sat on its
+padding under the old fade too); the rest is a random invite link or room address, usage ticks
+and a few pixels of a playing picture. Evidence in `.impeccable/review/p8-states/r3/`
+(untracked), listed in its `notes.md`.
+
+- Tooltips already open: `IconButton` (`quiet`), `ShareButtons` (`asking`) and `StageChoice`
+  (`!key || quiet`) close an open tooltip again in an `$effect` and keep the setter guard, so
+  one open on focus or hover shuts as the panel comes and none opens on the timer meanwhile.
+  `stage.spec.ts` checks the stage's tooltip open on focus and gone after Enter;
+  `screen.spec.ts` hovers Share screen in the bar and in the rail, presses `S`, and checks the
+  tooltip gone with the notice open. (`S` asks in the bar, so the stage's card is not under it.)
+- The strip under a focused share: `scroll-fade-inline` (`scroll-padding-inline: 20px`, a 16px
+  fade at an end with more, mirrored right to left), with `scrollEdges` now also marking
+  `data-start`/`data-end`. Chrome did not scroll to a strip picture's Focus button that already
+  showed 32px or more (it sat 82px past the end); `scrollEdges` now brings a control the
+  keyboard reaches whole into view (`scrollIntoView` nearest, only on `:focus-visible`, so a
+  click never moves a row from under the pointer). Tab and Shift+Tab at 1366x768: nearest to a
+  fading end 101px / 55px (before: -82px); 1920x953 has no fade at all now. The block lists stay
+  at 20px. DESIGN.md says the strip fades only at an end with more.
+- Forget (You and People): `forgetting` stays set through the refresh after a failure, so a
+  press meanwhile sends nothing. `you.spec.ts` aborts the DELETE, holds the GET of `/api/me`,
+  presses Enter on Forget while it is held, and checks one DELETE, the failure line, the focus
+  on Forget and the row still asking, then forgets for real.
+- `people.spec.ts`: Cancel has the focus at "Remove Jo from First room?", and opened from the
+  keyboard (Space on the tick) Cancel has it too, with no animation on the confirm; Escape keeps
+  the tick.
+- `presence.spec.ts`: the crowd test waits for the fonts and scrolls to the end inside `toPass`.
+- Usage's failure line is its own: "Couldn’t load usage. Trying again…" / "Não foi possível
+  carregar o uso. Tentando de novo…" (`owner.usage.loadFailed`), as it asks every 15 seconds.
