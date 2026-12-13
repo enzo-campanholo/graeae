@@ -65,10 +65,14 @@
   // After a click the focus is let go, as a click anywhere lets it go, never parked on Stop.
   let byKey = false;
   $effect(() => {
-    // A pointer's click needs nothing: its `pointerdown` came first.
+    // A pointer's click needs nothing: its `pointerdown` came first. A modifier alone (the Alt
+    // of an Alt+Tab to the screen picker) is not the keyboard taking over.
+    const modifiers = ["Shift", "Control", "Alt", "Meta"];
     const input = (event: Event) => {
       if (event.type === "pointerdown") byKey = false;
-      else if (event.type === "keydown" || (event instanceof MouseEvent && event.detail === 0)) byKey = true;
+      else if (event instanceof KeyboardEvent) {
+        if (!modifiers.includes(event.key)) byKey = true;
+      } else if (event instanceof MouseEvent && event.detail === 0) byKey = true;
     };
     const types = ["keydown", "pointerdown", "click"];
     for (const type of types) document.addEventListener(type, input, { capture: true });
