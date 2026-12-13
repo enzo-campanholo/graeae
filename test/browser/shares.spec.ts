@@ -82,11 +82,31 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect.poll(() => opacity(starting, "svg")).toBeLessThan(1);
   expect(await opacity(card)).toBe(1);
   expect(await opacity(starting)).toBe(1);
+  // Under forced colours, which force the text's colour, an off button's words are GrayText,
+  // the system's colour for what is off; a live one's are not.
+  type Page = {
+    getComputedStyle(node: unknown): { webkitTextFillColor: string; color: string };
+    document: { createElement(tag: string): { style: { color: string } }; body: { append(node: unknown): void } };
+  };
+  const inGrayText = (button: Locator) =>
+    button.evaluate((element) => {
+      const page = globalThis as unknown as Page;
+      const probe = page.document.createElement("span");
+      probe.style.color = "GrayText";
+      page.document.body.append(probe);
+      const gray = page.getComputedStyle(probe).color;
+      (probe as unknown as { remove(): void }).remove();
+      return page.getComputedStyle(element).webkitTextFillColor === gray;
+    });
+  await iara.emulateMedia({ forcedColors: "active" });
+  expect(await inGrayText(starting)).toBe(true);
   release();
   await expect(iara.getByRole("img", { name: "Your webcam, with no picture" })).toBeVisible();
   await expect(iara.getByText("No one watching")).toBeVisible();
   const live = inBar(iara).getByRole("button", { name: "Webcam live" });
   await expect(live).toBeDisabled();
+  expect(await inGrayText(live)).toBe(false);
+  await iara.emulateMedia({ forcedColors: null });
   expect(await opacity(live)).toBe(1);
   expect(await opacity(live, "svg")).toBe(1);
   await expect(iarasWebcam).toBeVisible();

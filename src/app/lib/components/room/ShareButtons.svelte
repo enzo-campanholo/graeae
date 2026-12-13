@@ -46,7 +46,7 @@
   // Live, a share button states what is live rather than offering an action: no fill, muted,
   // and not dimmed as an action that is off (or starting) is, so the button still on offer is
   // the only one with a surface.
-  const LIVE = "aria-disabled:text-muted-foreground [--off-dim:100%]";
+  const LIVE = "aria-disabled:text-muted-foreground [--off-dim:100%] [--off-fc:ButtonText]";
 </script>
 
 {#if compact}

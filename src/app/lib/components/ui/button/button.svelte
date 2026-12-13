@@ -9,7 +9,7 @@
 			variant: {
 				// The one filled button on a surface: near-white on dark, near-black on light. Filled
 				// buttons keep an edge under forced colours, where their fill goes.
-				default: "bg-primary text-primary-foreground hover:bg-primary/88 aria-disabled:bg-primary/40 forced-colors:border",
+				default: "bg-primary text-primary-foreground hover:bg-primary/88 aria-disabled:bg-primary/40 aria-disabled:[--off-dim:100%] forced-colors:border",
 				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2 aria-disabled:bg-raised/40 forced-colors:border",
 				ghost: "text-muted-foreground hover:bg-raised hover:text-fg aria-expanded:bg-raised aria-expanded:text-fg",
 				// Ending or removing: rests grey like a ghost button and turns red under the pointer.
