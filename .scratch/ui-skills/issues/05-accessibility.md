@@ -1,7 +1,7 @@
 # Accessibility: WCAG 2.2 on every surface
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 04
 Spec: ../spec.md
 
@@ -341,3 +341,9 @@ Every focus move added in this round runs only after a keyboard press (`detail` 
 - `GRAEAE_CAPTURE=p5-accessibility-r5 GRAEAE_CAPTURE_AGAINST=p4-layout-r3 pnpm capture`: 5/5, 252 PNGs. Against round 4 there are 13 differences, only the random links, the Usage tick and the 8 pixels in `room--budget-80-owner`.
 
 **Not verified:** the new screen-reader press in quality.spec was not run against round 4's code, and no real screen reader was used.
+
+### Closed (orchestrator)
+
+Five rounds. Design reviews: Neon rounds 1–2, then Opus standing in for Neon (quota) rounds 3–4, approve on round 4; Sol approve on round 4. Round 5 (non-visual: Stop watching from the pressed tile, a late tooltip with no key closed, journeys leaving the shared instance clean) passed the Opus code review with two should-fixes, both made in 5ee74d1b: `leave()` also waits until nobody is present, and closes the browsers even when that wait gives up. Gate on 5ee74d1b: typecheck and lint clean, 595 Vitest, 90 Playwright (76 journeys + 14 loopback), perf 20/20, 252 captures (`p5-accessibility-r5` against `p4-layout-r3`). Nit not taken: `setup.spec.ts` enters a room without `leave()`; it never shares, and the next journey's `/setup` cuts the tab.
+
+Merged to `main` at 5ee74d1b and deployed to graeae-test as version 47c60b24-7eb1-482c-adbb-7e4650123221.
