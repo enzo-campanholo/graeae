@@ -54,33 +54,51 @@
    */
   const MIN_TILE_REM = 10;
   const table = $derived(count <= 1 ? 1 : count <= 4 ? 2 : count <= 6 ? 3 : 4);
-  let area = $state<{ width: number; height: number; min: number; caption: number } | null>(null);
+  let area = $state<{ width: number; height: number; gutter: number; min: number; caption: number } | null>(null);
   const fit = $derived.by(() => {
     if (!area) return { columns: table, scroll: false };
-    const columns = Math.max(1, Math.min(table, Math.floor((area.width + GAP) / (area.min + GAP))));
+    const { width, height, gutter, min, caption } = area;
+    const most = (width: number) => Math.max(1, Math.min(table, Math.floor((width + GAP) / (min + GAP))));
+    const columns = most(width);
     const rows = Math.ceil(count / columns);
-    const across = (area.width - (columns - 1) * GAP) / columns;
-    const down = (((area.height - (rows - 1) * GAP) / rows - area.caption) * 16) / 9;
-    return { columns, scroll: down < area.min && across > down };
+    const across = (width - (columns - 1) * GAP) / columns;
+    const down = (((height - (rows - 1) * GAP) / rows - caption) * 16) / 9;
+    const scroll = down < min && across > down;
+    // Scrolling, the scrollbar's gutter is no room for tiles; fewer columns only make the
+    // rows taller still, so the grid scrolls all the same.
+    return { columns: scroll ? most(width - gutter) : columns, scroll };
   });
   const columns = $derived(fit.columns);
   const rows = $derived(Math.ceil(count / columns));
 
-  /** Keeps `area` to the grid's size, the root's font size and the caption's height. */
+  /**
+   * Keeps `area` to the grid's size, the width a scrollbar's gutter takes, the root's font size
+   * and the caption's height. The size is its border box, which the gutter, coming and going
+   * with the scrolling it decides, does not change: so the columns are right in the frame the
+   * grid starts to scroll, and the observer never sees the size it set (a "ResizeObserver loop"
+   * error). The gutter is measured on a hidden box styled as the grid is when it scrolls (its
+   * gutter kept whether or not a scrollbar shows), at each resize, as a zoom changes it.
+   */
   const measured: Attachment<HTMLElement> = (element) => {
     const read = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const caption = getComputedStyle(element).getPropertyValue("--caption").trim();
+      const probe = document.createElement("div");
+      probe.style.cssText = "position: absolute; visibility: hidden; inline-size: 100px; block-size: 50px; overflow-y: auto; scrollbar-gutter: stable";
+      element.append(probe);
+      const gutter = probe.offsetWidth - probe.clientWidth;
+      probe.remove();
       area = {
-        width: element.clientWidth,
-        height: element.clientHeight,
+        width: element.offsetWidth,
+        height: element.offsetHeight,
+        gutter,
         min: MIN_TILE_REM * rem,
         caption: parseFloat(caption) * (caption.endsWith("rem") ? rem : 1),
       };
     };
     read();
     const sizes = new ResizeObserver(read);
-    sizes.observe(element);
+    sizes.observe(element, { box: "border-box" });
     return () => sizes.disconnect();
   };
 </script>
@@ -137,7 +155,7 @@
         class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain [scrollbar-gutter:stable]", fit.scroll && reconnecting && "pt-10"]}
         style:--cols={columns}
         style:--rows={rows}
-        style:--fill={fit.scroll ? 1 : 0}
+        style:--scrolling={fit.scroll ? 1 : 0}
         style:scroll-padding-top={fit.scroll && reconnecting ? "2.5rem" : undefined}
         {@attach measured}
         {@attach scrollEdges}
@@ -160,13 +178,13 @@
   /* As wide as `--cols` tiles and their gaps, so each row holds the table's number of
      tiles even when they are limited by height and more would fit. A tile's width is
      worked out in StageTile.svelte the same way, at the 16:9 every tile has today; 1px
-     spares the rounding. While the grid scrolls (`--fill` 1), the height sets no limit. */
+     spares the rounding. While the grid scrolls (`--scrolling` 1), the height sets no limit. */
   .tiles {
     max-width: calc(
       var(--cols) *
         min(
           (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-          max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9, var(--fill, 0) * 100cqw)
+          max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9, var(--scrolling, 0) * 100cqw)
         ) +
         (var(--cols) - 1) * 12px + 1px
     );

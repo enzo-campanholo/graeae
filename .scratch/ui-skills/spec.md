@@ -322,6 +322,13 @@ and word, one eye colour that means watching.
   keeps its scrollbar's room (`scrollbar-gutter: stable`), so at 683x384 the crowd takes one
   column of 160px or more rather than two narrower. Compare `p9-viewport-r2` against `p8-states-r4`;
   `.impeccable/review/p9-viewport/r2/`.
+  **Round 3** (Neon, the code review): the close button's square goes (it notched a hovered row
+  scrolled under it and touched three corner pixels at 1366 and 1920); instead, where the content
+  is under 40rem beside the navigation (640 to 1032), the section keeps 16px more at its end, so
+  its rows end 4px short of the button, and the keyboard's stop is `scroll-pt-9` again. The grid's
+  size is read from its border box, so zooming into a scrolling grid raises no ResizeObserver
+  loop error. Compare `p9-viewport-r3` against `p8-states-r4`, where the owner page matches;
+  `.impeccable/review/p9-viewport/r3/`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

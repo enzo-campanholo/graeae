@@ -161,3 +161,46 @@ keep two columns.
   overlap.
 
 **Not verified**: real browser zoom, touch, Windows and Firefox, as in round 1.
+
+### Handoff, round 3 (worker)
+
+**Fixed**
+
+- Blocking (Neon): the close button's square is gone.
+  - Where the owner content is under 40rem beside the navigation (640 to 1032), `owner-page`
+    keeps 16px more at its end. That is the 56px gutter it has at 1366 and 1920, so the rows'
+    12px bleed ends 4px short of the button.
+  - `main` is back to `scroll-pt-9`, because the square was the only reason for 11.
+  - Scrolled and hovered shots at 683x384, 800x600 and 1024x768 are in
+    `.impeccable/review/p9-viewport/r3/`.
+  - The owner captures at 1366 and 1920 match `p8-states-r4`, with no corner pixel changed.
+- Must (code review): the keyboard walk waits two frames after each key before reading the fade
+  marks.
+- Should (code review): the grid's measuring.
+  - The grid observes its border box, and decides `scroll` from it.
+  - In scroll mode, the columns come from that width minus the gutter, measured at each resize
+    on a hidden box styled as the scrolling grid (`overflow-y: auto; scrollbar-gutter: stable`).
+    An `overflow-y: scroll` probe reads 0 in headless Chromium, which hides scrollbars but
+    reserves the gutter.
+  - A new journey goes from 1366x768 straight to four zoomed sizes. It requires one layout per
+    size and no `error` event on the window.
+  - Before the fix it failed: at 683x384 the grid took 2 columns, then 1 a frame later. The
+    "ResizeObserver loop" error itself never fired in headless before or after the fix, so that
+    half of the check has never seen it fail.
+- Should (code review): the walk counts only rendered controls (`checkVisibility()`).
+- Nits:
+  - `--fill` is renamed `--scrolling` in Stage and StageTile.
+  - Bar reads `getComputedStyle(people)` once.
+  - No headless journey sees two 162px columns at 683x384 any more; the narrowest grid tiles
+    tested are about 178px, at 600x768.
+  - Sol's crowd point is under "Carried from 09" in `11-final.md`.
+
+**Checks**:
+- `pnpm typecheck` and `pnpm lint` are clean.
+- `pnpm test`: Vitest 595 passed in 41 files; Playwright 103 passed (89 journeys and 14
+  loopback).
+- `pnpm perf`: 20 moves, all ok.
+- `pnpm capture` `p9-viewport-r3` against `p8-states-r4`: 268 PNGs. What differs is data
+  (invite codes, dates, the Usage meter's today tick), a fade caught at another moment, and 18
+  anti-aliasing pixels in `room--sample-one` dark 1920. Those pixels have been there since
+  round 1, at most 11/255 a channel, and can't be seen. See `r3/notes.md`.

@@ -128,15 +128,16 @@
     </aside>
 
     <!-- The close button sits 8px in from the top right, inside the content's 40px side
-         padding, on a 40px square of the content's tone: a list's rows reach 12px into that
-         padding, and as the content scrolls they pass under the square rather than behind the
-         button. A row the keyboard reaches stops 44px down (`scroll-pt-11`), clear of it.
+         padding, so nothing in the content ever runs under it, however narrow the panel: a
+         list's rows reach 12px into that padding, and where the content is narrower than 40rem
+         beside the navigation (640 to 1032px), the section keeps 16px more at its end
+         (`owner-page` in app.css), so they end 4px short of the button as they scroll by.
          With the navigation above (under 40rem), the button sits in the navigation's empty
          top row instead, scrolls away with it, and comes after the navigation in Tab order;
          the content keeps 16px each side. -->
-    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-11 overflow-y-auto overscroll-contain rounded-xl forced-colors:border max-sm:flex-none max-sm:overflow-visible">
+    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl forced-colors:border max-sm:flex-none max-sm:overflow-visible">
       <div class="sticky top-0 z-10 flex h-0 justify-end max-sm:absolute max-sm:inset-e-0 max-sm:top-0">
-        <div class="pt-2 pe-2 sm:bg-stage"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
+        <div class="pt-2 pe-2"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
       <div class="@container/owner-content mx-auto max-w-owner px-10 pt-9 pb-16 max-sm:px-4">
         <Swap key={section} value={section} {onshow}>

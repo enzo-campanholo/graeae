@@ -35,3 +35,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 08
 
 - The invite page treats a join with no answer as refused (`Invite.svelte:39-41`: a dropped connection, caught as `null`, becomes `{ state: "refused" }`). A member on a flaky connection then sees "Nothing here", as for a used or expired invite, and may ask for a new one when pressing Join again would have worked. Tell the two apart and offer Join again when nothing answered.
+
+### Carried from 09
+
+- The crowd at 683x384 (1366x768 at 200% zoom), while you share with notes: the bar's foot (your shares and their notes) takes nearly all the height, so the people list is all but hidden (Sol, phase 09 round 2). Phase 09 kept the share buttons in the window; how the foot and the people share a short bar is a design question for here (`r2/room-crowd-683x384-round2.png` in `.impeccable/review/p9-viewport/`).

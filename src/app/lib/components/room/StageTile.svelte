@@ -197,11 +197,11 @@
 
 <style>
   /* In the grid and focused: 12px between tiles, and the caption (`--caption`) under each picture.
-     In a grid that scrolls (`--fill` 1, Stage.svelte), as wide as its column. */
+     In a grid that scrolls (`--scrolling` 1, Stage.svelte), as wide as its column. */
   .tile {
     width: min(
       (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-      max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--fill, 0) * 100cqw)
+      max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--scrolling, 0) * 100cqw)
     );
     /* New on the stage, it grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
     animation-duration: 240ms;

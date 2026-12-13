@@ -12,7 +12,11 @@ import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Run in the page. Strings, since these files know no DOM.
+/** Two frames: what a scroll or a resize sets on the next one (`scrollEdges`'s fade marks) has landed. */
+const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
 const SIDEWAYS = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
+/** The controls on the stage's tiles that are rendered (a picture under 15rem has no volume). */
+const RENDERED_CONTROLS = "[...document.querySelectorAll('main .controls button, main .controls input')].filter((control) => control.checkVisibility()).length";
 /** Each control on a stage tile (shown or not until hover) that is not inside its picture, by name. */
 const CUT_CONTROLS = `[...document.querySelectorAll('main figure')].flatMap((figure) => {
   const picture = figure.querySelector('.picture').getBoundingClientRect();
@@ -81,6 +85,45 @@ test.describe("the room", () => {
           expect(width).toBeGreaterThanOrEqual(160);
     });
   }
+
+  test("zoomed into a grid that scrolls, the grid lays out once at each size and raises no error", async ({ page }) => {
+    // Every error the page raises, a "ResizeObserver loop" among them (which log.ts would send).
+    await page.addInitScript({ content: "globalThis.errors = []; addEventListener('error', (event) => errors.push(event.message));" });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/r/den?sample=busy");
+    const area = page.getByRole("main", { name: "Stage" }).locator(".area");
+    await expect(page.getByRole("main", { name: "Stage" }).getByRole("figure")).toHaveCount(7);
+    await expect(area).not.toHaveClass(/scroll-fade/);
+    // Each layout the grid takes, by the window's width: one a size, never a second a frame
+    // later (as when a scrollbar's gutter appears and drops a column).
+    await page.evaluate(`(() => {
+      const element = document.querySelector('main .area');
+      const layouts = (globalThis.layouts = []);
+      new MutationObserver(() => {
+        const style = getComputedStyle(element);
+        layouts.push(innerWidth + ' ' + style.getPropertyValue('--cols') + ' ' + style.getPropertyValue('--scrolling'));
+      }).observe(element, { attributes: true, attributeFilter: ['style', 'class'] });
+    })()`);
+    // From 100% straight to each zoomed size, as a zoom does: 683x384 leaves the grid 335px,
+    // room for two 160px columns but for one once a scrollbar takes its 15px.
+    for (const { width, height } of [
+      { width: 833, height: 469 },
+      { width: 700, height: 394 },
+      { width: 683, height: 384 },
+      { width: 640, height: 400 },
+    ]) {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.evaluate(FRAMES);
+      await page.setViewportSize({ width, height });
+      await expect(area).toHaveClass(/scroll-fade/);
+      await page.evaluate(FRAMES);
+      await page.evaluate(FRAMES);
+    }
+    const layouts = await page.evaluate<string[]>("[...new Set(layouts)]");
+    const widths = layouts.map((layout) => layout.split(" ")[0]);
+    expect(layouts.filter((_, i) => widths.indexOf(widths[i]) !== i), `layouts: ${layouts.join(", ")}`).toEqual([]);
+    expect(await page.evaluate<string[]>("errors")).toEqual([]);
+  });
 
   test("at 320, the bar goes above the stage, and the rail stays beside it", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
@@ -225,6 +268,7 @@ test("at 683x384, five watched shares with two audible screens: Tab and Shift+Ta
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let step = 0; step < 40; step++) {
       await owner.keyboard.press(key);
+      await owner.evaluate(FRAMES);
       const here = await where();
       if (!here) break;
       expect(here, `${key} to ${here.name}`).toMatchObject({ visible: true, onPicture: true, clear: true });
@@ -233,7 +277,7 @@ test("at 683x384, five watched shares with two audible screens: Tab and Shift+Ta
     }
   }
   // Every control of the five tiles, both ways, and the grid scrolled to reach them.
-  const controls = await stage.locator(".controls button, .controls input").count();
+  const controls = await owner.evaluate<number>(RENDERED_CONTROLS);
   expect(controls).toBeGreaterThanOrEqual(20);
   expect(reached.filter((step) => step.startsWith("Tab "))).toHaveLength(controls);
   expect(reached.filter((step) => step.startsWith("Shift+Tab "))).toHaveLength(controls);

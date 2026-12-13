@@ -63,7 +63,8 @@
       if (inner.offsetHeight > room - want) inner.setAttribute("data-compact", "");
       // The people never take less than their own padding, even at a floor of nothing, so the
       // foot leaves them that much: else the share buttons are pushed past the window's foot.
-      const padding = parseFloat(getComputedStyle(people).paddingTop) + parseFloat(getComputedStyle(people).paddingBottom);
+      const { paddingTop, paddingBottom } = getComputedStyle(people);
+      const padding = parseFloat(paddingTop) + parseFloat(paddingBottom);
       const foot = Math.max(0, Math.min(first.offsetHeight, room - padding));
       const min = `${Math.max(0, Math.min(floor, room - foot))}px`;
       if (room - foot < floor) people.style.setProperty("--people-min", min);
