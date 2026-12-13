@@ -23,6 +23,7 @@
     PendingInvite,
   } from "../../../shared/api.ts";
   import Avatar from "$lib/components/Avatar.svelte";
+  import BdiParts from "$lib/components/BdiParts.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -30,7 +31,8 @@
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, type Part } from "$lib/i18n/index.svelte.js";
+  import { plain } from "$lib/i18n/parts.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
@@ -82,8 +84,8 @@
     return timeAgo(entry.lastVisit, now);
   }
 
-  function presentLine(entry: MemberEntry): string {
-    if (entry.present.length === 0) return t().owner.people.notInAnyRoom;
+  function presentLine(entry: MemberEntry): Part[] {
+    if (entry.present.length === 0) return plain(t().owner.people.notInAnyRoom);
     return t().owner.people.presentIn(andList(entry.present.map((address) => roomName(rooms, address))));
   }
 
@@ -259,12 +261,12 @@
         {#each unconfirmed as cutOff (cutOff.member)}
           <p class="text-warn flex items-center gap-2 text-xs text-pretty">
             <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />
-            <span>{t().owner.people.stillStopping(cutOff.name)}</span>
+            <span><BdiParts parts={t().owner.people.stillStopping(cutOff.name)} /></span>
           </p>
         {/each}
       </div>
       {#if removedName}
-        <p class="text-muted-foreground py-2 text-xs text-pretty" role="status">{t().owner.people.removedNote(removedName)}</p>
+        <p class="text-muted-foreground py-2 text-xs text-pretty" role="status"><BdiParts parts={t().owner.people.removedNote(removedName)} /></p>
       {:else if people.length === 1}
         <p class="text-dim py-2 text-pretty">{t().owner.people.nobodyElse}</p>
       {/if}
@@ -284,7 +286,9 @@
           <Avatar name={entry.name} large away={entry.present.length === 0} ring="var(--raised)" />
           <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
             <h2 class="text-base font-medium wrap-break-word"><bdi>{entry.name}</bdi></h2>
-            <p class="text-muted-foreground text-xs text-pretty wrap-break-word">{entry.owner ? t().owner.people.ownerSubtitle : presentLine(entry)}</p>
+            <p class="text-muted-foreground text-xs text-pretty wrap-break-word">
+              {#if entry.owner}{t().owner.people.ownerSubtitle}{:else}<BdiParts parts={presentLine(entry)} />{/if}
+            </p>
           </span>
         </header>
 
@@ -331,7 +335,7 @@
                 >
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="truncate font-medium">{label}</span>
-                    <span id="member-device-{device.id}-when" class="text-muted-foreground truncate text-xs tabular-nums">
+                    <span id="member-device-{device.id}-when" class={["text-muted-foreground text-xs tabular-nums", asking ? "text-pretty" : "truncate"]}>
                       {#if asking}
                         {t().owner.people.forgetOwnWarning}
                       {:else if device.current}
@@ -383,7 +387,9 @@
               {@const done = copied?.code === invite.code && copied.done}
               <section class="grid gap-3" aria-label={t().owner.people.letBackIn} aria-live="polite">
                 <div class="grid gap-0.5">
-                  <p class="font-medium text-pretty wrap-break-word">{done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)}</p>
+                  <p class="font-medium text-pretty wrap-break-word">
+                    <BdiParts parts={done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)} />
+                  </p>
                   <p class="text-muted-foreground text-xs text-pretty tabular-nums">
                     {t().owner.people.letBackInHint(timeLeft(invite.expiresAt, now))}
                   </p>
@@ -423,8 +429,8 @@
     bind:open={() => ask !== null, (open) => {
       if (!open && !removing) ask = null;
     }}
-    title={confirm?.title ?? ""}
-    action={confirm?.action ?? ""}
+    title={confirm?.title ?? []}
+    action={confirm?.action ?? []}
     lines={confirm?.lines ?? []}
     {removing}
     onconfirm={remove}

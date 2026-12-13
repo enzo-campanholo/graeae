@@ -9,6 +9,7 @@
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
+  import BdiParts from "$lib/components/BdiParts.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
@@ -147,7 +148,7 @@
               >
                 <span class="min-w-0 flex-1 truncate">
                   <span class="font-medium"><bdi>{invite.name}</bdi></span>
-                  <span class="text-muted-foreground ml-2 text-xs">{andList(invite.rooms.map((room) => room.name))}</span>
+                  <span class="text-muted-foreground ml-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
                 </span>
                 <span class="text-muted-foreground text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
               </button>
@@ -208,9 +209,9 @@
           <h2 class="text-base font-medium wrap-break-word"><bdi>{chosen.name}</bdi></h2>
           <p class="text-muted-foreground text-xs text-pretty tabular-nums">
             {#if copied}
-              {t().owner.invites.copiedStatus(chosen.name, expires)}
+              <BdiParts parts={t().owner.invites.copiedStatus(chosen.name, expires)} />
             {:else if fresh}
-              {t().owner.invites.readyStatus(chosen.name, expires)}
+              <BdiParts parts={t().owner.invites.readyStatus(chosen.name, expires)} />
             {:else}
               {t().owner.invites.unusedStatus(expires)}
             {/if}
@@ -222,7 +223,7 @@
         </p>
         <div class="grid gap-1.5">
           <span class="text-muted-foreground text-xs">{t().common.rooms}</span>
-          <p class="font-medium text-pretty wrap-break-word">{andList(chosen.rooms.map((room) => room.name))}</p>
+          <p class="font-medium text-pretty wrap-break-word"><BdiParts parts={andList(chosen.rooms.map((room) => room.name))} /></p>
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
           <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(chosen)}>

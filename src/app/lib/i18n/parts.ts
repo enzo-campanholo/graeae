@@ -3,14 +3,24 @@
 
 import type { Part } from "./types.ts";
 
-/** `sentence` with each `{key}` replaced by its value: the values set apart, the words around them not. */
-export function fill(sentence: string, values: Readonly<Record<string, string>>): Part[] {
-  return sentence
-    .split(/(\{\w+\})/)
-    .filter((piece) => piece !== "")
-    .map((piece) => {
-      const key = /^\{(\w+)\}$/.exec(piece)?.[1];
-      const value = key !== undefined && Object.hasOwn(values, key) ? values[key] : undefined;
-      return value === undefined ? { text: piece, strong: false } : { text: value, strong: true };
-    });
+/**
+ * `sentence` with each `{key}` replaced by its value: string values are set apart
+ * (`strong: true`), `Part[]` values are spliced in as-is, and the words around them stay plain.
+ */
+export function fill(sentence: string, values: Readonly<Record<string, string | readonly Part[]>>): Part[] {
+  const parts: Part[] = [];
+  for (const piece of sentence.split(/(\{\w+\})/)) {
+    if (piece === "") continue;
+    const key = /^\{(\w+)\}$/.exec(piece)?.[1];
+    const value = key !== undefined && Object.hasOwn(values, key) ? values[key] : undefined;
+    if (value === undefined) parts.push({ text: piece, strong: false });
+    else if (typeof value === "string") parts.push({ text: value, strong: true });
+    else parts.push(...value);
+  }
+  return parts;
+}
+
+/** A plain, non-strong single-part value for splicing into `fill()`. */
+export function plain(text: string): Part[] {
+  return [{ text, strong: false }];
 }

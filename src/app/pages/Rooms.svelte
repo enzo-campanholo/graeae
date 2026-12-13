@@ -3,6 +3,7 @@
   // which it says): who is present in each, kept live over the list's own connection.
   // Looking does not make you present anywhere, and how many shares are live in each.
   import { sample } from "$sample";
+  import BdiParts from "$lib/components/BdiParts.svelte";
   import PlainPage from "$lib/components/plain/PlainPage.svelte";
   import { ListClient } from "$lib/list-client.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -71,14 +72,14 @@
                   <span class="font-medium wrap-break-word"><bdi>{room.name}</bdi></span>
                   <span class={["text-xs text-pretty tabular-nums wrap-break-word", room.present.length ? "text-muted-foreground" : "text-dim"]}>
                     {#if room.present.length}
-                      {#each namesLine(room.present) as part, i (i)}{#if part.strong}<bdi>{part.text}</bdi>{:else}{part.text}{/if}{/each}
+                      <BdiParts parts={namesLine(room.present)} />
                     {:else}
                       {t().rooms.noOneHere}
                     {/if}
                   </span>
                 </span>
                 {#if room.live > 0}
-                  <span class="text-muted-foreground shrink-0 self-center text-xs tabular-nums">
+                  <span class="text-muted-foreground shrink-0 text-xs tabular-nums">
                     {t().rooms.sharesLive(room.live)}
                   </span>
                 {/if}

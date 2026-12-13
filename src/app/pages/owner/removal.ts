@@ -3,14 +3,15 @@
 // People asks it from a member's side and Rooms from a room's, in the same words.
 
 import type { MemberEntry, RoomSummary } from "../../../shared/api.ts";
-import { t, type RemovalShareGroup } from "$lib/i18n/index.svelte.js";
+import { t, type Part, type RemovalShareGroup } from "$lib/i18n/index.svelte.js";
+import { plain } from "$lib/i18n/parts.js";
 import { andList } from "$lib/words.js";
 
 export interface Removal {
-  title: string;
+  title: Part[];
   /** The confirm's button: the action and who it is done to. */
-  action: string;
-  lines: string[];
+  action: Part[];
+  lines: Part[][];
 }
 
 /** A room's name, from its address. */
@@ -48,8 +49,8 @@ export function removalFromInstance(person: MemberEntry, rooms: readonly RoomSum
       ...(person.present.length > 0
         ? [copy.inRoomsNow(name, named(person.present)), sharingLine(person, rooms)]
         : [copy.notInAnyRoom(name)]),
-      person.rooms.length > 0 ? copy.losesRooms(named(person.rooms)) : copy.noRoomToLose,
-      copy.devicesForgotten(person.devices.length),
+      person.rooms.length > 0 ? copy.losesRooms(named(person.rooms)) : plain(copy.noRoomToLose),
+      plain(copy.devicesForgotten(person.devices.length)),
     ],
   };
 }
@@ -59,10 +60,10 @@ export function removalFromInstance(person: MemberEntry, rooms: readonly RoomSum
  * every room without it. Shares end for their viewers too, so the owner hears that
  * before the press.
  */
-function sharingLine(person: MemberEntry, rooms: readonly RoomSummary[], address?: string): string {
+function sharingLine(person: MemberEntry, rooms: readonly RoomSummary[], address?: string): Part[] {
   const copy = t().removal;
   const shares = person.sharing.filter((share) => address === undefined || share.room === address);
-  if (shares.length === 0) return copy.notSharing(address !== undefined);
+  if (shares.length === 0) return plain(copy.notSharing(address !== undefined));
   const groups: RemovalShareGroup[] =
     address === undefined
       ? [...new Set(shares.map((share) => share.room))].map((room) => ({

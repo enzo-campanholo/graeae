@@ -4,8 +4,9 @@
   // when it opens, so Enter alone never confirms.
   import type { Snippet } from "svelte";
   import { AlertDialog } from "bits-ui";
+  import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, type Part } from "$lib/i18n/index.svelte.js";
 
   let {
     open = $bindable(false),
@@ -17,9 +18,9 @@
     children,
   }: {
     open?: boolean;
-    title: string;
+    title: string | readonly Part[];
     /** The action's button. */
-    action: string;
+    action: string | readonly Part[];
     /** The action takes something away: its button is red. */
     destructive?: boolean;
     /** The action is under way: its button waits, and the modal stays until it is done. */
@@ -37,7 +38,9 @@
       class="bg-raised data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.985] fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100vw-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none motion-reduce:animate-none"
     >
       <div class="grid min-w-0 grid-cols-1 gap-2">
-        <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">{title}</AlertDialog.Title>
+        <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">
+          {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
+        </AlertDialog.Title>
         <AlertDialog.Description class="text-soft grid min-w-0 grid-cols-1 gap-1.5 text-pretty wrap-break-word">
           {@render children()}
         </AlertDialog.Description>
@@ -55,11 +58,11 @@
             disabled={busy}
             onclick={onconfirm}
           >
-            <span class="truncate">{action}</span>
+            <span class="truncate">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
           </Button>
         {:else}
           <Button class="min-w-20 max-w-full shrink" disabled={busy} onclick={onconfirm}>
-            <span class="truncate">{action}</span>
+            <span class="truncate">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
           </Button>
         {/if}
       </div>

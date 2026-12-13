@@ -43,7 +43,7 @@ export interface Messages {
   invite: {
     title: string;
     heading: string;
-    joinAs: (name: string) => string;
+    joinAs: (name: string) => Part[];
     remember: string;
   };
   setup: {
@@ -167,7 +167,7 @@ export interface Messages {
         budgetUsedUpOwner: string;
         budgetUsedUpMember: string;
         raiseInUsage: string;
-        followingIdle: (name: string) => string;
+        followingIdle: (name: string) => Part[];
         followingHint: string;
         notWatching: string;
         onlyYouSharing: string;
@@ -229,23 +229,23 @@ export interface Messages {
       hereNow: string;
       noDevice: string;
       ownerTag: string;
-      stillStopping: (name: string) => string;
-      removedNote: (name: string) => string;
+      stillStopping: (name: string) => Part[];
+      removedNote: (name: string) => Part[];
       nobodyElse: string;
       onlyYouSoFar: string;
       summary: (total: number, hereNow: number) => string;
       pickHint: string;
       ownerSubtitle: string;
       notInAnyRoom: string;
-      presentIn: (rooms: string) => string;
+      presentIn: (rooms: readonly Part[]) => Part[];
       hereTag: string;
       devicesHeading: string;
       noDeviceLeft: string;
       forgetOwnWarning: string;
       letBackIn: string;
       removeFromGraeae: string;
-      letBackInCopied: (name: string) => string;
-      letBackInReady: (name: string) => string;
+      letBackInCopied: (name: string) => Part[];
+      letBackInReady: (name: string) => Part[];
       letBackInHint: (expires: string) => string;
       inviteLinkLabel: string;
       cancelInvite: string;
@@ -259,8 +259,8 @@ export interface Messages {
       namePlaceholder: string;
       createAndCopy: string;
       createFailed: string;
-      copiedStatus: (name: string, expires: string) => string;
-      readyStatus: (name: string, expires: string) => string;
+      copiedStatus: (name: string, expires: string) => Part[];
+      readyStatus: (name: string, expires: string) => Part[];
       unusedStatus: (expires: string) => string;
     };
     rooms: {
@@ -329,7 +329,7 @@ export interface Messages {
     namesLine: (names: readonly string[]) => Part[];
     gigabytes: (value: number) => string;
     wholeNumber: (value: number) => string;
-    andList: (names: readonly string[]) => string;
+    andList: (names: readonly string[]) => Part[];
     timeLeft: (until: number, now: number) => string;
     timeRemaining: (until: number, now: number) => string;
     timeAgo: (at: number, now: number) => string;
@@ -339,19 +339,19 @@ export interface Messages {
   };
   removal: {
     fallbackRoom: string;
-    action: (name: string) => string;
-    fromRoomTitle: (name: string, room: string) => string;
-    inRoomNow: (name: string, room: string) => string;
-    notInRoomNow: (name: string, room: string) => string;
-    keepsRooms: (rooms: string) => string;
-    onlyRoom: (room: string) => string;
-    fromInstanceTitle: (name: string) => string;
-    inRoomsNow: (name: string, rooms: string) => string;
-    notInAnyRoom: (name: string) => string;
-    losesRooms: (rooms: string) => string;
+    action: (name: string) => Part[];
+    fromRoomTitle: (name: string, room: string) => Part[];
+    inRoomNow: (name: string, room: string) => Part[];
+    notInRoomNow: (name: string, room: string) => Part[];
+    keepsRooms: (rooms: readonly Part[]) => Part[];
+    onlyRoom: (room: string) => Part[];
+    fromInstanceTitle: (name: string) => Part[];
+    inRoomsNow: (name: string, rooms: readonly Part[]) => Part[];
+    notInAnyRoom: (name: string) => Part[];
+    losesRooms: (rooms: readonly Part[]) => Part[];
     noRoomToLose: string;
     devicesForgotten: (count: number) => string;
     notSharing: (inOneRoom: boolean) => string;
-    sharingEnds: (groups: readonly RemovalShareGroup[], inOneRoom: boolean) => string;
+    sharingEnds: (groups: readonly RemovalShareGroup[], inOneRoom: boolean) => Part[];
   };
 }

@@ -20,8 +20,8 @@ export function wholeNumber(value: number): string {
   return t().words.wholeNumber(value);
 }
 
-/** A list of names as a sentence (e.g. "A, B and C" / "A, B e C"). */
-export function andList(names: readonly string[]): string {
+/** A list of names as a sentence (e.g. "A, B and C" / "A, B e C"), names set apart for `<bdi>`. */
+export function andList(names: readonly string[]): Part[] {
   return t().words.andList(names);
 }
 

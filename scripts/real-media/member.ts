@@ -510,7 +510,7 @@ async function run(line: string) {
 /** The pointer on a tile's picture, so its controls show, after a resize or theme change too. */
 async function hover() {
   if (!hovered) return;
-  const share = `${hovered.name}'s ${hovered.kind}`;
+  const share = `${hovered.name}’s ${hovered.kind}`;
   await page.getByRole("main", { name: "Stage" }).locator(`[aria-label^="${share}"]`).first().hover();
 }
 

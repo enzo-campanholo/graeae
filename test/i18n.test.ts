@@ -41,9 +41,11 @@ describe("locale resolution", () => {
 describe("message catalogs", () => {
   const en = catalogs.en;
   const pt = catalogs["pt-BR"];
+  const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
+  const strongOf = (parts: readonly { text: string; strong: boolean }[]) =>
+    parts.filter((p) => p.strong).map((p) => p.text);
 
   it("formats watchersLine in English and Brazilian Portuguese", () => {
-    const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
 
     expect(textOf(en.words.watchersLine([]))).toBe("No one watching");
     expect(textOf(en.words.watchersLine(["Bia"]))).toBe("Bia watching");
@@ -99,28 +101,31 @@ describe("message catalogs", () => {
     expect(en.words.gigabytes(1000)).toBe("1,000\u00A0GB");
     expect(en.words.gigabytes(0.4)).toBe("0.4\u00A0GB");
     expect(en.words.wholeNumber(1000)).toBe("1,000");
-    expect(en.words.andList([])).toBe("");
-    expect(en.words.andList(["Den"])).toBe("Den");
-    expect(en.words.andList(["Den", "Late"])).toBe("Den and Late");
-    expect(en.words.andList(["A", "B", "C"])).toBe("A, B and C");
+    expect(textOf(en.words.andList([]))).toBe("");
+    expect(textOf(en.words.andList(["Den"]))).toBe("Den");
+    expect(strongOf(en.words.andList(["Den"]))).toEqual(["Den"]);
+    expect(textOf(en.words.andList(["Den", "Late"]))).toBe("Den and Late");
+    expect(strongOf(en.words.andList(["Den", "Late"]))).toEqual(["Den", "Late"]);
+    expect(textOf(en.words.andList(["A", "B", "C"]))).toBe("A, B and C");
+    expect(strongOf(en.words.andList(["A", "B", "C"]))).toEqual(["A", "B", "C"]);
     expect(en.words.dollars(50)).toBe("$50.00");
     expect(en.words.day(dec15)).toBe("15 December");
 
     expect(pt.words.gigabytes(1000)).toBe("1.000\u00A0GB");
     expect(pt.words.gigabytes(0.4)).toBe("0,4\u00A0GB");
     expect(pt.words.wholeNumber(1000)).toBe("1.000");
-    expect(pt.words.andList([])).toBe("");
-    expect(pt.words.andList(["Sala 1"])).toBe("Sala 1");
-    expect(pt.words.andList(["Sala 1", "Sala 2"])).toBe("Sala 1 e Sala 2");
-    expect(pt.words.andList(["A", "B", "C"])).toBe("A, B e C");
+    expect(textOf(pt.words.andList([]))).toBe("");
+    expect(textOf(pt.words.andList(["Sala 1"]))).toBe("Sala 1");
+    expect(strongOf(pt.words.andList(["Sala 1"]))).toEqual(["Sala 1"]);
+    expect(textOf(pt.words.andList(["Sala 1", "Sala 2"]))).toBe("Sala 1 e Sala 2");
+    expect(strongOf(pt.words.andList(["Sala 1", "Sala 2"]))).toEqual(["Sala 1", "Sala 2"]);
+    expect(textOf(pt.words.andList(["A", "B", "C"]))).toBe("A, B e C");
+    expect(strongOf(pt.words.andList(["A", "B", "C"]))).toEqual(["A", "B", "C"]);
     expect(pt.words.dollars(50)).toMatch(/^US\$\s?50,00$/);
     expect(pt.words.day(dec15)).toBe("15 de dezembro");
   });
 
   it("builds whole sentences around their values, set apart, per locale", () => {
-    const textOf = (parts: readonly { text: string; strong: boolean }[]) => parts.map((p) => p.text).join("");
-    const strongOf = (parts: readonly { text: string; strong: boolean }[]) => parts.filter((p) => p.strong).map((p) => p.text);
-
     const six = ["Bia", "Caio", "Duda", "Edu", "Fê", "Gil"];
     const seven = [...six, "Hana"];
     expect(textOf(en.words.namesLine(["Bia"]))).toBe("Bia");
@@ -156,44 +161,81 @@ describe("message catalogs", () => {
     );
     expect(textOf(pt.owner.usage.raise.adds("US$ 50,00"))).toBe("Isso pode somar até US$ 50,00 por mês à sua fatura da Cloudflare.");
 
-    expect(en.removal.action("Jo")).toBe("Remove Jo");
-    expect(pt.removal.action("Jo")).toBe("Remover Jo");
+    expect(textOf(en.removal.action("Jo"))).toBe("Remove Jo");
+    expect(strongOf(en.removal.action("Jo"))).toEqual(["Jo"]);
+    expect(textOf(pt.removal.action("Jo"))).toBe("Remover Jo");
+    expect(strongOf(pt.removal.action("Jo"))).toEqual(["Jo"]);
+
+    expect(textOf(en.invite.joinAs("Jo"))).toBe("Join as Jo");
+    expect(strongOf(en.invite.joinAs("Jo"))).toEqual(["Jo"]);
+    expect(textOf(pt.invite.joinAs("Jo"))).toBe("Entrar como Jo");
+    expect(strongOf(pt.invite.joinAs("Jo"))).toEqual(["Jo"]);
+
+    expect(textOf(en.room.stage.empty.followingIdle("Bia"))).toBe("Bia isn’t sharing anything now.");
+    expect(strongOf(en.room.stage.empty.followingIdle("Bia"))).toEqual(["Bia"]);
+    expect(textOf(pt.room.stage.empty.followingIdle("Bia"))).toBe("Bia não está compartilhando nada agora.");
+    expect(strongOf(pt.room.stage.empty.followingIdle("Bia"))).toEqual(["Bia"]);
+
+    expect(textOf(en.owner.invites.copiedStatus("Jo", "in 7\u00A0days"))).toBe(
+      "Jo’s link is on your clipboard. Send it to them. It works once and expires in 7\u00A0days.",
+    );
+    expect(strongOf(en.owner.invites.copiedStatus("Jo", "in 7\u00A0days"))).toEqual(["Jo"]);
+    expect(textOf(pt.owner.invites.readyStatus("Jo", "em 7\u00A0dias"))).toBe(
+      "O link de Jo está pronto. Copie e envie para essa pessoa. Ele funciona uma vez e expira em 7\u00A0dias.",
+    );
+    expect(strongOf(pt.owner.invites.readyStatus("Jo", "em 7\u00A0dias"))).toEqual(["Jo"]);
+
+    const presentEn = en.owner.people.presentIn(en.words.andList(["Den", "Late"]));
+    expect(textOf(presentEn)).toBe("Present in Den and Late");
+    expect(strongOf(presentEn)).toEqual(["Den", "Late"]);
+    const presentPt = pt.owner.people.presentIn(pt.words.andList(["Sala 1", "Sala 2"]));
+    expect(textOf(presentPt)).toBe("Presente em Sala 1 e Sala 2");
+    expect(strongOf(presentPt)).toEqual(["Sala 1", "Sala 2"]);
+
+    const inRoomsEn = en.removal.inRoomsNow("Bia", en.words.andList(["Den", "Late"]));
+    expect(textOf(inRoomsEn)).toBe(
+      "Bia is in Den and Late now. Within about 2\u00A0seconds, every page of theirs will say “Nothing here”.",
+    );
+    expect(strongOf(inRoomsEn)).toEqual(["Bia", "Den", "Late"]);
+    const fromRoomPt = pt.removal.fromRoomTitle("Bia", "Sala 1");
+    expect(textOf(fromRoomPt)).toBe("Remover Bia de Sala 1?");
+    expect(strongOf(fromRoomPt)).toEqual(["Bia", "Sala 1"]);
   });
 
   it("formats removal share summaries with grammatical agreement", () => {
-    expect(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen"] }], true)).toBe(
+    expect(textOf(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen"] }], true))).toBe(
       "Their screen share there ends for everyone watching.",
     );
-    expect(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen", "webcam"] }], true)).toBe(
+    expect(textOf(en.removal.sharingEnds([{ roomName: "Den", kinds: ["screen", "webcam"] }], true))).toBe(
       "Their screen and webcam shares there end for everyone watching.",
     );
-    expect(
-      en.removal.sharingEnds(
-        [
-          { roomName: "Den", kinds: ["screen"] },
-          { roomName: "Late", kinds: ["webcam"] },
-        ],
-        false,
-      ),
-    ).toBe("Their screen share in Den and webcam share in Late end for everyone watching.");
+    const enMulti = en.removal.sharingEnds(
+      [
+        { roomName: "Den", kinds: ["screen"] },
+        { roomName: "Late", kinds: ["webcam"] },
+      ],
+      false,
+    );
+    expect(textOf(enMulti)).toBe("Their screen share in Den and webcam share in Late end for everyone watching.");
+    expect(strongOf(enMulti)).toEqual(["Den", "Late"]);
 
-    expect(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen"] }], true)).toBe(
+    expect(textOf(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen"] }], true))).toBe(
       "O compartilhamento de tela lá será encerrado para quem estiver assistindo.",
     );
-    expect(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen", "webcam"] }], true)).toBe(
+    expect(textOf(pt.removal.sharingEnds([{ roomName: "Sala 1", kinds: ["screen", "webcam"] }], true))).toBe(
       "Os compartilhamentos de tela e webcam lá serão encerrados para quem estiver assistindo.",
     );
-    expect(
-      pt.removal.sharingEnds(
-        [
-          { roomName: "Sala 1", kinds: ["screen"] },
-          { roomName: "Sala 2", kinds: ["webcam"] },
-        ],
-        false,
-      ),
-    ).toBe(
+    const ptMulti = pt.removal.sharingEnds(
+      [
+        { roomName: "Sala 1", kinds: ["screen"] },
+        { roomName: "Sala 2", kinds: ["webcam"] },
+      ],
+      false,
+    );
+    expect(textOf(ptMulti)).toBe(
       "O compartilhamento de tela em Sala 1 e o compartilhamento de webcam em Sala 2 serão encerrados para quem estiver assistindo.",
     );
+    expect(strongOf(ptMulti)).toEqual(["Sala 1", "Sala 2"]);
   });
 
   it("formats watch toggle labels across own/other and screen/webcam", () => {

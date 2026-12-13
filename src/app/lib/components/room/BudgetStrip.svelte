@@ -25,7 +25,7 @@
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
     <a
       href="/owner/usage"
-      class="text-muted-foreground hover:bg-raised hover:text-fg focus-visible:ring-ring inline-flex h-control-xs shrink-0 self-center items-center rounded-md px-1.5 font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
+      class="text-muted-foreground hover:bg-raised hover:text-fg focus-visible:ring-ring inline-flex h-control-xs shrink-0 items-center rounded-md px-1.5 font-medium transition-colors duration-150 outline-none focus-visible:ring-2"
     >
       {t().room.stage.budgetStrip.usageLink}
     </a>

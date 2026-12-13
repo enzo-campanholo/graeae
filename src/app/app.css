@@ -121,16 +121,16 @@
  */
 :root {
   --body: 0.9375rem; /* the app's body size (15px at 16px root): descriptions, names, buttons */
-  --body-lh: 1.5;
+  --body-lh: calc(22 / 15);
   --label: 0.8125rem; /* list headings, counts, captions' kinds, small buttons, tooltips (13px) */
-  --label-lh: 1.45;
+  --label-lh: calc(19 / 13); /* 19px at 16px root (>=1.4 for multi-line notes and footnotes) */
   --title: 1.0625rem; /* "Nothing here", a dialog's title, an owner section's inspector (17px) */
-  --title-lh: 1.4;
+  --title-lh: calc(24 / 17);
   --headline: 1.5rem; /* a page's heading (24px) */
-  --headline-lh: 1.3;
+  --headline-lh: calc(32 / 24);
   --headline-tracking: -0.01em;
   --tag: 0.75rem; /* the "720p" mark (12px) */
-  --tag-lh: 1.35;
+  --tag-lh: calc(16 / 12);
   --key: 0.6875rem; /* a keyboard hint (11px) */
 
   --row: 40px; /* a person in the bar, a link in the owner navigation, a room to tick, a line of an owner section's list */

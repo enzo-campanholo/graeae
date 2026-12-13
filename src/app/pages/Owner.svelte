@@ -124,7 +124,7 @@
             <div class="grid gap-8">
               <div class="grid gap-1">
                 <h1 class="text-xl font-medium">{t().owner.sections[key].label}</h1>
-                <p class="text-muted-foreground max-w-lg text-pretty">{t().owner.sections[key].description}</p>
+                <p class="text-muted-foreground max-w-[35rem] text-balance">{t().owner.sections[key].description}</p>
               </div>
               {#if key === "people" && !sample}<People />{/if}
               {#if key === "invites" && !sample}<Invites />{/if}

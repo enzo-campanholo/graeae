@@ -1,11 +1,29 @@
 // English catalog: the baseline copy for graeae.
 
-import { fill } from "./parts.ts";
+import { fill, plain } from "./parts.ts";
 import type { Messages, Part } from "./types.ts";
 
-function andList(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+function joinWords(words: readonly string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+function andList(names: readonly string[]): Part[] {
+  const parts: Part[] = [];
+  names.forEach((name, i) => {
+    if (i > 0) parts.push({ text: i === names.length - 1 ? " and " : ", ", strong: false });
+    parts.push({ text: name, strong: true });
+  });
+  return parts;
+}
+
+function joinParts(items: readonly (readonly Part[])[]): Part[] {
+  const parts: Part[] = [];
+  items.forEach((item, i) => {
+    if (i > 0) parts.push({ text: i === items.length - 1 ? " and " : ", ", strong: false });
+    parts.push(...item);
+  });
+  return parts;
 }
 
 function span(left: number): string {
@@ -54,7 +72,7 @@ export const en: Messages = {
   invite: {
     title: "Invite",
     heading: "Your invite to graeae",
-    joinAs: (name) => `Join as ${name}`,
+    joinAs: (name) => fill("Join as {name}", { name }),
     remember: "graeae will remember this browser as yours.",
   },
   setup: {
@@ -185,7 +203,7 @@ export const en: Messages = {
         budgetUsedUpOwner: "Watching stops until the month resets or you raise it. Shares stay live.",
         budgetUsedUpMember: "Watching stops until the month resets or the owner raises it. Shares stay live.",
         raiseInUsage: "Raise it in Usage",
-        followingIdle: (name) => `${name} isn’t sharing anything now.`,
+        followingIdle: (name) => fill("{name} isn’t sharing anything now.", { name }),
         followingHint: "What they share next appears here.",
         notWatching: "You’re not watching anything yet.",
         onlyYouSharing: "Only you are sharing.",
@@ -264,23 +282,23 @@ export const en: Messages = {
       hereNow: "Here now",
       noDevice: "No device",
       ownerTag: "owner",
-      stillStopping: (name) => `Still trying to stop what ${name} was sharing and watching.`,
-      removedNote: (name) => `You removed ${name} from graeae. Their devices are forgotten.`,
+      stillStopping: (name) => fill("Still trying to stop what {name} was sharing and watching.", { name }),
+      removedNote: (name) => fill("You removed {name} from graeae. Their devices are forgotten.", { name }),
       nobodyElse: "Nobody else yet. Someone you invite appears here once they click Join.",
       onlyYouSoFar: "Only you so far",
       summary: (total, hereNow) => `${total} members, ${hereNow} here now`,
       pickHint: "Pick someone to change their rooms, see their devices, let them back in or remove them.",
       ownerSubtitle: "The owner, with every room",
       notInAnyRoom: "Not in any room now",
-      presentIn: (rooms) => `Present in ${rooms}`,
+      presentIn: (rooms) => fill("Present in {rooms}", { rooms }),
       hereTag: "here",
       devicesHeading: "Devices",
       noDeviceLeft: "No device left. “Let back in” makes them a new invite.",
       forgetOwnWarning: "This browser will lose access.",
       letBackIn: "Let back in",
       removeFromGraeae: "Remove from graeae",
-      letBackInCopied: (name) => `${name}’s link is on your clipboard`,
-      letBackInReady: (name) => `${name}’s link is ready`,
+      letBackInCopied: (name) => fill("{name}’s link is on your clipboard", { name }),
+      letBackInReady: (name) => fill("{name}’s link is ready", { name }),
       letBackInHint: (expires) =>
         `Using it forgets their other devices and keeps their name and rooms. It works once and expires ${expires}.`,
       inviteLinkLabel: "Invite link",
@@ -296,9 +314,15 @@ export const en: Messages = {
       createAndCopy: "Create and copy link",
       createFailed: "Couldn’t make the invite. Check the name and rooms, then try again.",
       copiedStatus: (name, expires) =>
-        `${name}’s link is on your clipboard. Send it to them. It works once and expires ${expires}.`,
+        fill("{name}’s link is on your clipboard. Send it to them. It works once and expires {expires}.", {
+          name,
+          expires: plain(expires),
+        }),
       readyStatus: (name, expires) =>
-        `${name}’s link is ready. Copy it and send it to them. It works once and expires ${expires}.`,
+        fill("{name}’s link is ready. Copy it and send it to them. It works once and expires {expires}.", {
+          name,
+          expires: plain(expires),
+        }),
       unusedStatus: (expires) => `Nobody has used this invite yet. It works once and expires ${expires}.`,
     },
     rooms: {
@@ -420,18 +444,18 @@ export const en: Messages = {
   },
   removal: {
     fallbackRoom: "a room",
-    action: (name) => `Remove ${name}`,
-    fromRoomTitle: (name, room) => `Remove ${name} from ${room}?`,
+    action: (name) => fill("Remove {name}", { name }),
+    fromRoomTitle: (name, room) => fill("Remove {name} from {room}?", { name, room }),
     inRoomNow: (name, room) =>
-      `${name} is in ${room} now. Within about 2\u00A0seconds, their page there will say “Nothing here”.`,
-    notInRoomNow: (name, room) => `${name} is not in ${room} now.`,
-    keepsRooms: (rooms) => `They keep ${rooms}.`,
-    onlyRoom: (room) => `${room} is their only room. They stay a member with no room until you tick one.`,
-    fromInstanceTitle: (name) => `Remove ${name} from graeae?`,
+      fill("{name} is in {room} now. Within about 2\u00A0seconds, their page there will say “Nothing here”.", { name, room }),
+    notInRoomNow: (name, room) => fill("{name} is not in {room} now.", { name, room }),
+    keepsRooms: (rooms) => fill("They keep {rooms}.", { rooms }),
+    onlyRoom: (room) => fill("{room} is their only room. They stay a member with no room until you tick one.", { room }),
+    fromInstanceTitle: (name) => fill("Remove {name} from graeae?", { name }),
     inRoomsNow: (name, rooms) =>
-      `${name} is in ${rooms} now. Within about 2\u00A0seconds, every page of theirs will say “Nothing here”.`,
-    notInAnyRoom: (name) => `${name} is not in any room now.`,
-    losesRooms: (rooms) => `They lose ${rooms}.`,
+      fill("{name} is in {rooms} now. Within about 2\u00A0seconds, every page of theirs will say “Nothing here”.", { name, rooms }),
+    notInAnyRoom: (name) => fill("{name} is not in any room now.", { name }),
+    losesRooms: (rooms) => fill("They lose {rooms}.", { rooms }),
     noRoomToLose: "They have no room to lose.",
     devicesForgotten: (count) => {
       const forgotten =
@@ -446,11 +470,11 @@ export const en: Messages = {
     sharingEnds: (groups, inOneRoom) => {
       const total = groups.reduce((count, group) => count + group.kinds.length, 0);
       const phrase = (kinds: readonly ("screen" | "webcam")[]) =>
-        `${andList(kinds)} ${kinds.length > 1 ? "shares" : "share"}`;
+        `${joinWords(kinds)} ${kinds.length > 1 ? "shares" : "share"}`;
       const items = inOneRoom
-        ? [`${phrase(groups[0]!.kinds)} there`]
-        : groups.map((group) => `${phrase(group.kinds)} in ${group.roomName}`);
-      return `Their ${andList(items)} ${total > 1 ? "end" : "ends"} for everyone watching.`;
+        ? [plain(`${phrase(groups[0]!.kinds)} there`)]
+        : groups.map((group) => fill(`${phrase(group.kinds)} in {room}`, { room: group.roomName }));
+      return fill(`Their {items} ${total > 1 ? "end" : "ends"} for everyone watching.`, { items: joinParts(items) });
     },
   },
 };

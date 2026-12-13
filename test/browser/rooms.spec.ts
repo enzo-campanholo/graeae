@@ -184,8 +184,13 @@ test("long room names and 6 or 7+ long present names wrap cleanly without ellips
     const unbrokenRow = page.getByRole("link", { name: /SupercalifragilisticexpialidociousRoomsX/ });
     await expect(unbrokenRow).toContainText("AlexandrinaVasconcelosCavalcantiNogueira");
 
-    // Nothing clips behind an ellipsis and no row overflows horizontally.
-    for (const row of [sixRow, eightRow, unbrokenRow]) {
+    // Nothing clips behind an ellipsis, no row overflows horizontally, and the 6- and
+    // 8-name rows actually wrap past the 64px single-line height.
+    for (const [label, row, mustWrap] of [
+      ["six-name row", sixRow, true],
+      ["eight-name row", eightRow, true],
+      ["unbroken row", unbrokenRow, false],
+    ] as const) {
       const check = await row.evaluate((el) => {
         const view = el.ownerDocument.defaultView!;
         const spans = [...el.querySelectorAll("span")];
@@ -193,11 +198,26 @@ test("long room names and 6 or 7+ long present names wrap cleanly without ellips
         return {
           clipped,
           fits: el.scrollWidth <= el.clientWidth + 0.5,
+          height: el.getBoundingClientRect().height,
         };
       });
-      expect(check.clipped, `${locale}: ellipsis must not truncate wrapped room rows`).toBe(false);
-      expect(check.fits, `${locale}: room row must not overflow horizontally`).toBe(true);
+      expect(check.clipped, `${locale} ${label}: ellipsis must not truncate wrapped room rows`).toBe(false);
+      expect(check.fits, `${locale} ${label}: room row must not overflow horizontally`).toBe(true);
+      if (mustWrap) {
+        expect(check.height, `${locale} ${label}: expected wrapping taller than 64px`).toBeGreaterThan(64);
+      }
     }
+    expect(await page.evaluate<boolean>("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).toBe(true);
+
+    // Narrow the viewport enough to force the 40-character unbroken room and member names
+    // to break across lines rather than overflow.
+    await page.setViewportSize({ width: 320, height: 768 });
+    const narrowCheck = await unbrokenRow.evaluate((el) => ({
+      fits: el.scrollWidth <= el.clientWidth + 0.5,
+      height: el.getBoundingClientRect().height,
+    }));
+    expect(narrowCheck.fits, `${locale} unbroken row at 320px: must not overflow horizontally`).toBe(true);
+    expect(narrowCheck.height, `${locale} unbroken row at 320px: unbroken names must break across lines`).toBeGreaterThan(64);
     expect(await page.evaluate<boolean>("document.documentElement.scrollWidth <= document.documentElement.clientWidth")).toBe(true);
   }
 });

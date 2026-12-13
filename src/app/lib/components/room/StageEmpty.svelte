@@ -22,6 +22,7 @@
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
   import type { Snippet } from "svelte";
+  import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { shareLabels } from "$lib/share.js";
@@ -80,7 +81,7 @@
   </div>
 {:else if following}
   <div class="grid gap-1 text-center">
-    <p class="text-soft font-medium text-balance wrap-break-word">{t().room.stage.empty.followingIdle(following)}</p>
+    <p class="text-soft font-medium text-balance wrap-break-word"><BdiParts parts={t().room.stage.empty.followingIdle(following)} /></p>
     <p class="text-muted-foreground text-pretty">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}

@@ -3,12 +3,30 @@
 // domain vocabulary (instância, dono, membro, dispositivo, convite, sala, acesso,
 // presente, compartilhamento, ao vivo, assistir, palco, uso, orçamento de uso).
 
-import { fill } from "./parts.ts";
+import { fill, plain } from "./parts.ts";
 import type { Messages, Part } from "./types.ts";
 
-function andList(names: readonly string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
+function joinWords(words: readonly string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} e ${words.at(-1)}`;
+}
+
+function andList(names: readonly string[]): Part[] {
+  const parts: Part[] = [];
+  names.forEach((name, i) => {
+    if (i > 0) parts.push({ text: i === names.length - 1 ? " e " : ", ", strong: false });
+    parts.push({ text: name, strong: true });
+  });
+  return parts;
+}
+
+function joinParts(items: readonly (readonly Part[])[]): Part[] {
+  const parts: Part[] = [];
+  items.forEach((item, i) => {
+    if (i > 0) parts.push({ text: i === items.length - 1 ? " e " : ", ", strong: false });
+    parts.push(...item);
+  });
+  return parts;
 }
 
 function span(left: number): { text: string; plural: boolean } {
@@ -65,7 +83,7 @@ export const ptBR: Messages = {
   invite: {
     title: "Convite",
     heading: "Seu convite para o graeae",
-    joinAs: (name) => `Entrar como ${name}`,
+    joinAs: (name) => fill("Entrar como {name}", { name }),
     remember: "O graeae vai reconhecer você neste navegador.",
   },
   setup: {
@@ -203,7 +221,7 @@ export const ptBR: Messages = {
         budgetUsedUpMember:
           "Ninguém consegue assistir até o mês virar ou o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
         raiseInUsage: "Aumentar em Uso",
-        followingIdle: (name) => `${name} não está compartilhando nada agora.`,
+        followingIdle: (name) => fill("{name} não está compartilhando nada agora.", { name }),
         followingHint: "O que essa pessoa compartilhar aparece aqui.",
         notWatching: "Você ainda não está assistindo a nada.",
         onlyYouSharing: "Só você está compartilhando.",
@@ -282,23 +300,23 @@ export const ptBR: Messages = {
       hereNow: "Aqui agora",
       noDevice: "Sem dispositivo",
       ownerTag: "dono",
-      stillStopping: (name) => `Ainda tentando encerrar o que ${name} estava compartilhando e assistindo.`,
-      removedNote: (name) => `Você removeu ${name} do graeae. Os dispositivos dessa pessoa foram esquecidos.`,
+      stillStopping: (name) => fill("Ainda tentando encerrar o que {name} estava compartilhando e assistindo.", { name }),
+      removedNote: (name) => fill("Você removeu {name} do graeae. Os dispositivos dessa pessoa foram esquecidos.", { name }),
       nobodyElse: "Ninguém mais ainda. Quem você convidar aparece aqui assim que clicar em Entrar.",
       onlyYouSoFar: "Só você por enquanto",
       summary: (total, hereNow) => `${total} membros, ${hereNow} aqui agora`,
       pickHint: "Escolha alguém para mudar as salas, ver os dispositivos, deixar entrar de novo ou remover.",
       ownerSubtitle: "O dono, com acesso a todas as salas",
       notInAnyRoom: "Não está em nenhuma sala agora",
-      presentIn: (rooms) => `Presente em ${rooms}`,
+      presentIn: (rooms) => fill("Presente em {rooms}", { rooms }),
       hereTag: "aqui",
       devicesHeading: "Dispositivos",
       noDeviceLeft: "Não sobrou nenhum dispositivo. “Deixar entrar de novo” cria um novo convite.",
       forgetOwnWarning: "Este navegador vai perder o acesso.",
       letBackIn: "Deixar entrar de novo",
       removeFromGraeae: "Remover do graeae",
-      letBackInCopied: (name) => `O link de ${name} está na sua área de transferência`,
-      letBackInReady: (name) => `O link de ${name} está pronto`,
+      letBackInCopied: (name) => fill("O link de {name} está na sua área de transferência", { name }),
+      letBackInReady: (name) => fill("O link de {name} está pronto", { name }),
       letBackInHint: (expires) =>
         `Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, mas ela mantém o nome e o acesso às salas. Ele funciona uma vez e expira ${expires}.`,
       inviteLinkLabel: "Link do convite",
@@ -314,9 +332,15 @@ export const ptBR: Messages = {
       createAndCopy: "Criar e copiar link",
       createFailed: "Não foi possível criar o convite. Confira o nome e as salas e tente de novo.",
       copiedStatus: (name, expires) =>
-        `O link de ${name} está na sua área de transferência. Envie para essa pessoa. Ele funciona uma vez e expira ${expires}.`,
+        fill("O link de {name} está na sua área de transferência. Envie para essa pessoa. Ele funciona uma vez e expira {expires}.", {
+          name,
+          expires: plain(expires),
+        }),
       readyStatus: (name, expires) =>
-        `O link de ${name} está pronto. Copie e envie para essa pessoa. Ele funciona uma vez e expira ${expires}.`,
+        fill("O link de {name} está pronto. Copie e envie para essa pessoa. Ele funciona uma vez e expira {expires}.", {
+          name,
+          expires: plain(expires),
+        }),
       unusedStatus: (expires) => `Ninguém usou este convite ainda. Ele funciona uma vez e expira ${expires}.`,
     },
     rooms: {
@@ -441,18 +465,18 @@ export const ptBR: Messages = {
   },
   removal: {
     fallbackRoom: "uma sala",
-    action: (name) => `Remover ${name}`,
-    fromRoomTitle: (name, room) => `Remover ${name} de ${room}?`,
+    action: (name) => fill("Remover {name}", { name }),
+    fromRoomTitle: (name, room) => fill("Remover {name} de {room}?", { name, room }),
     inRoomNow: (name, room) =>
-      `${name} está em ${room} agora. Em cerca de 2\u00A0segundos, a página lá vai dizer “Nada por aqui”.`,
-    notInRoomNow: (name, room) => `${name} não está em ${room} agora.`,
-    keepsRooms: (rooms) => `Continua com acesso a ${rooms}.`,
-    onlyRoom: (room) => `${room} é a única sala dessa pessoa. Ela continua como membro sem nenhuma sala até você marcar uma.`,
-    fromInstanceTitle: (name) => `Remover ${name} do graeae?`,
+      fill("{name} está em {room} agora. Em cerca de 2\u00A0segundos, a página lá vai dizer “Nada por aqui”.", { name, room }),
+    notInRoomNow: (name, room) => fill("{name} não está em {room} agora.", { name, room }),
+    keepsRooms: (rooms) => fill("Continua com acesso a {rooms}.", { rooms }),
+    onlyRoom: (room) => fill("{room} é a única sala dessa pessoa. Ela continua como membro sem nenhuma sala até você marcar uma.", { room }),
+    fromInstanceTitle: (name) => fill("Remover {name} do graeae?", { name }),
     inRoomsNow: (name, rooms) =>
-      `${name} está em ${rooms} agora. Em cerca de 2\u00A0segundos, todas as páginas dessa pessoa vão dizer “Nada por aqui”.`,
-    notInAnyRoom: (name) => `${name} não está em nenhuma sala agora.`,
-    losesRooms: (rooms) => `Perde acesso a ${rooms}.`,
+      fill("{name} está em {rooms} agora. Em cerca de 2\u00A0segundos, todas as páginas dessa pessoa vão dizer “Nada por aqui”.", { name, rooms }),
+    notInAnyRoom: (name) => fill("{name} não está em nenhuma sala agora.", { name }),
+    losesRooms: (rooms) => fill("Perde acesso a {rooms}.", { rooms }),
     noRoomToLose: "Não tem nenhuma sala para perder.",
     devicesForgotten: (count) => {
       const forgotten =
@@ -468,14 +492,17 @@ export const ptBR: Messages = {
       const total = groups.reduce((count, group) => count + group.kinds.length, 0);
       const phraseWithArticle = (kinds: readonly ("screen" | "webcam")[]) =>
         kinds.length > 1
-          ? `os compartilhamentos de ${andList(kinds.map(shareWord))}`
+          ? `os compartilhamentos de ${joinWords(kinds.map(shareWord))}`
           : `o compartilhamento de ${shareWord(kinds[0]!)}`;
       const items = inOneRoom
-        ? [`${phraseWithArticle(groups[0]!.kinds)} lá`]
-        : groups.map((group) => `${phraseWithArticle(group.kinds)} em ${group.roomName}`);
-      const subject = andList(items);
-      const sentenceStart = subject.charAt(0).toUpperCase() + subject.slice(1);
-      return `${sentenceStart} ${total > 1 ? "serão encerrados" : "será encerrado"} para quem estiver assistindo.`;
+        ? [plain(`${phraseWithArticle(groups[0]!.kinds)} lá`)]
+        : groups.map((group) => fill(`${phraseWithArticle(group.kinds)} em {room}`, { room: group.roomName }));
+      const joined = joinParts(items);
+      const first = joined[0];
+      if (first) joined[0] = { ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) };
+      return fill(`{subject} ${total > 1 ? "serão encerrados" : "será encerrado"} para quem estiver assistindo.`, {
+        subject: joined,
+      });
     },
   },
 };
