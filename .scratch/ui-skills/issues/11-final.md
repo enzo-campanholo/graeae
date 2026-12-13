@@ -42,3 +42,81 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 - Rapid Tab through a row of controls with tooltips stacks the outgoing tooltips for a moment, each fading out while the next fades in (Sol, phase 09 round 3). Decide whether a tooltip leaving for another should go at once.
 - The "Reconnecting…" pill arriving while a focused control sits in a scrolled grid: `scroll-padding-top` keeps a control the keyboard reaches next clear of it, but one already focused, scrolled up to the grid's top by hand, can sit under the pill until it moves (Sol, phase 09 round 3). Reserving the pill's row was not taken, since it would shift the stage at every reconnect.
 - At exactly 640 wide in Portuguese, the owner page's extra end gutter narrows the stacked inspector so "Deixar entrar de novo" (no wrap) leaves 16px of the card's padding instead of 20, and with a 15px classic Windows scrollbar it would run about 1px past it between 640 and 654 (Neon, phase 09 round 3; `review-neon/pt-owner-people-640x768.png` in `.impeccable/review/p9-viewport/`). Let long inspector buttons wrap, or trim the content's start padding there.
+
+### Worker: handoff
+
+Both reports are in `.impeccable/review/p11-final/` (untracked):
+- `better-interface.md`, over the whole UI as it now is.
+- `interface-review.md`, over the effort's whole diff, `85cfe11` to here. Its per-file patches are in `diff/`.
+
+Both verdicts are Approve.
+
+The probe that found and checked these is `probe.config.ts` with `probe.spec.ts`, `tip*.spec.ts` and `pill.spec.ts` beside it. Its results are in `probe/`. It covered:
+- Overflow and clipping on every surface, at 320, 640, 683x384, 1366x768 and 1920x953, in English and Portuguese.
+- The keyboard walks.
+- Forced colours.
+- Tooltips, frame by frame.
+- The reconnect pill.
+
+What changed, by surface:
+- **Rail** (`Rail.svelte`, `Avatar.svelte`): a sharing member's avatar has a 1.5px foreground ring, held 2px off the circle in the colour behind it, and its initial turns foreground. Their tooltip and name add "sharing": "Bia · sharing" and "Follow Bia, sharing". In pt-BR the word is "compartilhando". This closes M54.
+- **Avatars everywhere, under forced colours**: the circle keeps a CanvasText outline, GrayText when away. A sharing member gets a second ring. The eye dot is drawn in Highlight with a Canvas cut-out. Watching already reaches the text ("watching" in the row's name).
+- **Tooltips** (`tooltip-content.svelte`, `app.css`):
+  - The enter and exit classes were keyed to `data-open` and `data-closed`, which bits-ui 2.21 never sets. So a focus-opened tooltip popped in, and a closing one stayed at full opacity for its exit. They are now keyed to `data-state`.
+  - A tooltip shut because another opened now goes at once (`visibility: hidden`, no animation or transition). A quick Tab shows one tooltip per frame. One closing alone still fades over 100ms.
+- **Invite** (`Invite.svelte`): a Join that gets no answer at all (the connection dropped) now shows "Couldn't reach graeae. Check your connection and try again." as an alert under a live Join. Only a refusal turns the page to "Nothing here".
+- **Owner page, People** (`People.svelte`): the inspector's Let back in and Remove wrap their labels (`h-auto min-h-control whitespace-normal`). At 640 in Portuguese, "Deixar entrar de novo" keeps the card's full 20px.
+- **Device rows** (People's inspector and You): the device rows wrap their name and "when" line rather than cut them with an ellipsis that nothing could reveal.
+- **Docs**: DESIGN.md and `.impeccable/design.json` cover the rail's ring and "sharing", tone-not-lines, the tooltip's exit, the Arrival Rule, the Person Row's forced colours, the invite's problem line and the inspector's wrapping. No direction changed, so there is no D17.
+- **Tests**:
+  - `invites.spec.ts` aborts the first Join, checks the alert and that Join stays live, then joins.
+  - `stage.spec.ts` checks "Follow Tom, sharing".
+
+Findings:
+- `better-interface`: 3 MEDIUM and 3 LOW. All are fixed.
+  - The MEDIUM ones are the tooltip classes and stacking, the invite with no answer, and the avatar and eye under forced colours.
+  - The LOW ones are M54, the inspector at 640 and the cut-off device rows.
+- `interface-review`: 1 introduced LOW, which is fixed: the inspector at 640, from phase 09's end gutter. The pre-existing findings are the same ones `better-interface` found, all fixed.
+- Nothing above nit is left unfixed.
+- The one nit left: the invite still treats a 5xx as refused, because `postJson` returns `null` for every non-ok status. Telling them apart means changing `api.ts` for every caller, which is outside a design pass.
+
+Carried items:
+- **05, loopback timing**: measured, not widened.
+  - I recorded the worst sound delay and the worst after-picture offset of each steered test (`loopback/records.jsonl`, through instrumentation now removed; a copy is in `loopback/loopback.spec.instrumented.ts`).
+  - Alone, 4 runs: the highest delay against the 400 cap was 392 to 397, and the after-picture offset was at most 7.0ms against 10.
+  - Beside the journeys, in a full `pnpm test`: 391 to 393 and at most 6.4ms. The pictures at 100 and 250 were always exactly 250 against 250.
+  - The gate's run passed too.
+  - Load made no difference I could see, and neither bound was crossed in 15 runs, so the margin and the project layout stay as they are. Phase 05's 404 and 10.9 and phase 08's 10.5 were not reproduced. If they come back, the next step is to make the "media client" project depend on the journeys in `playwright.config.ts`, not to widen the bounds.
+- **06, M54**: fixed (Rail).
+- **06, forced colours**: fixed (Avatar).
+- **06 and 07, Firefox and motion**: Not verified (below).
+- **08, invite**: fixed, with the 5xx nit above.
+- **09, the foot at 683x384**: phase 10's answer holds. `viewport.spec.ts:142` checks that notes scroll in the foot while the people keep their heading and three rows, and the probe found no overflow for the crowd at 683x384.
+- **09, rapid Tab**: fixed (Tooltips).
+- **09, reconnect pill**: not reproduced in Chromium, so nothing changed.
+  - `pill.spec.ts` scrolls a control to the top of the empty stage and of a scrolling grid, focuses it, and brings the pill.
+  - The padding the pill adds moves the control down 40px, so it ends at 60 to 64 against the pill's bottom at 52, with `scrollIntoView` stubbed or real.
+  - A `scrollIntoView` effect was tried and reverted as unneeded.
+  - Firefox and Safari scroll anchoring could differ: Not verified.
+- **09, Portuguese at 640**: fixed (People).
+
+Not verified (needs a real machine):
+- **Firefox**:
+  - whether `::-moz-range-progress` frames the filled part of the volume track;
+  - the range thumb's hover;
+  - `vector-effect: non-scaling-stroke`;
+  - scroll anchoring under the reconnect pill.
+- **Safari**: everything.
+- **Motion**: real playback at 60 and 144Hz.
+- **Windows "Animation effects"**: off, as reduced motion.
+- **Windows High Contrast**: only Chromium's forced-colours emulation was checked. This covers the new avatar ring and eye.
+- **Touch**: everything.
+- **Screen readers**: the output. Only the accessible names were checked.
+
+Gate:
+- `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, and Playwright 116 (journeys and the loopback).
+- `pnpm perf` passes 20 of 20 moves, with no flash.
+- `GRAEAE_CAPTURE=p11-final GRAEAE_CAPTURE_AGAINST=p10-variants-r3 pnpm capture` takes 272 shots.
+  - 51 differ from `p10-variants-r3`. The rail ones (`room--rail`, `room--sample-rail`, `room--sample-crowd-rail` and `-end`) show the new ring.
+  - The rest differ only in run-to-run data: dates, ports and room addresses in the owner pages, and video frames. They differ the same way between phase 10's own sets.
+  - Nothing looks worse in either theme or size.
