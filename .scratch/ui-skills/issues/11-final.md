@@ -21,3 +21,9 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 05
 
 - The media loopback's sound-timing checks (`test/loopback/loopback.spec.ts:129` caps a delay at 400ms, `:131` allows 10ms) overshoot slightly now and then while the loopback runs beside the browser journeys (404ms; 10.9ms). This was seen twice in phase 05 and passed on rerun. Find out whether it is load and set the margin from evidence, or run the loopback apart from the journeys. Don't just widen it blindly. (Phase 05 rounds 4 and 5.)
+
+### Carried from 06
+
+- M54: the rail gives no badge or tooltip word for a member who is sharing (`Rail.svelte:55-72`). Since 06 a live share button there rests with no fill, so live and on-offer already differ; a badge and "sharing" in the tooltip would finish it.
+- Under forced colours an avatar is its initial alone (the circle goes) and the eye dot vanishes (`Avatar.svelte:66-80`). The dot is the visible "watching" cue, so restore its shape in a system colour, and check its meaning also reaches the text. Not a phase 06 regression.
+- Firefox: `::-moz-range-progress` paints over the volume track, so the filled part has no `--edge` there while WebKit and Chromium frame it. Check with the other Firefox checks (its range thumb hover, `non-scaling-stroke`).

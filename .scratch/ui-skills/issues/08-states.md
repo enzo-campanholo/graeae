@@ -21,3 +21,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 04
 
 - Capture the bar's scroll-contained foot and the rail when they overflow, at both scroll ends, so the fade's states are on the contact sheet. (Sol, phase 04 round 1.)
+
+### Carried from 06
+
+- M52: forgetting another device (You, `You.svelte:256`; owner People, `People.svelte:432`) happens at once, with no confirm or undo. Reuse the existing inline confirmation. (Phase 06 worker; Sol and Opus agreed to carry.)
