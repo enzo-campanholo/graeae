@@ -78,6 +78,10 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   const other = devices.filter({ hasNotText: "This device" });
   const forget = other.getByRole("button", { name: /^Forget / });
   await expect(forget).toHaveAccessibleDescription(/^Last used/);
+  // Forget asks first, in the row, with Keep holding the focus.
+  await forget.click();
+  await expect(other.getByRole("button", { name: "Keep" })).toBeFocused();
+  await expect(forget).toHaveAccessibleDescription("Using it again takes a new invite.");
   await forget.click();
   await expect(devices).toHaveCount(1);
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();

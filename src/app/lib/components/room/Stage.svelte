@@ -12,6 +12,7 @@
   // about 3 seconds a small "Reconnecting…" sits at its top, over the pictures.
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { scrollEdges } from "$lib/scroll-edges.js";
   import Mark from "../Mark.svelte";
 
   let {
@@ -62,9 +63,10 @@
       {/if}
     </div>
     {#if count === 0}
-      <!-- Scrolls on a stage too short for it (the room at 200% zoom), starting from its top
-           rather than cut at both ends; the padding keeps a focus outline at its edge whole. -->
-      <div class="grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1">{@render empty?.()}</div>
+      <!-- Scrolls on a stage too short for it (many live shares to choose from, or the room at
+           200% zoom), starting from its top rather than cut at both ends, under a fade at each
+           edge with more beyond it; the padding keeps a focus outline at its edge whole. -->
+      <div class="scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1" {@attach scrollEdges}>{@render empty?.()}</div>
     {:else if focused}
       <div class="flex h-full flex-col gap-3">
         <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>

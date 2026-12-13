@@ -277,7 +277,7 @@
 {:else if known.state === "loaded"}
   <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
+    <section class="grid grid-cols-1 gap-1" aria-label={t().owner.rooms.everyRoom}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.rooms.everyRoom}</span>
         <span class="text-dim tabular-nums">{rooms.length}</span>
@@ -293,7 +293,7 @@
       >
         <Plus />{t().owner.rooms.newRoom}
       </button>
-      <ul class="-mx-3 grid gap-0.5">
+      <ul class="-mx-3 grid grid-cols-1 gap-0.5">
         {#each rooms as room (room.address)}
           {@const on = room.address === chosen?.address}
           {@const count = here(room).length}
@@ -326,7 +326,7 @@
 
     <Inspector label={chosen ? chosen.name : t().owner.rooms.newRoom}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.rooms.newRoom} novalidate>
+        <form class="grid grid-cols-1 gap-5" onsubmit={create} aria-label={t().owner.rooms.newRoom} novalidate>
           <h2 class="text-base font-medium">{t().owner.rooms.newRoom}</h2>
           <div class="grid gap-1.5">
             <label class="grid gap-1.5">
@@ -414,11 +414,11 @@
           </header>
         {/if}
 
-        <fieldset class="grid gap-1.5">
+        <fieldset class="grid grid-cols-1 gap-1.5">
           <legend class="text-muted-foreground mb-1.5 text-xs">
             {t().owner.rooms.access}{#if present.length > 0}<span class="text-dim tabular-nums"> · {t().owner.people.hereNowCount(present.length)}</span>{/if}
           </legend>
-          <ul class="-mx-2 grid gap-0.5">
+          <ul class="-mx-2 grid grid-cols-1 gap-0.5">
             {#each everyone as entry (entry.id)}
               {@const has = entry.owner || entry.rooms.includes(room.address)}
               <li>

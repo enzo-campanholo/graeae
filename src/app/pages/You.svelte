@@ -78,27 +78,27 @@
     savedTimer = setTimeout(() => (saved = false), 1500);
   }
 
-  // Devices. Forgetting another device is done at the press, since adding it back is
-  // one invite away. Forgetting this one asks first: coming back on it takes an invite.
-  let confirmingThis = $state(false);
+  // Devices. Forget asks first, in the device's row (`confirming`, its id): using it
+  // again takes an invite, and this one loses graeae at once.
+  let confirming = $state<string | null>(null);
   let forgetting = $state<string | null>(null);
-  // The focus follows the swap: Keep holds it once this device asks, and Forget gets it
-  // back when Keep is pressed; a device forgotten hands it to the next one's Forget.
+  // The focus follows the swap: Keep holds it once a device asks, and that device's Forget
+  // gets it back when Keep is pressed; a device forgotten hands it to the next one's Forget.
   let keepButton = $state<HTMLElement | null>(null);
-  let forgetThis = $state<HTMLElement | null>(null);
   let devicesList = $state<HTMLElement | null>(null);
   let addButton = $state<HTMLElement | null>(null);
 
   async function keep() {
-    confirmingThis = false;
+    const id = confirming;
+    confirming = null;
     await tick();
-    forgetThis?.focus();
+    devicesList?.querySelector<HTMLElement>(`[data-device="${CSS.escape(id ?? "")}"] [data-forget]`)?.focus();
   }
 
   async function forget(device: DeviceSummary) {
     if (!you || sample || forgetting) return;
-    if (device.current && !confirmingThis) {
-      confirmingThis = true;
+    if (confirming !== device.id) {
+      confirming = device.id;
       await tick();
       keepButton?.focus();
       return;
@@ -109,7 +109,7 @@
       () => null,
     );
     forgetting = null;
-    confirmingThis = false;
+    confirming = null;
     // This browser is a stranger here now: the whole tab, the page under "You" with it,
     // shows what any stranger sees, as the owner page does for the owner's own device.
     if (device.current && response?.ok) window.location.reload();
@@ -253,8 +253,9 @@
         {:else}
           {#each you.devices as device (device.id)}
             {@const label = deviceLabel(device.browser, device.os)}
-            {@const asking = device.current && confirmingThis}
+            {@const asking = confirming === device.id}
             <li
+              data-device={device.id}
               class={[
                 "flex min-h-item-row items-center gap-4 rounded-md py-1.5 ps-3 pe-2 transition-colors duration-150",
                 asking ? "bg-raised" : "hover:bg-raised",
@@ -264,7 +265,7 @@
                 <span class="truncate font-medium">{label}</span>
                 <span id="device-{device.id}-when" class={["text-muted-foreground text-xs tabular-nums", asking ? "text-pretty" : "truncate"]}>
                   {#if asking}
-                    {t().you.devices.confirmThis}
+                    {device.current ? t().you.devices.confirmThis : t().you.devices.confirmOther}
                   {:else if device.current}
                     {t().you.devices.thisDevice}
                   {:else}
@@ -279,18 +280,18 @@
                   size="sm"
                   data-forget
                   class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
+                  aria-label={device.current ? undefined : t().you.devices.forgetLabel(label)}
                   aria-describedby="device-{device.id}-when"
                   aria-disabled={forgetting === device.id ? "true" : undefined}
                   onclick={() => forget(device)}
                 >
-                  {t().you.devices.forgetThis}
+                  {device.current ? t().you.devices.forgetThis : t().common.forget}
                 </Button>
               {:else}
                 <!-- Named for its device, since two can share a label; the line under it says when it was last used. -->
                 <Button
                   variant="destructive"
                   size="sm"
-                  bind:ref={() => (device.current ? forgetThis : null), (element) => device.current && (forgetThis = element)}
                   data-forget
                   aria-label={t().you.devices.forgetLabel(label)}
                   aria-describedby="device-{device.id}-when"

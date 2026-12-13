@@ -16,6 +16,7 @@
   import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
+  import { scrollEdges } from "$lib/scroll-edges.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import Avatar from "../Avatar.svelte";
@@ -40,9 +41,9 @@
   <div class="grid h-header place-items-center">
     <IconButton id="bar-show" label={t().room.bar.show} key={keyShortcuts.on ? "[" : undefined} side="right" onclick={onexpand}><PanelLeftOpen /></IconButton>
   </div>
-  <!-- As in the bar, the people scroll under a 16px fade, which the padding lets the last one clear.
+  <!-- As in the bar, the people scroll under a 16px fade at each edge with more beyond it, which the padding lets the last one clear.
        The list takes the rail's whole width, so a focused member's outline is not cut by its scroll. -->
-  <ul class="people flex min-h-0 flex-1 flex-col items-center self-stretch gap-1 overflow-y-auto overscroll-contain pt-3 pb-4">
+  <ul class="scroll-fade flex min-h-0 flex-1 flex-col items-center self-stretch gap-1 overflow-y-auto overscroll-contain pt-3 pb-4" {@attach scrollEdges}>
     {#each people as person (person.id)}
       <li>
         <Tooltip.Root>
@@ -79,9 +80,3 @@
   </ul>
   {@render foot?.()}
 </aside>
-
-<style>
-  .people {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-  }
-</style>

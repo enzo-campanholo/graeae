@@ -21,6 +21,7 @@
     side = "bottom",
     pressed,
     disabled = false,
+    quiet = false,
     id,
     describedby,
     ref = $bindable(null),
@@ -37,6 +38,8 @@
     side?: "top" | "right" | "bottom" | "left";
     pressed?: boolean;
     disabled?: boolean;
+    /** Holds its tooltip shut, as while a panel it opened sits where the tooltip would show. */
+    quiet?: boolean;
     id?: string;
     /** The id of what describes the button beyond its name. */
     describedby?: string;
@@ -46,9 +49,13 @@
   } = $props();
 
   const name = $derived(typeof label === "string" ? label : textOf(label));
+  let tip = $state(false);
+  $effect(() => {
+    if (quiet) tip = false;
+  });
 </script>
 
-<Tooltip.Root>
+<Tooltip.Root bind:open={tip} disabled={quiet}>
   <Tooltip.Trigger {id}>
     {#snippet child({ props })}
       <Button

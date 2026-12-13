@@ -124,6 +124,7 @@ export const ptBR: Messages = {
       thisDevice: "Este dispositivo",
       lastUsed: (ago) => `Último uso ${ago}`,
       confirmThis: "Voltar neste navegador exige um novo convite.",
+      confirmOther: "Usá-lo de novo exige um novo convite.",
       forgetThis: "Esquecer este dispositivo",
       forgetLabel: (device) => `Esquecer ${device}`,
       add: "Adicionar dispositivo",

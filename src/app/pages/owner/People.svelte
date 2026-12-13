@@ -164,26 +164,27 @@
     ask = null;
   }
 
-  // Devices. The owner's own device asks first, since this page becomes "nothing here".
-  // The focus follows the swap: Keep holds it once the device asks, and Forget gets it back
-  // when Keep is pressed; a device forgotten hands it to the next one's Forget.
-  let confirmingThis = $state(false);
+  // Devices. Forget asks first, in the device's row (`confirming`, its id): using it again
+  // takes an invite, and on the owner's own device this page becomes "nothing here".
+  // The focus follows the swap: Keep holds it once a device asks, and that device's Forget
+  // gets it back when Keep is pressed; a device forgotten hands it to the next one's Forget.
+  let confirming = $state<string | null>(null);
   let forgetting = $state<string | null>(null);
   let keepButton = $state<HTMLElement | null>(null);
-  let forgetThis = $state<HTMLElement | null>(null);
   let devicesList = $state<HTMLElement | null>(null);
   let letBackInButton = $state<HTMLElement | null>(null);
 
   async function keep() {
-    confirmingThis = false;
+    const id = confirming;
+    confirming = null;
     await settled();
-    forgetThis?.focus();
+    devicesList?.querySelector<HTMLElement>(`[data-device="${CSS.escape(id ?? "")}"] [data-forget]`)?.focus();
   }
 
   async function forget(entry: MemberEntry, device: MemberDevice) {
     if (forgetting) return;
-    if (device.current && !confirmingThis) {
-      confirmingThis = true;
+    if (confirming !== device.id) {
+      confirming = device.id;
       await settled();
       keepButton?.focus();
       return;
@@ -193,7 +194,7 @@
     forgetting = device.id;
     const done = await send("DELETE", `/api/owner/people/${entry.id}/devices/${device.id}`);
     forgetting = null;
-    confirmingThis = false;
+    confirming = null;
     // This browser is a stranger here now: show what any stranger sees.
     if (device.current && done !== null) window.location.reload();
     else if (done !== null) {
@@ -260,7 +261,7 @@
   function pick(entry: MemberEntry) {
     picked = entry.id;
     removedName = null;
-    confirmingThis = false;
+    confirming = null;
     inviteFailed = false;
   }
 
@@ -281,12 +282,12 @@
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
   <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
+    <section class="grid grid-cols-1 gap-1" aria-label={t().owner.people.membersLabel}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.people.membersLabel}</span>
         <span class="text-dim tabular-nums">{people.length}</span>
       </h2>
-      <ul class="-mx-3 grid gap-0.5">
+      <ul class="-mx-3 grid grid-cols-1 gap-0.5">
         {#each people as entry (entry.id)}
           {@const chosen = entry.id === picked}
           {@const away = entry.present.length === 0}
@@ -353,9 +354,9 @@
           </span>
         </header>
 
-        <fieldset class="grid gap-1.5">
+        <fieldset class="grid grid-cols-1 gap-1.5">
           <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
-          <ul class="-mx-2 grid gap-0.5">
+          <ul class="-mx-2 grid grid-cols-1 gap-0.5">
             {#each rooms as room (room.address)}
               {@const has = entry.owner || entry.rooms.includes(room.address)}
               <li>
@@ -377,16 +378,17 @@
           </ul>
         </fieldset>
 
-        <section class="grid gap-1.5" aria-label={t().owner.people.devicesHeading}>
+        <section class="grid grid-cols-1 gap-1.5" aria-label={t().owner.people.devicesHeading}>
           <h3 class="text-muted-foreground text-xs font-normal">{t().owner.people.devicesHeading}</h3>
           {#if entry.devices.length === 0}
             <p class="text-dim text-pretty">{t().owner.people.noDeviceLeft}</p>
           {:else}
-            <ul bind:this={devicesList} class="-mx-2 grid gap-0.5">
+            <ul bind:this={devicesList} class="-mx-2 grid grid-cols-1 gap-0.5">
               {#each entry.devices as device (device.id)}
                 {@const label = deviceLabel(device.browser, device.os)}
-                {@const asking = device.current && confirmingThis}
+                {@const asking = confirming === device.id}
                 <li
+                  data-device={device.id}
                   class={[
                     "flex min-h-item-row items-center gap-3 rounded-md py-1.5 ps-2 pe-1 transition-colors duration-150",
                     // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
@@ -397,7 +399,7 @@
                     <span class="truncate font-medium">{label}</span>
                     <span id="member-device-{device.id}-when" class={["text-muted-foreground text-xs tabular-nums", asking ? "text-pretty" : "truncate"]}>
                       {#if asking}
-                        {t().owner.people.forgetOwnWarning}
+                        {device.current ? t().owner.people.forgetOwnWarning : t().you.devices.confirmOther}
                       {:else if device.current}
                         {t().you.devices.thisDevice}
                       {:else}
@@ -413,7 +415,7 @@
                       data-forget
                       class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
                       aria-disabled={forgetting === device.id ? "true" : undefined}
-                      aria-label={t().you.devices.forgetThis}
+                      aria-label={device.current ? t().you.devices.forgetThis : t().you.devices.forgetLabel(label)}
                       aria-describedby="member-device-{device.id}-when"
                       onclick={() => forget(entry, device)}
                     >
@@ -426,7 +428,6 @@
                     <Button
                       variant="destructive"
                       size="sm"
-                      bind:ref={() => (device.current ? forgetThis : null), (element) => device.current && (forgetThis = element)}
                       data-forget
                       class="hover:bg-stop/8 active:bg-stop/15"
                       aria-label={t().you.devices.forgetLabel(label)}

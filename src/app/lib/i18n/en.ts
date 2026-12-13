@@ -113,6 +113,7 @@ export const en: Messages = {
       thisDevice: "This device",
       lastUsed: (ago) => `Last used ${ago}`,
       confirmThis: "Coming back on this browser takes a new invite.",
+      confirmOther: "Using it again takes a new invite.",
       forgetThis: "Forget this device",
       forgetLabel: (device) => `Forget ${device}`,
       add: "Add a device",

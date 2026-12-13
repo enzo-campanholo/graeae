@@ -2,9 +2,10 @@
   // The room's bar: header, the list of people, and the foot with your own shares and
   // the share buttons. Its width (`--bar` in app.css) holds the two share buttons side by
   // side and still leaves a single 16:9 share on a maximised 1080p window limited by height.
-  import { untrack, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { scrollEdges } from "$lib/scroll-edges.js";
 
   let {
     header,
@@ -20,9 +21,6 @@
     actions?: Snippet;
   } = $props();
 
-  /** Whether the foot has more above or below what shows, each edge fading only then. */
-  let more = $state({ above: false, below: false });
-
   // The foot and the people share what the header and the share buttons leave. The people
   // keep their heading and three rows (their `min-height`); if your shares at full width
   // would leave them fewer than five rows (or fewer than they have), the foot is marked
@@ -34,11 +32,6 @@
     const people = scroller.previousElementSibling as HTMLElement;
     const aside = scroller.parentElement as HTMLElement;
 
-    const edges = () => {
-      const above = scroller.scrollTop > 0;
-      const below = scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1;
-      if (above !== more.above || below !== more.below) more = { above, below };
-    };
     const size = () => {
       const first = inner.firstElementChild as HTMLElement | null;
       if (!first) {
@@ -75,11 +68,7 @@
       if (scroller.style.minHeight !== `${foot}px`) scroller.style.minHeight = `${foot}px`;
     };
 
-    // Untracked, so that reading `more` does not tie the attachment to it.
-    untrack(() => {
-      size();
-      edges();
-    });
+    size();
     // Anything that moves the space (the window, a two-line name, a notice by the buttons)
     // or what the foot holds (a share, a note) resizes one of these. Sizing waits for the
     // next frame: done inside the observer, it would resize what is being observed.
@@ -88,24 +77,18 @@
       frame ||= requestAnimationFrame(() => {
         frame = 0;
         size();
-        edges();
       });
     };
-    const observer = new ResizeObserver(() => {
-      edges();
-      later();
-    });
+    const observer = new ResizeObserver(later);
     for (const element of [aside, people, scroller, inner, scroller.nextElementSibling]) if (element) observer.observe(element);
     // Someone arriving or leaving adds or takes a row inside the people, whose own box
     // keeps its size, so no resize says so.
     const rows = new MutationObserver(later);
     rows.observe(people, { childList: true, subtree: true });
-    scroller.addEventListener("scroll", edges, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       rows.disconnect();
-      scroller.removeEventListener("scroll", edges);
       people.style.removeProperty("--people-min");
     };
   };
@@ -113,16 +96,17 @@
 
 <aside class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
-  <!-- When your own shares fill the foot, the people scroll under a soft fade, so a cut row
-       reads as "more below" rather than as a sliver; the padding lets the last row scroll clear,
-       and the people reach into the bar's side padding as the foot does, so a row's focus ring is whole. -->
-  <div class="people -mx-2 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-4">
+  <!-- When there are more people than fit, they scroll under a soft fade at each edge with
+       more beyond it, so a cut row reads as "more" rather than as a sliver; the padding lets
+       the last row scroll clear, and the people reach into the bar's side padding as the foot
+       does, so a row's focus ring is whole. -->
+  <div class="people scroll-fade -mx-2 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-4" {@attach scrollEdges}>
     {@render children?.()}
   </div>
   {#if foot}
     <!-- The foot reaches into the bar's side padding, so Stop's focus ring is not cut by
-         its scroll edge. -->
-    <div class={["foot -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2", more.above && "above", more.below && "below"]} {@attach fit}>
+         its scroll edge; it fades only at an edge it can scroll past. -->
+    <div class="foot scroll-fade -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2" {@attach fit} {@attach scrollEdges}>
       <div class="grid grid-cols-1">{@render foot()}</div>
     </div>
   {/if}
@@ -132,25 +116,11 @@
 </aside>
 
 <style>
-  .people {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-  }
   /* While the foot holds a share of yours, the people keep at least their heading and three
      rows, even with fewer people, unless the bar is so short that the share needs the room
      (`--people-min`, set by `fit`). With no share the floor is gone, so on a short window
      the people scroll and what is asked by the share buttons stays in view. */
   aside:has(> .foot > .grid > :global(*)) > .people {
     min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
-  }
-
-  /* The foot fades only at an edge it can scroll past. */
-  .foot.above {
-    mask-image: linear-gradient(to bottom, transparent, #000 16px);
-  }
-  .foot.below {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
-  }
-  .foot.above.below {
-    mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
 </style>

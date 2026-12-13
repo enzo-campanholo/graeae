@@ -179,10 +179,14 @@
     </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
-    <!-- The name gives way last: in the strip's narrow caption the kind truncates first, and a
-         name cut there is whole in its title (the picture's button names it in full). -->
-    <span class="text-soft max-w-full shrink-0 truncate font-medium" title={place === "strip" ? name : undefined}><bdi>{name}</bdi></span>
-    <span class="text-dim truncate text-xs">{t().room.shareKind(kind)}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.videoOnlyTag}{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.mutedTag}{/if}</span>
+    <!-- On a caption too narrow for all of it, "video only" or "muted" gives way first, then
+         the name, whole in its title (and named in full by the tile's controls); the kind
+         stays, so two shares of one member with a long name still tell apart. -->
+    <span class="text-soft min-w-0 truncate font-medium" title={name}><bdi>{name}</bdi></span>
+    <span class="text-dim shrink-0 text-xs">{t().room.shareKind(kind)}</span>
+    {#if videoOnly || audio?.muted}
+      <span class="text-dim -ms-1.5 min-w-0 shrink-[100] truncate text-xs"><span aria-hidden="true">&nbsp;·</span> {videoOnly ? t().room.stage.tile.videoOnlyTag : t().room.stage.tile.mutedTag}</span>
+    {/if}
     {#if lower}
       <span class="arrive-fade bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"
         ><span class="sr-only">{t().room.stage.tile.receivedAtSr}&nbsp;</span>720p</span

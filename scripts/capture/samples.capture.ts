@@ -12,6 +12,18 @@ async function open(page: Page, path: string, variant = "") {
   await page.waitForLoadState("networkidle");
 }
 
+/** Scrolls each of `selectors` to its `end`, then waits two frames for its edge fades to follow. */
+function scrolled(end: "top" | "bottom", ...selectors: string[]) {
+  return async (page: Page) => {
+    for (const selector of selectors) {
+      await page.locator(selector).evaluate((element, end) => {
+        element.scrollTop = end === "top" ? 0 : element.scrollHeight;
+      }, end);
+    }
+    await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  };
+}
+
 test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "busy");
   const stage = stageOf(page);
@@ -54,6 +66,19 @@ test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "sharing");
   await expect(page.locator("aside figure")).toHaveCount(2);
   await shoot(page, "room--sample-sharing");
+
+  // A full evening: 20 here, 12 away, your two shares live. The bar's list, its foot and the
+  // rail have more than they show, and fade only at an end with more beyond it: each is shot
+  // scrolled to its top and to its bottom.
+  await open(page, "/r/den", "crowd");
+  await expect(stageOf(page).getByRole("figure")).toHaveCount(6);
+  await shoot(page, "room--sample-crowd", { redo: scrolled("top", "aside .people", "aside .foot") });
+  await shoot(page, "room--sample-crowd-end", { redo: scrolled("bottom", "aside .people", "aside .foot") });
+  await page.getByRole("button", { name: "Hide the bar" }).click();
+  await page.mouse.move(0, 0);
+  await shoot(page, "room--sample-crowd-rail", { redo: scrolled("top", "aside ul.scroll-fade") });
+  await shoot(page, "room--sample-crowd-rail-end", { redo: scrolled("bottom", "aside ul.scroll-fade") });
+  await page.getByRole("button", { name: "Show the bar" }).click();
 
   // The rail: the bar folded.
   await open(page, "/r/den");

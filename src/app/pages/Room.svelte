@@ -440,6 +440,8 @@
     !!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up" && others.length === 0,
   );
   const askOnStage = $derived(pressedOn === "stage" && stageOffers);
+  // A panel open in the bar or beside the rail, over the share buttons.
+  const askInBar = $derived(!askOnStage && ((notice && !!client) || offer !== null));
 </script>
 
 {#if !refused}<PageTitle title={name ? t().common.pageTitle(name) : "graeae"} />{/if}
@@ -485,7 +487,7 @@
       >
         {#snippet foot()}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
-          <ShareButtons compact {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
+          <ShareButtons compact {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
           <div class="mt-3"><YouMenu name={me} {owner} side="right" large /></div>
         {/snippet}
       </Rail>
@@ -584,7 +586,7 @@
           <div class="empty:sr-only" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={dismissHandedOver}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
           <Problem live="status" class="px-0.5 pb-2 empty:sr-only" text={client?.failed && t().room.ownShare.failed(client.failed)} />
           {#if !askOnStage}{@render askFirst("foot")}{/if}
-          <ShareButtons {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
+          <ShareButtons {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}
       </Bar>
     {/if}

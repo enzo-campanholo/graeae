@@ -259,6 +259,21 @@ and word, one eye colour that means watching.
   meters. Captures disable animations, so `p7-motion` against `p6-ui-r4` shows only that nothing
   else moved; each motion, plain and reduced, is in the phase's frame strips
   (`.impeccable/review/p7-motion/*.png`, listed in its `notes.md`, untracked).
+- D14 (08): a panel that takes the focus as it opens (the owner page's confirms, the screen
+  notice and the hand-over offer) is there at once when a key opened it, and only the dim
+  fades; under a pointer it arrives as before. Amends DESIGN.md's Arrival Rule.
+  **Made in 08** (carried from 07, Sol's suggestion). Why: the first focus ring faded in with
+  the panel (past 60% within about 30ms), so for the one user who needs it, it began faint.
+  Which press opened it is read from the latest `keydown` or `pointerdown` (`lib/last-press.ts`).
+  Captures disable animations, so they show no difference.
+- M52 (08, within DESIGN's intent, recorded here as it changes a described behaviour): Forget on
+  any device, not only this one, asks first in its row (Keep, and Forget in the stop tint, over
+  "Using it again takes a new invite."), on You and in the owner's People inspector.
+- 08, also within DESIGN's intent: the bar's people, its foot, the rail and the empty stage fade
+  only at an edge with more beyond it (the people faded at the bottom always and never at the
+  top); a stage tile's caption keeps its kind and truncates the name instead; under forced
+  colours a starting empty-stage card turns GrayText. DESIGN.md says each. Compare
+  `room--sample-crowd*` (new) and `room--*` in `p8-states` against `p7-motion-r2`.
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

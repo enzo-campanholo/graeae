@@ -77,6 +77,8 @@ export interface Messages {
       thisDevice: string;
       lastUsed: (ago: string) => string;
       confirmThis: string;
+      /** Under another device, while its Forget asks. */
+      confirmOther: string;
       forgetThis: string;
       /** The name of the Forget button beside a device. */
       forgetLabel: (device: string) => string;

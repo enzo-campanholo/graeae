@@ -14,6 +14,7 @@
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { pressedByKey } from "$lib/last-press.js";
 
   let {
     id,
@@ -37,6 +38,7 @@
   } = $props();
 
   let go = $state<HTMLButtonElement | null>(null);
+  const byKey = pressedByKey();
 
   $effect(() => go?.focus());
 
@@ -69,8 +71,9 @@
   class={[
     "bg-raised grid gap-3 rounded-lg p-3 text-start forced-colors:border",
     // It arrives moving away from the button that opened it: up from the foot and beside the
-    // rail, down under the stage's share buttons.
-    place === "stage" ? "arrive-down" : "arrive-up",
+    // rail, down under the stage's share buttons. Opened by a key, it is there at once, so the
+    // focus ring on its way on does not fade in with it.
+    !byKey && (place === "stage" ? "arrive-down" : "arrive-up"),
     place === "foot" && "mb-2",
     place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",
     // Under the stage's share buttons, without moving them.

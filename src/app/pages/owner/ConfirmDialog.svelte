@@ -2,12 +2,14 @@
   // The owner page's confirm: a modal with a title, what the action means, and Cancel
   // beside the action's own button, with no countdown and no undo. Cancel holds the focus
   // when it opens, so Enter alone never confirms. It comes in as the overlay's panel does
-  // (the dim fades, the panel grows from 98.5%) and goes at once.
+  // (the dim fades, the panel grows from 98.5%) and goes at once. Opened by a key, the panel is
+  // there at once and only the dim fades, so the focus ring on Cancel does not fade in with it.
   import type { Snippet } from "svelte";
   import { AlertDialog } from "bits-ui";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t, type Part } from "$lib/i18n/index.svelte.js";
+  import { pressedByKey } from "$lib/last-press.js";
 
   let {
     open = $bindable(false),
@@ -30,13 +32,18 @@
     /** What the action means, as the modal's description. */
     children: Snippet;
   } = $props();
+
+  // Read as it opens, from the press that opened it.
+  const byKey = $derived(open && pressedByKey());
 </script>
 
 <AlertDialog.Root bind:open>
   <AlertDialog.Portal>
     <AlertDialog.Overlay class="bg-letterbox/60 data-[state=open]:arrive-fade fixed inset-0 z-50" />
     <AlertDialog.Content
-      class="bg-raised data-[state=open]:arrive-grow fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none forced-colors:border"
+      class="bg-raised fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none forced-colors:border {byKey
+        ? ''
+        : 'data-[state=open]:arrive-grow'}"
     >
       <div class="grid min-w-0 grid-cols-1 gap-2">
         <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">

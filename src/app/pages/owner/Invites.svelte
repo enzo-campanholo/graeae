@@ -153,7 +153,7 @@
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
   <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
-    <section class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
+    <section class="grid grid-cols-1 gap-1" aria-label={t().owner.invites.pendingLabel}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
         <span>{t().owner.invites.notUsedYet}</span>
         <span class="text-dim tabular-nums">{invites.length}</span>
@@ -173,7 +173,7 @@
       {#if invites.length === 0}
         <p class="text-dim py-2 text-pretty">{t().owner.invites.empty}</p>
       {:else}
-        <ul class="-mx-3 grid gap-0.5">
+        <ul class="-mx-3 grid grid-cols-1 gap-0.5">
           {#each invites as invite (invite.code)}
             {@const on = invite.code === chosen?.code}
             <li>
@@ -209,7 +209,7 @@
 
     <Inspector label={chosen ? chosen.name : t().owner.invites.newInvite}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.invites.newInvite} novalidate>
+        <form class="grid grid-cols-1 gap-5" onsubmit={create} aria-label={t().owner.invites.newInvite} novalidate>
           <h2 class="text-base font-medium">{t().owner.invites.newInvite}</h2>
           <div class="grid gap-1.5">
             <label class="grid gap-1.5">
@@ -233,9 +233,9 @@
             {#if missing.name}<Problem id="invite-name-missing" text={t().owner.invites.nameMissing} />{/if}
           </div>
 
-          <fieldset class="grid gap-1.5">
+          <fieldset class="grid grid-cols-1 gap-1.5">
             <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
-            <ul bind:this={roomsList} class="-mx-2 grid gap-0.5">
+            <ul bind:this={roomsList} class="-mx-2 grid grid-cols-1 gap-0.5">
               {#each rooms as room (room.address)}
                 <li>
                   <label class="hover:bg-raised-2 flex h-row cursor-pointer items-center gap-2.5 rounded-md px-2 transition-colors duration-150">

@@ -142,4 +142,38 @@ function build(): Sample {
   };
 }
 
-export const sample: SampleModule["sample"] = variant === null ? null : build();
+// `?sample=crowd`: a full evening in the den, 20 here (four of them sharing, all watched) and
+// 12 away, with your screen and webcam live, so the bar's list, its foot and the rail each
+// have more than they show.
+const CROWD = ["Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo", "Iara", "João", "Kaká", "Lia", "Malu", "Nina", "Otto", "Pri", "Quim", "Rafa", "Sofi", "Tati"];
+const AWAY = ["Ana", "Beto", "Cris", "Dani", "Enzo", "Flávia", "Guto", "Helena", "Ivo", "Jana", "Léo", "Mel"];
+
+function crowd(base: Sample): Sample {
+  const sharing = CROWD.slice(0, 4);
+  return {
+    ...base,
+    room: {
+      ...base.room,
+      people: CROWD.map((name, i) => ({
+        id: name.toLowerCase(),
+        name,
+        followed: false,
+        screen: i < 4 ? { watched: true } : null,
+        webcam: i < 2 ? { watched: true } : null,
+      })),
+      away: AWAY,
+      mine: [
+        { kind: "screen", watchers: CROWD.slice(0, 14), scene: "game" },
+        { kind: "webcam", watchers: CROWD.slice(2, 9), scene: "webcam-2" },
+      ],
+      stage: [
+        ...sharing.map((name, i): SampleShare => ({ id: `${name}-screen`, name, kind: "screen", scene: i % 2 ? "race" : "game" })),
+        ...sharing.slice(0, 2).map((name, i): SampleShare => ({ id: `${name}-webcam`, name, kind: "webcam", scene: i % 2 ? "webcam-2" : "webcam" })),
+      ],
+      picked: "everything",
+    },
+  };
+}
+
+export const sample: SampleModule["sample"] =
+  variant === null ? null : variant === "crowd" ? crowd(build()) : build();

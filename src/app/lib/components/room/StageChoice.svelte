@@ -123,6 +123,16 @@
   .choice.starting > :global(*) {
     opacity: 0.4;
   }
+  /* Forced colours drop the dimmed fill, so there it goes GrayText whole, as an off button does (`dim-off`). */
+  @media (forced-colors: active) {
+    .choice.starting {
+      color: GrayText;
+      border-color: GrayText;
+    }
+    .choice.starting > :global(*) {
+      opacity: 1;
+    }
+  }
   .choice:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;

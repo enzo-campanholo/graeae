@@ -22,6 +22,7 @@
     screenStarting = false,
     webcamLive = false,
     webcamStarting = false,
+    asking = false,
     onscreen,
     onwebcam,
   }: {
@@ -32,6 +33,8 @@
     webcamLive?: boolean;
     /** Pressed, and not live yet. */
     webcamStarting?: boolean;
+    /** A panel this press opened asks first, over the buttons: their tooltips stay shut so as not to cover it. */
+    asking?: boolean;
     onscreen?: () => void;
     onwebcam?: () => void;
   } = $props();
@@ -42,6 +45,10 @@
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
   // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
   const keyed = $derived(labels.keyed && keyShortcuts.on);
+  let screenTip = $state(false);
+  $effect(() => {
+    if (asking) screenTip = false;
+  });
 
   // Live, a share button states what is live rather than offering an action: no fill, muted,
   // and not dimmed as an action that is off (or starting) is, so the button still on offer is
@@ -58,6 +65,7 @@
       variant={screenLive ? "ghost" : "default"}
       size="icon"
       side="right"
+      quiet={asking}
       disabled={screenLive || screenStarting}
       class={screenLive ? LIVE : undefined}
       onclick={onscreen}
@@ -70,6 +78,7 @@
       variant={webcamLive ? "ghost" : "secondary"}
       size="icon"
       side="right"
+      quiet={asking}
       disabled={webcamLive || webcamStarting}
       class={webcamLive ? LIVE : undefined}
       onclick={onwebcam}
@@ -82,7 +91,7 @@
   <div class="flex flex-wrap gap-1.5">
     <!-- Live, it rests as "Webcam live" does: a state, not a dimmed action. Its key is in
          its tooltip, as the rail's is, so its label sits as "Share webcam"'s does. -->
-    <Tooltip.Root>
+    <Tooltip.Root bind:open={screenTip} disabled={asking}>
       <Tooltip.Trigger id="share-screen">
         {#snippet child({ props })}
           <Button
