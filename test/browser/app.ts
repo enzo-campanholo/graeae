@@ -20,16 +20,17 @@ export const SECRETS = {
  */
 export const inBar = (page: Page) => page.getByRole("complementary", { name: "People" });
 
-/** How long the instance keeps a lost member's shares, waiting for them to come back (`GRACE_MS`), and a margin. */
+/** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 
 /**
  * Ends a journey on the instance every journey shares, so the next starts with no one
  * sharing. Each page first goes to a blank one, so its socket closes cleanly and its member
  * leaves at once, rather than being lost and kept sharing for `GRACE_MS`; then, asked as the
- * owner by whichever browser is theirs, the instance is polled until no one shares, which
- * answers at once when no one does; then the browsers close. A journey with no owner's
- * browser has no one to ask, and only closes.
+ * owner by whichever browser is theirs, the instance is polled until no one shares or is
+ * present, which answers at once when every socket closed cleanly; then the browsers close,
+ * even when the poll gives up. A journey with no owner's browser has no one to ask (nor one
+ * that has forgotten the owner's own device), and only closes.
  */
 export async function leave(opened: BrowserContext[]): Promise<void> {
   const contexts = opened.splice(0);
@@ -37,14 +38,17 @@ export async function leave(opened: BrowserContext[]): Promise<void> {
   await Promise.all(pages.map((page) => page.goto("about:blank").catch(() => undefined)));
   await Promise.all(pages.map((page) => page.close()));
   const owner = await ownerOf(contexts);
-  if (owner) {
-    // The wait is the instance's, not the journey's: it gets time of its own.
-    test.info().setTimeout(test.info().timeout + LEFT_WITHIN_MS + 5_000);
-    await expect
-      .poll(() => stillSharing(owner), { timeout: LEFT_WITHIN_MS, intervals: [50, 100, 250, 500] })
-      .toEqual([]);
+  try {
+    if (owner) {
+      // The wait is the instance's, not the journey's: it gets time of its own.
+      test.info().setTimeout(test.info().timeout + LEFT_WITHIN_MS + 5_000);
+      await expect
+        .poll(() => stillThere(owner), { timeout: LEFT_WITHIN_MS, intervals: [50, 100, 250, 500] })
+        .toEqual([]);
+    }
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
   }
-  await Promise.all(contexts.map((context) => context.close()));
 }
 
 /** The browser of the journey's that the instance takes for the owner's, if there is one. */
@@ -56,10 +60,17 @@ async function ownerOf(contexts: BrowserContext[]): Promise<BrowserContext | und
   return undefined;
 }
 
-/** Each share still live on the instance, as "Name kind in room". */
-async function stillSharing(owner: BrowserContext): Promise<string[]> {
+/**
+ * Each share still live on the instance, as "Name kind in room", and each member still
+ * present, as "Name present in room": every page of the journey has left, so a member still
+ * there is a lost tab in its grace period, whose leaving would be announced in the next journey.
+ */
+async function stillThere(owner: BrowserContext): Promise<string[]> {
   const answer = await owner.request.get("/api/owner/people");
   if (!answer.ok()) return [`no answer (${answer.status()})`];
   const { people } = (await answer.json()) as PeopleAnswer;
-  return people.flatMap((person) => person.sharing.map((share) => `${person.name} ${share.kind} in ${share.room}`));
+  return people.flatMap((person) => [
+    ...person.sharing.map((share) => `${person.name} ${share.kind} in ${share.room}`),
+    ...person.present.map((room) => `${person.name} present in ${room}`),
+  ]);
 }
