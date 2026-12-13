@@ -3,11 +3,11 @@
   // devices with Forget, and Add a device. Appearance and language are chosen here too.
   // It opens in a panel over the page it was opened from, its heading on the close button's line.
   import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
   import { sample } from "$sample";
   import X from "@lucide/svelte/icons/x";
   import { tick } from "svelte";
+  import CopyIcon from "$lib/components/CopyIcon.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -334,7 +334,7 @@
                 {linkTo(invite)}
               </p>
               <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover w-fit min-w-28" aria-describedby="device-link" onclick={copyAgain}>
-                {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copy}{/if}
+                <CopyIcon copied={justCopied} />{justCopied ? t().common.copied : copied ? t().common.copyAgain : t().common.copy}
               </Button>
             {/if}
           </section>

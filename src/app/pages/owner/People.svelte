@@ -10,8 +10,6 @@
   // sending and watching. If those closes are still failing a minute later, the list says
   // so beneath it, in amber, for as long as the instance keeps trying.
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
   import KeyRound from "@lucide/svelte/icons/key-round";
   import X from "@lucide/svelte/icons/x";
   import type {
@@ -26,6 +24,7 @@
   import Avatar from "$lib/components/Avatar.svelte";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
+  import CopyIcon from "$lib/components/CopyIcon.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Problem from "$lib/components/Problem.svelte";
@@ -463,7 +462,7 @@
                 </p>
                 <div class="flex items-center gap-1.5">
                   <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" aria-describedby="letback-link" onclick={() => copyAgain(invite)}>
-                    {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{done ? t().common.copyAgain : t().common.copy}{/if}
+                    <CopyIcon copied={justCopied} />{justCopied ? t().common.copied : done ? t().common.copyAgain : t().common.copy}
                   </Button>
                   <IconButton label={t().owner.people.cancelInvite} variant="destructive" onclick={() => cancelInvite(entry, invite)}>
                     <X />
@@ -491,9 +490,7 @@
     bind:open={() => ask !== null, (open) => {
       if (!open && !removing) ask = null;
     }}
-    title={confirm?.title ?? []}
-    action={confirm?.action ?? []}
-    lines={confirm?.lines ?? []}
+    removal={confirm}
     {removing}
     onconfirm={remove}
   />

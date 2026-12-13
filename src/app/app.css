@@ -316,7 +316,10 @@
 
   --shadow-lift: var(--lift);
 
+  /* Everything that arrives, and the tile's controls as they show. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* An icon that swaps for another in place (`CopyIcon.svelte`): a spring's settle, without the spring. */
+  --ease-swap: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /*
@@ -391,6 +394,22 @@
     border-radius: inherit;
     box-shadow: inset 0 0 0 1px var(--picture-edge);
     pointer-events: none;
+  }
+}
+
+/*
+ * A meter's fill (`UsageMeter.svelte`, the owner's Usage): the whole track, clipped to the
+ * share it shows (`--share`, a percentage) with round ends. It grows and shrinks by its clip
+ * over 300ms, which lays nothing out again, and changes at once under reduced motion.
+ */
+@utility meter-fill {
+  clip-path: inset(0 calc(100% - var(--share)) 0 0 round 9999px);
+  transition: clip-path 300ms var(--ease-out);
+  &:dir(rtl) {
+    clip-path: inset(0 0 0 calc(100% - var(--share)) round 9999px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -479,19 +498,91 @@
   }
 }
 
+/*
+ * Arrivals (DESIGN.md, "The Arrival Rule"). Each fades in from nothing and moves only as far as says
+ * where it came from, easing out on `--ease-out`: a pill at the stage's top settles 4px down
+ * from above (`arrive-down`), a panel or a note at a foot or a corner rises 4px (`arrive-up`),
+ * the "You" and owner panels, a confirm and a tile grow from 98.5% (`arrive-grow`), the You
+ * Menu from 97% at its button (`arrive-pop`), and a dim or a tag only fades (`arrive-fade`).
+ * Each is an animation that runs once, as the element comes; nothing animates as it goes,
+ * so a focus that moves back as something closes moves at the press. Under reduced motion
+ * nothing moves or grows: each keeps its fade alone, over the same time.
+ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settle-down {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@utility arrive-fade {
+  animation: fade-in 180ms var(--ease-out);
+}
+@utility arrive-down {
+  animation: settle-down 180ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in;
+  }
+}
+@utility arrive-up {
+  animation: rise 180ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in;
+  }
+}
+@utility arrive-grow {
+  animation: grow 220ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in;
+  }
+}
+@utility arrive-pop {
+  animation: pop 180ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in;
+  }
+}
+
+/* While the theme changes (`lib/theme.svelte.ts`) no transition runs, so the page goes from one
+   theme to the other in a frame instead of smearing through every 150ms colour change at once. */
+.switching-theme,
+.switching-theme *,
+.switching-theme *::before,
+.switching-theme *::after {
+  transition: none !important;
+}
+
 /* A loading state on its hold-back (see $lib/hold-back.ts): out of sight for the delay
    it is given, then a fade in that ends on the element's own opacity. The fade eases in,
-   so a wait that ends just after the hold-back shows only a faint placeholder. */
+   so a wait that ends just after the hold-back shows only a faint placeholder. It moves
+   nothing, so it fades under reduced motion too. */
 .held-back {
   animation: held-back-in 250ms ease-in both;
 }
 @keyframes held-back-in {
   from {
     opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .held-back {
-    animation-duration: 1ms;
   }
 }

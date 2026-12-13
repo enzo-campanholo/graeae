@@ -55,7 +55,8 @@
          the shares area so it never overlaps a wrapped budget strip above it. -->
     <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
       {#if reconnecting}
-        <p class="note bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs forced-colors:border">
+        <!-- Arrives settling 4px down from above, as things at the top of the stage do. -->
+        <p class="note arrive-down bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs forced-colors:border">
           <Mark size="sm" loading />{t().room.stage.reconnecting}
         </p>
       {/if}
@@ -108,20 +109,7 @@
   .strip {
     mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
-  /* Arrives as the screen notice does: 180ms, rising 4px. */
   .note {
     box-shadow: var(--lift);
-    animation: arrive 180ms var(--ease-out);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .note {
-      animation: none;
-    }
   }
 </style>

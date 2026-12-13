@@ -1,7 +1,8 @@
 <script lang="ts">
   // The owner page's confirm: a modal with a title, what the action means, and Cancel
   // beside the action's own button, with no countdown and no undo. Cancel holds the focus
-  // when it opens, so Enter alone never confirms.
+  // when it opens, so Enter alone never confirms. It comes in as the overlay's panel does
+  // (the dim fades, the panel grows from 98.5%) and goes at once.
   import type { Snippet } from "svelte";
   import { AlertDialog } from "bits-ui";
   import BdiParts from "$lib/components/BdiParts.svelte";
@@ -33,9 +34,9 @@
 
 <AlertDialog.Root bind:open>
   <AlertDialog.Portal>
-    <AlertDialog.Overlay class="bg-letterbox/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 motion-reduce:animate-none" />
+    <AlertDialog.Overlay class="bg-letterbox/60 data-[state=open]:arrive-fade fixed inset-0 z-50" />
     <AlertDialog.Content
-      class="bg-raised data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.985] fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none motion-reduce:animate-none forced-colors:border"
+      class="bg-raised data-[state=open]:arrive-grow fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none forced-colors:border"
     >
       <div class="grid min-w-0 grid-cols-1 gap-2">
         <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">

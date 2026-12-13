@@ -23,8 +23,15 @@
     onconfirm: () => void;
   } = $props();
 
-  const added = $derived(budgetCost(to) - budgetCost(from));
-  const amount = $derived(wholeNumber(to));
+  // From the press of Raise, and for the frame or two the dialog stays on screen once closed,
+  // it keeps saying what it asked, as the budget it names is saved under it.
+  let last = { from: 0, to: 0 };
+  const said = $derived.by(() => {
+    if (open && !saving) last = { from, to };
+    return last;
+  });
+  const added = $derived(budgetCost(said.to) - budgetCost(said.from));
+  const amount = $derived(wholeNumber(said.to));
   const included = $derived(wholeNumber(INCLUDED_GIGABYTES));
   const perGb = $derived(dollars(DOLLARS_PER_GIGABYTE));
 </script>
@@ -46,7 +53,7 @@
   {#if added > 0}
     {@render sentence(t().owner.usage.raise.adds(dollars(added)))}
     <span class="text-muted-foreground block">
-      {t().owner.usage.raise.addsDetail(included, perGb, budgetCost(from) > 0, amount, dollars(budgetCost(to)))}
+      {t().owner.usage.raise.addsDetail(included, perGb, budgetCost(said.from) > 0, amount, dollars(budgetCost(said.to)))}
     </span>
   {:else}
     {@render sentence(t().owner.usage.raise.addsZero(dollars(0), included))}

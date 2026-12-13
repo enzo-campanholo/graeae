@@ -104,7 +104,7 @@
 
 <svelte:document {onfullscreenchange} />
 
-<figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
+<figure class={["tile arrive-grow grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
   <div
     bind:this={picture}
     class="picture picture-edge bg-letterbox relative isolate overflow-hidden rounded-lg"
@@ -169,7 +169,7 @@
     <span class="text-soft max-w-full shrink-0 truncate font-medium" title={place === "strip" ? name : undefined}><bdi>{name}</bdi></span>
     <span class="text-dim truncate text-xs">{t().room.shareKind(kind)}{#if videoOnly}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.videoOnlyTag}{:else if audio?.muted}<span aria-hidden="true">&nbsp;·</span> {t().room.stage.tile.mutedTag}{/if}</span>
     {#if lower}
-      <span class="mark bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"
+      <span class="arrive-fade bg-raised text-muted-foreground shrink-0 self-center rounded-sm px-1 text-tag font-medium tabular-nums"
         ><span class="sr-only">{t().room.stage.tile.receivedAtSr}&nbsp;</span>720p</span
       >
     {/if}
@@ -183,7 +183,8 @@
       (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
       ((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect)
     );
-    animation: arrive 240ms var(--ease-out);
+    /* It grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
+    animation-duration: 240ms;
   }
   /* In the strip: a small, fixed height. */
   .tile.strip {
@@ -223,31 +224,6 @@
   @media (hover: none) {
     .controls {
       opacity: 1;
-    }
-  }
-  .mark {
-    animation: mark 180ms var(--ease-out);
-  }
-  @keyframes mark {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: scale(0.985);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tile {
-      animation: none;
-    }
-    .controls {
-      transition: none;
-    }
-    .mark {
-      animation: none;
     }
   }
 </style>

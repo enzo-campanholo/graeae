@@ -67,7 +67,10 @@
   aria-labelledby={id}
   tabindex="-1"
   class={[
-    "panel bg-raised grid gap-3 rounded-lg p-3 text-start forced-colors:border",
+    "bg-raised grid gap-3 rounded-lg p-3 text-start forced-colors:border",
+    // It arrives moving away from the button that opened it: up from the foot and beside the
+    // rail, down under the stage's share buttons.
+    place === "stage" ? "arrive-down" : "arrive-up",
     place === "foot" && "mb-2",
     place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",
     // Under the stage's share buttons, without moving them.
@@ -88,22 +91,8 @@
 </div>
 
 <style>
-  .panel {
-    animation: arrive 180ms var(--ease-out);
-  }
   /* A floating panel is lifted off the stage with the tooltip's soft drop, the system's one shadow. */
   .floating {
     box-shadow: var(--lift);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .panel {
-      animation: none;
-    }
   }
 </style>

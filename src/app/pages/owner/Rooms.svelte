@@ -7,8 +7,6 @@
   // and who has access to it, ticked: access given from the room's side, as People gives
   // it from the member's. A tick grants it at the press; an untick asks in the removal
   // confirm first. Rooms are never deleted. A rename reaches everyone in the room at once.
-  import Check from "@lucide/svelte/icons/check";
-  import Copy from "@lucide/svelte/icons/copy";
   import Pencil from "@lucide/svelte/icons/pencil";
   import Plus from "@lucide/svelte/icons/plus";
   import { tick } from "svelte";
@@ -22,6 +20,7 @@
     RoomSummary,
   } from "../../../shared/api.ts";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
+  import CopyIcon from "$lib/components/CopyIcon.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Problem from "$lib/components/Problem.svelte";
@@ -409,7 +408,7 @@
             </span>
             <!-- Its name stays "Copy link"; the check says it is done, and the status line says so aloud. -->
             <IconButton label={t().common.copyLink} describedby="room-address" class="hover:bg-raised-2" onclick={() => copyLink(room)}>
-              {#if justCopied === room.address}<Check />{:else}<Copy />{/if}
+              <CopyIcon copied={justCopied === room.address} />
             </IconButton>
             <IconButton bind:ref={renameButton} label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
           </header>
@@ -448,9 +447,7 @@
     bind:open={() => ask !== null, (open) => {
       if (!open && !removing) ask = null;
     }}
-    title={confirm?.title ?? []}
-    action={confirm?.action ?? []}
-    lines={confirm?.lines ?? []}
+    removal={confirm}
     {removing}
     onconfirm={remove}
   />

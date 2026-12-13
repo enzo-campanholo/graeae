@@ -99,9 +99,11 @@
       transform: scale(0);
     }
   }
+  /* Under reduced motion the eye fades in where it is (`fade-in`, app.css), and a reconnecting
+     avatar holds still between the two. */
   @media (prefers-reduced-motion: reduce) {
     .eye {
-      animation: none;
+      animation-name: fade-in;
     }
     .reconnecting {
       animation: none;

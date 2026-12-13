@@ -242,6 +242,23 @@ and word, one eye colour that means watching.
   Surfaces: You, the tile's quality choice, the focus strip, a small tile. Compare `you--*` in
   `p5-accessibility-r2` against `p4-layout-r3` for (a); the strip focus, forced colours and the
   zoomed tiles are in the round's scratch screenshots.
+- D13 (07): under reduced motion nothing moves, grows or loops, but what arrives keeps its fade,
+  replacing DESIGN.md's "every animation stops under reduced motion".
+  **Made in 07** (M57–M59, and better-motion's reduced-motion advice). Each arrival (tile, float,
+  note, dialog, menu, the 720p mark, the eye) keeps its opacity fade over its own time and drops
+  its translate or scale; the hold-back's fade on a loading state runs too (it was cut to 1ms);
+  colour and opacity transitions that were switched off under it (the quality choice, "Click for
+  sound", the tile's controls) run as anywhere else; the icon swap only cross-fades; the meters
+  jump; the loops (the mark, a reconnecting avatar) hold still as before. Why: an element that
+  pops in over a frame is the harsher change, and a fade moves nothing, so it is what reduced
+  motion keeps (WCAG 2.3.3 concerns motion, not opacity). With it, DESIGN.md gains "The Arrival
+  Rule": arrivals come from five utilities (`arrive-fade`, `-down`, `-up`, `-grow`, `-pop` in
+  `app.css`), exits are instant so the focus moves at the press, the theme changes in one frame,
+  and an icon swap and a meter's slide are named. Surfaces: every float, the overlay and the
+  confirms, the You Menu, stage tiles, the eye, the owner's Copy and Copy link, the usage
+  meters. Captures disable animations, so `p7-motion` against `p6-ui-r4` shows only that nothing
+  else moved; each motion, plain and reduced, is in the phase's frame strips
+  (`.impeccable/review/p7-motion/*.png`, listed in its `notes.md`, untracked).
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

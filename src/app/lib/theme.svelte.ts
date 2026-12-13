@@ -25,9 +25,15 @@ class ThemeChoice {
 
 export const theme = new ThemeChoice();
 
+// With every transition held off (`switching-theme` in app.css): the new colours are
+// worked out while it holds, and it lets go two frames later, once they are painted.
 function apply() {
+  const root = document.documentElement;
   const light = theme.current === "light" || (theme.current === "system" && systemLight.matches);
-  document.documentElement.classList.toggle("dark", !light);
+  root.classList.add("switching-theme");
+  root.classList.toggle("dark", !light);
+  void document.body.offsetHeight;
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("switching-theme")));
 }
 
 systemLight.addEventListener("change", apply);

@@ -3,29 +3,32 @@
   // first. It states the consequences and has Cancel and the named removal action, with no countdown and no
   // undo. Cancel holds the focus when it opens, so Enter alone never removes anyone.
   import BdiParts from "$lib/components/BdiParts.svelte";
-  import type { Part } from "$lib/i18n/index.svelte.js";
   import ConfirmDialog from "./ConfirmDialog.svelte";
+  import type { Removal } from "./removal.js";
 
   let {
     open = $bindable(false),
-    title,
-    action,
-    lines,
+    removal,
     removing = false,
     onconfirm,
   }: {
     open?: boolean;
-    title: readonly Part[];
-    /** The button: the action and who it is done to ("Remove Bia"). */
-    action: readonly Part[];
-    /** The consequences, one sentence each. */
-    lines: readonly (readonly Part[])[];
+    /** What it asks: the title, the button ("Remove Bia") and the consequences, one sentence each. */
+    removal: Removal | null;
     /** The removal is under way: Remove waits, and the modal stays until it is done. */
     removing?: boolean;
     onconfirm: () => void;
   } = $props();
+
+  // From the press of Remove, and for the frame or two the dialog stays on screen once closed,
+  // it keeps saying what it asked, as the removal it names is made and cleared under it.
+  let last: Removal | null = null;
+  const said = $derived.by(() => {
+    if (open && !removing) last = removal;
+    return last;
+  });
 </script>
 
-<ConfirmDialog bind:open {title} {action} destructive busy={removing} {onconfirm}>
-  {#each lines as line, i (i)}<span class="block"><BdiParts parts={line} /></span>{/each}
+<ConfirmDialog bind:open title={said?.title ?? []} action={said?.action ?? []} destructive busy={removing} {onconfirm}>
+  {#each said?.lines ?? [] as line, i (i)}<span class="block"><BdiParts parts={line} /></span>{/each}
 </ConfirmDialog>

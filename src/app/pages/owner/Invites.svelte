@@ -5,12 +5,12 @@
   // its link at the press; the new invite then takes the form's place, with its link.
   // A picked invite shows its link to copy, and a way to cancel it. There is no
   // ready-made message; the owner pastes the link and says what they like.
-  import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
+  import CopyIcon from "$lib/components/CopyIcon.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -292,7 +292,7 @@
             aria-describedby="invite-link"
             onclick={() => copyAgain(chosen)}
           >
-            {#if justCopied === chosen.code}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
+            <CopyIcon copied={justCopied === chosen.code} />{justCopied === chosen.code ? t().common.copied : copied ? t().common.copyAgain : t().common.copyLink}
           </Button>
           <Button variant="destructive" onclick={() => cancel(chosen)}>{t().owner.people.cancelInvite}</Button>
         </div>

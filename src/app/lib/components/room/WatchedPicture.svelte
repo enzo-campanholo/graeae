@@ -118,7 +118,7 @@
             {...props}
             type="button"
             class={[
-              "sound bg-raised text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150 forced-colors:border",
+              "sound arrive-up bg-raised text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150 forced-colors:border",
               small ? "w-control-sm justify-center" : "ps-2 pe-2.5",
             ]}
             aria-label={small ? textOf(t().room.stage.tile.clickForSoundLabel(name, kind)) : undefined}
@@ -147,21 +147,8 @@
 {/if}
 
 <style>
-  /* Arrives as the screen notice does: 180ms, rising 4px. */
+  /* Lifted off the picture with the tooltip's soft drop; it rises 4px as it comes, as the screen notice does. */
   .sound {
     box-shadow: var(--lift);
-    animation: arrive 180ms var(--ease-out);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .sound {
-      animation: none;
-      transition: none;
-    }
   }
 </style>

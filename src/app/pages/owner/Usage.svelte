@@ -157,17 +157,11 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["projected absolute inset-y-0 transition-[inset-inline-start,width] duration-300 motion-reduce:transition-none", runsOut ? "text-warn" : "text-soft"]}
-              style:inset-inline-start="calc({usedShare * 100}% + 2px)"
-              style:width="max(0px, calc({(projectedShare - usedShare) * 100}% - 2px))"
+              class={["projected absolute inset-0", runsOut ? "text-warn" : "text-soft"]}
+              style:--from="calc({usedShare * 100}% + 2px)"
+              style:--to="{projectedShare * 100}%"
             ></div>
-            <div
-              class={[
-                "absolute inset-y-0 inset-s-0 rounded-full transition-[width] duration-300 motion-reduce:transition-none",
-                { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level],
-              ]}
-              style:width="{usedShare * 100}%"
-            ></div>
+            <div class={["meter-fill absolute inset-0", { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level]]} style:--share="{usedShare * 100}%"></div>
           </div>
           <!-- Today, as far along the track as the month is gone: a fill short of it is a budget that lasts. -->
           <span
@@ -296,8 +290,28 @@
 {/if}
 
 <style>
-  /* Where the month is heading: 4px dashes (soft, or amber past the budget) with 3px of track between. */
+  /*
+   * Where the month is heading: 4px dashes (soft, or amber past the budget) with 3px of track
+   * between, from 2px past the fill (`--from`) to the projection (`--to`). The whole track's
+   * width of dashes is moved along to start there and clipped where it ends, so as the figures
+   * change it slides and is cut over 300ms, as the fill is, and nothing is laid out again.
+   */
   .projected {
     background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+    translate: var(--from) 0;
+    clip-path: inset(0 calc(100% - var(--to) + var(--from)) 0 0);
+    transition:
+      translate 300ms var(--ease-out),
+      clip-path 300ms var(--ease-out);
+  }
+  .projected:dir(rtl) {
+    background: repeating-linear-gradient(270deg, currentColor 0 4px, transparent 4px 7px);
+    translate: calc(-1 * var(--from)) 0;
+    clip-path: inset(0 0 0 calc(100% - var(--to) + var(--from)));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .projected {
+      transition: none;
+    }
   }
 </style>

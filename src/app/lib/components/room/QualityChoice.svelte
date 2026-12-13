@@ -59,11 +59,3 @@
     </button>
   {/each}
 </div>
-
-<style>
-  @media (prefers-reduced-motion: reduce) {
-    button {
-      transition: none;
-    }
-  }
-</style>

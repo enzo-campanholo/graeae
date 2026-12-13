@@ -49,11 +49,13 @@
     <Tooltip.Content {side}>{t().common.you}</Tooltip.Content>
   </Tooltip.Root>
   <DropdownMenu.Portal>
+    <!-- It grows in from 97% at its button (`arrive-pop`), and goes at once: the focus goes back
+         to the button, or on to "You", at the press. -->
     <DropdownMenu.Content
       {side}
       align="end"
       sideOffset={6}
-      class="bg-raised text-fg shadow-lift z-50 grid w-56 gap-0.5 rounded-menu p-1 forced-colors:border"
+      class="bg-raised text-fg shadow-lift arrive-pop z-50 grid w-56 gap-0.5 rounded-menu origin-(--bits-dropdown-menu-content-transform-origin) p-1 forced-colors:border"
     >
       <div class="flex items-center gap-2.5 p-2">
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}

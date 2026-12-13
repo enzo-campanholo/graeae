@@ -19,8 +19,8 @@
   </div>
   <div class="bg-track h-1 overflow-hidden rounded-full" aria-hidden="true">
     <div
-      class={["h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none", { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level]]}
-      style:width="{Math.min(fraction, 1) * 100}%"
+      class={["meter-fill h-full", { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level]]}
+      style:--share="{Math.min(fraction, 1) * 100}%"
     ></div>
   </div>
 </div>

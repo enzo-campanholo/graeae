@@ -19,10 +19,10 @@
 			size: {
 				// A labelled button: its icon in a 2px stroke, as its label is medium, and 2px less
 				// padding on the icon's side, whose blank margin inside its box looks like more padding.
-				default: "h-control gap-1.5 px-3 has-[>svg:first-child]:ps-2.5 [&_svg]:stroke-2",
-				xs: "h-control-xs gap-1 px-1.5 has-[>svg:first-child]:ps-1 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-xs",
-				sm: "h-control-sm gap-1.5 px-2.5 has-[>svg:first-child]:ps-2 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-sm",
-				lg: "h-control-lg gap-2 px-4 has-[>svg:first-child]:ps-3.5 [&_svg]:stroke-2",
+				default: "h-control gap-1.5 px-3 has-[>:is(svg,[data-slot=icon]):first-child]:ps-2.5 [&_svg]:stroke-2",
+				xs: "h-control-xs gap-1 px-1.5 has-[>:is(svg,[data-slot=icon]):first-child]:ps-1 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-xs",
+				sm: "h-control-sm gap-1.5 px-2.5 has-[>:is(svg,[data-slot=icon]):first-child]:ps-2 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-sm",
+				lg: "h-control-lg gap-2 px-4 has-[>:is(svg,[data-slot=icon]):first-child]:ps-3.5 [&_svg]:stroke-2",
 				icon: "size-control",
 				"icon-xs": "size-control-xs [&_svg:not([class*='size-'])]:size-icon-sm",
 				"icon-sm": "size-control-sm",

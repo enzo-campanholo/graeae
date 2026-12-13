@@ -87,7 +87,7 @@
 
 <div class={["fixed inset-0 z-40 grid place-items-center p-8", !shown && "invisible"]}>
   <!-- The dimmed page: a click on it closes, as Escape does from the keyboard. -->
-  <div class={["bg-letterbox/60 absolute inset-0", shown && "dim-in"]} aria-hidden="true" onclick={() => onclose()}></div>
+  <div class={["bg-letterbox/60 absolute inset-0", shown && "arrive-fade"]} aria-hidden="true" onclick={() => onclose()}></div>
   <div
     bind:this={panel}
     role="dialog"
@@ -96,7 +96,7 @@
     tabindex="-1"
     class={[
       "shadow-lift relative w-full outline-none forced-colors:border",
-      shown && "panel-in",
+      shown && "arrive-grow",
       // The owner page's panel holds its own content panel 8px in: its corners are that panel's 12px + 8.
       size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden rounded-2xl" : "bg-stage max-w-you-panel max-h-full overflow-y-auto overscroll-contain rounded-xl",
     ]}
@@ -104,31 +104,3 @@
     {@render children(() => (shown = true))}
   </div>
 </div>
-
-<style>
-  /* The dim fades in over 180ms and the panel scales in from 98.5% over 220ms, both at
-     once under reduced motion. */
-  .dim-in {
-    animation: dim-in 180ms var(--ease-out);
-  }
-  .panel-in {
-    animation: panel-in 220ms var(--ease-out);
-  }
-  @keyframes dim-in {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes panel-in {
-    from {
-      opacity: 0;
-      scale: 0.985;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dim-in,
-    .panel-in {
-      animation: none;
-    }
-  }
-</style>

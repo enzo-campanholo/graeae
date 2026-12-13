@@ -11,9 +11,10 @@
   let { level, owner = false }: { level: Exclude<BudgetLevel, "used up">; owner?: boolean } = $props();
 </script>
 
+<!-- Arrives settling 4px down from above, as things at the top of the stage do. -->
 <div
   class={[
-    "strip bg-warn/8 flex min-h-control shrink-0 items-center gap-2 rounded-lg py-1 ps-3 text-xs forced-colors:border",
+    "arrive-down bg-warn/8 flex min-h-control shrink-0 items-center gap-2 rounded-lg py-1 ps-3 text-xs forced-colors:border",
     owner ? "pe-1" : "pe-3",
   ]}
 >
@@ -34,21 +35,3 @@
     </a>
   {/if}
 </div>
-
-<style>
-  /* Arrives as the screen notice does: 180ms, rising 4px. */
-  .strip {
-    animation: arrive 180ms var(--ease-out);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .strip {
-      animation: none;
-    }
-  }
-</style>
