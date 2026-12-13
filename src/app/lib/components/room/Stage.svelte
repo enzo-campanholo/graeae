@@ -1,9 +1,10 @@
 <script lang="ts">
   // The stage: an inset panel filling the rest of the room, holding the shares you
   // watch in a grid of 1 column for one share, 2 for up to four, 3 for up to six and
-  // 4 beyond. The tiles are sized from the whole stage and packed together in its
-  // middle. With a share focused, that one takes the stage and the others drop to a
-  // strip beneath it. With nothing to show it shows `empty`.
+  // 4 beyond (fewer where the tiles would be too narrow for their controls). The tiles are
+  // sized from the whole stage and packed together in its middle. With a share focused,
+  // that one takes the stage and the others drop to a strip beneath it. With nothing to
+  // show it shows `empty`.
   //
   // A warning about the usage budget runs across its top, above the shares, which make
   // room for it.
@@ -11,6 +12,7 @@
   // While the room's connection is lost the stage keeps playing what it shows, and after
   // about 3 seconds a small "Reconnecting…" sits at its top, over the pictures.
   import type { Snippet } from "svelte";
+  import type { Attachment } from "svelte/attachments";
   import { t } from "$lib/i18n/index.svelte.js";
   import { scrollEdges } from "$lib/scroll-edges.js";
   import Mark from "../Mark.svelte";
@@ -38,8 +40,48 @@
     reconnecting?: boolean;
   } = $props();
 
-  const columns = $derived(count <= 1 ? 1 : count <= 4 ? 2 : count <= 6 ? 3 : 4);
+  // The table's columns, unless they would make a tile narrower than its controls need: then as
+  // many as leave each tile that wide (the stage zoomed to 200%, or narrow beside the bar).
+  // Where even those rows are too tall for the stage, the tiles fill their column instead and
+  // the grid scrolls, under a fade at each edge with more beyond it, so a tile's controls are
+  // never cut off by its picture.
+  /** The gap between tiles. */
+  const GAP = 12;
+  /**
+   * The narrowest a tile in the grid may be (160px at a 16px root): its picture still holds its
+   * controls (mute, "hear only", Focus, Fullscreen and Stop), wrapped in two rows.
+   */
+  const MIN_TILE_REM = 10;
+  const table = $derived(count <= 1 ? 1 : count <= 4 ? 2 : count <= 6 ? 3 : 4);
+  let area = $state<{ width: number; height: number; min: number; caption: number } | null>(null);
+  const fit = $derived.by(() => {
+    if (!area) return { columns: table, scroll: false };
+    const columns = Math.max(1, Math.min(table, Math.floor((area.width + GAP) / (area.min + GAP))));
+    const rows = Math.ceil(count / columns);
+    const across = (area.width - (columns - 1) * GAP) / columns;
+    const down = (((area.height - (rows - 1) * GAP) / rows - area.caption) * 16) / 9;
+    return { columns, scroll: down < area.min && across > down };
+  });
+  const columns = $derived(fit.columns);
   const rows = $derived(Math.ceil(count / columns));
+
+  /** Keeps `area` to the grid's size, the root's font size and the caption's height. */
+  const measured: Attachment<HTMLElement> = (element) => {
+    const read = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const caption = getComputedStyle(element).getPropertyValue("--caption").trim();
+      area = {
+        width: element.clientWidth,
+        height: element.clientHeight,
+        min: MIN_TILE_REM * rem,
+        caption: parseFloat(caption) * (caption.endsWith("rem") ? rem : 1),
+      };
+    };
+    read();
+    const sizes = new ResizeObserver(read);
+    sizes.observe(element);
+    return () => sizes.disconnect();
+  };
 </script>
 
 <!-- The skip link before the bar lands here: it takes the focus for that alone, with no ring. -->
@@ -65,8 +107,9 @@
     {#if count === 0}
       <!-- Scrolls on a stage too short for it (many live shares to choose from, or the room at
            200% zoom), starting from its top rather than cut at both ends, under a fade at each
-           edge with more beyond it; the padding keeps a focus outline at its edge whole. -->
-      <div class="scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1" {@attach scrollEdges}>{@render empty?.()}</div>
+           edge with more beyond it; the padding keeps a focus outline at its edge whole. A
+           container, so a panel under the share buttons (FootPanel.svelte) keeps within its width. -->
+      <div class="@container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1" {@attach scrollEdges}>{@render empty?.()}</div>
     {:else if focused}
       <div class="flex h-full flex-col gap-3">
         <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>
@@ -81,9 +124,16 @@
         {/if}
       </div>
     {:else}
-      <div class="area h-full" style:--cols={columns} style:--rows={rows}>
+      <div
+        class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain"]}
+        style:--cols={columns}
+        style:--rows={rows}
+        style:--fill={fit.scroll ? 1 : 0}
+        {@attach measured}
+        {@attach scrollEdges}
+      >
         <!-- Rows of `columns` tiles, the last one centred under the others when it is short. -->
-        <div class="tiles mx-auto flex h-full flex-wrap content-center items-start justify-center gap-3">
+        <div class="tiles mx-auto flex min-h-full flex-wrap content-center items-start justify-center gap-3">
           {@render children?.()}
         </div>
       </div>
@@ -98,13 +148,13 @@
   /* As wide as `--cols` tiles and their gaps, so each row holds the table's number of
      tiles even when they are limited by height and more would fit. A tile's width is
      worked out in StageTile.svelte the same way, at the 16:9 every tile has today; 1px
-     spares the rounding. */
+     spares the rounding. While the grid scrolls (`--fill` 1), the height sets no limit. */
   .tiles {
     max-width: calc(
       var(--cols) *
         min(
           (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-          ((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9
+          max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9, var(--fill, 0) * 100cqw)
         ) +
         (var(--cols) - 1) * 12px + 1px
     );

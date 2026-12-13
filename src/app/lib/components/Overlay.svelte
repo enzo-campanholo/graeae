@@ -85,7 +85,8 @@
   });
 </script>
 
-<div class={["fixed inset-0 z-40 grid place-items-center p-8", !shown && "invisible"]}>
+<!-- 32px of the dimmed page around the panel, 8px under 40rem (a narrow window, or 400% zoom). -->
+<div class={["fixed inset-0 z-40 grid place-items-center p-8 max-sm:p-2", !shown && "invisible"]}>
   <!-- The dimmed page: a click on it closes, as Escape does from the keyboard. -->
   <div class={["bg-letterbox/60 absolute inset-0", shown && "arrive-fade"]} aria-hidden="true" onclick={() => onclose()}></div>
   <div

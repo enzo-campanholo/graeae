@@ -231,8 +231,8 @@
   <NothingHere />
 {:else}
   <PageTitle title={t().common.pageTitle(t().you.title)} />
-  <div class="grid gap-8 px-8 pt-6 pb-8">
-    <div class="-me-4 flex items-center justify-between">
+  <div class="grid gap-8 px-8 pt-6 pb-8 max-sm:px-4">
+    <div class="-me-4 flex items-center justify-between max-sm:-me-2">
       <h1 class="text-xl font-medium">{t().you.title}</h1>
       <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
     </div>
@@ -368,6 +368,8 @@
       </div>
     </Section>
 
+    <!-- In a window under 40rem, an option of these segmented controls whose words wrap to two
+         lines (Language's, at 320px) grows to hold them. -->
     <Section title={t().you.appearance.title}>
       <div
         class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
@@ -384,7 +386,7 @@
             aria-checked={checked}
             tabindex={checked ? 0 : -1}
             class={[
-              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0 max-sm:h-auto max-sm:min-h-control-sm max-sm:py-1",
               checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => theme.set(value)}
@@ -412,7 +414,7 @@
             tabindex={checked ? 0 : -1}
             lang={value === "system" ? undefined : value}
             class={[
-              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0 max-sm:h-auto max-sm:min-h-control-sm max-sm:py-1",
               checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => language.set(value)}
@@ -440,7 +442,7 @@
             aria-checked={checked}
             tabindex={checked ? 0 : -1}
             class={[
-              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0 max-sm:h-auto max-sm:min-h-control-sm max-sm:py-1",
               checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => keyShortcuts.set(value)}

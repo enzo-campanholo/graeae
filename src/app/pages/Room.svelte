@@ -464,7 +464,15 @@
       document.getElementById("stage")?.focus();
     }}>{t().room.stage.skipTo}</a
   >
-  <div class="flex h-dvh py-2 pe-2">
+  <!-- Under 40rem (Tailwind's `sm`: the room at 400% zoom, or a narrow window) the bar would
+       leave the stage no room: it goes above the stage instead, each as tall as the window,
+       and the page scrolls from one to the other. The rail stays beside the stage. -->
+  <div
+    class={[
+      "flex h-dvh py-2 pe-2",
+      !folded && "max-sm:h-auto max-sm:flex-col max-sm:gap-2 max-sm:ps-2 max-sm:*:h-[calc(100dvh-1rem)] max-sm:*:w-auto max-sm:*:flex-none",
+    ]}
+  >
     {#if folded}
       <!-- Folded, the bar takes the room's name with it: it stays the page's heading, unseen. -->
       {#if name}<h1 class="sr-only"><bdi>{name}</bdi></h1>{/if}

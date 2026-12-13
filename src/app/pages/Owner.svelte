@@ -86,8 +86,10 @@
 {:else if !owner}
   <NothingHere />
 {:else}
-  <div class="flex h-full py-2 pe-2">
-    <aside class="flex w-owner-nav shrink-0 flex-col px-2">
+  <!-- Under 40rem (Tailwind's `sm`: 400% zoom, or a narrow window) the navigation would leave
+       the section no room: it goes above the section, and the panel scrolls as a whole. -->
+  <div class="flex h-full py-2 pe-2 max-sm:relative max-sm:flex-col max-sm:gap-2 max-sm:overflow-y-auto max-sm:overscroll-contain">
+    <aside class="flex w-owner-nav shrink-0 flex-col px-2 max-sm:w-auto">
       <!-- As the room's bar: a row for tools, then the page's name under it at the headline
            step. No house: closing goes back to the page under it. Not a heading: each
            section's own name is the page's heading. -->
@@ -126,12 +128,14 @@
     </aside>
 
     <!-- The close button sits 8px in from the top right, inside the content's 40px side
-         padding, so nothing in the content ever runs under it, however narrow the panel. -->
-    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl forced-colors:border">
-      <div class="sticky top-0 z-10 flex h-0 justify-end">
+         padding, so nothing in the content ever runs under it, however narrow the panel.
+         With the navigation above, it sits in the navigation's empty top row instead, and the
+         content keeps 16px each side. -->
+    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl forced-colors:border max-sm:flex-none max-sm:overflow-visible">
+      <div class="sticky top-0 z-10 flex h-0 justify-end max-sm:absolute max-sm:inset-e-0 max-sm:top-0">
         <div class="pt-2 pe-2"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
-      <div class="@container/owner-content mx-auto max-w-owner px-10 pt-9 pb-16">
+      <div class="@container/owner-content mx-auto max-w-owner px-10 pt-9 pb-16 max-sm:px-4">
         <Swap key={section} value={section} {onshow}>
           {#snippet children(key)}
             <!-- The side column starts beside the section's name (`owner-page` in app.css),

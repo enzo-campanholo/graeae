@@ -294,6 +294,21 @@ and word, one eye colour that means watching.
   Round 4: a tooltip a panel shuts (Share screen's, as its notice opens) goes at once instead of
   fading over the panel, and Keep is off with Forget while a device is being forgotten. No
   capture changes.
+- D15 (09): narrow widths reflow instead of squeezing. Under 40rem (Tailwind's `sm`, the one
+  breakpoint the app already uses; a window that narrow, or 400% zoom) the room's open bar goes
+  above the stage, each a window tall, and the owner page's navigation above its section, the
+  close button in the navigation's empty top row; "You" keeps 16px gutters and the overlay 8px
+  of dimmed page. The stage's grid takes fewer columns than its table where a tile would be
+  under 160px (10rem), and scrolls with its tiles filling their columns where even those rows
+  are too short; the panel under the empty stage's share buttons keeps within the stage.
+  Desktop first stays: nothing changes at 1024 and up at 100% zoom. Amends DESIGN.md's room,
+  stage, "You", owner page and Overlay.
+  **Made in 09** (carried from 04). Why: at 320 (WCAG 1.4.10) the 316px bar left the stage 0px
+  and the 240px owner navigation left its form about 8px, and at 200% zoom (640x400, 683x384)
+  the grid's 64 to 104px pictures cut their own Focus, Fullscreen and Stop, which still took the
+  focus (2.4.7, 2.4.11). Captures at 1920x953 and 1366x768 show no difference (`p9-viewport`
+  against `p8-states-r4`); the narrow and zoomed widths are in `.impeccable/review/p9-viewport/`
+  (`evidence/`, `notes.md`).
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 
