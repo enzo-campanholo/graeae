@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { LOST_CLOSE_CODE } from "../../src/shared/socket/heartbeat.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Watching a webcam share between two browsers. The media on both sides is fake: the
 // page's media client receives nothing and the instance's media server is in memory, so
@@ -11,7 +11,7 @@ import { inBar, SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

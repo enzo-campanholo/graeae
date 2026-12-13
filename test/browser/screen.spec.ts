@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl, FakePick } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Screen shares. The media on every side is fake: the page's media client captures
 // nothing, and a journey tells it what the browser's picker returns and which browser
@@ -15,9 +15,7 @@ type Fake = { graeaeFakeMedia: FakeMediaControl };
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  // Pages first, so each member leaves cleanly and their shares end before the next journey.
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

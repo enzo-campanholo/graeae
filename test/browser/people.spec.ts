@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Locator } from "@playwright/test";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The owner page's People section, with a second browser removed while it is present
 // and sharing, and its share leaving the stage of the owner watching it.
@@ -9,7 +9,7 @@ import { inBar, SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

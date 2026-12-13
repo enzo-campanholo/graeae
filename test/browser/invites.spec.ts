@@ -1,10 +1,10 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET } from "./app.ts";
 
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 /** A browser of its own, with nothing remembered, that may use the clipboard. */

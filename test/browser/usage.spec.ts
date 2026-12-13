@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Usage: what a watching tab reports, and the owner's meter. The media is fake: a journey
 // says what the tab's receiving connection has received. Journeys share one instance, so the
@@ -11,7 +11,7 @@ import { inBar, SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

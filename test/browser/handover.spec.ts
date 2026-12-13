@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer, DeviceInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Hand-over: a member with a share live on one device starts the same kind on another,
 // is offered to stop it there and share from here, and the owner watching it is carried
@@ -11,9 +11,7 @@ import { inBar, SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  // Pages first, so each member leaves cleanly and their shares end before the next journey.
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The quality a viewer watches a screen share at: "Auto", "1080p" or "720p" on a share
 // that goes out at two qualities, and a "720p" mark on one received at the lower one.
@@ -17,9 +17,7 @@ type Fake = { graeaeFakeMedia: FakeMediaControl };
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  // Pages first, so each member leaves cleanly and their shares end before the next journey.
-  await Promise.all(opened.flatMap((context) => context.pages().map((page) => page.close())));
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {
@@ -185,9 +183,10 @@ test("with the bar folded, Stop watching from the keyboard hands the focus to a 
   const hidden = stage.getByRole("radiogroup", { name: "Quality of Kai’s screen", includeHidden: true });
   await expect(hidden).toHaveCount(1);
 
-  // Two tiles left, both still under 240px: Kai's choice is still hidden.
-  await stage.getByRole("button", { name: "Stop watching Lou’s webcam" }).focus();
-  await owner.keyboard.press("Enter");
+  // Two tiles left, both still under 240px: Kai's choice is still hidden. Lou's Stop is pressed
+  // as a screen reader presses it, with no click and the focus left where it was, off the stage.
+  await expect(stage.locator(":focus")).toHaveCount(0);
+  await stage.getByRole("button", { name: "Stop watching Lou’s webcam" }).dispatchEvent("click");
   await expect(stage.getByRole("img", { name: "Lou’s webcam, with no picture" })).toHaveCount(0);
   await expect(quality).toBeHidden();
   // The nearest control still drawn: the first on the tile that followed, not the hidden choice.

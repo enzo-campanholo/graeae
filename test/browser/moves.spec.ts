@@ -7,7 +7,7 @@
 // head their columns as a page's heading does, under a row of tools (ticket 43).
 
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET } from "./app.ts";
 
 // Journeys share one instance. This one only looks, as the owner, who has one room here:
 // the journeys that give the owner a second room run after it (see playwright.config.ts).
@@ -15,7 +15,7 @@ import { SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function asOwner(browser: Browser, baseURL: string | undefined): Promise<{ owner: Page; room: string }> {

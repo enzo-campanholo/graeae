@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import type { PeopleAnswer } from "../../src/shared/api.ts";
 
 // Seam 2: the whole app, built and running locally on an empty instance held in memory,
 // driven by a real Chromium. These are the secrets that instance is started with.
@@ -18,3 +19,47 @@ export const SECRETS = {
  * since the empty stage offers sharing too, under the same names.
  */
 export const inBar = (page: Page) => page.getByRole("complementary", { name: "People" });
+
+/** How long the instance keeps a lost member's shares, waiting for them to come back (`GRACE_MS`), and a margin. */
+const LEFT_WITHIN_MS = 40_000;
+
+/**
+ * Ends a journey on the instance every journey shares, so the next starts with no one
+ * sharing. Each page first goes to a blank one, so its socket closes cleanly and its member
+ * leaves at once, rather than being lost and kept sharing for `GRACE_MS`; then, asked as the
+ * owner by whichever browser is theirs, the instance is polled until no one shares, which
+ * answers at once when no one does; then the browsers close. A journey with no owner's
+ * browser has no one to ask, and only closes.
+ */
+export async function leave(opened: BrowserContext[]): Promise<void> {
+  const contexts = opened.splice(0);
+  const pages = contexts.flatMap((context) => context.pages());
+  await Promise.all(pages.map((page) => page.goto("about:blank").catch(() => undefined)));
+  await Promise.all(pages.map((page) => page.close()));
+  const owner = await ownerOf(contexts);
+  if (owner) {
+    // The wait is the instance's, not the journey's: it gets time of its own.
+    test.info().setTimeout(test.info().timeout + LEFT_WITHIN_MS + 5_000);
+    await expect
+      .poll(() => stillSharing(owner), { timeout: LEFT_WITHIN_MS, intervals: [50, 100, 250, 500] })
+      .toEqual([]);
+  }
+  await Promise.all(contexts.map((context) => context.close()));
+}
+
+/** The browser of the journey's that the instance takes for the owner's, if there is one. */
+async function ownerOf(contexts: BrowserContext[]): Promise<BrowserContext | undefined> {
+  for (const context of contexts) {
+    const answer = await context.request.get("/api/owner/people").catch(() => null);
+    if (answer?.ok()) return context;
+  }
+  return undefined;
+}
+
+/** Each share still live on the instance, as "Name kind in room". */
+async function stillSharing(owner: BrowserContext): Promise<string[]> {
+  const answer = await owner.request.get("/api/owner/people");
+  if (!answer.ok()) return [`no answer (${answer.status()})`];
+  const { people } = (await answer.json()) as PeopleAnswer;
+  return people.flatMap((person) => person.sharing.map((share) => `${person.name} ${share.kind} in ${share.room}`));
+}

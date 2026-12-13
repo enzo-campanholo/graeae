@@ -289,16 +289,16 @@
    * drawn (skipping those a small tile hides): the first of the tile after it, else the last of
    * the one before it, and so on outwards. Tiles are found again by share (`data-tile`), so the
    * order holds when they remount in another place. Then any control on the stage, or the stage
-   * itself once nothing is left on it.
+   * itself once nothing is left on it. The tile is the one whose Stop was pressed (`gone`), not
+   * the focus: a screen reader can press a control without moving the focus to it.
    */
-  async function stopWatching(share: LiveShare, byKeyboard: boolean) {
+  async function stopWatching(share: LiveShare, gone: string, byKeyboard: boolean) {
     if (!byKeyboard) {
       client?.unwatch(share);
       return;
     }
-    const gone = document.activeElement?.closest<HTMLElement>("figure[data-tile]")?.dataset.tile;
     const keys = [...document.querySelectorAll<HTMLElement>("#stage figure[data-tile]")].map((figure) => figure.dataset.tile ?? "");
-    const at = gone === undefined ? -1 : keys.indexOf(gone);
+    const at = keys.indexOf(gone);
     const after = at === -1 ? [] : keys.slice(at + 1);
     const before = at === -1 ? [] : keys.slice(0, at).reverse();
     client?.unwatch(share);
@@ -650,7 +650,7 @@
     lower={tile.lower}
     {place}
     tile={tile.key}
-    onstop={tile.share ? (byKeyboard) => tile.share && stopWatching(tile.share, byKeyboard) : undefined}
+    onstop={tile.share ? (byKeyboard) => tile.share && stopWatching(tile.share, tile.key, byKeyboard) : undefined}
     onfocus={(byKeyboard) => {
       claimKey = byKeyboard ? tile.key : null;
       focusedKey = tile.key;

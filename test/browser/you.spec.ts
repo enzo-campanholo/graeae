@@ -1,13 +1,13 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET } from "./app.ts";
 
 // Journeys share one instance. Its members are Fia and Ari, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 /** A browser of its own, with nothing remembered, that may use the clipboard. */

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET } from "./app.ts";
 
 // A member's connection goes dead without closing, as on a dropped network: their tab's
 // socket is routed through the test, which stops passing anything either way. This one
@@ -9,7 +9,7 @@ import { SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {

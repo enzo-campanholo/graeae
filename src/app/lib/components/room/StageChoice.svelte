@@ -36,11 +36,12 @@
     onclick?: () => void;
   } = $props();
 
-  // Disabling an open tooltip leaves it open (bits-ui): it is closed as the key goes, so it
-  // does not come back stale with the key.
+  // Disabling an open tooltip leaves it open (bits-ui), and a hover begun before the key went
+  // can still open it after: with no key it is closed whenever it opens, so it does not come
+  // back stale with the key.
   let open = $state(false);
   $effect(() => {
-    if (!key) open = false;
+    if (!key && open) open = false;
   });
 </script>
 

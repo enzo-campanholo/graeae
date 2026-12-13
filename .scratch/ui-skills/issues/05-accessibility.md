@@ -313,3 +313,31 @@ Every focus move added in this round runs only after a keyboard press (`detail` 
 - Safari before 17.4 was not run.
 - Rooms' counter has no test of its own. It is the same code as People's, which is tested.
 - One run of the journeys (with only the S2 counter reverted) failed stage.spec's "while no one shares" journey. Noa, from the grid journey before it, was still sharing in the room. That is a leftover between journeys, not this round. It passed in every other run, including the gate (`old-code-3-flake.log`).
+
+### Handoff (worker, 05, round 5)
+
+- **Stop from a screen reader:** `stopWatching` now takes the pressed tile's key (`tile.key`) and no longer reads `document.activeElement`. The keyboard-only rule (`detail === 0`) still decides whether the focus moves at all.
+  - Test: in the quality.spec folded journey, Lou's Stop is now pressed with `dispatchEvent("click")` and the focus off the stage, then the focus is expected on "Focus Noor's webcam". Noor's Stop is still focus plus Enter.
+- **StageChoice:** the effect watches `open` too (`if (!key && open) open = false`), so a hover timer that opens the tooltip after the key went is closed.
+- **Teardown barrier:** a new `leave(opened)` in `test/browser/app.ts` replaces the body of every spec's `afterEach` (22 specs). It does three things:
+  - sends every page to `about:blank` and closes it, so sockets close cleanly;
+  - finds the owner's browser (the context whose `GET /api/owner/people` answers 200) and polls that endpoint until no one shares, with a 40s limit and polls at 50/100/250/500ms;
+  - closes the browsers.
+
+  The wait gets its own time (`test.info().setTimeout` plus 45s), so no journey's own timeout is raised. A journey with no owner's browser only closes.
+  - Cost: in a probe with a temporary log on shares, stage and dropped (13 journeys), the owner was found every time, the instance already showed no one sharing, and the poll took 34–43ms. The browser journeys' wall time was 6.6m against round 4's 6.5m.
+  - The server's stdout is `ignore` in playwright.config.ts, so I couldn't look for `"how":"lost"` lines.
+- **people.spec `waitForTimeout(300)`:** left as it is. The stale answer changes nothing visible when it is dropped, so there is nothing in the page to wait for without reaching inside it.
+- **loopback (not changed):** "404 where it allows 400" is the sound delay in ms, not an HTTP status: line 129 bounds it at max(WATCH_DELAY_MS, picture) = 400. In my first gate run, line 131 failed the same way: the last seconds' sound-after-picture was 10.9ms from SOUND_AFTER_MS, where the limit is 10. Both look like steering overshoot under load (the loopback runs beside the journeys), unverified. The rerun passed.
+
+**Verification**
+
+- `pnpm typecheck`: 0 errors (735 files). `pnpm lint`: clean.
+- `pnpm test` (second run): exit 0.
+  - Vitest: 41/41 files, 595/595 tests.
+  - Playwright: 90/90, which is 76 journeys and 14 loopback.
+  - The first run failed only the loopback line 131 above (`test-1-loopback-flake.log`).
+- `pnpm perf`: 20/20 moves ok.
+- `GRAEAE_CAPTURE=p5-accessibility-r5 GRAEAE_CAPTURE_AGAINST=p4-layout-r3 pnpm capture`: 5/5, 252 PNGs. Against round 4 there are 13 differences, only the random links, the Usage tick and the 8 pixels in `room--budget-80-owner`.
+
+**Not verified:** the new screen-reader press in quality.spec was not run against round 4's code, and no real screen reader was used.

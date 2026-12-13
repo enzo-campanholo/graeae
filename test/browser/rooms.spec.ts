@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET } from "./app.ts";
 
 // This journey gives the owner a second room, after which the root address shows the
 // owner the list instead of going straight in. It therefore runs after every other
@@ -9,7 +9,7 @@ import { SETUP_SECRET } from "./app.ts";
 const opened: BrowserContext[] = [];
 
 test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((context) => context.close()));
+  await leave(opened);
 });
 
 async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {
