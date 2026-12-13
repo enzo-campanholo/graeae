@@ -26,6 +26,7 @@
   import YouMenu from "$lib/components/YouMenu.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Announcer } from "$lib/announce.svelte.js";
   import { Hearing } from "$lib/hearing.js";
   import { language, t } from "$lib/i18n/index.svelte.js";
@@ -443,7 +444,7 @@
        the focus. The router would make it a move of its own, so it only moves the focus. -->
   <a
     href="#stage"
-    class="bg-raised text-fg shadow-lift fixed top-3 inset-s-3 z-50 rounded-md px-3 py-2 text-sm font-medium not-focus:sr-only"
+    class="bg-raised text-fg shadow-lift fixed top-3 inset-s-3 z-50 rounded-md px-3 py-2 text-sm font-medium not-focus:sr-only forced-colors:border"
     onclick={(event) => {
       event.preventDefault();
       document.getElementById("stage")?.focus();
@@ -571,7 +572,7 @@
                of the foot's scroll. -->
           <!-- Both regions stay mounted, so what lands in them is read out. -->
           <div class="empty:sr-only" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={dismissHandedOver}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
-          <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty empty:sr-only" role="status">{#if client?.failed}{t().room.ownShare.failed(client.failed)}{/if}</p>
+          <Problem live="status" class="px-0.5 pb-2 empty:sr-only" text={client?.failed && t().room.ownShare.failed(client.failed)} />
           {#if !askOnStage}{@render askFirst("foot")}{/if}
           <ShareButtons {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}

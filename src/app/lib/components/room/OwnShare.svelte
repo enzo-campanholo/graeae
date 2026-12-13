@@ -67,7 +67,7 @@
 </script>
 
 <figure class="share grid grid-cols-1">
-  <div class="preview bg-letterbox relative aspect-video overflow-hidden rounded-lg">
+  <div class="preview picture-edge bg-letterbox relative aspect-video overflow-hidden rounded-lg">
     {@render children?.()}
   </div>
   <figcaption class="caption text-muted-foreground grid grid-cols-1 px-0.5 text-xs">

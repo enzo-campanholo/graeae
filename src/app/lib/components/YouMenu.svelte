@@ -53,7 +53,7 @@
       {side}
       align="end"
       sideOffset={6}
-      class="bg-raised text-fg shadow-lift z-50 grid w-56 gap-0.5 rounded-xl p-1"
+      class="bg-raised text-fg shadow-lift z-50 grid w-56 gap-0.5 rounded-menu p-1 forced-colors:border"
     >
       <div class="flex items-center gap-2.5 p-2">
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}

@@ -55,6 +55,16 @@
   --letterbox-icon: var(--faint);
   --mark-dot: #d4d4d8; /* the mark's two unlit sisters */
   --selection: color-mix(in srgb, var(--fg) 14%, transparent);
+  /*
+   * The system's one shadow, the soft drop: it lifts what floats (tooltips, the You Menu, the
+   * confirms, the overlay's panel, the floating panels and pills) off what it covers. Calm in
+   * light, where tone already parts a float from the page: a close contact shade and a soft
+   * spread.
+   */
+  --lift: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.16);
+  /* A share's picture and your own preview: a 1px edge inside it, so a bright picture does
+     not melt into the white stage. Pure black or white, never a tinted grey, which fringes. */
+  --picture-edge: oklch(0 0 0 / 0.1);
   color-scheme: light;
 }
 
@@ -79,6 +89,14 @@
   --letterbox-icon: var(--faint);
   --mark-dot: #2e2e33;
   --selection: color-mix(in srgb, var(--fg) 22%, transparent);
+  /*
+   * A drop alone is lost on near-black: a float on a surface one step from its own tone (the
+   * You Menu over the stage, the owner panel over the dimmed room, the tile's pill over a
+   * grey picture) kept no edge. So dark adds a 1px ring of white at 6% around it, and a
+   * stronger drop.
+   */
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.5);
+  --picture-edge: oklch(1 0 0 / 0.1);
   color-scheme: dark;
 }
 
@@ -204,8 +222,6 @@
    */
   --edge: var(--dim);
   --radius: 6px;
-  /* The system's one shadow, the tooltip's soft drop: it lifts what floats off what it covers. */
-  --lift: 0 4px 16px -4px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
@@ -249,10 +265,18 @@
   --spacing-owner-panel-h: var(--owner-panel-h);
   --spacing-owner-nav: var(--owner-nav);
 
-  --radius-sm: 4px;
-  --radius-md: 6px; /* controls */
-  --radius-lg: 8px; /* shares */
-  --radius-xl: 12px; /* the stage */
+  /*
+   * Nested corners are concentric: where one surface sits inside another at an even inset of
+   * 8px or less, the outer radius is the inner one plus the inset (a segmented control's 6px
+   * track around its 4px options and 2px gap, the tile's pill, the You Menu, the owner panel).
+   * Past that, or at an uneven inset, each keeps its own.
+   */
+  --radius-sm: 4px; /* a segmented control's options, skeleton bars, the 720p tag */
+  --radius-md: 6px; /* controls, rows, tooltips */
+  --radius-lg: 8px; /* shares, choices, small panels; the tile's pill (its 6px buttons + 2px) */
+  --radius-menu: 10px; /* the You Menu: its 6px items + its 4px padding */
+  --radius-xl: 12px; /* the stage, the owner content panel, an inspector, the overlay's "You" */
+  --radius-2xl: 20px; /* the owner page's panel: its 12px content panel + the 8px around it */
 
   --color-ground: var(--ground);
   --color-stage: var(--stage);
@@ -353,12 +377,23 @@
   }
 }
 
+/*
+ * A share's picture or your own preview: a 1px edge just inside it (`--picture-edge`). An
+ * outline, so it takes no room and follows the corners.
+ */
+@utility picture-edge {
+  outline: 1px solid var(--picture-edge);
+  outline-offset: -1px;
+}
+
 @layer base {
   html {
     background: var(--ground);
     color: var(--fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* Every control draws its own hover and press; a tap adds no grey flash of its own. */
+    -webkit-tap-highlight-color: transparent;
     scrollbar-color: var(--raised-2) transparent;
     scrollbar-width: thin;
   }
@@ -384,6 +419,19 @@
   input,
   textarea {
     caret-color: var(--fg);
+  }
+  /*
+   * Lucide's icons are drawn on a 24px grid, so a stroke set in its units thins with the icon
+   * (1.75 painted 1.0px at 14px and 2.0px at 28px). Drawn instead at a width of their own, in
+   * CSS pixels whatever the icon's size, they keep one weight that tracks the text beside
+   * them: 1.5px by regular text and alone (icon buttons), 2px by a medium label (`stroke-2`:
+   * a labelled button, a navigation row, the empty stage's choices).
+   */
+  .lucide {
+    stroke-width: 1.5;
+  }
+  .lucide > * {
+    vector-effect: non-scaling-stroke;
   }
   a {
     text-decoration-thickness: from-font;

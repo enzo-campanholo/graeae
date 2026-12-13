@@ -28,6 +28,7 @@
   import ClippedTip from "$lib/components/ClippedTip.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Announcer } from "$lib/announce.svelte.js";
@@ -478,7 +479,7 @@
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
-              <p class="text-muted-foreground text-xs text-pretty empty:sr-only" role="alert">{#if inviteFailed}{t().owner.people.inviteFailed}{/if}</p>
+              <Problem live="alert" class="empty:sr-only" text={inviteFailed && t().owner.people.inviteFailed} />
             </div>
           </div>
         {/if}

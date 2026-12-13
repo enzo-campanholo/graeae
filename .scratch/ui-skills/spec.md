@@ -113,10 +113,63 @@ and word, one eye colour that means watching.
   computed pairs are in ticket 01's handoff.
 - D4 (06): `--lift` per theme (softer in light), lift on the tile pill, a transparent border for
   forced colours; a dark-theme ring (≤8% white) only where captures show an edge lost.
+  **Made in 06** (M49, and the items carried from 01 and 05). `--lift` is set per theme in `app.css`:
+  light `0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.16)` (the shared 40% drop
+  smudged on white); dark `0 0 0 1px rgb(255 255 255 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.5)`.
+  The ring is on every dark float, as the p5 captures lost an edge in each place a float sits on
+  a near tone: the owner panel's ground over the dimmed room, the You Menu over the stage, the
+  floating foot panel beside the rail, and the tile's pill over grey footage. The tile's pill,
+  "Click for sound" and "Reconnecting…" go from raised at 90% to opaque raised, the pill with the
+  lift, so its raised-2 hover and "Hear only" hold over any picture (01's carried item), and the
+  volume track gains a 1px `--edge` (it was about 1.5:1 on the pill). Under forced colours,
+  which drop shadows and fills, every float and inset panel and every filled button draws a 1px
+  border there only (`forced-colors:border`): the stage, the owner content panel and its outer
+  panel, an inspector, "You", confirms, tooltips, the You Menu, the foot panel, a sharer's note,
+  the usage strip, the skip link, the tile's pill and its two picture pills, the empty stage's
+  choices (05's carried item), primary and secondary buttons; the volume control draws in system
+  colours (`Highlight` fill, `CanvasText` knob and edge). Surfaces: every float, the room's
+  stage, the owner page, You. Compare `owner--people-member.*`, `you--owner.*`,
+  `room--sample-hover.*`, `room--hover-sound.*`, `room--handover-offer.*` in `p6-ui` against
+  `p5-accessibility-r5`; forced colours and the pill over light, grey and dark footage are in
+  the phase's scratch screenshots (`.impeccable/review/p6-ui/`, untracked).
 - D5 (06): concentric nested radii (owner panel 20px outside a 12px inside, and so on); a 10%
   inset outline on pictures and previews in both themes.
+  **Made in 06** (M50). Two radius tokens join: `--radius-2xl` 20px (the owner page's panel,
+  12px content panel 8px in) and `--radius-menu` 10px (the You Menu, 6px items 4px in); the
+  tile's pill goes from 6px to 8px (6px buttons 2px in). The segmented tracks were concentric
+  already (6px around 4px, 2px in). Where the inset is over 8px (the stage around its pictures)
+  or uneven (the foot panel, a confirm, a sharer's note) the tokens hold. A `picture-edge`
+  utility (a 1px inset outline in `--picture-edge`, black at 10% in light, white at 10% in dark)
+  goes on stage pictures and own-share previews, so a white page or a black frame keeps its
+  corners; fullscreen drops it. Surfaces: owner page, You Menu, stage tiles, own share. Compare
+  `owner--*.*`, `room--sample-busy.*`, `room--sample-sharing.*` in `p6-ui` against
+  `p5-accessibility-r5`.
 - D6 (06): errors carry an fg `circle-alert` icon and soft text, so they differ from hints by
   shape, not by spending red.
+  **Made in 06** (M51). A `Problem.svelte` line (16px circle-alert in foreground, soft label text,
+  a failure's line mounted all along under its `alert` or `status` role so a screen reader hears it
+  arrive, a missing field's tied to it as its description) now
+  says every failure and every missing field: You (name not saved, device not added), owner
+  Invites (name, rooms, not created), Rooms (name, rename, not created, not renamed), People
+  (invite not made), Usage (budget and reset day), and the room's share failure. The invalid
+  field keeps its stop-red edge (D9); warnings that something will happen keep amber. Surfaces:
+  You, owner Invites, Rooms, People, Usage, the room's foot. No capture shows a problem line; the
+  scratch screenshots do (`problem-*.png`).
+- D12 (06): icon strokes are drawn at a fixed width, replacing DESIGN.md's "1.75 stroke".
+  **Made in 06** (M55, M56). Every Lucide icon draws its stroke in CSS pixels whatever its size,
+  zoom or screen density (`vector-effect: non-scaling-stroke` on its shapes, measured 2 device
+  px at 1x and 4 at 2x and at 200% zoom): 1.5px by regular text and alone in an icon button,
+  2px by a medium label (labelled buttons, navigation rows, the empty stage's choices, the usage
+  strip's link, the checkbox's tick, down from 2.5). Why: a stroke scaled with the icon drew the
+  28px choices' icons twice as heavy as a 14px one, and 1.75 at 18px was heavier than the
+  regular text it sits by (better-ui: stroke tracks the text's weight). With it, a labelled
+  button with a leading icon keeps 2px less padding on that side (optical alignment), and the
+  usage strip's "Usage" link gains a trailing chevron, its side 2px tighter. Surfaces: every
+  icon. Compare `room--choices.*`, `room--sample-busy.*`, `owner--people.*` in `p6-ui` against
+  `p5-accessibility-r5`; `strokes-*.png` in the scratch folder compares the three ways.
+- M53 (06, within DESIGN's intent, recorded here as it changes a described state): a live share
+  button ("Screen live", "Webcam live") rests with no fill instead of raised, so the share
+  button still on offer is the only one with a surface; dimming applies only while starting.
 - Rejected: D7, a 0.96 press scale on every button. Press states stay tonal.
 - D8 (03): Geist Mono extends from keyboard hints alone to literal code and addresses (`.secrets`,
   missing secret names, invite and device links, room addresses), always with `translate="no"`;

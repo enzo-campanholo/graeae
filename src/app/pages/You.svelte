@@ -11,6 +11,7 @@
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import Section from "$lib/components/plain/Section.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -236,9 +237,7 @@
           </Button>
         </div>
         <!-- Always there, so the failure is heard as it appears. -->
-        <p id="display-name-failed" class={["text-muted-foreground text-xs text-pretty", nameFailed && "pt-2"]} role="alert">
-          {#if nameFailed}{t().you.displayName.failed}{/if}
-        </p>
+        <Problem id="display-name-failed" live="alert" class={nameFailed && "pt-2"} text={nameFailed && t().you.displayName.failed} />
       </form>
     </Section>
 
@@ -310,13 +309,13 @@
         <div class="flex items-center gap-3">
           <Button bind:ref={addButton} variant="secondary" disabled={!you} aria-disabled={adding ? "true" : undefined} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
           <!-- Always there, so the failure is heard as it appears. -->
-          <p class="text-muted-foreground text-xs text-pretty" role="alert">{#if addFailed}{t().you.devices.addFailed}{/if}</p>
+          <Problem live="alert" text={addFailed && t().you.devices.addFailed} />
         </div>
 
         {#if made}
           {@const { invite, copied } = made}
           <!-- What it says as it appears is heard from the page's status line (`said`). -->
-          <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel}>
+          <section class="bg-raised grid gap-3 rounded-lg p-3 forced-colors:border" aria-label={t().you.devices.linkRegionLabel}>
             {#if expired}
               <div class="grid gap-0.5">
                 <p class="font-medium">{t().you.devices.expiredHeading}</p>

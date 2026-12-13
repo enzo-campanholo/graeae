@@ -107,7 +107,7 @@
 <figure class={["tile grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
   <div
     bind:this={picture}
-    class="picture bg-letterbox relative overflow-hidden rounded-lg"
+    class="picture picture-edge bg-letterbox relative overflow-hidden rounded-lg"
     style:aspect-ratio={aspect}
     role="presentation"
     ondblclick={toggleFullscreen}
@@ -128,10 +128,12 @@
     <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
          run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
          even wrapped they outgrow its height: the quality choice and the volume go, as in the
-         strip, and Focus brings them back on a picture large enough. -->
+         strip, and Focus brings them back on a picture large enough. The pill is opaque and
+         lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
+         same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
     <div
       class={[
-        "controls bg-raised/90 absolute flex flex-wrap justify-end gap-0.5 rounded-md p-0.5",
+        "controls bg-raised shadow-lift absolute flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
         place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
       ]}
     >
@@ -200,15 +202,21 @@
   .picture:fullscreen {
     aspect-ratio: auto !important;
     border-radius: 0;
+    outline: none;
   }
-  /* Out of the picture's way until the pointer or the keyboard is on the tile. */
+  /* Out of the picture's way until the pointer or the keyboard is on the tile; always there
+     for a pointer that cannot hover. */
   .controls {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
-  .picture:hover .controls,
   .controls:focus-within {
     opacity: 1;
+  }
+  @media (hover: hover) {
+    .picture:hover .controls {
+      opacity: 1;
+    }
   }
   @media (hover: none) {
     .controls {

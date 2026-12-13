@@ -42,6 +42,11 @@
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
   // Its key is named only while the room's shortcuts are on (`lib/shortcuts.svelte.ts`).
   const keyed = $derived(labels.keyed && keyShortcuts.on);
+
+  // Live, a share button states what is live rather than offering an action: no fill, muted,
+  // and not dimmed as an action that is off (or starting) is, so the button still on offer is
+  // the only one with a surface.
+  const LIVE = "aria-disabled:text-muted-foreground aria-disabled:opacity-100";
 </script>
 
 {#if compact}
@@ -50,11 +55,11 @@
       id="share-screen"
       label={screenLabel}
       key={keyed ? "S" : undefined}
-      variant={screenLive ? "secondary" : "default"}
+      variant={screenLive ? "ghost" : "default"}
       size="icon"
       side="right"
       disabled={screenLive || screenStarting}
-      class={screenLive ? "aria-disabled:text-muted-foreground aria-disabled:opacity-100" : undefined}
+      class={screenLive ? LIVE : undefined}
       onclick={onscreen}
     >
       <Monitor />
@@ -62,11 +67,11 @@
     <IconButton
       id="share-webcam"
       label={webcamLabel}
-      variant="secondary"
+      variant={webcamLive ? "ghost" : "secondary"}
       size="icon"
       side="right"
       disabled={webcamLive || webcamStarting}
-      class="aria-disabled:text-muted-foreground aria-disabled:opacity-100"
+      class={webcamLive ? LIVE : undefined}
       onclick={onwebcam}
     >
       <Video />
@@ -82,8 +87,8 @@
         {#snippet child({ props })}
           <Button
             {...props}
-            variant={screenLive ? "secondary" : "default"}
-            class={["flex-1", screenLive && "aria-disabled:text-muted-foreground aria-disabled:opacity-100"].filter(Boolean).join(" ")}
+            variant={screenLive ? "ghost" : "default"}
+            class={["flex-1", screenLive && LIVE].filter(Boolean).join(" ")}
             aria-disabled={screenLive || screenStarting ? "true" : undefined}
             aria-keyshortcuts={keyed ? "S" : undefined}
             onclick={() => !(screenLive || screenStarting) && onscreen?.()}
@@ -96,8 +101,8 @@
     </Tooltip.Root>
     <Button
       id="share-webcam"
-      variant="secondary"
-      class="flex-1 aria-disabled:text-muted-foreground aria-disabled:opacity-100"
+      variant={webcamLive ? "ghost" : "secondary"}
+      class={["flex-1", webcamLive && LIVE].filter(Boolean).join(" ")}
       aria-disabled={webcamLive || webcamStarting ? "true" : undefined}
       onclick={() => !(webcamLive || webcamStarting) && onwebcam?.()}
     >

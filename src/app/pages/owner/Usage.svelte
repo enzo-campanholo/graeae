@@ -4,6 +4,7 @@
   // and in the inspector, the usage budget and the day of the month usage resets on. The
   // figures are the owner page's, shared with the meter in its navigation.
   import Loading from "$lib/components/Loading.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
@@ -44,10 +45,10 @@
   });
 
   // The reset day, as typed until it is saved.
-  type Problem = "invalid" | "failed" | null;
+  type FieldProblem = "invalid" | "failed" | null;
   let draft = $state<string | null>(null);
   let saving = $state(false);
-  let problem = $state<Problem>(null);
+  let problem = $state<FieldProblem>(null);
   let resetInput = $state<HTMLInputElement | null>(null);
   // "Saved", for a screen reader: the Save button only turns off. And a problem pressed again.
   const said = new Announcer();
@@ -79,7 +80,7 @@
   // a confirm that names the most it can add to the bill; lowering it saves at once.
   let budgetDraft = $state<string | null>(null);
   let budgetSaving = $state(false);
-  let budgetProblem = $state<Problem>(null);
+  let budgetProblem = $state<FieldProblem>(null);
   let budgetInput = $state<HTMLInputElement | null>(null);
   let confirming = $state(false);
   const budgetNow = $derived(figures ? Math.round(figures.budget) : 0);
@@ -239,7 +240,7 @@
             {/if}
           </p>
           <!-- Mounted all along, so what lands in them is read out. -->
-          <p id="usage-budget-problem" class="text-muted-foreground text-pretty empty:sr-only" role="alert">{#if budgetProblem}{budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}{/if}</p>
+          <Problem id="usage-budget-problem" live="alert" class="empty:sr-only" text={budgetProblem && (budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed)} />
           <p class="text-warn flex items-center gap-2 text-pretty empty:sr-only" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
           <p class="text-dim text-pretty">
             {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
@@ -281,7 +282,7 @@
           </div>
         </div>
         <div class="grid gap-1 text-xs">
-          <p id="usage-reset-problem" class="text-muted-foreground text-pretty empty:sr-only" role="alert">{#if problem}{problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}{/if}</p>
+          <Problem id="usage-reset-problem" live="alert" class="empty:sr-only" text={problem && (problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed)} />
           {#if !problem}
             <p id="usage-reset-next" class="text-soft text-pretty tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
           {/if}

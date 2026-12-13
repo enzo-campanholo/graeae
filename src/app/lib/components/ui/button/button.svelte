@@ -4,22 +4,25 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "aria-disabled:cursor-default rounded-md text-sm font-medium transition-colors duration-150 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon [&_svg]:stroke-[1.75] group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		base: "aria-disabled:cursor-default rounded-md text-sm font-medium transition-colors duration-150 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		variants: {
 			variant: {
-				// The one filled button on a surface: near-white on dark, near-black on light.
-				default: "bg-primary text-primary-foreground hover:bg-primary/88",
-				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2",
+				// The one filled button on a surface: near-white on dark, near-black on light. Filled
+				// buttons keep an edge under forced colours, where their fill goes.
+				default: "bg-primary text-primary-foreground hover:bg-primary/88 forced-colors:border",
+				secondary: "bg-raised text-soft hover:bg-raised-2 hover:text-fg aria-expanded:bg-raised-2 forced-colors:border",
 				ghost: "text-muted-foreground hover:bg-raised hover:text-fg aria-expanded:bg-raised aria-expanded:text-fg",
 				// Ending or removing: rests grey like a ghost button and turns red under the pointer.
 				destructive: "text-muted-foreground hover:bg-stop/14 hover:text-stop active:not-aria-disabled:bg-stop/22",
 				link: "text-fg underline-offset-4 hover:underline",
 			},
 			size: {
-				default: "h-control gap-1.5 px-3",
-				xs: "h-control-xs gap-1 px-1.5 text-xs [&_svg:not([class*='size-'])]:size-icon-xs",
-				sm: "h-control-sm gap-1.5 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-icon-sm",
-				lg: "h-control-lg gap-2 px-4",
+				// A labelled button: its icon in a 2px stroke, as its label is medium, and 2px less
+				// padding on the icon's side, whose blank margin inside its box looks like more padding.
+				default: "h-control gap-1.5 px-3 has-[>svg:first-child]:ps-2.5 [&_svg]:stroke-2",
+				xs: "h-control-xs gap-1 px-1.5 has-[>svg:first-child]:ps-1 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-xs",
+				sm: "h-control-sm gap-1.5 px-2.5 has-[>svg:first-child]:ps-2 [&_svg]:stroke-2 text-xs [&_svg:not([class*='size-'])]:size-icon-sm",
+				lg: "h-control-lg gap-2 px-4 has-[>svg:first-child]:ps-3.5 [&_svg]:stroke-2",
 				icon: "size-control",
 				"icon-xs": "size-control-xs [&_svg:not([class*='size-'])]:size-icon-sm",
 				"icon-sm": "size-control-sm",

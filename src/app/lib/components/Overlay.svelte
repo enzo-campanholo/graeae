@@ -95,9 +95,10 @@
     aria-label={name}
     tabindex="-1"
     class={[
-      "shadow-lift relative w-full rounded-xl outline-none",
+      "shadow-lift relative w-full outline-none forced-colors:border",
       shown && "panel-in",
-      size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden" : "bg-stage max-w-you-panel max-h-full overflow-y-auto overscroll-contain",
+      // The owner page's panel holds its own content panel 8px in: its corners are that panel's 12px + 8.
+      size === "wide" ? "bg-ground max-w-owner-panel h-full max-h-owner-panel-h overflow-hidden rounded-2xl" : "bg-stage max-w-you-panel max-h-full overflow-y-auto overscroll-contain rounded-xl",
     ]}
   >
     {@render children(() => (shown = true))}

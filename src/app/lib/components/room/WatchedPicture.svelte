@@ -118,13 +118,13 @@
             {...props}
             type="button"
             class={[
-              "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
-              small ? "w-control-sm justify-center" : "px-2.5",
+              "sound bg-raised text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150 forced-colors:border",
+              small ? "w-control-sm justify-center" : "ps-2 pe-2.5",
             ]}
             aria-label={small ? textOf(t().room.stage.tile.clickForSoundLabel(name, kind)) : undefined}
             onclick={retry}
           >
-            <VolumeOff class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
+            <VolumeOff class="size-icon-sm" aria-hidden="true" />
             {#if !small}{t().room.stage.tile.clickForSound}{/if}
           </button>
         {/snippet}

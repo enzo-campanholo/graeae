@@ -109,10 +109,13 @@
     --fill: var(--dim);
     --knob: var(--dim);
   }
+  /* The track grey is 1.5:1 on the pill, so the track's extent is drawn by a 1px edge inside
+     it (`--edge`, 3:1 and more against the pill and the track), as a field's is. */
   .volume::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 9999px;
     background: linear-gradient(to right, var(--fill) var(--level), var(--track) var(--level));
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .volume::-webkit-slider-thumb {
     appearance: none;
@@ -123,7 +126,6 @@
     background: var(--knob);
     transition: transform 150ms var(--ease-out);
   }
-  .volume:hover::-webkit-slider-thumb,
   .volume:active::-webkit-slider-thumb {
     transform: scale(1.17);
   }
@@ -131,6 +133,7 @@
     height: 4px;
     border-radius: 9999px;
     background: var(--track);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .volume::-moz-range-progress {
     height: 4px;
@@ -143,9 +146,41 @@
     border: none;
     border-radius: 9999px;
     background: var(--knob);
+    transition: transform 150ms var(--ease-out);
   }
+  .volume:active::-moz-range-thumb {
+    transform: scale(1.17);
+  }
+  /* The knob grows under a pointer that hovers; a tap would leave it grown. */
+  @media (hover: hover) {
+    .volume:hover::-webkit-slider-thumb {
+      transform: scale(1.17);
+    }
+    .volume:hover::-moz-range-thumb {
+      transform: scale(1.17);
+    }
+  }
+  /* Forced colours would drop the edge (a shadow) and paint the knob and fill as the page: the
+     range draws itself in the system's colours instead. */
+  @media (forced-colors: active) {
+    .volume {
+      forced-color-adjust: none;
+      --fill: Highlight;
+      --knob: CanvasText;
+      --track: Canvas;
+      --edge: CanvasText;
+    }
+    .volume.muted {
+      --fill: GrayText;
+      --knob: GrayText;
+    }
+  }
+  /* One rule each: a browser drops a whole list holding a pseudo-element it does not know. */
   @media (prefers-reduced-motion: reduce) {
     .volume::-webkit-slider-thumb {
+      transition: none;
+    }
+    .volume::-moz-range-thumb {
       transition: none;
     }
   }

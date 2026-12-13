@@ -45,7 +45,7 @@
 <main
   id="stage"
   tabindex="-1"
-  class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none"
+  class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none forced-colors:border"
   aria-label={t().room.stage.label}
 >
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
@@ -55,7 +55,7 @@
          the shares area so it never overlaps a wrapped budget strip above it. -->
     <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
       {#if reconnecting}
-        <p class="note bg-raised/90 text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs">
+        <p class="note bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs forced-colors:border">
           <Mark size="sm" loading />{t().room.stage.reconnecting}
         </p>
       {/if}

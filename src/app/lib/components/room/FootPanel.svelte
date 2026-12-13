@@ -67,7 +67,7 @@
   aria-labelledby={id}
   tabindex="-1"
   class={[
-    "panel bg-raised grid gap-3 rounded-lg p-3 text-start",
+    "panel bg-raised grid gap-3 rounded-lg p-3 text-start forced-colors:border",
     place === "foot" && "mb-2",
     place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)]",
     // Under the stage's share buttons, without moving them.

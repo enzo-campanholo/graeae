@@ -24,6 +24,7 @@
   import ClippedTip from "$lib/components/ClippedTip.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -285,7 +286,7 @@
       <button
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-2",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -347,7 +348,7 @@
                 }}
               />
             </label>
-            {#if nameMissing}<p id="room-name-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.rooms.nameMissing}</p>{/if}
+            {#if nameMissing}<Problem id="room-name-missing" text={t().owner.rooms.nameMissing} />{/if}
           </div>
           <!-- Create stays pressable (`aria-disabled` only while the room is being made), so a
                press with no name can say so. -->
@@ -355,9 +356,7 @@
             <Button type="submit" class="w-fit" aria-disabled={creating ? "true" : undefined}>{t().owner.rooms.createRoom}</Button>
             {#if !createFailed}<p class="text-dim text-xs text-pretty">{t().owner.rooms.onlyYouAccess}</p>{/if}
             <!-- Always there, so the failure is heard as it appears; it takes the help's place. -->
-            <p class={["text-muted-foreground text-xs text-pretty", !createFailed && "-mt-2"]} role="alert">
-              {#if createFailed}{t().owner.rooms.createFailed}{/if}
-            </p>
+            <Problem live="alert" class={!createFailed && "-mt-2"} text={createFailed && t().owner.rooms.createFailed} />
           </div>
         </form>
       {:else}
@@ -393,16 +392,14 @@
               <Button variant="ghost" class="hover:bg-raised-2" onclick={() => stopRenaming()}>{t().common.cancel}</Button>
             </div>
             {#if renaming.missing}
-              <p id="rename-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.rooms.nameMissing}</p>
+              <Problem id="rename-missing" text={t().owner.rooms.nameMissing} />
             {:else if !renaming.failed}
               <p class="text-dim text-xs text-pretty">
                 {#each t().owner.rooms.addressStays(shown(room)) as part, i (i)}{#if part.strong}<code class="font-mono break-all" translate="no">{part.text}</code>{:else}{part.text}{/if}{/each}
               </p>
             {/if}
             <!-- Always there, so the failure is heard as it appears; it takes the help's place. -->
-            <p class={["text-muted-foreground text-xs text-pretty", !renaming.failed && "-mt-1.5"]} role="alert">
-              {#if renaming.failed}{t().owner.rooms.renameFailed}{/if}
-            </p>
+            <Problem live="alert" class={!renaming.failed && "-mt-1.5"} text={renaming.failed && t().owner.rooms.renameFailed} />
           </form>
         {:else}
           <header class="flex items-start gap-1">

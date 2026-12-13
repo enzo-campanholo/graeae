@@ -102,7 +102,7 @@
             href="/owner/{key}"
             aria-current={key === shown ? "page" : undefined}
             class={[
-              "flex h-row items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+              "flex h-row items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-2",
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
@@ -127,7 +127,7 @@
 
     <!-- The close button sits 8px in from the top right, inside the content's 40px side
          padding, so nothing in the content ever runs under it, however narrow the panel. -->
-    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl">
+    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl forced-colors:border">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
         <div class="pt-2 pe-2"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>

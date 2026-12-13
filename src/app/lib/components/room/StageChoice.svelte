@@ -86,16 +86,26 @@
       background-color 150ms,
       color 150ms;
   }
+  /* Its label is medium, so its icon takes the 2px stroke. */
   .choice :global(svg) {
-    stroke-width: 1.75;
+    stroke-width: 2;
   }
-  .choice:hover:not([aria-disabled="true"]) {
-    background: var(--raised-2);
-    color: var(--fg);
+  /* Under forced colours, which drop its tone, a card keeps an edge. */
+  @media (forced-colors: active) {
+    .choice {
+      border: 1px solid;
+    }
   }
-  /* The avatar is raised-2 too, so under the pointer it steps back to raised to stay a circle. */
-  .choice:hover:not([aria-disabled="true"]) :global(.avatar) {
-    background: var(--raised);
+  /* Only for a pointer that hovers: a tap would leave it latched. */
+  @media (hover: hover) {
+    .choice:hover:not([aria-disabled="true"]) {
+      background: var(--raised-2);
+      color: var(--fg);
+    }
+    /* The avatar is raised-2 too, so under the pointer it steps back to raised to stay a circle. */
+    .choice:hover:not([aria-disabled="true"]) :global(.avatar) {
+      background: var(--raised);
+    }
   }
   /* Live, a choice to share rests as "Webcam live" does in the bar: a state, not dimmed. */
   .choice[aria-disabled="true"] {

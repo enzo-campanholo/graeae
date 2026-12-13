@@ -24,6 +24,6 @@
 	{...restProps}
 >
 	{#snippet children({ checked })}
-		{#if checked}<Check class="size-3.5 stroke-[2.5]" aria-hidden="true" />{/if}
+		{#if checked}<Check class="size-3.5 stroke-2" aria-hidden="true" />{/if}
 	{/snippet}
 </CheckboxPrimitive.Root>

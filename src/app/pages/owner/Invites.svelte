@@ -12,6 +12,7 @@
   import BdiParts from "$lib/components/BdiParts.svelte";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
   import Loading from "$lib/components/Loading.svelte";
+  import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -161,7 +162,7 @@
         bind:this={newInviteButton}
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-2",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -229,7 +230,7 @@
                 }}
               />
             </label>
-            {#if missing.name}<p id="invite-name-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.invites.nameMissing}</p>{/if}
+            {#if missing.name}<Problem id="invite-name-missing" text={t().owner.invites.nameMissing} />{/if}
           </div>
 
           <fieldset class="grid gap-1.5">
@@ -248,7 +249,7 @@
                 </li>
               {/each}
             </ul>
-            {#if missing.rooms}<p id="invite-rooms-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.invites.roomsMissing}</p>{/if}
+            {#if missing.rooms}<Problem id="invite-rooms-missing" text={t().owner.invites.roomsMissing} />{/if}
           </fieldset>
 
           <!-- Create stays pressable (`aria-disabled` only while the invite is being made), so
@@ -256,9 +257,7 @@
           <div class="grid">
             <Button type="submit" class="w-fit" aria-disabled={creating ? "true" : undefined}><Copy />{t().owner.invites.createAndCopy}</Button>
             <!-- Always there, so the failure is heard as it appears. -->
-            <p class={["text-muted-foreground text-xs text-pretty", failed && "pt-2"]} role="alert">
-              {#if failed}{t().owner.invites.createFailed}{/if}
-            </p>
+            <Problem live="alert" class={failed && "pt-2"} text={failed && t().owner.invites.createFailed} />
           </div>
         </form>
       {:else}
