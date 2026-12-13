@@ -27,3 +27,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 03
 
 - Named tooltips and accessible names still interpolate user-typed names as one plain string: `IconButton.svelte:55-58`, used by `PersonRow.svelte:104`, `StageTile.svelte:116-130` and `ShareAudio.svelte:46,69` (watchToggle, tile focus/fullscreen/stopWatching, audio mute/unmute/hearOnly). Let `IconButton` take `string | readonly Part[]`: the joined text for `aria-label`, `BdiParts` in the tooltip. Check the spoken name with a mixed-direction name. (Sol and Neon, phase 03 round 2.)
+
+### Carried from 04
+
+- In a compact own share (two own shares in a window under the cutoff), the watchers line is clamped to three lines. Make its full text reachable by keyboard focus, not only by hover, and read in full by a screen reader. (Sol, phase 04 round 1.)

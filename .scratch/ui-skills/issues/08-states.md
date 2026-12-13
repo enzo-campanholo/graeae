@@ -17,3 +17,7 @@ For each component with more than one state (the room's stage and bar, shares, a
 The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
 
 ## Comments
+
+### Carried from 04
+
+- Capture the bar's scroll-contained foot and the rail when they overflow, at both scroll ends, so the fade's states are on the contact sheet. (Sol, phase 04 round 1.)
