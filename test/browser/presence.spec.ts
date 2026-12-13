@@ -138,7 +138,8 @@ test("a crowded bar's people and a focused share's strip fade only at an end wit
   const last = pictures.last();
   const partly = await place(last);
   expect(partly.end).toBeLessThan(0);
-  expect(partly.start).toBeLessThan(await strip.evaluate((list) => list.clientWidth));
+  // At least 20px of it shows, where the pointer presses below.
+  expect(partly.start + 20).toBeLessThan(await strip.evaluate((list) => list.clientWidth));
 
   // A pointer pressed on that picture takes the focus but leaves the strip where it is, so the
   // picture does not move from under it. (Let go elsewhere, it focuses nothing.)
@@ -152,6 +153,8 @@ test("a crowded bar's people and a focused share's strip fade only at an end wit
 
   // Tab, then Shift+Tab, bring each control they reach in it whole into view, 20px clear of a fade.
   const clear = async () => {
+    // The fade's attributes follow the scroll event, which Chrome fires a frame after the scroll.
+    await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
     const at = await place(page.locator(":focus"));
     expect(at.start).toBeGreaterThanOrEqual(at.fadesAtStart ? 20 : 0);
     expect(at.end).toBeGreaterThanOrEqual(at.fadesAtEnd ? 20 : 0);

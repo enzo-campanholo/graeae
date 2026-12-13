@@ -320,7 +320,7 @@
                   data-forget
                   aria-label={t().you.devices.forgetLabel(label)}
                   aria-describedby="device-{device.id}-when"
-                  aria-disabled={forgetting === device.id ? "true" : undefined}
+                  aria-disabled={forgetting ? "true" : undefined}
                   onclick={() => forget(device)}
                 >
                   {t().common.forget}

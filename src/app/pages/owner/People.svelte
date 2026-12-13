@@ -455,7 +455,7 @@
                       class="hover:bg-stop/8 active:bg-stop/15"
                       aria-label={t().you.devices.forgetLabel(label)}
                       aria-describedby="member-device-{device.id}-when"
-                      aria-disabled={forgetting === device.id ? "true" : undefined}
+                      aria-disabled={forgetting ? "true" : undefined}
                       onclick={() => forget(entry, device)}
                     >
                       {t().common.forget}
