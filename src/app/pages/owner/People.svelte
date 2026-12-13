@@ -34,12 +34,13 @@
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
-  import { focusIfStill } from "$lib/focus.js";
+  import { holdFocus } from "$lib/focus.js";
   import { t, textOf, type Part } from "$lib/i18n/index.svelte.js";
   import { plain } from "$lib/i18n/parts.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
+  import { withAccess } from "./access.js";
   import { removalFromInstance, removalFromRoom, roomName } from "./removal.js";
 
   let known = $state<Load<PeopleAnswer>>({ state: "loading" });
@@ -77,9 +78,10 @@
     if (document.visibilityState === "visible") void refresh();
   }
 
-  function replace(entry: MemberEntry) {
+  /** A change the instance confirmed, made to the member as the page holds them now. */
+  function change(member: string, how: (entry: MemberEntry) => MemberEntry) {
     if (known.state !== "loaded") return;
-    known.data.people = known.data.people.map((other) => (other.id === entry.id ? entry : other));
+    known.data.people = known.data.people.map((other) => (other.id === member ? how(other) : other));
   }
 
   function lastVisit(entry: MemberEntry): string {
@@ -94,22 +96,25 @@
   }
 
   // Access. A tick grants at once; an untick asks first and changes nothing until then.
-  // The ticks being sent, by room: one keeps the focus meanwhile (it is not disabled), so a
-  // second press on it waits for it, while a tick on another row goes at once.
+  // The ticks being sent, by member and room: one keeps the focus meanwhile (it is not
+  // disabled), so a second press on it waits for it, while a tick on another row goes at
+  // once. Each answer changes only its own room (`withAccess`), so two answered out of order
+  // undo nothing.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: nothing shown reads it
   const granting = new Set<string>();
 
   async function tick(entry: MemberEntry, address: string, on: boolean) {
-    if (entry.owner || granting.has(address)) return;
+    const key = `${entry.id}:${address}`;
+    if (entry.owner || granting.has(key)) return;
     if (!on) {
       ask = { kind: "room", member: entry.id, address };
       void refresh();
       return;
     }
-    granting.add(address);
+    granting.add(key);
     const answer = await send<GrantAnswer>("PUT", `/api/owner/people/${entry.id}/rooms/${address}`);
-    granting.delete(address);
-    if (answer) replace(answer.person);
+    granting.delete(key);
+    if (answer) change(entry.id, (now) => withAccess(now, address, true, rooms));
     else await refresh();
   }
 
@@ -137,7 +142,7 @@
     const name = asked.name;
     if (what.kind === "room") {
       const answer = await send<GrantAnswer>("DELETE", `/api/owner/people/${what.member}/rooms/${what.address}`);
-      if (answer) replace(answer.person);
+      if (answer) change(what.member, (now) => withAccess(now, what.address, false, rooms));
       else await refresh();
     } else {
       const done = await send("DELETE", `/api/owner/people/${what.member}`);
@@ -176,6 +181,7 @@
       return;
     }
     const at = entry.devices.indexOf(device);
+    const back = holdFocus();
     forgetting = device.id;
     const done = await send("DELETE", `/api/owner/people/${entry.id}/devices/${device.id}`);
     forgetting = null;
@@ -183,10 +189,10 @@
     // This browser is a stranger here now: show what any stranger sees.
     if (device.current && done !== null) window.location.reload();
     else if (done !== null) {
-      replace({ ...entry, devices: entry.devices.filter((d) => d.id !== device.id) });
-      // Only if the focus is still in the inspector, or on nothing: the owner may have gone
+      change(entry.id, (now) => ({ ...now, devices: now.devices.filter((d) => d.id !== device.id) }));
+      // Only if the focus is still where the press left it, or on nothing: the owner may have gone
       // on elsewhere while it was sent.
-      await focusIfStill(() => {
+      await back(() => {
         const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
         return left[Math.min(at, left.length - 1)] ?? letBackInButton;
       });
@@ -220,7 +226,7 @@
       return;
     }
     now = Date.now();
-    replace({ ...entry, letBackIn: value.invite });
+    change(entry.id, (now) => ({ ...now, letBackIn: value.invite }));
     copied = { code: value.invite.code, done: await onClipboard };
     said.say(textOf(copied.done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)));
   }
@@ -235,11 +241,12 @@
   }
 
   async function cancelInvite(entry: MemberEntry, invite: PendingInvite) {
+    const back = holdFocus();
     await fetch(`/api/owner/invites/${encodeURIComponent(invite.code)}`, { method: "DELETE" }).catch(() => null);
-    replace({ ...entry, letBackIn: null });
+    change(entry.id, (now) => ({ ...now, letBackIn: null }));
     // Its cancel button went with it: the focus goes back to "Let back in", unless the owner
     // has gone on elsewhere meanwhile.
-    await focusIfStill(() => letBackInButton);
+    await back(() => letBackInButton);
   }
 
   function pick(entry: MemberEntry) {

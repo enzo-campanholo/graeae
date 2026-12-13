@@ -51,7 +51,7 @@
       tabindex={checked ? 0 : -1}
       class={[
         "h-control-sm rounded-sm px-2 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-offset-0",
-        checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:border" : "text-muted-foreground hover:text-fg",
+        checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge forced-colors:outline forced-colors:-outline-offset-1" : "text-muted-foreground hover:text-fg",
       ]}
       onclick={() => onchoose(option)}
     >

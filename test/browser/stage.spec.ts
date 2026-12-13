@@ -369,16 +369,24 @@ test("while no one shares, the empty stage offers sharing as the bar does, the s
   await expect(stage.getByRole("button", { name: "Webcam live" })).toBeDisabled();
 
   // Share screen names its key. Its first-time notice opens on the stage, where it was
-  // pressed, not in the bar's foot, and going on from it shares the screen.
+  // pressed, not in the bar's foot, and going on from it shares the screen. Pressed from the
+  // keyboard, the focus comes back to the same button, now live and without its key, rather
+  // than to nothing.
   const shareScreen = stage.getByRole("button", { name: "Share screen" });
   await expect(shareScreen).toHaveAttribute("aria-keyshortcuts", "S");
-  await shareScreen.click();
+  await shareScreen.focus();
+  await owner.keyboard.press("Enter");
   const notice = stage.getByRole("dialog", { name: "Before you pick" });
   await expect(notice).toBeVisible();
   await expect(inBar(owner).getByRole("dialog")).toHaveCount(0);
-  await notice.getByRole("button", { name: "Choose what to share" }).click();
+  const goOn = notice.getByRole("button", { name: "Choose what to share" });
+  await expect(goOn).toBeFocused();
+  await owner.keyboard.press("Enter");
   await expect(owner.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
-  await expect(stage.getByRole("button", { name: "Screen live" })).toBeDisabled();
+  const screenLive = stage.getByRole("button", { name: "Screen live" });
+  await expect(screenLive).toBeDisabled();
+  await expect(screenLive).not.toHaveAttribute("aria-keyshortcuts");
+  await expect(screenLive).toBeFocused();
 
   // Once someone else shares, the stage offers what they share instead of sharing.
   await join("Cleo");

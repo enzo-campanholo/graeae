@@ -28,13 +28,14 @@
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import { Announcer } from "$lib/announce.svelte.js";
-  import { focusIfStill, focusInvalid } from "$lib/focus.js";
+  import { focusInvalid, holdFocus } from "$lib/focus.js";
   import { getJson, load, patchJson, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import Inspector from "./Inspector.svelte";
   import RemovalConfirm from "./RemovalConfirm.svelte";
+  import { withAccess } from "./access.js";
   import { removalFromRoom } from "./removal.js";
 
   const NAME_MAX = 40;
@@ -93,9 +94,10 @@
     return () => clearInterval(timer);
   });
 
-  function replacePerson(entry: MemberEntry) {
+  /** A change the instance confirmed, made to the member as the page holds them now. */
+  function changePerson(member: string, how: (entry: MemberEntry) => MemberEntry) {
     if (people.state !== "loaded") return;
-    people.data.people = people.data.people.map((other) => (other.id === entry.id ? entry : other));
+    people.data.people = people.data.people.map((other) => (other.id === member ? how(other) : other));
   }
 
   // A new room.
@@ -121,6 +123,7 @@
     creating = true;
     createFailed = false;
     const sent = name;
+    const back = holdFocus();
     const answer = await postJson<CreateRoomAnswer>("/api/owner/rooms", { name: sent.trim() }).catch(() => null);
     creating = false;
     if (!answer) {
@@ -135,7 +138,7 @@
     void refresh();
     // The form that held the focus is gone: the new room's heading takes it, which says
     // what was made.
-    await focusIfStill(() => roomHeading);
+    await back(() => roomHeading);
   }
 
   // Renaming the room picked, in the inspector's header.
@@ -151,12 +154,13 @@
   }
 
   /**
-   * Leaves the rename form, the focus going back to Rename, which opened it (unless, after a
-   * save, the owner has gone on elsewhere meanwhile).
+   * Leaves the rename form, the focus going back to Rename, which opened it, if it is still
+   * where it was when the press came (`back`, held before a save was sent) or on nothing: after
+   * a save, the owner may have gone on elsewhere meanwhile.
    */
-  async function stopRenaming() {
+  async function stopRenaming(back = holdFocus()) {
     renaming = null;
-    await focusIfStill(() => renameButton);
+    await back(() => renameButton);
   }
 
   async function rename(event: SubmitEvent, room: RoomSummary) {
@@ -172,6 +176,7 @@
       await stopRenaming();
       return;
     }
+    const back = holdFocus();
     renaming.saving = true;
     renaming.failed = false;
     const answer = await patchJson<RenameRoomAnswer>(
@@ -185,7 +190,7 @@
       return;
     }
     replace(answer.room);
-    await stopRenaming();
+    await stopRenaming(back);
   }
 
   // Escape anywhere in the rename form (the field, Save or Cancel) undoes the rename and
@@ -213,8 +218,10 @@
   }
 
   // Access. A tick grants at once; an untick asks first and changes nothing until then.
-  // The ticks being sent, by member: one keeps the focus meanwhile (it is not disabled), so a
-  // second press on it waits for it, while a tick on another row goes at once.
+  // The ticks being sent, by member and room: one keeps the focus meanwhile (it is not
+  // disabled), so a second press on it waits for it, while a tick on another row goes at
+  // once. Each answer changes only its own room (`withAccess`), so two answered out of order
+  // undo nothing.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: nothing shown reads it
   const granting = new Set<string>();
   let ask = $state<{ member: string; address: string } | null>(null);
@@ -223,24 +230,26 @@
   const confirm = $derived(ask && asked ? removalFromRoom(asked, ask.address, rooms) : null);
 
   async function setAccess(entry: MemberEntry, address: string, on: boolean) {
-    if (entry.owner || granting.has(entry.id)) return;
+    const key = `${entry.id}:${address}`;
+    if (entry.owner || granting.has(key)) return;
     if (!on) {
       ask = { member: entry.id, address };
       void refresh();
       return;
     }
-    granting.add(entry.id);
+    granting.add(key);
     const answer = await send<GrantAnswer>("PUT", `/api/owner/people/${entry.id}/rooms/${address}`);
-    granting.delete(entry.id);
-    if (answer) replacePerson(answer.person);
+    granting.delete(key);
+    if (answer) changePerson(entry.id, (now) => withAccess(now, address, true, rooms));
     else await refresh();
   }
 
   async function remove() {
     if (!ask || removing) return;
     removing = true;
-    const answer = await send<GrantAnswer>("DELETE", `/api/owner/people/${ask.member}/rooms/${ask.address}`);
-    if (answer) replacePerson(answer.person);
+    const what = ask;
+    const answer = await send<GrantAnswer>("DELETE", `/api/owner/people/${what.member}/rooms/${what.address}`);
+    if (answer) changePerson(what.member, (now) => withAccess(now, what.address, false, rooms));
     else await refresh();
     removing = false;
     ask = null;
@@ -374,7 +383,7 @@
               >
                 {t().common.save}
               </Button>
-              <Button variant="ghost" class="hover:bg-raised-2" onclick={stopRenaming}>{t().common.cancel}</Button>
+              <Button variant="ghost" class="hover:bg-raised-2" onclick={() => stopRenaming()}>{t().common.cancel}</Button>
             </div>
             {#if renaming.missing}
               <p id="rename-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.rooms.nameMissing}</p>

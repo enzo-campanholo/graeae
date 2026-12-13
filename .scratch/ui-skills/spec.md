@@ -169,8 +169,10 @@ and word, one eye colour that means watching.
   **Made in 05, round 2** (M41). (a) The chosen segment (Appearance, Language, Keyboard
   shortcuts on You; a watched share's quality on its tile) rested raised-2 on raised, 1.13:1,
   with nothing else saying which was chosen. It now also takes the 1px `--edge` inputs have
-  (D2, `inset-ring inset-ring-edge`), 3.94:1 or more against both, and a border of the same width
-  under forced colours, which drop the ring. (b) A strip tile's focus outline (2px dim, inset)
+  (D2, `inset-ring inset-ring-edge`), 3.94:1 or more against both, and under forced colours, which
+  drop the ring, a 1px outline just inside its edge (round 3: an outline, not a border, so the
+  options keep their widths as the choice moves; a transparent border on every option would be
+  drawn in the system colour on all of them). (b) A strip tile's focus outline (2px dim, inset)
   sat on the picture, which can be any colour; a 2px letterbox band inside it now makes it two
   tones, so one of them holds against any picture, and under forced colours the outline is
   `Highlight`. Why: WCAG 1.4.11 and 2.4.7. (c) At 200% zoom two watched tiles side by side are

@@ -243,6 +243,21 @@ test("the gear and your own name open their pages over the room, so a live share
   await expect(ownerPanel).toHaveCount(0);
   await expect(owner).toHaveURL(room);
 
+  // With the pointer on Close, its tooltip open, the first Escape closes the tooltip alone and
+  // the second the panel.
+  await gear.click();
+  await expect(ownerPanel.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
+  await ownerPanel.getByRole("button", { name: "Close" }).hover();
+  const closeTip = owner.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
+  await expect(closeTip).toHaveText(/^Close/);
+  await owner.keyboard.press("Escape");
+  await expect(closeTip).toHaveCount(0);
+  await expect(ownerPanel).toBeVisible();
+  await owner.keyboard.press("Escape");
+  await expect(ownerPanel).toHaveCount(0);
+  await expect(owner).toHaveURL(room);
+  await owner.mouse.move(0, 0);
+
   // A confirm open in it takes Escape first.
   await gear.click();
   await ownerPanel.getByRole("region", { name: "Members" }).getByRole("button", { name: /^Uma\b/ }).click();

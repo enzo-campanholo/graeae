@@ -54,7 +54,7 @@
       size="icon"
       side="right"
       disabled={screenLive || screenStarting}
-      class={screenLive ? "aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised" : undefined}
+      class={screenLive ? "aria-disabled:text-muted-foreground aria-disabled:opacity-100" : undefined}
       onclick={onscreen}
     >
       <Monitor />
@@ -66,7 +66,7 @@
       size="icon"
       side="right"
       disabled={webcamLive || webcamStarting}
-      class="aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"
+      class="aria-disabled:text-muted-foreground aria-disabled:opacity-100"
       onclick={onwebcam}
     >
       <Video />
@@ -83,7 +83,7 @@
           <Button
             {...props}
             variant={screenLive ? "secondary" : "default"}
-            class={["flex-1", screenLive && "aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"].filter(Boolean).join(" ")}
+            class={["flex-1", screenLive && "aria-disabled:text-muted-foreground aria-disabled:opacity-100"].filter(Boolean).join(" ")}
             aria-disabled={screenLive || screenStarting ? "true" : undefined}
             aria-keyshortcuts={keyed ? "S" : undefined}
             onclick={() => !(screenLive || screenStarting) && onscreen?.()}
@@ -97,7 +97,7 @@
     <Button
       id="share-webcam"
       variant="secondary"
-      class="flex-1 aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"
+      class="flex-1 aria-disabled:text-muted-foreground aria-disabled:opacity-100"
       aria-disabled={webcamLive || webcamStarting ? "true" : undefined}
       onclick={() => !(webcamLive || webcamStarting) && onwebcam?.()}
     >

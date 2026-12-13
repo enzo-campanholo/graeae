@@ -195,3 +195,62 @@ Every focus move added in this round runs only after a keyboard press (`detail` 
 - A real screen reader, or Windows High Contrast on real hardware (only Chromium's `forced-colors` emulation was used).
 - The scratch "light" You screenshot renders dark, because the app's own theme setting wins over the emulated scheme. The light theme is checked from the capture.
 - The scratch check ran before the last change, which made the focus moves keyboard-only. Its subjects (segments, strip focus, zoom, the shortcuts gate) were not touched by that change, and the full test run and the capture came after it.
+
+### Handoff (worker, 05, round 3)
+
+**Blocking**
+
+- **R1:** the empty stage's Share screen no longer drops the focus.
+  - Cause: StageChoice swapped `{#if key}<Tooltip.Root>…{:else}…` when the share went live, and the key went with it. The swap remounted the button, so FootPanel's saved opener was left detached.
+  - Fix: one button stays mounted. `Tooltip.Root disabled={!key}` always renders, with the button as the trigger's child; the Content renders only when there is a key, as ShareButtons does.
+  - Test: stage.spec's empty-stage journey now starts the screen from the keyboard (Enter on Share screen, Enter on "Choose what to share"). The focus is back on the same button, now "Screen live" with no `aria-keyshortcuts`. On the old code that check fails (focus on body).
+- **R2:** going straight from below the warning to used up is now announced.
+  - `budgetBefore` keeps "no view yet" (`undefined`) apart from "below" (under the warning, or no budget). It announces when `now === "used up"`, the previous value was defined, and it wasn't already used up.
+  - Arriving stays silent, and so does reconnecting to a budget already used up.
+  - Test: budget.spec's last step (the owner lowers the budget below what is used, from 2,000 GB, under both warnings) checks that Rui hears the member wording.
+- **R3:** with the bar folded, Stop watching only focuses a control that is drawn.
+  - Before the unwatch, it lists the stage's controls (checked radios only), nearest first: after the tile's position, then before it, nearest first.
+  - After the unwatch, it tries the row, then those, then whatever the stage holds now. `focusDrawn` (`src/app/lib/focus.ts`) needs `checkVisibility()`, focuses, and checks the focus landed. `#stage` is the last fallback.
+  - Test: a new quality.spec journey covers this:
+    - the setup: the bar folded at 480x320; Kai's video-only screen, whose first control is the hidden quality choice; two webcams;
+    - stopping each webcam from the keyboard leaves the focus on a drawn control on the stage, never the hidden radio.
+  
+  On the old code it fails.
+
+**Should**
+
+- **S1:** a grant or removal now changes only its own room on the member as the page holds them (`withAccess` in `src/app/pages/owner/access.ts`).
+  - Granted, the room takes its place in the rooms' order. Removed, it also drops the member's presence and shares in that room.
+  - Covered in People and Rooms, ticks and confirmed removals alike.
+  - People's device forget and "Let back in" updates also apply their own change to the current record rather than a stale copy.
+  - The guard is keyed `${member}:${address}` in both files.
+- **S2:** `focusIfStill` is replaced by `holdFocus()`, taken at the press, before the request. Afterwards the focus moves only from body/null or from that same element.
+  - Used in Invites (create, cancel), Rooms (create, rename's save) and People (forget, cancel invite).
+  - `stopRenaming` takes the hold from the save, or one of its own for Cancel and Escape. Cancel now calls it with no event.
+  - `data-inspector` is gone, since nothing reads it.
+
+**Nits**
+
+- ShareButtons: the dead `aria-disabled:hover:bg-raised` classes are removed.
+- Forced colours: the chosen segment has a 1px outline just inside its edge (`forced-colors:outline forced-colors:-outline-offset-1`) instead of a border. The coordinator asked for a transparent `forced-colors:border` on every option, but a probe here showed that Chromium's forced colours paint a transparent (or Canvas) border in CanvasText. Every option would then be outlined and the choice could not be told apart.
+  - An outline takes no room. Under forced colours, in both themes, the options' x and width are the same with either choice, and the same as without forced colours (r3.log).
+  - D11(a) and DESIGN.md (Tone Not Lines, segmented controls) say so.
+- screen.spec: with the pointer on Close and its tooltip open, the first Escape closes the tooltip alone and the second the panel.
+
+**Carried / not done:** Sol 1 (Stop below a 104x58 picture with 5 shares at 200%) goes to 09. Sol 4 is dropped.
+
+**Verification**
+
+- `pnpm typecheck`: 0 errors (735 files). `pnpm lint`: clean.
+- `pnpm test`: exit 0. 41/41 Vitest files (595/595 tests), 89/89 browser journeys (one new), and the loopback passed.
+- `pnpm perf`: 1/1, 20/20 moves ok.
+- `GRAEAE_CAPTURE=p5-accessibility-r3 GRAEAE_CAPTURE_AGAINST=p4-layout-r3 pnpm capture`: 5/5, 252 PNGs.
+  - Against `p5-accessibility-r2`, the only differences are Invites' and Rooms' random links, the Usage tick (time of day), and 8 pixels in `room--budget-80-owner` at 1920.
+  - So against `p4-layout-r3` it is round 2's list.
+- Scratch, in `.impeccable/review/p5-accessibility-r3/`: `r3.check.ts`, `r3.log`, `forced-you-dark/light.png`, and `old-code.log`, the two new checks run on the old code, both failing.
+
+**Not verified**
+
+- A real screen reader, and Windows High Contrast on real hardware: forced colours were emulated in Chromium only.
+- The R2 member check was not run against the old code. Its cause (the warning's absence read as "no view") is plain from the code.
+- The S1 race has no test. Two grant answers can't be made to arrive out of order through the harness's fakes without reaching inside the page.

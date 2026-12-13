@@ -37,7 +37,7 @@
   } = $props();
 </script>
 
-{#snippet choice(props: Record<string, unknown> = {})}
+{#snippet choice(props: Record<string, unknown>)}
   <button {...props} type="button" class="choice" aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key} onclick={() => !disabled && onclick?.()}>
     {#if who}
       <span class="flex items-center gap-2"><Avatar name={who} ring="var(--raised)" /><Icon class="size-icon" /></span>
@@ -51,16 +51,15 @@
   </button>
 {/snippet}
 
-{#if key}
-  <Tooltip.Root>
-    <Tooltip.Trigger>
-      {#snippet child({ props })}{@render choice(props)}{/snippet}
-    </Tooltip.Trigger>
-    <Tooltip.Content side="bottom">{label} <Kbd>{key}</Kbd></Tooltip.Content>
-  </Tooltip.Root>
-{:else}
-  {@render choice()}
-{/if}
+<!-- One button, mounted whether or not it has a key: the key goes when the press it starts
+     makes the choice live, and a button made anew there would drop the keyboard's focus (and
+     leave the panel it opened giving the focus back to one no longer on the page). -->
+<Tooltip.Root disabled={!key}>
+  <Tooltip.Trigger>
+    {#snippet child({ props })}{@render choice(props)}{/snippet}
+  </Tooltip.Trigger>
+  {#if key}<Tooltip.Content side="bottom">{label} <Kbd>{key}</Kbd></Tooltip.Content>{/if}
+</Tooltip.Root>
 
 <style>
   .choice {

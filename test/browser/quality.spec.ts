@@ -151,3 +151,52 @@ test("a Chromium screen share sent at one quality, as today, has no choice and n
   await expect(stage.getByRole("radiogroup")).toHaveCount(0);
   await expect(stage.getByText("Received at 720p")).toHaveCount(0);
 });
+
+test("with the bar folded, Stop watching from the keyboard hands the focus to a control still drawn, not a quality choice a small tile hides", async ({
+  browser,
+  baseURL,
+}) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  const here = owner.getByRole("region", { name: "Here" });
+  const stage = owner.getByRole("main", { name: "Stage" });
+  // A whole screen, video only, so the quality choice is the first control on its tile.
+  const kai = await join("Kai", "chromium", { twoQualities: true });
+  await kai.evaluate(() => {
+    (globalThis as unknown as Fake).graeaeFakeMedia.picker = { surface: "screen", audio: false };
+  });
+  await shareScreen(kai);
+  for (const name of ["Lou", "Noor"]) {
+    const page = await join(name);
+    await inBar(page).getByRole("button", { name: "Share webcam" }).click();
+    await expect(inBar(page).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  }
+  for (const share of ["Kai’s screen", "Lou’s webcam", "Noor’s webcam"]) {
+    await here.getByRole("button", { name: `Watch ${share}` }).click();
+    await expect(stage.getByRole("img", { name: `${share}, with no picture` })).toBeVisible();
+  }
+  const quality = stage.getByRole("radiogroup", { name: "Quality of Kai’s screen" });
+  await expect(quality).toBeVisible();
+
+  // Folded, on a stage small enough that the tiles drop the quality choice (under 240px), as
+  // at 200% zoom. There is no row to go back to, and the choice is still in the page.
+  await owner.getByRole("button", { name: "Hide the bar" }).click();
+  await owner.setViewportSize({ width: 480, height: 320 });
+  await expect(quality).toBeHidden();
+  const hidden = stage.getByRole("radiogroup", { name: "Quality of Kai’s screen", includeHidden: true });
+  await expect(hidden).toHaveCount(1);
+
+  // Two tiles left, both still under 240px: Kai's choice is still hidden.
+  await stage.getByRole("button", { name: "Stop watching Lou’s webcam" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(stage.getByRole("img", { name: "Lou’s webcam, with no picture" })).toHaveCount(0);
+  await expect(quality).toBeHidden();
+  // A control on the stage, and one that is drawn: not the hidden choice, nor nothing.
+  await expect(owner.locator("#stage :focus")).toBeVisible();
+  await expect(hidden.getByRole("radio", { checked: true, includeHidden: true })).not.toBeFocused();
+
+  // Kai's alone: its tile is large again, and still a control on it has the focus.
+  await stage.getByRole("button", { name: "Stop watching Noor’s webcam" }).focus();
+  await owner.keyboard.press("Enter");
+  await expect(stage.getByRole("img", { name: "Noor’s webcam, with no picture" })).toHaveCount(0);
+  await expect(owner.locator("#stage :focus")).toBeVisible();
+});

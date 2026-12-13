@@ -15,16 +15,26 @@ export async function focusInvalid(field: HTMLElement | null | undefined, say: (
 }
 
 /**
- * After a request the page waited on: the focus goes to `target()` only if it is still where
- * the press left it, on nothing (the control pressed went) or inside the element `within`
- * selects (the panel the press was in, an owner section's `data-inspector`). Anywhere else,
- * the person has moved on while it was sent, and stays there. Both are looked up once the
- * answer is on the page.
+ * Before a request the page waits on: notes where the focus is, at the press. The function it
+ * returns, called once the answer is on the page, sends the focus to `target()` only if it is
+ * still there, or on nothing (the control pressed went with the answer). Anywhere else, even
+ * another control in the same panel, the person has gone on while it was sent, and it stays.
  */
-export async function focusIfStill(target: () => HTMLElement | null | undefined, within = "[data-inspector]"): Promise<void> {
-  await tick();
-  const active = document.activeElement;
-  const panel = document.querySelector(within);
-  const free = active === null || active === document.body || !active.isConnected || (panel?.contains(active) ?? false);
-  if (free) target()?.focus();
+export function holdFocus(): (target: () => HTMLElement | null | undefined) => Promise<void> {
+  const pressed = document.activeElement;
+  return async (target) => {
+    await tick();
+    const active = document.activeElement;
+    if (active === null || active === document.body || active === pressed) target()?.focus();
+  };
+}
+
+/**
+ * Focuses `element` if it is drawn (none of it inside something hidden), and says whether the
+ * focus landed there, so a caller can go on to the next.
+ */
+export function focusDrawn(element: HTMLElement): boolean {
+  if (!element.isConnected || !element.checkVisibility()) return false;
+  element.focus();
+  return document.activeElement === element;
 }

@@ -37,6 +37,7 @@
   import type { LiveShare, Person, ShareKind } from "../../shared/socket/index.ts";
   import { sameShare } from "../../shared/socket/watching.ts";
   import type { Sharing } from "$lib/share.js";
+  import { focusDrawn } from "$lib/focus.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import type { Params } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
@@ -279,18 +280,30 @@
   // control takes the focus in its new place. A tile that remounts drops the focus otherwise.
   let claimKey = $state<string | null>(null);
 
+  // What on the stage can take the focus: in a radio group, only its checked option.
+  const STAGE_CONTROLS = '#stage button:not([tabindex="-1"]), #stage a[href], #stage input:not([tabindex="-1"])';
+
   /**
    * Stops watching from the tile. From the keyboard, the focus goes to the share's icon on its
-   * row; with the bar folded there is none, so it goes to the next control on the stage, or
-   * the stage itself once nothing is left on it.
+   * row; with the bar folded there is none, so it goes to the stage's next control that is
+   * drawn (one after where the tile was, else the nearest before it, else any), skipping those
+   * a small tile hides, or to the stage itself once nothing is left on it.
    */
   async function stopWatching(share: LiveShare, byKeyboard: boolean) {
+    if (!byKeyboard) {
+      client?.unwatch(share);
+      return;
+    }
+    const tile = document.activeElement?.closest("figure") ?? null;
+    const before = [...document.querySelectorAll<HTMLElement>(STAGE_CONTROLS)].filter((control) => !tile?.contains(control));
+    const at = tile ? before.findIndex((control) => tile.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) : -1;
+    const nearest = at === -1 ? before : [...before.slice(at), ...before.slice(0, at).reverse()];
     client?.unwatch(share);
-    if (!byKeyboard) return;
     await tick();
     const row = document.getElementById(`watch-${share.member}-${share.kind}`);
-    const next = document.querySelector<HTMLElement>('#stage button:not([tabindex="-1"])');
-    (row ?? next ?? document.getElementById("stage"))?.focus();
+    const now = [...document.querySelectorAll<HTMLElement>(STAGE_CONTROLS)];
+    for (const control of [row, ...nearest, ...now]) if (control && focusDrawn(control)) return;
+    document.getElementById("stage")?.focus();
   }
 
   // "Now sharing from your other device" goes with its close button: pressed from the
@@ -364,11 +377,14 @@
   const budget = $derived(view?.usage.budget ?? null);
   // The budget running out while you are in the room is said: the warning above the shares
   // goes without a word, and the empty stage that says it is not a region. Not on arriving,
-  // when the stage already says it as the page is read.
-  let budgetBefore: typeof budget = null;
+  // when the stage already says it as the page is read, nor again on reconnecting to a budget
+  // already used up. "below" (under the warning, or no budget) is kept apart from `undefined`
+  // (no view yet), so a budget lowered past what is used, straight from below the warning, is
+  // said too.
+  let budgetBefore: NonNullable<typeof budget> | "below" | undefined = undefined;
   $effect(() => {
-    const now = budget;
-    if (now === "used up" && budgetBefore !== null && budgetBefore !== "used up") {
+    const now = view ? (view.usage.budget ?? "below") : undefined;
+    if (now === "used up" && budgetBefore !== undefined && budgetBefore !== "used up") {
       const words = untrack(() => t().room.stage.empty);
       const owner = untrack(() => view?.people.you.owner ?? false);
       said.say(`${words.budgetUsedUp} ${owner ? words.budgetUsedUpOwner : words.budgetUsedUpMember}`);

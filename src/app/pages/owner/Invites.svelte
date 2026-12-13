@@ -18,7 +18,7 @@
   import { Announcer } from "$lib/announce.svelte.js";
   import { load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
-  import { focusIfStill, focusInvalid } from "$lib/focus.js";
+  import { focusInvalid, holdFocus } from "$lib/focus.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import { andList, timeLeft, timeRemaining } from "$lib/words.js";
@@ -82,6 +82,7 @@
     creating = true;
     failed = false;
     const sent = name;
+    const back = holdFocus();
     const answer = postJson<CreateInviteAnswer>("/api/owner/invites", { name: sent.trim(), rooms: ticked });
     // The link is handed to the clipboard now, while the press still counts, and
     // arrives there once the instance has made the invite.
@@ -108,7 +109,7 @@
       ),
     );
     // The form that held the focus is gone; its place is the invite's, and copying its link.
-    await focusIfStill(() => copyButton);
+    await back(() => copyButton);
   }
 
   function toggle(address: string, on: boolean) {
@@ -119,6 +120,7 @@
   }
 
   async function cancel(invite: PendingInvite) {
+    const back = holdFocus();
     await fetch(`/api/owner/invites/${encodeURIComponent(invite.code)}`, { method: "DELETE" }).catch(() => null);
     // Gone either way: cancelled now, or used or expired since the list was loaded.
     if (known.state === "loaded") known.data.invites = known.data.invites.filter((i) => i.code !== invite.code);
@@ -126,7 +128,7 @@
     if (picked === invite.code) {
       picked = "new";
       // Cancel went with the invite: the focus goes to "New invite", now picked.
-      await focusIfStill(() => newInviteButton);
+      await back(() => newInviteButton);
     }
   }
 
