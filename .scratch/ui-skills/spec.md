@@ -17,7 +17,8 @@ with the interface skills from github.com/jakubkrehel/skills (commit `f8457b0`, 
 - Scope: every shared component and the Worker-served pages, besides the app's pages.
 - Landing: each phase that passes every gate merges into `main` and is deployed to `graeae-test`.
 - Reviewers: Gemini 4 Neon (high) and GPT-6.2 Sol (high). GPT-6.3 Astra is not offered on this
-  machine. Workers are Opus 5.5 (high) or Neon. Sol never writes code.
+  machine. Workers are Opus 5.5 (high) or Neon. Sol never writes code. Neon is being withdrawn:
+  when a Neon review errors, the same review runs on Opus 5.5 (high), from the same brief.
 - Before any merge, an Opus 5.5 general code review checks that nothing broke.
 
 ## Skills and order
