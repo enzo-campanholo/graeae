@@ -122,9 +122,10 @@
       </div>
     {:else}
       <!-- Raised rows, not filled buttons, so the bar's Share screen stays the room's one filled
-           button. What a press asks first opens under the panel (`FootPanel`). 12px more above
-           it than the shares' panel has, so Share screen's tooltip, which opens upward to keep
-           clear of Share webcam, keeps clear of the hint too. -->
+           button. What a press asks first opens under the panel (`FootPanel`). `mt-3` gives
+           Share screen's tooltip the room it needs above the panel: it opens upward, to keep
+           clear of Share webcam, and takes about 34px (28px high and its 6px offset), more than
+           the 24px gap alone, so 12px more keeps it clear of the hint too. -->
       <div class="relative mt-3 grid w-[min(22rem,100cqw)]">
         <div class="choices">
           <div class="grid gap-1">

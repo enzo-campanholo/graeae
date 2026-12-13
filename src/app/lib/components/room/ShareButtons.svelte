@@ -58,15 +58,22 @@
 
   // In the bar, a button that leaves as its share goes live, holding the keyboard's focus,
   // hands it to that share's Stop (`OwnShare`), mounted in the same update, rather than
-  // dropping it to the page. Only the keyboard's (the button shows its ring): after a click
-  // the focus is let go, as a click anywhere does, never parked on Stop. Read before the
-  // update, while the button is still there.
+  // dropping it to the page. Only when a key started it: the last press in the page, which
+  // is the button's own or, for a screen, the notice's "Choose what to share", came from a
+  // key or a screen reader (`detail` 0), not a pointer, even on a button Tab had reached.
+  // After a click the focus is let go, as a click anywhere lets it go, never parked on Stop.
+  let pressedByKey = false;
+  $effect(() => {
+    const press = (event: MouseEvent) => (pressedByKey = event.detail === 0);
+    document.addEventListener("click", press, { capture: true });
+    return () => document.removeEventListener("click", press, { capture: true });
+  });
+  // Read before the update, while the button is still there and may still hold the focus.
   $effect.pre(() => {
     if (compact) return;
     const leaving = [screenLive && "screen", webcamLive && "webcam"].filter((kind) => kind !== false);
     for (const kind of leaving) {
-      const held = document.activeElement;
-      if (held?.id !== `share-${kind}` || !held.matches(":focus-visible")) continue;
+      if (!pressedByKey || document.activeElement?.id !== `share-${kind}`) continue;
       void tick().then(() => {
         const now = document.activeElement;
         if (now === null || now === document.body) document.getElementById(`stop-${kind}`)?.focus();

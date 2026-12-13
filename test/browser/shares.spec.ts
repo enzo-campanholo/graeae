@@ -214,7 +214,14 @@ test("the screen's way through the keyboard: Share screen hands the focus to its
   await expect(bar.getByRole("button", { name: "Share screen" })).toBeFocused();
 });
 
-test("clicked, Share webcam lets the focus go as it leaves rather than parking it on Stop, and a clicked Stop does not move it either", async ({
+/** Gives a control the focus as Tab would, ring and all, so a click on it next is a pointer's press on a keyboard-reached control. */
+async function reachedByTab(control: Locator) {
+  await control.focus();
+  expect(await control.evaluate((element) => (element as unknown as { matches(selector: string): boolean }).matches(":focus-visible"))).toBe(true);
+}
+const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
+
+test("clicked, even once Tab has reached it, Share webcam lets the focus go as it leaves rather than parking it on Stop, and a clicked Stop does not hand it back", async ({
   browser,
   baseURL,
 }) => {
@@ -224,14 +231,90 @@ test("clicked, Share webcam lets the focus go as it leaves rather than parking i
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
 
   const bar = inBar(owner);
-  await bar.getByRole("button", { name: "Share webcam" }).click();
+  const share = bar.getByRole("button", { name: "Share webcam" });
+  await reachedByTab(share);
+  await share.click();
   const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
   await expect(stop).toBeVisible();
-  await expect(stop).not.toBeFocused();
   await expect(bar.getByRole("button", { name: "Share webcam" })).toHaveCount(0);
+  await owner.evaluate(FRAMES);
+  await expect(stop).not.toBeFocused();
 
+  await reachedByTab(stop);
   await stop.click();
   const back = bar.getByRole("button", { name: "Share webcam" });
   await expect(back).toBeVisible();
+  await owner.evaluate(FRAMES);
+  await expect(back).not.toBeFocused();
+});
+
+test("the screen's way with a pointer: \"Choose what to share\" clicked hands no focus to Stop, and a clicked Stop, Tab-reached, hands none back", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  const bar = inBar(owner);
+  // Opened from the keyboard, the notice's way on takes the focus; the press that starts the
+  // share is the pointer's, on it.
+  await reachedByTab(bar.getByRole("button", { name: "Share screen" }));
+  await owner.keyboard.press("Enter");
+  const go = owner.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" });
+  await expect(go).toBeFocused();
+  await go.click();
+  const stop = bar.getByRole("button", { name: "Stop sharing your screen" });
+  await expect(stop).toBeVisible();
+  await expect(bar.getByRole("button", { name: /^(Share screen|Starting…)$/ })).toHaveCount(0);
+  await owner.evaluate(FRAMES);
+  await expect(stop).not.toBeFocused();
+
+  await reachedByTab(stop);
+  await stop.click();
+  const back = bar.getByRole("button", { name: "Share screen" });
+  await expect(back).toBeVisible();
+  await owner.evaluate(FRAMES);
+  await expect(back).not.toBeFocused();
+});
+
+test("Stop pressed from the keyboard, slow to be answered, leaves the focus where the member has since clicked", async ({ browser, baseURL }) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  // The first request to stop a share waits until the test lets it go, so the share stays "stopping".
+  let release = () => {};
+  let held = false;
+  await owner.routeWebSocket(/\/api\/socket/, (socket) => {
+    const instance = socket.connectToServer();
+    socket.onMessage((message) => {
+      const parsed = JSON.parse(String(message)) as { request?: { type: string } };
+      if (!held && parsed.request?.type === "stop") {
+        held = true;
+        release = () => instance.send(message);
+        return;
+      }
+      instance.send(message);
+    });
+    instance.onMessage((message) => socket.send(message));
+    socket.onClose((code, reason) => void instance.close({ code, reason }));
+  });
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  const bar = inBar(owner);
+  await bar.getByRole("button", { name: "Share webcam" }).click();
+  const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
+  await stop.focus();
+  await owner.keyboard.press("Enter");
+  await expect(stop).toHaveAttribute("aria-disabled", "true");
+  // Meanwhile the member clicks a blank spot of the bar's header, which leaves the focus on the
+  // page, then the instance answers.
+  await owner.mouse.click(150, 30);
+  expect(await owner.evaluate("document.activeElement === document.body")).toBe(true);
+  release();
+  const back = bar.getByRole("button", { name: "Share webcam" });
+  await expect(back).toBeVisible();
+  await owner.evaluate(FRAMES);
   await expect(back).not.toBeFocused();
 });

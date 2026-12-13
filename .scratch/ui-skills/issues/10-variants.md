@@ -157,3 +157,22 @@ Gate:
 - `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 111.
 - `pnpm perf` passes.
 - The capture `p10-variants-r2` against `p10-variants-final` passes (272 shots).
+
+### Worker: round 3 (every finding in `.impeccable/review/p10-variants/r2/findings.md`)
+
+Each finding, what was done and the journey that covers it are in `.impeccable/review/p10-variants/r3/notes.md`.
+
+- **Focus:**
+  - Keyboard or pointer is now judged by the press (`event.detail === 0`), not by `:focus-visible`. This applies to the hand-off to Stop (the button's own press, or "Choose what to share" on the screen path) and to the hand-back from Stop.
+  - A keyboard Stop that is slow to be answered gives up the hand-back as soon as the member presses the pointer or the focus moves anywhere else.
+  - Three new journeys cover this: Tab, then click, on the webcam path and on the screen path, and a Stop whose acknowledgement is held back.
+- **`.impeccable/design.json`:** the Rooms List, Own Share and Destructive specimens now match the code: sizes, Stop's outline ring, the forced-colours dot, and the rules hiding beside a hovered or focused row.
+- **StageEmpty:** `mt-3` now has a comment.
+
+Gate:
+- `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 113.
+- `pnpm perf` passes.
+- The capture `p10-variants-r3` against `p10-variants-r2` passes (272 shots). 36 shots differ byte for byte, all from run-to-run noise:
+  - 32 owner pages, which show a random invite token and port.
+  - 4 room shots that look identical by eye.
+  - None of the differences is intended.

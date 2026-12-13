@@ -67,19 +67,37 @@
     if (now === null || now === document.body) stopButton?.focus();
   }
 
-  // Stop pressed from the keyboard ends the share, and the unit goes with its focus: the
-  // focus goes back to the share button that returns in its place, not to the page. After a
-  // click it is let go, as a click anywhere does.
-  let byKey = false;
-  function stop() {
+  // Stop pressed from a key (or a screen reader, `detail` 0) ends the share, and the unit goes
+  // with its focus: the focus goes back to the share button that returns in its place, not to
+  // the page. After a click, even on a Stop that Tab had reached, it is let go, as a click
+  // anywhere lets it go. And only while Stop still holds it: the stop may take a moment, and
+  // a member who has since clicked elsewhere or moved the focus on keeps where they went.
+  let handBack = false;
+  let moved: ((event: Event) => void) | null = null;
+  const listen = (on: boolean) => {
+    if (!moved) return;
+    for (const type of ["pointerdown", "focusin"]) {
+      if (on) document.addEventListener(type, moved, { capture: true });
+      else document.removeEventListener(type, moved, { capture: true });
+    }
+  };
+  function stop(event: MouseEvent) {
     if (stopping) return;
-    byKey = stopButton?.matches(":focus-visible") ?? false;
+    handBack = event.detail === 0;
+    if (handBack && !moved) {
+      moved = (event) => {
+        if (event.type === "pointerdown" || event.target !== stopButton) handBack = false;
+      };
+      listen(true);
+    }
     onstop?.();
   }
   $effect(() => {
     if (!stopButton) return;
     return () => {
-      if (!byKey) return;
+      listen(false);
+      moved = null;
+      if (!handBack) return;
       void tick().then(() => {
         const now = document.activeElement;
         if (now === null || now === document.body) document.getElementById(`share-${kind}`)?.focus();
