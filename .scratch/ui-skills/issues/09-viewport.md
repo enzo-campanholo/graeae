@@ -25,3 +25,4 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 04
 
 - The owner page's sticky close button sits in an `h-0` overlay with no backing band. At 1366 and 1920 nothing slides under it (content stops 56px short of its end edge), but once this phase narrows the padding or stacks `owner-columns`, give it a backing band or keep that gutter clear. (Sol and Neon, phase 04 round 1.)
+- Reflow at 320px CSS width (400% zoom, WCAG 1.4.10): the room's fixed 316px bar crowds out the stage, and the owner panel's 240px nav leaves about 8px for the form. Reflow the bar and the owner nav above their content at narrow widths. Phase 05 already stacks the owner inspector below 40rem and wraps the empty stage's choices. (Sol, phase 05 round 1.)
