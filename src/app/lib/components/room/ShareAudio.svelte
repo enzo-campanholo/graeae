@@ -69,7 +69,7 @@
         label={only ? t().room.stage.audio.hearEvery : t().room.stage.audio.hearOnly(name, kind)}
         {size}
         side="bottom"
-        class={only ? "bg-raised-2 text-fg hover:bg-raised-2-hover" : "hover:bg-raised-2"}
+        class={only ? "bg-raised-2 text-fg hover:bg-raised-2-hover inset-ring inset-ring-edge chosen-edge" : "hover:bg-raised-2"}
         onclick={ononly}
       >
         <Headphones />
@@ -161,7 +161,8 @@
     }
   }
   /* Forced colours would drop the edge (a shadow) and paint the knob and fill as the page: the
-     range draws itself in the system's colours instead. */
+     range draws itself in the system's colours instead. Unforced, its focus ring would keep
+     the dim grey too, so it takes the system's Highlight, as the strip's picture button does. */
   @media (forced-colors: active) {
     .volume {
       forced-color-adjust: none;
@@ -173,6 +174,9 @@
     .volume.muted {
       --fill: GrayText;
       --knob: GrayText;
+    }
+    .volume:focus-visible {
+      outline-color: Highlight;
     }
   }
   /* One rule each: a browser drops a whole list holding a pseudo-element it does not know. */

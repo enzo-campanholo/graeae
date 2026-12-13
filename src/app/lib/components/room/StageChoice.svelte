@@ -19,6 +19,7 @@
     key,
     name,
     disabled = false,
+    starting = false,
     onclick,
   }: {
     /** What it says: an action, or for a share its sharer's name. */
@@ -33,6 +34,8 @@
     /** The accessible name, where the label alone does not say what it does. */
     name?: string;
     disabled?: boolean;
+    /** Off while its share starts: dimmed, as the bar's button is then. */
+    starting?: boolean;
     onclick?: () => void;
   } = $props();
 
@@ -46,7 +49,7 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown>)}
-  <button {...props} type="button" class="choice" aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key} onclick={() => !disabled && onclick?.()}>
+  <button {...props} type="button" class={["choice", { starting: disabled && starting }]} aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key} onclick={() => !disabled && onclick?.()}>
     {#if who}
       <span class="flex items-center gap-2"><Avatar name={who} ring="var(--raised)" /><Icon class="size-icon" /></span>
     {:else}
@@ -107,9 +110,14 @@
       background: var(--raised);
     }
   }
-  /* Live, a choice to share rests as "Webcam live" does in the bar: a state, not dimmed. */
+  /* Live, a choice to share keeps its raised fill (a card with none would float loose on the
+     stage) and states what is live in muted text, not dimmed; while it starts it dims to 40%,
+     as the bar's button does then. */
   .choice[aria-disabled="true"] {
     color: var(--muted-text);
+  }
+  .choice.starting {
+    opacity: 0.4;
   }
   .choice:focus-visible {
     outline: 2px solid var(--ring);

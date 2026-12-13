@@ -241,7 +241,7 @@
           </p>
           <!-- Mounted all along, so what lands in them is read out. -->
           <Problem id="usage-budget-problem" live="alert" class="empty:sr-only" text={budgetProblem && (budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed)} />
-          <p class="text-warn flex items-center gap-2 text-pretty empty:sr-only" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
+          <p class="text-warn flex items-center gap-2 text-pretty empty:sr-only" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-xs shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
           <p class="text-dim text-pretty">
             {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
           </p>

@@ -198,11 +198,13 @@
       display: none;
     }
   }
-  /* Fullscreen: the picture alone, filling the screen on the letterbox. */
+  /* Fullscreen: the picture alone, filling the screen on the letterbox, with no edge. */
   .picture:fullscreen {
     aspect-ratio: auto !important;
     border-radius: 0;
-    outline: none;
+  }
+  .picture:fullscreen::after {
+    content: none;
   }
   /* Out of the picture's way until the pointer or the keyboard is on the tile; always there
      for a pointer that cannot hover. */

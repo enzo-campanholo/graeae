@@ -115,7 +115,7 @@ and word, one eye colour that means watching.
   forced colours; a dark-theme ring (≤8% white) only where captures show an edge lost.
   **Made in 06** (M49, and the items carried from 01 and 05). `--lift` is set per theme in `app.css`:
   light `0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.16)` (the shared 40% drop
-  smudged on white); dark `0 0 0 1px rgb(255 255 255 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.5)`.
+  smudged on white); dark `0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px -4px rgb(0 0 0 / 0.5)`.
   The ring is on every dark float, as the p5 captures lost an edge in each place a float sits on
   a near tone: the owner panel's ground over the dimmed room, the You Menu over the stage, the
   floating foot panel beside the rail, and the tile's pill over grey footage. The tile's pill,
@@ -160,9 +160,12 @@ and word, one eye colour that means watching.
   zoom or screen density (`vector-effect: non-scaling-stroke` on its shapes, measured 2 device
   px at 1x and 4 at 2x and at 200% zoom): 1.5px by regular text and alone in an icon button,
   2px by a medium label (labelled buttons, navigation rows, the empty stage's choices, the usage
-  strip's link, the checkbox's tick, down from 2.5). Why: a stroke scaled with the icon drew the
-  28px choices' icons twice as heavy as a 14px one, and 1.75 at 18px was heavier than the
-  regular text it sits by (better-ui: stroke tracks the text's weight). With it, a labelled
+  strip's link, the checkbox's tick, down from 2.5). Why: 1.75 on a 24-unit grid
+  scales with the icon, so it painted about 1.0px at 14px, 1.2px at 16px and 1.3px at 18px
+  beside text, and 2px on the empty stage's 28px choices: one stroke width became four, and the
+  icons by a medium label were lighter than its words while the large choices were heavier
+  (better-ui: stroke tracks the text's weight). Fixed widths make icon buttons slightly heavier
+  than before (1.5px) and give labelled ones the medium label's 2px. With it, a labelled
   button with a leading icon keeps 2px less padding on that side (optical alignment), and the
   usage strip's "Usage" link gains a trailing chevron, its side 2px tighter. Surfaces: every
   icon. Compare `room--choices.*`, `room--sample-busy.*`, `owner--people.*` in `p6-ui` against

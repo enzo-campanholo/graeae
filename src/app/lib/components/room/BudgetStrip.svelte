@@ -17,7 +17,7 @@
     owner ? "pe-1" : "pe-3",
   ]}
 >
-  <CircleAlert class="text-warn size-icon-sm shrink-0" aria-hidden="true" />
+  <CircleAlert class="text-warn size-icon-xs shrink-0" aria-hidden="true" />
   <p class="text-soft min-w-0 flex-1 py-1 text-pretty">
     {t().room.stage.budgetStrip.past(level)}
     {#if level === "95%"}<span class="text-muted-foreground">{t().room.stage.budgetStrip.stopsWhenOut}</span>{/if}

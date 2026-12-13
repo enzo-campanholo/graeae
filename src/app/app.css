@@ -92,10 +92,10 @@
   /*
    * A drop alone is lost on near-black: a float on a surface one step from its own tone (the
    * You Menu over the stage, the owner panel over the dimmed room, the tile's pill over a
-   * grey picture) kept no edge. So dark adds a 1px ring of white at 6% around it, and a
+   * grey picture) kept no edge. So dark adds a 1px ring of white at 8% around it, and a
    * stronger drop.
    */
-  --lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 4px 16px -4px rgb(0 0 0 / 0.5);
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px -4px rgb(0 0 0 / 0.5);
   --picture-edge: oklch(1 0 0 / 0.1);
   color-scheme: dark;
 }
@@ -378,12 +378,20 @@
 }
 
 /*
- * A share's picture or your own preview: a 1px edge just inside it (`--picture-edge`). An
- * outline, so it takes no room and follows the corners.
+ * A share's picture or your own preview: a 1px edge just inside it (`--picture-edge`), drawn
+ * on a pseudo-element over what it holds, so it takes no room, follows the corners, and stays
+ * above a video on a layer of its own (a mirrored webcam painted over an outline on its box).
  */
 @utility picture-edge {
-  outline: 1px solid var(--picture-edge);
-  outline-offset: -1px;
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--picture-edge);
+    pointer-events: none;
+  }
 }
 
 @layer base {
@@ -392,8 +400,6 @@
     color: var(--fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    /* Every control draws its own hover and press; a tap adds no grey flash of its own. */
-    -webkit-tap-highlight-color: transparent;
     scrollbar-color: var(--raised-2) transparent;
     scrollbar-width: thin;
   }

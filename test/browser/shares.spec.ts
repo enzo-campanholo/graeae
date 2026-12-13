@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
@@ -34,6 +34,23 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
 
   const iaraContext = await newBrowser(browser, baseURL);
   const iara = await iaraContext.newPage();
+  // Her first request to start a share waits until the test lets it go, so "Starting…" holds.
+  let release = () => {};
+  let held = false;
+  await iara.routeWebSocket(/\/api\/socket/, (socket) => {
+    const instance = socket.connectToServer();
+    socket.onMessage((message) => {
+      const parsed = JSON.parse(String(message)) as { request?: { type: string } };
+      if (!held && parsed.request?.type === "start") {
+        held = true;
+        release = () => instance.send(message);
+        return;
+      }
+      instance.send(message);
+    });
+    instance.onMessage((message) => socket.send(message));
+    socket.onClose((code, reason) => void instance.close({ code, reason }));
+  });
   await iara.goto(`/invite/${invite.code}`);
   await iara.getByRole("button", { name: "Join as Iara" }).click();
   await expect(iara).toHaveURL(room);
@@ -44,9 +61,18 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
 
   // One click, and no dialog: the share is live for both.
   await inBar(iara).getByRole("button", { name: "Share webcam" }).click();
+  // Starting, it dims as an action that is off; live, it does not (it states what is live).
+  const starting = inBar(iara).getByRole("button", { name: "Starting…" });
+  await expect(starting).toBeVisible();
+  type Styled = { getComputedStyle(node: unknown): { opacity: string } };
+  const opacity = (button: Locator) =>
+    button.evaluate((element) => Number((globalThis as unknown as Styled).getComputedStyle(element).opacity));
+  await expect.poll(() => opacity(starting)).toBeLessThan(1);
+  release();
   await expect(iara.getByRole("img", { name: "Your webcam, with no picture" })).toBeVisible();
   await expect(iara.getByText("No one watching")).toBeVisible();
   await expect(inBar(iara).getByRole("button", { name: "Webcam live" })).toBeDisabled();
+  expect(await opacity(inBar(iara).getByRole("button", { name: "Webcam live" }))).toBe(1);
   await expect(iarasWebcam).toBeVisible();
   await expect(owner.getByText("You’re not watching anything yet.")).toBeVisible();
 

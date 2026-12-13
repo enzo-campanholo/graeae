@@ -119,12 +119,14 @@
           icon={Monitor}
           key={labels.keyed && keyShortcuts.on ? "S" : undefined}
           disabled={!labels.keyed}
+          starting={sharing.screenStarting}
           onclick={onscreen}
         />
         <StageChoice
           label={labels.webcam}
           icon={Video}
           disabled={sharing.webcamLive || sharing.webcamStarting}
+          starting={sharing.webcamStarting}
           onclick={onwebcam}
         />
         {@render panel?.()}

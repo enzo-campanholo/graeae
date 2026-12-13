@@ -26,7 +26,7 @@
 <p {id} role={live} class={["text-soft flex gap-2 text-xs text-pretty", className]}>
   {#if text}
     <!-- As tall as the first line, so the icon sits on it however many lines the text takes. -->
-    <span class="flex h-lh shrink-0 items-center"><CircleAlert class="text-fg size-icon-sm" aria-hidden="true" /></span>
+    <span class="flex h-lh shrink-0 items-center"><CircleAlert class="text-fg size-icon-xs" aria-hidden="true" /></span>
     {#if typeof text === "string"}<span class="min-w-0">{text}</span>{:else}<span class="min-w-0"><BdiParts parts={text} /></span>{/if}
   {/if}
 </p>
