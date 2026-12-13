@@ -17,3 +17,7 @@ Sweep every surface at every width the app supports (desktop first: 1024 to 2560
 The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
 
 ## Comments
+
+### Carried from 03
+
+- No capture or assertion shows a wrapped budget strip together with the reconnecting pill: a narrow pt-BR owner view should show the whole 95% warning, the Usage link, and the pill below the strip (`room/BudgetStrip.svelte:13-28`, `room/Stage.svelte:46-56`). (Sol, phase 03 round 1.)

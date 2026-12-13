@@ -17,3 +17,7 @@ Decide what should animate and what should not, then build it with Svelte or CSS
 The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
 
 ## Comments
+
+### Carried from 03
+
+- A confirm's content empties while it animates closed: the `?? []` fallbacks in `owner/People.svelte:432-434` and `owner/Rooms.svelte:371-373` clear the title, action and lines the moment `ask` becomes null (as `?? ""` did before phase 03). Keep the last confirm until the close finishes. (Opus code review, phase 03 round 2.)

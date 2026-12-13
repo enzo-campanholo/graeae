@@ -23,3 +23,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 - Focus is invisible under forced colours: input, checkbox and button use `outline-none` with
   shadow rings, which forced colours drop. Use `outline-hidden` (or a transparent outline) so a
   focus outline shows there. Check fields, ticks, buttons and focus over video.
+
+### Carried from 03
+
+- Named tooltips and accessible names still interpolate user-typed names as one plain string: `IconButton.svelte:55-58`, used by `PersonRow.svelte:104`, `StageTile.svelte:116-130` and `ShareAudio.svelte:46,69` (watchToggle, tile focus/fullscreen/stopWatching, audio mute/unmute/hearOnly). Let `IconButton` take `string | readonly Part[]`: the joined text for `aria-label`, `BdiParts` in the tooltip. Check the spoken name with a mixed-direction name. (Sol and Neon, phase 03 round 2.)

@@ -17,3 +17,7 @@ Grouping, alignment, spacing rhythm, reading order, how each surface holds when 
 The spec's quality bar holds for this phase: tests, perf, captures, both design reviews with no `worse` and no blocking finding, and the Opus code review. Then it is merged into `main` and deployed to `graeae-test`.
 
 ## Comments
+
+### Carried from 03
+
+- Switching owner sections moves the inspector: a two-line section intro (pt-BR People, 94 characters, wrapped at the 35rem measure) starts the inspector 22px lower than a one-line one (Usage). Sol (round 2) wants the measure dropped; the measure stays, so fix it in the layout (for example, the inspector aligned to a fixed line, not to the intro's end).
