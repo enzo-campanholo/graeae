@@ -1,7 +1,7 @@
 # Every width
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 08
 Spec: ../spec.md
 
@@ -204,3 +204,7 @@ keep two columns.
   (invite codes, dates, the Usage meter's today tick), a fade caught at another moment, and 18
   anti-aliasing pixels in `room--sample-one` dark 1920. Those pixels have been there since
   round 1, at most 11/255 a channel, and can't be seen. See `r3/notes.md`.
+
+### Closed (orchestrator)
+
+Round 3 approved by Neon, Sol and the Opus code review. The code review's should-fix (the gutter probe in the body, not the grid) and Sol's wording nit on D15 were made in 0631dcec; the gate after them: typecheck and lint clean, 595 Vitest, 103 Playwright. Carried to 11: the crowd's people list at 683x384, rapid Tab stacking tooltips, the reconnect pill over a control already focused at a scrolled grid's top, and Neon's pt-BR inspector button at 640. main fast-forwarded to 0631dcec and deployed to graeae-test as 4d695a53-5b8f-4f0d-86c9-1f06b78b01d0.
