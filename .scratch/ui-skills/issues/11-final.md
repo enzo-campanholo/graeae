@@ -27,3 +27,7 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 - M54: the rail gives no badge or tooltip word for a member who is sharing (`Rail.svelte:55-72`). Since 06 a live share button there rests with no fill, so live and on-offer already differ; a badge and "sharing" in the tooltip would finish it.
 - Under forced colours an avatar is its initial alone (the circle goes) and the eye dot vanishes (`Avatar.svelte:66-80`). The dot is the visible "watching" cue, so restore its shape in a system colour, and check its meaning also reaches the text. Not a phase 06 regression.
 - Firefox: `::-moz-range-progress` paints over the volume track, so the filled part has no `--edge` there while WebKit and Chromium frame it. Check with the other Firefox checks (its range thumb hover, `non-scaling-stroke`).
+
+### Carried from 07
+
+- Motion is checked only as paused frames in headless Chromium: check real playback at 60 and 144Hz, Firefox, Safari, and Windows's own "Animation effects" setting (reduced motion).

@@ -25,3 +25,10 @@ The spec's quality bar holds for this phase: tests, perf, captures, both design 
 ### Carried from 06
 
 - M52: forgetting another device (You, `You.svelte:256`; owner People, `People.svelte:432`) happens at once, with no confirm or undo. Reuse the existing inline confirmation. (Phase 06 worker; Sol and Opus agreed to carry.)
+- Under forced colours a starting empty-stage card keeps its contents at 40% opacity, while every off or starting Button turns GrayText (`dim-off`). Give the starting card the same GrayText treatment if it reads better (`StageChoice.svelte`, the `.choice.starting` rules). (Sol, phase 06 round 4.)
+- `dim-off` is checked only in Chromium: `-webkit-text-fill-color` with `color-mix` in Firefox and Safari is unverified. Check it with 11's browser pass.
+
+### Carried from 07
+
+- A mouse click on the You menu's button makes Chromium draw the focus outline around the open menu (pointer focus showing a ring). (Phase 07 worker.)
+- The "Share screen" tooltip can cover the screen notice's Cancel button. (Phase 07 worker.)
