@@ -269,6 +269,16 @@
           }),
   );
 
+  // The shares drawn on the stage (StageTile's `drawn`): a tile that remounts as it moves
+  // between the grid, the focus and the strip is already among them, so it does not grow in
+  // again. One that leaves the stage is forgotten, so watched again it grows in again.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: each tile reads it once, as it mounts
+  const drawn = new Set<string>();
+  $effect(() => {
+    const on = new Set(tiles.map((tile) => tile.key));
+    for (const key of drawn) if (!on.has(key)) drawn.delete(key);
+  });
+
   // The focused share, large above a strip of the others, while it is on the stage.
   let focusedKey = $state<string | null>(null);
   const focusedTile = $derived(tiles.find((tile) => tile.key === focusedKey) ?? null);
@@ -651,6 +661,7 @@
     lower={tile.lower}
     {place}
     tile={tile.key}
+    {drawn}
     onstop={tile.share ? (byKeyboard) => tile.share && stopWatching(tile.share, tile.key, byKeyboard) : undefined}
     onfocus={(byKeyboard) => {
       claimKey = byKeyboard ? tile.key : null;

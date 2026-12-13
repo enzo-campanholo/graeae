@@ -295,19 +295,21 @@
    * between, from 2px past the fill (`--from`) to the projection (`--to`). The whole track's
    * width of dashes is moved along to start there and clipped where it ends, so as the figures
    * change it slides and is cut over 300ms, as the fill is, and nothing is laid out again.
+   * Like the fill's (`meter-fill`), its clip reaches 1px past the track above and below, so
+   * the track's snapped edges cut it there, and it is mirrored from `dir`.
    */
   .projected {
     background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
     translate: var(--from) 0;
-    clip-path: inset(0 calc(100% - var(--to) + var(--from)) 0 0);
+    clip-path: inset(-1px calc(100% - var(--to) + var(--from)) -1px 0);
     transition:
       translate 300ms var(--ease-out),
       clip-path 300ms var(--ease-out);
   }
-  .projected:dir(rtl) {
+  .projected:global(:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)) {
     background: repeating-linear-gradient(270deg, currentColor 0 4px, transparent 4px 7px);
     translate: calc(-1 * var(--from)) 0;
-    clip-path: inset(0 0 0 calc(100% - var(--to) + var(--from)));
+    clip-path: inset(-1px 0 -1px calc(100% - var(--to) + var(--from)));
   }
   @media (prefers-reduced-motion: reduce) {
     .projected {

@@ -97,3 +97,17 @@ the icon swap; Windows's own "Show animations" switch driving `prefers-reduced-m
 **Direction changes** (also in the spec): D13, under reduced motion what arrives keeps its fade
 and nothing moves, grows or loops (replacing "every animation stops"). No capture shows motion;
 compare the strips in `.impeccable/review/p7-motion/`.
+
+### Handoff, round 2 (worker's edits, finished by the orchestrator)
+
+The worker wrote every round 2 change and then stopped on an API rate limit before the gate; the orchestrator checked the edits against the list and ran the gate.
+
+- Stage (blocking, both design reviews): a tile grows in only when its share is new on the stage. `Room.svelte` keeps the set of tiles drawn (pruned when a share leaves), and `StageTile` reads it once as it mounts (`drawn`), so Focus, Back and a focused share leaving move tiles without an arrival, plain or reduced. Strip: `stage-focus.png` (no blink), round 1's in `r1/`.
+- Meters (blocking, Opus design): the fill's and the projection's clips reach 1px past the track above and below, so the track's snapped edges cut them; mirrored with `:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)`, as `:dir()` alone compiles to `:lang()`.
+- You Menu: `data-[state=open]:arrive-pop`, so a quick close removes it at once; `outline-none` on the panel, so a pointer open draws no ring round it (the item highlight carries the keyboard). The 08 carry for the ring is done here. Strip: `you-menu.png`.
+- Tile controls: at once on keyboard focus (`:focus-within` with no transition), fading only under the pointer. The confirms' and the foot panel's arrival still fade the focused Cancel briefly, as main's `dim-in`/`panel-in` did; left.
+- Reduced motion switched while something is shown no longer replays it: the query changes `--arrive-shift`/`--arrive-scale` (and the eye's `--eye-from`/`--eye-fade`), never the animation's name.
+- DESIGN.md and design.json: the eye's `light` keyframe and the tooltip's 100ms fade named as the exceptions; tiles arrive only when new.
+- Nits: the theme hold runs on an OS scheme change only when the choice is "system"; the two confirms snapshot what they asked in `$state.raw` from `$effect.pre`, not a side effect in `$derived.by`.
+
+Gate: typecheck and lint clean; Vitest 595 in 41 files; Playwright 90; perf ok, no flashes; capture `p7-motion-r2` against `p6-ui-r4`, 252 shots; strips regenerated in `.impeccable/review/p7-motion/` (round 1's in `r1/`).

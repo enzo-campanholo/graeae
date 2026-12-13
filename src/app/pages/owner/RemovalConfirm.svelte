@@ -21,11 +21,11 @@
   } = $props();
 
   // From the press of Remove, and for the frame or two the dialog stays on screen once closed,
-  // it keeps saying what it asked, as the removal it names is made and cleared under it.
-  let last: Removal | null = null;
-  const said = $derived.by(() => {
-    if (open && !removing) last = removal;
-    return last;
+  // it keeps saying what it asked, as the removal it names is made and cleared under it: a
+  // copy taken while it is open and nothing is under way, before each update is drawn.
+  let said = $state.raw<Removal | null>(null);
+  $effect.pre(() => {
+    if (open && !removing) said = removal;
   });
 </script>
 

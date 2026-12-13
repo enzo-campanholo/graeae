@@ -376,12 +376,12 @@
       {
         "name": "arrive-reduced",
         "value": "the same time, opacity only",
-        "purpose": "Under reduced motion every arrival, the eye and an icon swap keep their fade and drop their move or scale; what loops holds still; the meters jump."
+        "purpose": "Under reduced motion every arrival, the eye and an icon swap keep their fade and drop their move or scale; what loops holds still; the meters jump. The query changes only the distance or starting scale the keyframes read, never the animation, so switching it does not replay an arrival."
       },
       {
         "name": "exit",
         "value": "none",
-        "purpose": "What goes (a dialog, a menu, a note, a tile) goes at once, so the focus moves at the press."
+        "purpose": "What goes (a dialog, a menu, a note, a tile) goes at once, so the focus moves at the press. The one exception is a tooltip, which fades in and out over 100ms."
       },
       {
         "name": "theme-switch",
@@ -401,7 +401,7 @@
       {
         "name": "tile-arrive",
         "value": "240ms fade from 0 and scale from 0.985 (arrive-grow)",
-        "purpose": "A share arriving on the stage."
+        "purpose": "A share newly put on the stage; a tile that only moves between the grid, the focus and the strip does not arrive again."
       },
       {
         "name": "panel-arrive",

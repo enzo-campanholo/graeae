@@ -36,7 +36,10 @@ function apply() {
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("switching-theme")));
 }
 
-systemLight.addEventListener("change", apply);
+// The device's own scheme matters only to a choice that follows it.
+systemLight.addEventListener("change", () => {
+  if (theme.current === "system") apply();
+});
 
 /** The theme values, as the "You" page and the avatar menu offer them. Labels come from `t().you.appearance.options`. */
 export const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];

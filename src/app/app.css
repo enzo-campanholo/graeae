@@ -400,13 +400,16 @@
 /*
  * A meter's fill (`UsageMeter.svelte`, the owner's Usage): the whole track, clipped to the
  * share it shows (`--share`, a percentage) with round ends. It grows and shrinks by its clip
- * over 300ms, which lays nothing out again, and changes at once under reduced motion.
+ * over 300ms, which lays nothing out again, and changes at once under reduced motion. The clip
+ * reaches 1px past it above and below, so on a track that lands on a half pixel the top and
+ * bottom are the track's own snapped edges, not a clip drawn at half strength. Mirrored from
+ * `dir` (`:dir()` alone is compiled to `:lang()`).
  */
 @utility meter-fill {
-  clip-path: inset(0 calc(100% - var(--share)) 0 0 round 9999px);
+  clip-path: inset(-1px calc(100% - var(--share)) -1px 0 round 9999px);
   transition: clip-path 300ms var(--ease-out);
-  &:dir(rtl) {
-    clip-path: inset(0 0 0 calc(100% - var(--share)) round 9999px);
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+    clip-path: inset(-1px 0 -1px calc(100% - var(--share)) round 9999px);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -506,7 +509,10 @@
  * Menu from 97% at its button (`arrive-pop`), and a dim or a tag only fades (`arrive-fade`).
  * Each is an animation that runs once, as the element comes; nothing animates as it goes,
  * so a focus that moves back as something closes moves at the press. Under reduced motion
- * nothing moves or grows: each keeps its fade alone, over the same time.
+ * nothing moves or grows: each keeps its fade alone, over the same time. The query changes
+ * only how far it moves or how small it starts (`--arrive-shift`, `--arrive-scale`, which the
+ * keyframes read), never the animation's name, so switching reduced motion on or off while
+ * something is shown does not play its arrival again.
  */
 @keyframes fade-in {
   from {
@@ -516,52 +522,50 @@
 @keyframes settle-down {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(calc(-1 * var(--arrive-shift)));
   }
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--arrive-shift));
   }
 }
 @keyframes grow {
   from {
     opacity: 0;
-    scale: 0.985;
-  }
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    scale: 0.97;
+    scale: var(--arrive-scale);
   }
 }
 @utility arrive-fade {
   animation: fade-in 180ms var(--ease-out);
 }
 @utility arrive-down {
+  --arrive-shift: 4px;
   animation: settle-down 180ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
-    animation-name: fade-in;
+    --arrive-shift: 0px;
   }
 }
 @utility arrive-up {
+  --arrive-shift: 4px;
   animation: rise 180ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
-    animation-name: fade-in;
+    --arrive-shift: 0px;
   }
 }
 @utility arrive-grow {
+  --arrive-scale: 0.985;
   animation: grow 220ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
-    animation-name: fade-in;
+    --arrive-scale: 1;
   }
 }
 @utility arrive-pop {
-  animation: pop 180ms var(--ease-out);
+  --arrive-scale: 0.97;
+  animation: grow 180ms var(--ease-out);
   @media (prefers-reduced-motion: reduce) {
-    animation-name: fade-in;
+    --arrive-scale: 1;
   }
 }
 

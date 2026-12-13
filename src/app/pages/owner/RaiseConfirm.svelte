@@ -24,11 +24,11 @@
   } = $props();
 
   // From the press of Raise, and for the frame or two the dialog stays on screen once closed,
-  // it keeps saying what it asked, as the budget it names is saved under it.
-  let last = { from: 0, to: 0 };
-  const said = $derived.by(() => {
-    if (open && !saving) last = { from, to };
-    return last;
+  // it keeps saying what it asked, as the budget it names is saved under it: a copy taken
+  // while it is open and nothing is under way, before each update is drawn.
+  let said = $state.raw({ from: 0, to: 0 });
+  $effect.pre(() => {
+    if (open && !saving) said = { from, to };
   });
   const added = $derived(budgetCost(said.to) - budgetCost(said.from));
   const amount = $derived(wholeNumber(said.to));

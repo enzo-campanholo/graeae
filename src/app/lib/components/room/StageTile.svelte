@@ -14,7 +14,7 @@
   import LayoutPanelTop from "@lucide/svelte/icons/layout-panel-top";
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
@@ -32,6 +32,7 @@
     aspect = 16 / 9,
     place = "grid",
     tile,
+    drawn,
     onstop,
     onfocus,
     onunfocus,
@@ -62,6 +63,12 @@
     place?: "grid" | "focused" | "strip";
     /** Which share it shows, the same in every place (`data-tile`), so the focus can find the tiles beside one that goes. */
     tile?: string;
+    /**
+     * The shares already drawn on the stage, by `tile`, which this one joins as it mounts. One
+     * new there grows in; one already there has only moved (between the grid, the focus and the
+     * strip, each of which mounts its own tiles) and comes up as it was, with no arrival.
+     */
+    drawn?: Set<string>;
     /** Stop watching this share. */
     onstop?: (byKeyboard: boolean) => void;
     /** Focus this share: from the grid's control, or a click on it in the strip. */
@@ -75,6 +82,14 @@
   } = $props();
 
   const size = $derived(place === "strip" ? "icon-xs" : "icon-sm");
+
+  /** New on the stage as it mounts, so it grows in (`arrive-grow`): read once, as it mounts. */
+  const arrives = untrack(() => {
+    if (!tile || !drawn) return true;
+    const fresh = !drawn.has(tile);
+    drawn.add(tile);
+    return fresh;
+  });
 
   let picture = $state<HTMLDivElement | null>(null);
   let move = $state<HTMLElement | null>(null);
@@ -104,7 +119,7 @@
 
 <svelte:document {onfullscreenchange} />
 
-<figure class={["tile arrive-grow grid min-w-0 gap-1.5", place]} style:--aspect={aspect} data-tile={tile}>
+<figure class={["tile grid min-w-0 gap-1.5", place, arrives && "arrive-grow"]} style:--aspect={aspect} data-tile={tile}>
   <div
     bind:this={picture}
     class="picture picture-edge bg-letterbox relative isolate overflow-hidden rounded-lg"
@@ -183,7 +198,7 @@
       (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
       ((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect)
     );
-    /* It grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
+    /* New on the stage, it grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
     animation-duration: 240ms;
   }
   /* In the strip: a small, fixed height. */
@@ -208,13 +223,15 @@
     content: none;
   }
   /* Out of the picture's way until the pointer or the keyboard is on the tile; always there
-     for a pointer that cannot hover. */
+     for a pointer that cannot hover. They fade in under the pointer, and are there at once
+     for the keyboard, so the focus ring Tab draws on one is never faint. */
   .controls {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
   .controls:focus-within {
     opacity: 1;
+    transition: none;
   }
   @media (hover: hover) {
     .picture:hover .controls {

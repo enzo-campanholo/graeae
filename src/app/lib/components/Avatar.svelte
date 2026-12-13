@@ -80,6 +80,8 @@
     }
   }
   .eye {
+    --eye-from: 0;
+    --eye-fade: 1;
     position: absolute;
     inset-inline-end: -2px;
     bottom: -2px;
@@ -94,16 +96,20 @@
     width: 11px;
     height: 11px;
   }
+  /* The eye lights from a point; under reduced motion it fades in where it is instead. The
+     query changes only what the keyframe reads, never its name, so switching reduced motion
+     while the eye is shown does not light it again. */
   @keyframes light {
     from {
-      transform: scale(0);
+      transform: scale(var(--eye-from));
+      opacity: var(--eye-fade);
     }
   }
-  /* Under reduced motion the eye fades in where it is (`fade-in`, app.css), and a reconnecting
-     avatar holds still between the two. */
+  /* A reconnecting avatar holds still under reduced motion, between the two. */
   @media (prefers-reduced-motion: reduce) {
     .eye {
-      animation-name: fade-in;
+      --eye-from: 1;
+      --eye-fade: 0;
     }
     .reconnecting {
       animation: none;
