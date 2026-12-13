@@ -58,22 +58,30 @@
 
   // In the bar, a button that leaves as its share goes live, holding the keyboard's focus,
   // hands it to that share's Stop (`OwnShare`), mounted in the same update, rather than
-  // dropping it to the page. Only when a key started it: the last press in the page, which
-  // is the button's own or, for a screen, the notice's "Choose what to share", came from a
-  // key or a screen reader (`detail` 0), not a pointer, even on a button Tab had reached.
+  // dropping it to the page. Only while the member is on the keyboard: the last input of any
+  // kind in the page was a key (the button's own Enter, S, the notice's Enter, or a Tab back
+  // to the button while it started) or a screen reader's click (`detail` 0, with no key
+  // before it), not a pointer, even on a button Tab had reached (its `pointerdown` comes last).
   // After a click the focus is let go, as a click anywhere lets it go, never parked on Stop.
-  let pressedByKey = false;
+  let byKey = false;
   $effect(() => {
-    const press = (event: MouseEvent) => (pressedByKey = event.detail === 0);
-    document.addEventListener("click", press, { capture: true });
-    return () => document.removeEventListener("click", press, { capture: true });
+    // A pointer's click needs nothing: its `pointerdown` came first.
+    const input = (event: Event) => {
+      if (event.type === "pointerdown") byKey = false;
+      else if (event.type === "keydown" || (event instanceof MouseEvent && event.detail === 0)) byKey = true;
+    };
+    const types = ["keydown", "pointerdown", "click"];
+    for (const type of types) document.addEventListener(type, input, { capture: true });
+    return () => {
+      for (const type of types) document.removeEventListener(type, input, { capture: true });
+    };
   });
   // Read before the update, while the button is still there and may still hold the focus.
   $effect.pre(() => {
     if (compact) return;
     const leaving = [screenLive && "screen", webcamLive && "webcam"].filter((kind) => kind !== false);
     for (const kind of leaving) {
-      if (!pressedByKey || document.activeElement?.id !== `share-${kind}`) continue;
+      if (!byKey || document.activeElement?.id !== `share-${kind}`) continue;
       void tick().then(() => {
         const now = document.activeElement;
         if (now === null || now === document.body) document.getElementById(`stop-${kind}`)?.focus();

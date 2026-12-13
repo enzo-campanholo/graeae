@@ -176,3 +176,22 @@ Gate:
   - 32 owner pages, which show a random invite token and port.
   - 4 room shots that look identical by eye.
   - None of the differences is intended.
+
+### Worker: round 4 (every finding in `.impeccable/review/p10-variants/r3/findings.md`)
+
+Each finding, what was done and the journey that covers it are in `.impeccable/review/p10-variants/r4/notes.md`.
+
+- **Keyboard or pointer:**
+  - The hand-off to Stop now goes by the last input of any kind. ShareButtons listens on the document, in the capture phase, for `keydown`, `pointerdown`, and a `click` with `detail === 0`.
+  - S on a focused Share screen hands the focus to Stop, and so does a Tab back to a starting button. Tab then click still counts as the pointer.
+  - Three new journeys cover this:
+    - focused S, with the notice already seen
+    - Shift+Tab away and Tab back during a held start
+    - the notice opened by the pointer and confirmed with Enter
+  - The first two fail on round 3's code.
+- **OwnShare:** the shadowed `event` is renamed `input`.
+
+Gate:
+- `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 116.
+- `pnpm perf` passes.
+- No capture this round, since nothing visual changed.

@@ -85,8 +85,8 @@
     if (stopping) return;
     handBack = event.detail === 0;
     if (handBack && !moved) {
-      moved = (event) => {
-        if (event.type === "pointerdown" || event.target !== stopButton) handBack = false;
+      moved = (input) => {
+        if (input.type === "pointerdown" || input.target !== stopButton) handBack = false;
       };
       listen(true);
     }
