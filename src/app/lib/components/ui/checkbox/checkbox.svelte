@@ -18,7 +18,7 @@
 	bind:checked
 	data-slot="checkbox"
 	class={cn(
-		"bg-raised-2 inset-ring-[1.5px] inset-ring-edge forced-colors:border-[1.5px] data-[state=checked]:bg-fg data-[state=checked]:text-ground data-[state=checked]:inset-ring-fg focus-visible:ring-ring focus-visible:ring-offset-stage grid size-[18px] shrink-0 place-items-center rounded-[4px] transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40",
+		"bg-raised-2 inset-ring-[1.5px] inset-ring-edge forced-colors:border-[1.5px] data-[state=checked]:bg-fg data-[state=checked]:text-ground data-[state=checked]:inset-ring-fg grid size-[18px] shrink-0 place-items-center rounded-[4px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
 		className
 	)}
 	{...restProps}

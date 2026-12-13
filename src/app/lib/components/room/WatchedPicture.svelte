@@ -17,10 +17,12 @@
   import Video from "@lucide/svelte/icons/video";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { untrack } from "svelte";
+  import BdiParts from "../BdiParts.svelte";
   import Mark from "../Mark.svelte";
+  import * as Tooltip from "$lib/components/ui/tooltip/index.js";
   import { gain } from "$lib/hearing.js";
   import { heldBack } from "$lib/hold-back.js";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
 
   let {
@@ -108,18 +110,27 @@
     onloadeddata={firstFrame}
   ></video>
   {#if refused}
-    <button
-      type="button"
-      class={[
-        "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
-        small ? "w-control-sm justify-center" : "px-2.5",
-      ]}
-      aria-label={small ? t().room.stage.tile.clickForSoundLabel(name, kind) : undefined}
-      onclick={retry}
-    >
-      <VolumeOff class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
-      {#if !small}{t().room.stage.tile.clickForSound}{/if}
-    </button>
+    <!-- An icon alone in the strip, named by its tooltip as an icon button is. -->
+    <Tooltip.Root disabled={!small}>
+      <Tooltip.Trigger>
+        {#snippet child({ props })}
+          <button
+            {...props}
+            type="button"
+            class={[
+              "sound bg-raised/90 text-soft hover:text-fg absolute bottom-2 inset-s-2 flex h-control-sm items-center gap-1.5 rounded-md text-xs transition-colors duration-150",
+              small ? "w-control-sm justify-center" : "px-2.5",
+            ]}
+            aria-label={small ? textOf(t().room.stage.tile.clickForSoundLabel(name, kind)) : undefined}
+            onclick={retry}
+          >
+            <VolumeOff class="size-icon-sm stroke-[1.75]" aria-hidden="true" />
+            {#if !small}{t().room.stage.tile.clickForSound}{/if}
+          </button>
+        {/snippet}
+      </Tooltip.Trigger>
+      <Tooltip.Content side="top"><BdiParts parts={t().room.stage.tile.clickForSoundLabel(name, kind)} /></Tooltip.Content>
+    </Tooltip.Root>
   {/if}
 {:else if arriving}
   <div class="size-full" role="img" aria-label={t().room.stage.tile.pictureLabel(name, kind, "connecting")}></div>

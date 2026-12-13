@@ -100,7 +100,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await expect(owner.getByRole("heading", { name: "This browser is yours, but secrets are missing" })).toBeVisible();
   await shoot(owner, "setup--secrets-missing");
   await owner.unroute("**/api/setup");
-  await owner.getByRole("button", { name: "Go to the room" }).click();
+  await owner.getByRole("link", { name: "Go to the room" }).click();
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const room = owner.url();
   await shoot(owner, "room--owner-alone");
@@ -250,13 +250,13 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await form.getByLabel("Display name").fill("Fê");
   await form.getByRole("button", { name: "Create and copy link" }).click();
   await expect(owner.getByText("Fê’s link is on your clipboard")).toBeVisible();
-  const link = (await owner.getByLabel("Invite link").textContent())!.trim();
+  const link = (await owner.getByText(/\/invite\//).textContent())!.trim();
   await shoot(owner, "owner--invites");
 
   await owner.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click();
   await owner.getByLabel("Room name").fill("Late shift");
   await owner.getByRole("button", { name: "Create room" }).click();
-  await expect(owner.getByRole("region", { name: "Every room" }).getByRole("listitem", { name: "Late shift" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Every room" }).getByRole("listitem").filter({ hasText: "Late shift" })).toBeVisible();
   await shoot(owner, "owner--rooms");
 
   await owner.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Usage" }).click();

@@ -67,10 +67,10 @@ function reports(page: Page): unknown[] {
   return sent;
 }
 
-/** The meter at the foot of the owner page's navigation, in GB, as it reads after a fresh load. */
+/** The Usage section's meter, in GB, as it reads after a fresh load. (The one at the foot of the navigation is drawn for the eye alone: its link says the figures.) */
 async function meterReading(page: Page): Promise<number> {
-  await page.reload();
-  const meter = page.getByRole("complementary").getByRole("meter", { name: "Usage this month" });
+  await page.goto("/owner/usage");
+  const meter = page.getByRole("meter", { name: "Usage this month" });
   await expect(meter).toBeVisible();
   return Number(await meter.getAttribute("aria-valuenow"));
 }

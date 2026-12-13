@@ -51,11 +51,12 @@ test("a member renames themselves, adds a second browser, then forgets it while 
 
   // Add a device: the link is on the clipboard and shown, and opens the same one-button page.
   await fia.getByRole("button", { name: "Add a device" }).click();
-  await expect(fia.getByText("The link is on your clipboard")).toBeVisible();
+  const linkPanel = fia.getByRole("region", { name: "Link for another browser" });
+  await expect(linkPanel.getByText("The link is on your clipboard")).toBeVisible();
   await expect(fia.getByText(/expires in 10\u00A0minutes/)).toBeVisible();
   const link = await fiaRoom.evaluate<string>("navigator.clipboard.readText()");
   expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{22}$/);
-  await expect(fia.getByLabel("Device link")).toHaveText(link);
+  await expect(linkPanel.getByText(link)).toBeVisible();
 
   const laptop = await newBrowser(browser, baseURL);
   await laptop.goto(link);

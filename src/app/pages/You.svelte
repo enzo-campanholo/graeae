@@ -7,12 +7,14 @@
   import Plus from "@lucide/svelte/icons/plus";
   import { sample } from "$sample";
   import X from "@lucide/svelte/icons/x";
+  import { tick } from "svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import Section from "$lib/components/plain/Section.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
   import { heldBack } from "$lib/hold-back.js";
@@ -26,6 +28,8 @@
   const NAME_MAX = 40;
 
   const close = overlayClose();
+  // Outcomes a screen reader would not otherwise hear: a name saved, a link copied.
+  const said = new Announcer();
 
   let known = $state<Load<MeAnswer>>(sample ? { state: "loaded", data: sample.you } : { state: "loading" });
   if (!sample) {
@@ -67,6 +71,7 @@
     you.name = answer.name;
     name = answer.name;
     saved = true;
+    said.say(t().common.saved);
     clearTimeout(savedTimer);
     savedTimer = setTimeout(() => (saved = false), 1500);
   }
@@ -75,13 +80,28 @@
   // one invite away. Forgetting this one asks first: coming back on it takes an invite.
   let confirmingThis = $state(false);
   let forgetting = $state<string | null>(null);
+  // The focus follows the swap: Keep holds it once this device asks, and Forget gets it
+  // back when Keep is pressed; a device forgotten hands it to the next one's Forget.
+  let keepButton = $state<HTMLElement | null>(null);
+  let forgetThis = $state<HTMLElement | null>(null);
+  let devicesList = $state<HTMLElement | null>(null);
+  let addButton = $state<HTMLElement | null>(null);
+
+  async function keep() {
+    confirmingThis = false;
+    await tick();
+    forgetThis?.focus();
+  }
 
   async function forget(device: DeviceSummary) {
-    if (!you || sample) return;
+    if (!you || sample || forgetting) return;
     if (device.current && !confirmingThis) {
       confirmingThis = true;
+      await tick();
+      keepButton?.focus();
       return;
     }
+    const at = you.devices.indexOf(device);
     forgetting = device.id;
     const response = await fetch(`/api/me/devices/${encodeURIComponent(device.id)}`, { method: "DELETE" }).catch(
       () => null,
@@ -91,8 +111,12 @@
     // This browser is a stranger here now: the whole tab, the page under "You" with it,
     // shows what any stranger sees, as the owner page does for the owner's own device.
     if (device.current && response?.ok) window.location.reload();
-    else if (response?.ok) you.devices = you.devices.filter((d) => d.id !== device.id);
-    else await refresh();
+    else if (response?.ok) {
+      you.devices = you.devices.filter((d) => d.id !== device.id);
+      await tick();
+      const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
+      (left[Math.min(at, left.length - 1)] ?? addButton)?.focus();
+    } else await refresh();
   }
 
   // Add a device: a link for another browser, copied at the press and shown too.
@@ -122,10 +146,12 @@
     }
     now = Date.now();
     made = { invite: value.invite, copied: await copied, devices: you.devices.map((d) => d.id) };
+    said.say(made.copied ? t().you.devices.copiedHeading : t().you.devices.readyHeading);
   }
 
   async function copyAgain() {
     if (!made || !(await copy(linkTo(made.invite)))) return;
+    said.say(t().common.linkCopied);
     made.copied = true;
     justCopied = true;
     clearTimeout(copiedTimer);
@@ -182,35 +208,38 @@
       <h1 class="text-xl font-medium">{t().you.title}</h1>
       <IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton>
     </div>
+    <p class="sr-only" role="status">{said.text}</p>
 
-    <Section title={t().you.displayName.title} description={t().you.displayName.description}>
-      <form class="grid gap-2" onsubmit={saveName}>
+    <Section title={t().you.displayName.title} description={t().you.displayName.description} for="display-name">
+      <!-- Save stays in reach with nothing to save, and while saving (`aria-disabled`), so the
+           focus is not dropped when the name it saved makes it idle again. -->
+      <form class="grid" onsubmit={saveName}>
         <div class="flex gap-1.5">
           <Input
+            id="display-name"
             class="max-w-72"
             bind:value={name}
-            aria-label={t().you.displayName.title}
+            aria-describedby={nameFailed ? "display-name-description display-name-failed" : "display-name-description"}
             aria-invalid={nameFailed || undefined}
             maxlength={NAME_MAX}
-            autocomplete="off"
+            autocomplete="nickname"
             spellcheck={false}
             disabled={!you}
             oninput={() => (nameFailed = false)}
           />
-          <Button type="submit" variant="secondary" class="min-w-24" disabled={!nameChanged || saving}>
+          <Button type="submit" variant="secondary" class="min-w-24" aria-disabled={!nameChanged || saving ? "true" : undefined}>
             {#if saved && !nameChanged}<Check />{t().common.saved}{:else}{t().common.save}{/if}
           </Button>
         </div>
-        {#if nameFailed}
-          <p class="text-muted-foreground text-xs text-pretty" role="alert">
-            {t().you.displayName.failed}
-          </p>
-        {/if}
+        <!-- Always there, so the failure is heard as it appears. -->
+        <p id="display-name-failed" class={["text-muted-foreground text-xs text-pretty", nameFailed && "pt-2"]} role="alert">
+          {#if nameFailed}{t().you.displayName.failed}{/if}
+        </p>
       </form>
     </Section>
 
     <Section title={t().you.devices.title} description={t().you.devices.description}>
-      <ul class="-mx-3 grid gap-0.5" aria-label={t().you.devices.listLabel}>
+      <ul bind:this={devicesList} class="-mx-3 grid gap-0.5" aria-label={t().you.devices.listLabel}>
         {#if !you}
           {#each [0, 1] as i (i)}
             <li class="flex h-item-row flex-col justify-center gap-2 px-3" aria-hidden="true" {@attach heldBack}>
@@ -227,7 +256,6 @@
                 "flex min-h-item-row items-center gap-4 rounded-md py-1.5 ps-3 pe-2 transition-colors duration-150",
                 asking ? "bg-raised" : "hover:bg-raised",
               ]}
-              aria-label={label}
             >
               <span class="grid min-w-0 flex-1 gap-0.5">
                 <span class="truncate font-medium">{label}</span>
@@ -242,13 +270,14 @@
                 </span>
               </span>
               {#if asking}
-                <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
+                <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" onclick={keep}>{t().common.keep}</Button>
                 <Button
                   variant="destructive"
                   size="sm"
+                  data-forget
                   class="bg-stop/14 text-stop hover:bg-stop/22"
                   aria-describedby="device-{device.id}-when"
-                  disabled={forgetting === device.id}
+                  aria-disabled={forgetting === device.id ? "true" : undefined}
                   onclick={() => forget(device)}
                 >
                   {t().you.devices.forgetThis}
@@ -258,9 +287,11 @@
                 <Button
                   variant="destructive"
                   size="sm"
+                  bind:ref={() => (device.current ? forgetThis : null), (element) => device.current && (forgetThis = element)}
+                  data-forget
                   aria-label={t().you.devices.forgetLabel(label)}
                   aria-describedby="device-{device.id}-when"
-                  disabled={forgetting === device.id}
+                  aria-disabled={forgetting === device.id ? "true" : undefined}
                   onclick={() => forget(device)}
                 >
                   {t().common.forget}
@@ -273,15 +304,15 @@
 
       <div class="grid gap-3">
         <div class="flex items-center gap-3">
-          <Button variant="secondary" disabled={!you || adding} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
-          {#if addFailed}
-            <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().you.devices.addFailed}</p>
-          {/if}
+          <Button bind:ref={addButton} variant="secondary" disabled={!you} aria-disabled={adding ? "true" : undefined} onclick={addDevice}><Plus />{t().you.devices.add}</Button>
+          <!-- Always there, so the failure is heard as it appears. -->
+          <p class="text-muted-foreground text-xs text-pretty" role="alert">{#if addFailed}{t().you.devices.addFailed}{/if}</p>
         </div>
 
         {#if made}
           {@const { invite, copied } = made}
-          <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel} aria-live="polite">
+          <!-- What it says as it appears is heard from the page's status line (`said`). -->
+          <section class="bg-raised grid gap-3 rounded-lg p-3" aria-label={t().you.devices.linkRegionLabel}>
             {#if expired}
               <div class="grid gap-0.5">
                 <p class="font-medium">{t().you.devices.expiredHeading}</p>
@@ -296,10 +327,10 @@
                 </p>
               </div>
               <!-- The whole link, wrapped, so it can be checked against the one pasted. -->
-              <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().you.devices.linkLabel}>
+              <p id="device-link" class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no">
                 {linkTo(invite)}
               </p>
-              <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover w-fit min-w-28" onclick={copyAgain}>
+              <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover w-fit min-w-28" aria-describedby="device-link" onclick={copyAgain}>
                 {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copy}{/if}
               </Button>
             {/if}
@@ -324,7 +355,7 @@
             aria-checked={checked}
             tabindex={checked ? 0 : -1}
             class={[
-              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
               checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => theme.set(value)}
@@ -352,7 +383,7 @@
             tabindex={checked ? 0 : -1}
             lang={value === "system" ? undefined : value}
             class={[
-              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "h-control-sm rounded-sm px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-offset-0",
               checked ? "bg-raised-2 text-fg" : "text-muted-foreground hover:text-fg",
             ]}
             onclick={() => language.set(value)}

@@ -9,7 +9,8 @@
   // It is not a modal: it sits above the share buttons in the bar, beside the folded rail,
   // or on the empty stage under its share buttons when one of those was pressed, so it
   // opens where the click was. The rest of the room stays usable. Its way on takes the
-  // keyboard's focus, so Enter goes on; Escape and Cancel close it.
+  // keyboard's focus, so Enter goes on; Escape and Cancel close it, and the focus goes back
+  // to the button that opened it.
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -39,6 +40,18 @@
 
   $effect(() => go?.focus());
 
+  // The button that opened it has the focus back when it closes, whichever way it closes,
+  // so the focus is not left on nothing. Not when a shortcut opened it. Read as it is made,
+  // before the way on takes the focus.
+  const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+
+  function giveBack(panel: HTMLElement) {
+    return () => {
+      const now = document.activeElement;
+      if ((now === null || now === document.body || panel.contains(now)) && opener?.isConnected) opener.focus();
+    };
+  }
+
   function onkeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       event.stopPropagation();
@@ -48,6 +61,7 @@
 </script>
 
 <div
+  {@attach giveBack}
   role="dialog"
   aria-modal="false"
   aria-labelledby={id}

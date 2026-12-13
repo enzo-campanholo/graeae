@@ -15,7 +15,7 @@
   import Maximize from "@lucide/svelte/icons/maximize";
   import Minimize from "@lucide/svelte/icons/minimize";
   import type { Snippet } from "svelte";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
@@ -34,6 +34,8 @@
     onstop,
     onfocus,
     onunfocus,
+    claim = false,
+    onclaimed,
     children,
   }: {
     name: string;
@@ -58,17 +60,30 @@
     /** In the grid, the one focused share, or in the strip beneath it. */
     place?: "grid" | "focused" | "strip";
     /** Stop watching this share. */
-    onstop?: () => void;
+    onstop?: (byKeyboard: boolean) => void;
     /** Focus this share: from the grid's control, or a click on it in the strip. */
-    onfocus?: () => void;
+    onfocus?: (byKeyboard: boolean) => void;
     /** Show watched shares again, from the focused share. */
-    onunfocus?: () => void;
+    onunfocus?: (byKeyboard: boolean) => void;
+    /** Just moved here by the keyboard: its Focus or Back control takes the focus as it mounts, so the focus is not dropped. */
+    claim?: boolean;
+    onclaimed?: () => void;
     children?: Snippet;
   } = $props();
 
   const size = $derived(place === "strip" ? "icon-xs" : "icon-sm");
 
   let picture = $state<HTMLDivElement | null>(null);
+  let move = $state<HTMLElement | null>(null);
+
+  $effect(() => {
+    if (!claim || !move) return;
+    move.focus();
+    onclaimed?.();
+  });
+
+  /** A press from the keyboard (Enter or Space) clicks with no count. */
+  const byKeyboard = (event: MouseEvent) => event.detail === 0;
   let fullscreen = $state(false);
 
   function onfullscreenchange() {
@@ -99,9 +114,9 @@
       <!-- The whole picture focuses this share; the controls sit above it. -->
       <button
         type="button"
-        class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        aria-label={t().room.stage.tile.focus(name, kind)}
-        onclick={onfocus}
+        class="hover:bg-fg/6 absolute inset-0 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2"
+        aria-label={textOf(t().room.stage.tile.focus(name, kind))}
+        onclick={(event) => onfocus(byKeyboard(event))}
       ></button>
     {/if}
     <div class={["controls bg-raised/90 absolute flex gap-0.5 rounded-md p-0.5", place === "strip" ? "top-1 inset-e-1" : "top-2 inset-e-2"]}>
@@ -113,9 +128,9 @@
         <div class="me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
       {/if}
       {#if place === "grid" && onfocus}
-        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onfocus}><LayoutPanelTop /></IconButton>
+        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
       {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" onclick={onunfocus}><LayoutGrid /></IconButton>
+        <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
       {/if}
       <IconButton
         label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
@@ -127,7 +142,7 @@
         {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
       </IconButton>
       {#if onstop}
-        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={onstop}><EyeOff /></IconButton>
+        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
       {/if}
     </div>
   </div>

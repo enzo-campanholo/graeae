@@ -239,20 +239,18 @@ describe("message catalogs", () => {
   });
 
   it("formats watch toggle labels across own/other and screen/webcam", () => {
-    expect(
-      en.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }),
-    ).toBe("Watch Bia’s screen");
-    expect(
-      en.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
-    ).toBe("Stop watching your webcam, reconnecting");
+    expect(textOf(en.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }))).toBe("Watch Bia’s screen");
+    expect(textOf(en.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }))).toBe("Stop watching your webcam, reconnecting");
 
-    expect(
-      pt.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }),
-    ).toBe("Assistir à tela de Bia");
-    expect(
-      pt.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }),
-    ).toBe("Parar de assistir à sua webcam, reconectando");
+    expect(textOf(pt.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false }))).toBe("Assistir à tela de Bia");
+    expect(textOf(pt.room.watchToggle({ name: "Bia", kind: "webcam", own: true, watched: true, reconnecting: true }))).toBe("Parar de assistir à sua webcam, reconectando");
 
+    // The name is set apart, so a tooltip can isolate it; the button is named by the joined text.
+    expect(
+      strongOf(en.room.watchToggle({ name: "Bia", kind: "screen", own: false, watched: false, reconnecting: false })),
+    ).toEqual(["Bia"]);
+    expect(strongOf(pt.room.stage.audio.mute("Bia", "screen"))).toEqual(["Bia"]);
+    expect(textOf(pt.room.stage.audio.mute("Bia", "screen"))).toBe("Silenciar a tela de Bia");
     // The empty stage's choices: the words the card shows, in its order, after "Watch".
     expect(en.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Watch Bia, screen");
     expect(pt.room.stage.empty.watchShareLabel("Bia", "screen")).toBe("Assistir: Bia, tela");

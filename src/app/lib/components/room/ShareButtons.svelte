@@ -1,7 +1,8 @@
 <script lang="ts">
   // The two ways to start sharing, side by side at the foot of the bar, or stacked as
   // icons in the rail. Share screen is the one filled button in the room. Each reads
-  // "Starting…" once pressed, and is disabled while this tab sends a share of its kind.
+  // "Starting…" once pressed, and is disabled while this tab sends a share of its kind
+  // (`aria-disabled`, so it keeps the focus and its tooltip as it turns off).
   // While yours is live from another tab or device it stays enabled: pressing it offers
   // to hand that share over to this tab.
   import Monitor from "@lucide/svelte/icons/monitor";
@@ -49,7 +50,7 @@
       size="icon"
       side="right"
       disabled={screenLive || screenStarting}
-      class={screenLive ? "disabled:text-muted-foreground disabled:opacity-100" : undefined}
+      class={screenLive ? "aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised" : undefined}
       onclick={onscreen}
     >
       <Monitor />
@@ -60,7 +61,7 @@
       size="icon"
       side="right"
       disabled={webcamLive || webcamStarting}
-      class="disabled:text-muted-foreground disabled:opacity-100"
+      class="aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"
       onclick={onwebcam}
     >
       <Video />
@@ -77,10 +78,10 @@
           <Button
             {...props}
             variant={screenLive ? "secondary" : "default"}
-            class={["flex-1", screenLive && "disabled:text-muted-foreground disabled:opacity-100"].filter(Boolean).join(" ")}
-            disabled={screenLive || screenStarting}
+            class={["flex-1", screenLive && "aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"].filter(Boolean).join(" ")}
+            aria-disabled={screenLive || screenStarting ? "true" : undefined}
             aria-keyshortcuts={keyed ? "S" : undefined}
-            onclick={onscreen}
+            onclick={() => !(screenLive || screenStarting) && onscreen?.()}
           >
             <Monitor />{labels.screen}
           </Button>
@@ -90,9 +91,9 @@
     </Tooltip.Root>
     <Button
       variant="secondary"
-      class="flex-1 disabled:text-muted-foreground disabled:opacity-100"
-      disabled={webcamLive || webcamStarting}
-      onclick={onwebcam}
+      class="flex-1 aria-disabled:text-muted-foreground aria-disabled:opacity-100 aria-disabled:hover:bg-raised"
+      aria-disabled={webcamLive || webcamStarting ? "true" : undefined}
+      onclick={() => !(webcamLive || webcamStarting) && onwebcam?.()}
     >
       <Video />{labels.webcam}
     </Button>

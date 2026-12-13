@@ -2,6 +2,7 @@
   import type { Component } from "svelte";
   import Overlay from "$lib/components/Overlay.svelte";
   import Swap from "$lib/components/Swap.svelte";
+  import { focusHeading } from "$lib/focus-heading.ts";
   import { tabLog } from "$lib/log.ts";
   import { closeOverlay, location, match, useRoutes, type Params, type Route } from "./router.svelte.ts";
 
@@ -31,6 +32,14 @@
   const current = $derived(pick(pagePath));
   const over = $derived(location.under === null ? null : pick(location.pathname));
 
+  // A move to another page focuses its heading, unless the focus is still somewhere (an
+  // overlay that closed gave it back) or this is the page the tab opened on.
+  let opened = false;
+  function onshow() {
+    if (opened && !over) void focusHeading(document, { ifLost: true });
+    opened = true;
+  }
+
   // Each page the router chooses, for the page's log.
   $effect(() => {
     tabLog.info("page.route", {
@@ -41,7 +50,7 @@
   });
 </script>
 
-<Swap key={current.view} value={current} covered={!!over}>
+<Swap key={current.view} value={current} covered={!!over} {onshow}>
   {#snippet children({ Page, params })}
     <!-- A page that takes no props ignores the params it is given. -->
     <Page {params} />

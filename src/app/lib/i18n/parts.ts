@@ -24,3 +24,8 @@ export function fill(sentence: string, values: Readonly<Record<string, string | 
 export function plain(text: string): Part[] {
   return [{ text, strong: false }];
 }
+
+/** The sentence as plain text, for a name or a `title` that cannot hold `<bdi>`. */
+export function textOf(parts: readonly Part[]): string {
+  return parts.map((part) => part.text).join("");
+}

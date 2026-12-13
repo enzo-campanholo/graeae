@@ -114,8 +114,9 @@
 <aside class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
   <!-- When your own shares fill the foot, the people scroll under a soft fade, so a cut row
-       reads as "more below" rather than as a sliver; the padding lets the last row scroll clear. -->
-  <div class="people flex-1 overflow-y-auto overscroll-contain pt-3 pb-4">
+       reads as "more below" rather than as a sliver; the padding lets the last row scroll clear,
+       and the people reach into the bar's side padding as the foot does, so a row's focus ring is whole. -->
+  <div class="people -mx-2 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-4">
     {@render children?.()}
   </div>
   {#if foot}

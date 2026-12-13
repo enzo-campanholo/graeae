@@ -39,6 +39,8 @@ function shareWord(kind: "screen" | "webcam"): string {
   return kind;
 }
 
+// Given the slot "{name}" in place of a name, these make a sentence for `fill()`, which
+// sets the name apart (a button names it in full; its tooltip isolates it in `<bdi>`).
 function sharePhrase(name: string, kind: "screen" | "webcam"): string {
   return `${name}’s ${shareWord(kind)}`;
 }
@@ -51,6 +53,7 @@ export const en: Messages = {
     saved: "Saved",
     copy: "Copy",
     copied: "Copied",
+    linkCopied: "Link copied",
     copyAgain: "Copy again",
     copyLink: "Copy link",
     forget: "Forget",
@@ -115,7 +118,6 @@ export const en: Messages = {
       add: "Add a device",
       addFailed: "Couldn’t make the link. Try again.",
       linkRegionLabel: "Link for another browser",
-      linkLabel: "Device link",
       expiredHeading: "That link has expired",
       expiredBody: "Click Add a device for a new one.",
       copiedHeading: "The link is on your clipboard",
@@ -137,6 +139,12 @@ export const en: Messages = {
     },
   },
   room: {
+    news: {
+      here: (name) => `${name} is here`,
+      left: (name) => `${name} left`,
+      live: (name, kind) => `${sharePhrase(name, kind)} is live`,
+      watching: (name, kind) => `${name} is watching your ${shareWord(kind)}`,
+    },
     bar: {
       peopleLabel: "People",
       hide: "Hide the bar",
@@ -145,7 +153,7 @@ export const en: Messages = {
       notHere: "Not here",
       youTag: "you",
       reconnectingTag: "reconnecting",
-      follow: (name, reconnecting) => (reconnecting ? `Follow ${name}, reconnecting` : `Follow ${name}`),
+      follow: (name, reconnecting) => fill(reconnecting ? "Follow {name}, reconnecting" : "Follow {name}", { name }),
     },
     shortcuts: {
       groupLabel: "Watch",
@@ -164,8 +172,8 @@ export const en: Messages = {
       startingWebcam: "Starting webcam share…",
     },
     watchToggle: ({ name, kind, own, watched, reconnecting }) => {
-      const whose = own ? "your" : `${name}’s`;
-      return `${watched ? `Stop watching ${whose} ${kind}` : `Watch ${whose} ${kind}`}${reconnecting ? ", reconnecting" : ""}`;
+      const whose = own ? "your" : "{name}’s";
+      return fill(`${watched ? `Stop watching ${whose} ${kind}` : `Watch ${whose} ${kind}`}${reconnecting ? ", reconnecting" : ""}`, { name });
     },
     ownShare: {
       stop: "Stop",
@@ -196,6 +204,7 @@ export const en: Messages = {
     },
     stage: {
       label: "Stage",
+      skipTo: "Skip to the stage",
       reconnecting: "Reconnecting…",
       otherShares: "Other shares",
       empty: {
@@ -219,11 +228,11 @@ export const en: Messages = {
         usageLink: "Usage",
       },
       tile: {
-        focus: (name, kind) => `Focus ${sharePhrase(name, kind)}`,
+        focus: (name, kind) => fill(`Focus ${sharePhrase("{name}", kind)}`, { name }),
         unfocus: "Show watched shares",
         leaveFullscreen: "Leave fullscreen",
-        fullscreen: (name, kind) => `Show ${sharePhrase(name, kind)} fullscreen`,
-        stopWatching: (name, kind) => `Stop watching ${sharePhrase(name, kind)}`,
+        fullscreen: (name, kind) => fill(`Show ${sharePhrase("{name}", kind)} fullscreen`, { name }),
+        stopWatching: (name, kind) => fill(`Stop watching ${sharePhrase("{name}", kind)}`, { name }),
         videoOnlyTag: "video only",
         mutedTag: "muted",
         receivedAtSr: "Received at",
@@ -234,15 +243,15 @@ export const en: Messages = {
           return base;
         },
         clickForSound: "Click for sound",
-        clickForSoundLabel: (name, kind) => `Click for the sound of ${sharePhrase(name, kind)}`,
+        clickForSoundLabel: (name, kind) => fill(`Click for the sound of ${sharePhrase("{name}", kind)}`, { name }),
       },
       audio: {
-        mute: (name, kind) => `Mute ${sharePhrase(name, kind)}`,
-        unmute: (name, kind) => `Unmute ${sharePhrase(name, kind)}`,
+        mute: (name, kind) => fill(`Mute ${sharePhrase("{name}", kind)}`, { name }),
+        unmute: (name, kind) => fill(`Unmute ${sharePhrase("{name}", kind)}`, { name }),
         volumeOf: (name, kind) => `Volume of ${sharePhrase(name, kind)}`,
         volumeValue: (volume, muted) => (muted ? `${volume}%, muted` : `${volume}%`),
         hearEvery: "Hear every share again",
-        hearOnly: (name, kind) => `Hear only ${sharePhrase(name, kind)}`,
+        hearOnly: (name, kind) => fill(`Hear only ${sharePhrase("{name}", kind)}`, { name }),
       },
       quality: {
         groupLabel: (name, kind) => `Quality of ${sharePhrase(name, kind)}`,
@@ -301,7 +310,6 @@ export const en: Messages = {
       letBackInReady: (name) => fill("{name}’s link is ready", { name }),
       letBackInHint: (expires) =>
         `Using it forgets their other devices and keeps their name and rooms. It works once and expires ${expires}.`,
-      inviteLinkLabel: "Invite link",
       cancelInvite: "Cancel invite",
       inviteFailed: "Couldn’t make the invite. Try again.",
     },
@@ -313,6 +321,8 @@ export const en: Messages = {
       namePlaceholder: "Ana",
       createAndCopy: "Create and copy link",
       createFailed: "Couldn’t make the invite. Check the name and rooms, then try again.",
+      nameMissing: "Type their name.",
+      roomsMissing: "Pick at least one room.",
       copiedStatus: (name, expires) =>
         fill("{name}’s link is on your clipboard. Send it to them. It works once and expires {expires}.", {
           name,
@@ -333,11 +343,11 @@ export const en: Messages = {
       namePlaceholder: "Movie night",
       createRoom: "Create room",
       createFailed: "Couldn’t make the room. Check its name, then try again.",
+      nameMissing: "Give the room a name.",
       onlyYouAccess: "Only you have access to a new room at first.",
       renameFormLabel: (name) => `Rename ${name}`,
       renameFailed: "Couldn’t rename the room. Check the name, then try again.",
       addressStays: (address) => fill("The address stays {address}", { address }),
-      addressLabel: "Address",
       rename: "Rename",
       access: "Access",
     },

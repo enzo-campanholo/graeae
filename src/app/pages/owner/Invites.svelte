@@ -8,16 +8,19 @@
   import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import Plus from "@lucide/svelte/icons/plus";
+  import { tick } from "svelte";
   import type { CreateInviteAnswer, InvitesAnswer, PendingInvite } from "../../../shared/api.ts";
   import BdiParts from "$lib/components/BdiParts.svelte";
+  import ClippedTip from "$lib/components/ClippedTip.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { load, postJson, type Load } from "$lib/api.js";
   import { copy } from "$lib/clipboard.js";
   import { holdUntil } from "$lib/swap.svelte.js";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import { andList, timeLeft, timeRemaining } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
 
@@ -39,12 +42,18 @@
   let ticked = $state<string[]>([]);
   let creating = $state(false);
   let failed = $state(false);
+  /** What a press of Create found missing, said under its field until it is filled. */
+  let missing = $state({ name: false, rooms: false });
+  let nameInput = $state<HTMLInputElement | null>(null);
+  let roomsList = $state<HTMLElement | null>(null);
+  let copyButton = $state<HTMLElement | null>(null);
+  let newInviteButton = $state<HTMLElement | null>(null);
   /** The invite just made, and whether its link reached the clipboard. */
   let made = $state<{ invite: PendingInvite; copied: boolean } | null>(null);
   /** What the inspector shows: "new" for the form, or the code of the invite picked. */
   let picked = $state("new");
-
-  const ready = $derived(name.trim() !== "" && ticked.length > 0 && !creating);
+  // Outcomes a screen reader would not otherwise hear: an invite made, a link copied.
+  const said = new Announcer();
 
   // Expiry is shown in whole units, so the clock only needs to move once a minute.
   let now = $state(Date.now());
@@ -59,7 +68,13 @@
 
   async function create(event: SubmitEvent) {
     event.preventDefault();
-    if (!ready) return;
+    if (creating) return;
+    // Create stays pressable: a press with something missing says what, under the field,
+    // and takes the focus to the first of them.
+    missing = { name: name.trim() === "", rooms: ticked.length === 0 };
+    if (missing.name) nameInput?.focus();
+    else if (missing.rooms) roomsList?.querySelector<HTMLElement>("button")?.focus();
+    if (missing.name || missing.rooms) return;
     creating = true;
     failed = false;
     const sent = name;
@@ -80,9 +95,21 @@
     // Whatever was typed while the invite was being made stays.
     if (name === sent) name = "";
     if (known.state === "loaded") known.data.invites = [value.invite, ...known.data.invites];
+    const expires = timeLeft(value.invite.expiresAt, Date.now());
+    said.say(
+      textOf(
+        made.copied
+          ? t().owner.invites.copiedStatus(value.invite.name, expires)
+          : t().owner.invites.readyStatus(value.invite.name, expires),
+      ),
+    );
+    // The form that held the focus is gone; its place is the invite's, and copying its link.
+    await tick();
+    copyButton?.focus();
   }
 
   function toggle(address: string, on: boolean) {
+    if (on) missing.rooms = false;
     ticked = on
       ? rooms.filter((room) => room.address === address || ticked.includes(room.address)).map((room) => room.address)
       : ticked.filter((value) => value !== address);
@@ -93,7 +120,12 @@
     // Gone either way: cancelled now, or used or expired since the list was loaded.
     if (known.state === "loaded") known.data.invites = known.data.invites.filter((i) => i.code !== invite.code);
     if (made?.invite.code === invite.code) made = null;
-    if (picked === invite.code) picked = "new";
+    if (picked === invite.code) {
+      picked = "new";
+      // Cancel went with the invite: the focus goes to "New invite", now picked.
+      await tick();
+      newInviteButton?.focus();
+    }
   }
 
   // Which copy button last copied, so it can say so for a moment.
@@ -103,6 +135,7 @@
   async function copyAgain(invite: PendingInvite) {
     if (!(await copy(linkTo(invite)))) return;
     if (made?.invite.code === invite.code) made.copied = true;
+    said.say(t().common.linkCopied);
     justCopied = invite.code;
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (justCopied = null), 1500);
@@ -113,6 +146,7 @@
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
+  <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.invites.pendingLabel}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
@@ -120,9 +154,10 @@
         <span class="text-dim tabular-nums">{invites.length}</span>
       </h2>
       <button
+        bind:this={newInviteButton}
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -136,22 +171,31 @@
         <ul class="-mx-3 grid gap-0.5">
           {#each invites as invite (invite.code)}
             {@const on = invite.code === chosen?.code}
-            <li aria-label={invite.name}>
-              <button
-                type="button"
-                class={[
-                  "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "bg-raised" : "hover:bg-raised",
-                ]}
-                aria-current={on ? "true" : undefined}
-                onclick={() => (picked = invite.code)}
-              >
-                <span class="min-w-0 flex-1 truncate">
-                  <span class="font-medium"><bdi>{invite.name}</bdi></span>
-                  <span class="text-muted-foreground ms-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
-                </span>
-                <span class="text-muted-foreground shrink-0 text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
-              </button>
+            <li>
+              <!-- Cut short, the name and its rooms open whole under the row, on hover and on focus. -->
+              <ClippedTip side="bottom">
+                {#snippet trigger(props, measure)}
+                  <button
+                    {...props}
+                    type="button"
+                    class={[
+                      "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 focus-visible:outline-offset-0",
+                      on ? "bg-raised" : "hover:bg-raised",
+                    ]}
+                    aria-current={on ? "true" : undefined}
+                    onclick={() => (picked = invite.code)}
+                  >
+                    <span class="min-w-0 flex-1 truncate" {@attach measure}>
+                      <span class="font-medium"><bdi>{invite.name}</bdi></span>
+                      <span class="text-muted-foreground ms-2 text-xs"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span>
+                    </span>
+                    <span class="text-muted-foreground shrink-0 text-xs tabular-nums">{timeRemaining(invite.expiresAt, now)}</span>
+                  </button>
+                {/snippet}
+                {#snippet content()}
+                  <span><bdi class="font-medium">{invite.name}</bdi><span class="text-muted-foreground ms-2"><BdiParts parts={andList(invite.rooms.map((room) => room.name))} /></span></span>
+                {/snippet}
+              </ClippedTip>
             </li>
           {/each}
         </ul>
@@ -160,52 +204,64 @@
 
     <Inspector label={chosen ? chosen.name : t().owner.invites.newInvite}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.invites.newInvite}>
+        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.invites.newInvite} novalidate>
           <h2 class="text-base font-medium">{t().owner.invites.newInvite}</h2>
-          <label class="grid gap-1.5">
-            <span class="text-muted-foreground text-xs">{t().you.displayName.title}</span>
-            <Input
-              bind:value={name}
-              maxlength={NAME_MAX}
-              placeholder={t().owner.invites.namePlaceholder}
-              autocomplete="off"
-              spellcheck={false}
-              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
-              oninput={() => (failed = false)}
-            />
-          </label>
+          <div class="grid gap-1.5">
+            <label class="grid gap-1.5">
+              <span class="text-muted-foreground text-xs">{t().you.displayName.title}</span>
+              <Input
+                bind:ref={nameInput}
+                bind:value={name}
+                maxlength={NAME_MAX}
+                placeholder={t().owner.invites.namePlaceholder}
+                autocomplete="off"
+                spellcheck={false}
+                aria-invalid={missing.name || undefined}
+                aria-describedby={missing.name ? "invite-name-missing" : undefined}
+                class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
+                oninput={() => {
+                  failed = false;
+                  missing.name = false;
+                }}
+              />
+            </label>
+            {#if missing.name}<p id="invite-name-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.invites.nameMissing}</p>{/if}
+          </div>
 
-          <fieldset class="grid gap-1.5">
+          <fieldset class="grid gap-1.5" aria-describedby={missing.rooms ? "invite-rooms-missing" : undefined}>
             <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
-            <ul class="-mx-2 grid gap-0.5">
+            <ul bind:this={roomsList} class="-mx-2 grid gap-0.5">
               {#each rooms as room (room.address)}
                 <li>
                   <label class="hover:bg-raised-2 flex h-row cursor-pointer items-center gap-2.5 rounded-md px-2 transition-colors duration-150">
                     <Checkbox
                       checked={ticked.includes(room.address)}
                       onCheckedChange={(on) => toggle(room.address, on)}
+                      aria-describedby={missing.rooms ? "invite-rooms-missing" : undefined}
                     />
                     <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
                   </label>
                 </li>
               {/each}
             </ul>
+            {#if missing.rooms}<p id="invite-rooms-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.invites.roomsMissing}</p>{/if}
           </fieldset>
 
-          <div class="grid gap-2">
-            <Button type="submit" class="w-fit" disabled={!ready}><Copy />{t().owner.invites.createAndCopy}</Button>
-            {#if failed}
-              <p class="text-muted-foreground text-xs text-pretty" role="alert">
-                {t().owner.invites.createFailed}
-              </p>
-            {/if}
+          <!-- Create stays pressable (`aria-disabled` only while the invite is being made), so
+               a press with something missing can say what. -->
+          <div class="grid">
+            <Button type="submit" class="w-fit" aria-disabled={creating ? "true" : undefined}><Copy />{t().owner.invites.createAndCopy}</Button>
+            <!-- Always there, so the failure is heard as it appears. -->
+            <p class={["text-muted-foreground text-xs text-pretty", failed && "pt-2"]} role="alert">
+              {#if failed}{t().owner.invites.createFailed}{/if}
+            </p>
           </div>
         </form>
       {:else}
         {@const fresh = made?.invite.code === chosen.code}
         {@const copied = fresh && !!made?.copied}
         {@const expires = timeLeft(chosen.expiresAt, now)}
-        <header class="grid min-w-0 grid-cols-1 gap-0.5" aria-live="polite">
+        <header class="grid min-w-0 grid-cols-1 gap-0.5">
           <h2 class="text-base font-medium wrap-break-word"><bdi>{chosen.name}</bdi></h2>
           <p class="text-muted-foreground text-xs text-pretty tabular-nums">
             {#if copied}
@@ -218,7 +274,7 @@
           </p>
         </header>
         <!-- The whole link, wrapped, so the owner can see it is the one they sent. -->
-        <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().owner.people.inviteLinkLabel}>
+        <p id="invite-link" class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no">
           {linkTo(chosen)}
         </p>
         <div class="grid gap-1.5">
@@ -226,7 +282,13 @@
           <p class="font-medium text-pretty wrap-break-word"><BdiParts parts={andList(chosen.rooms.map((room) => room.name))} /></p>
         </div>
         <div class="border-raised-2 flex flex-wrap gap-1.5 border-t pt-5">
-          <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(chosen)}>
+          <Button
+            bind:ref={copyButton}
+            variant="secondary"
+            class="bg-raised-2 hover:bg-raised-2-hover min-w-28"
+            aria-describedby="invite-link"
+            onclick={() => copyAgain(chosen)}
+          >
             {#if justCopied === chosen.code}<Check />{t().common.copied}{:else}<Copy />{copied ? t().common.copyAgain : t().common.copyLink}{/if}
           </Button>
           <Button variant="destructive" onclick={() => cancel(chosen)}>{t().owner.people.cancelInvite}</Button>

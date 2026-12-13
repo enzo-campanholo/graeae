@@ -66,9 +66,11 @@
   });
 
   // Ahead of everything else, so a confirm or a menu open in it is still there to close
-  // first, by its own handling.
+  // first, by its own handling. A field that undoes itself on Escape (renaming a room) is
+  // marked `data-own-escape`, and there Escape is the field's alone.
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (event.target instanceof Element && event.target.closest("[data-own-escape]")) return;
     if (document.querySelector('[role="alertdialog"], [role="menu"], [role="listbox"]')) return;
     event.preventDefault();
     onclose();

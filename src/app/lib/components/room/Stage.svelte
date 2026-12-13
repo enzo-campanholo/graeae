@@ -41,7 +41,13 @@
   const rows = $derived(Math.ceil(count / columns));
 </script>
 
-<main class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3" aria-label={t().room.stage.label}>
+<!-- The skip link before the bar lands here: it takes the focus for that alone, with no ring. -->
+<main
+  id="stage"
+  tabindex="-1"
+  class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none"
+  aria-label={t().room.stage.label}
+>
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
   <div class="grid shrink-0 empty:hidden" role="status">{@render warning?.()}</div>
   <div class="relative min-h-0 flex-1">
@@ -55,7 +61,9 @@
       {/if}
     </div>
     {#if count === 0}
-      <div class="grid h-full place-items-center">{@render empty?.()}</div>
+      <!-- Scrolls on a stage too short for it (the room at 200% zoom), starting from its top
+           rather than cut at both ends; the padding keeps a focus outline at its edge whole. -->
+      <div class="grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1">{@render empty?.()}</div>
     {:else if focused}
       <div class="flex h-full flex-col gap-3">
         <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>

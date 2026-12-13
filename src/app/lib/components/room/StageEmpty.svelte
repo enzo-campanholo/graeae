@@ -67,7 +67,7 @@
 {#if usedUp}
   <div class="grid justify-items-center gap-3 text-center">
     <div class="grid max-w-[46ch] gap-1">
-      <p class="text-soft font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</p>
+      <h2 class="text-fg text-base font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</h2>
       <p class="text-muted-foreground text-balance">
         {#if owner}
           {t().room.stage.empty.budgetUsedUpOwner}
@@ -81,7 +81,7 @@
   </div>
 {:else if following}
   <div class="grid gap-1 text-center">
-    <p class="text-soft font-medium text-balance wrap-break-word"><BdiParts parts={t().room.stage.empty.followingIdle(following)} /></p>
+    <h2 class="text-fg text-base font-medium text-balance wrap-break-word"><BdiParts parts={t().room.stage.empty.followingIdle(following)} /></h2>
     <p class="text-muted-foreground text-pretty">{t().room.stage.empty.followingHint}</p>
   </div>
 {:else}
@@ -110,8 +110,9 @@
       </div>
       <Button variant="secondary" size="lg" onclick={oneverything}><Eye />{t().room.stage.empty.watchEverything}</Button>
     {:else}
-      <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. -->
-      <div class="relative flex gap-3">
+      <!-- Raised, not filled, so the bar's Share screen stays the room's one filled button. On a
+           stage too narrow for both (the room at 200% zoom), the second goes under the first. -->
+      <div class="relative flex flex-wrap justify-center gap-3">
         <StageChoice
           label={labels.screen}
           icon={Monitor}

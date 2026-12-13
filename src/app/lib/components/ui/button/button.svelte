@@ -4,7 +4,7 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "focus-visible:ring-ring focus-visible:ring-offset-background rounded-md text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon [&_svg]:stroke-[1.75] group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+		base: "aria-disabled:cursor-default rounded-md text-sm font-medium transition-colors duration-150 aria-invalid:ring-2 aria-invalid:ring-destructive [&_svg:not([class*='size-'])]:size-icon [&_svg]:stroke-[1.75] group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 		variants: {
 			variant: {
 				// The one filled button on a surface: near-white on dark, near-black on light.

@@ -31,6 +31,14 @@ test("an invite, from the owner page to the new member standing in the room", as
 
   const form = owner.getByRole("form", { name: "New invite" });
   await expect(form.getByRole("checkbox", { name: "First room" })).toBeChecked();
+  // Created with nothing filled in, the form says what it needs and puts the focus in the name.
+  await form.getByRole("checkbox", { name: "First room" }).click();
+  await form.getByRole("button", { name: "Create and copy link" }).click();
+  await expect(form.getByLabel("Display name")).toBeFocused();
+  await expect(form.getByText("Type their name.")).toBeVisible();
+  await expect(form.getByText("Pick at least one room.")).toBeVisible();
+  await form.getByRole("checkbox", { name: "First room" }).click();
+  await expect(form.getByText("Pick at least one room.")).toHaveCount(0);
   await form.getByLabel("Display name").fill("Bia");
   await form.getByRole("button", { name: "Create and copy link" }).click();
 
@@ -40,12 +48,12 @@ test("an invite, from the owner page to the new member standing in the room", as
   await expect(made).toContainText("Bia’s link is on your clipboard");
   const link = await clipboard(owner);
   expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{22}$/);
-  await expect(made.getByLabel("Invite link")).toHaveText(link);
+  await expect(made.getByText(/\/invite\//)).toHaveText(link);
   await expect(made.getByRole("button", { name: "Copy again" })).toBeVisible();
   await expect(form).toHaveCount(0);
 
   const pending = owner.getByRole("region", { name: "Pending invites" });
-  const row = pending.getByRole("listitem", { name: "Bia" });
+  const row = pending.getByRole("listitem").filter({ hasText: "Bia" });
   await expect(row).toContainText("First room");
   await expect(row).toContainText("7 days left");
 
@@ -88,13 +96,13 @@ test("the owner cancels an invite, and its link shows nothing here", async ({ br
 
   await owner.getByLabel("Display name").fill("Caio");
   await owner.getByRole("button", { name: "Create and copy link" }).click();
-  const link = (await owner.getByLabel("Invite link").textContent())!.trim();
+  const link = (await owner.getByText(/\/invite\//).textContent())!.trim();
   const pending = owner.getByRole("region", { name: "Pending invites" });
   await owner.getByRole("complementary", { name: "Caio" }).getByRole("button", { name: "Cancel invite" }).click();
 
   // Gone from the list, and the form is back beside it.
   await expect(pending.getByRole("listitem")).toHaveCount(0);
-  await expect(owner.getByLabel("Invite link")).toHaveCount(0);
+  await expect(owner.getByText(/\/invite\//)).toHaveCount(0);
   await expect(owner.getByRole("form", { name: "New invite" })).toBeVisible();
   const caio = await newBrowser(browser, baseURL);
   await caio.goto(link);

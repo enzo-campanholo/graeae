@@ -288,7 +288,9 @@
  * so moving between them moves nothing (ticket 36). The side column starts on the name's
  * line, beside the intro rather than under it, so an intro of two lines (pt-BR) moves only
  * the list under it. The section's own `owner-columns` is no box of its own: its list goes
- * under the intro, its inspector in the side column from the top.
+ * under the intro, its inspector in the side column from the top. Where the content is too
+ * narrow for both columns (the owner page at 150% zoom and up), the inspector goes under the
+ * list, in reading order, rather than over it: `owner-content` in Owner.svelte is measured.
  */
 @utility owner-page {
   display: grid;
@@ -297,6 +299,9 @@
   align-items: start;
   column-gap: calc(var(--spacing) * 12);
   row-gap: calc(var(--spacing) * 6);
+  @container owner-content (width < 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @utility owner-columns {
@@ -308,6 +313,10 @@
   & > aside {
     grid-column: 2;
     grid-row: 1 / span 2;
+    @container owner-content (width < 40rem) {
+      grid-column: 1;
+      grid-row: 3;
+    }
   }
 }
 
@@ -334,6 +343,10 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* A heading that takes the focus after a move (`lib/focus-heading.ts`) is not a control: no ring. */
+  :is(h1, h2)[tabindex="-1"]:focus {
+    outline: none;
   }
   input,
   textarea {

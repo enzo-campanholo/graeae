@@ -128,6 +128,29 @@ and word, one eye colour that means watching.
   link), owner Invites (invite link), owner People (let-back-in link), owner Rooms (room address
   and rename hint). Compare `setup--secrets-missing.*`, `owner--invites.*`, `owner--rooms.*`,
   `you--*` in `p3-typography` against `p2-writing-r3`.
+- D9 (05): forms say what they need instead of holding their button off, and every state of the
+  empty stage leads with the same heading.
+  **Made in 05** (M40, M46, M42). (a) The owner page's Create room and Create and copy link stay
+  pressable while their form is incomplete (they sat at 40% until it was whole, with nothing
+  saying why); a press says what is missing in a muted line under the field ("Give the room a
+  name.", "Type their name.", "Pick at least one room."), tied to it as its description, draws
+  the field's invalid state DESIGN.md already had (the edge and a 2px outline in stop red) and puts
+  the focus in the first field it names. Why: a disabled button gives a keyboard or screen-reader
+  user no reason and drops the focus (WCAG 3.3.1, 3.3.2). (b) The empty stage's used-up and
+  following states lead with an `h2` in the default state's style (foreground, title step) instead
+  of a soft body-strong `p`, so each state has a heading to find (1.3.1). (c) "Skip to the
+  stage", unseen until the keyboard reaches it, then a raised label with the soft drop at the
+  top start corner (2.4.1). (d) At 200% zoom (a 683px-wide window at 1366x768) the owner page's
+  side column overlapped the list and the empty stage's two choices ran off its edge. An owner
+  section whose content is under 640px wide (150% zoom and up) now puts its side column under the
+  list, in reading order; the empty stage's choices wrap, the second under the first, and scroll
+  inside the stage from its top when it is too short (1.4.4, 1.4.10). Nothing moves at 100% or
+  125%. The focus ring moves from a box-shadow ring to an outline of the same 2px dim grey and
+  offset, which looks the same and survives forced colours. Surfaces: owner Rooms and Invites,
+  the empty stage, the room's first Tab, the owner page and the empty stage when zoomed. Compare
+  `room--budget-used-up-*` in `p5-accessibility` against `p4-layout-r3` for (b). No capture shows
+  an empty form's Create, the following state, a focused skip link or a zoomed page; the phase's
+  scratch screenshots (`.impeccable/review/p5-accessibility/`, untracked) show (a), (c) and (d).
 
 Each phase that makes one of these records the capture labels to compare here, beside it.
 

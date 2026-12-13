@@ -16,6 +16,7 @@ import {
 import type { Messages } from "./types.ts";
 
 export { LOCALE_NAMES, LOCALES, type LanguageChoice, type Locale };
+export { textOf } from "./parts.ts";
 export type { Messages, Part, RemovalShareGroup } from "./types.ts";
 
 function storedChoice(): LanguageChoice {

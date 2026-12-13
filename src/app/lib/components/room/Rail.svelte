@@ -16,7 +16,7 @@
   import PanelLeftOpen from "@lucide/svelte/icons/panel-left-open";
   import type { Snippet } from "svelte";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import Avatar from "../Avatar.svelte";
   import IconButton from "../IconButton.svelte";
 
@@ -50,10 +50,10 @@
                 {...props}
                 type="button"
                 class={[
-                  "grid size-control-lg place-items-center rounded-md transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "grid size-control-lg place-items-center rounded-md transition-colors duration-150 focus-visible:outline-offset-0",
                   person.followed ? "bg-raised" : "hover:bg-raised",
                 ]}
-                aria-label={t().room.bar.follow(person.name, person.reconnecting)}
+                aria-label={textOf(t().room.bar.follow(person.name, person.reconnecting))}
                 aria-pressed={person.followed}
                 onclick={() => onfollow?.(person.id)}
               >

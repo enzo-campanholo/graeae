@@ -20,6 +20,7 @@
   import UsageMeter from "$lib/components/UsageMeter.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { load, type Load } from "$lib/api.js";
+  import { focusHeading } from "$lib/focus-heading.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -48,6 +49,16 @@
   // included, until the next one has its list, then swaps all of it in one frame.
   // svelte-ignore state_referenced_locally
   let shown = $state(section);
+
+  // A move to another section focuses its name, so a screen reader hears it and Tab goes on
+  // into it; not the section the owner page opened on, where the overlay places the focus.
+  let content = $state<HTMLElement | null>(null);
+  let opened = false;
+  function onshow(key: OwnerSection) {
+    shown = key;
+    if (opened) void focusHeading(content);
+    opened = true;
+  }
 
   // The instance refuses the owner page to anyone else, but a page reached inside the
   // app was never fetched, so it asks who this is before showing anything.
@@ -91,7 +102,7 @@
             href="/owner/{key}"
             aria-current={key === shown ? "page" : undefined}
             class={[
-              "flex h-row items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+              "flex h-row items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
               key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
@@ -101,7 +112,7 @@
       </nav>
       <a
         href="/owner/usage"
-        class="hover:bg-raised mt-auto mb-1 rounded-md p-2 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        class="hover:bg-raised mt-auto mb-1 rounded-md p-2 transition-colors duration-150 focus-visible:outline-offset-0"
       >
         {#if meter}
           <UsageMeter used={meter.used} budget={meter.budget} />
@@ -116,12 +127,12 @@
 
     <!-- The close button sits 8px in from the top right, inside the content's 40px side
          padding, so nothing in the content ever runs under it, however narrow the panel. -->
-    <main class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl">
+    <main bind:this={content} class="bg-stage min-w-0 flex-1 scroll-pt-9 overflow-y-auto overscroll-contain rounded-xl">
       <div class="sticky top-0 z-10 flex h-0 justify-end">
         <div class="pt-2 pe-2"><IconButton label={t().common.close} key="Esc" onclick={close}><X /></IconButton></div>
       </div>
-      <div class="mx-auto max-w-owner px-10 pt-9 pb-16">
-        <Swap key={section} value={section} onshow={(key) => (shown = key)}>
+      <div class="@container/owner-content mx-auto max-w-owner px-10 pt-9 pb-16">
+        <Swap key={section} value={section} {onshow}>
           {#snippet children(key)}
             <!-- The side column starts beside the section's name (`owner-page` in app.css),
                  so however many lines the intro takes, it stays put. -->

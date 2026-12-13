@@ -2,6 +2,7 @@
   // A room: the bar of people on the left and the stage filling the rest. Who is here
   // and what is live come over the tab's socket; your own shares sit at the bar's foot.
   // A share's icon on its sharer's row puts it on this tab's stage or takes it off.
+  import { tick, untrack } from "svelte";
   import { sample, SampleScene } from "$sample";
   import type { Scene } from "../sample/types.ts";
   import BarHeader from "$lib/components/room/BarHeader.svelte";
@@ -25,10 +26,12 @@
   import YouMenu from "$lib/components/YouMenu.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { Hearing } from "$lib/hearing.js";
   import { language, t } from "$lib/i18n/index.svelte.js";
   import { isShortcut } from "$lib/keys.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
+  import { roomNews, type RoomLook } from "$lib/room-news.js";
   import { readStored, writeStored } from "$lib/stored.js";
   import { holdUntil, viewShown } from "$lib/swap.svelte.js";
   import type { LiveShare, Person, ShareKind } from "../../shared/socket/index.ts";
@@ -95,6 +98,36 @@
   const toggle = (member: string, kind: ShareKind) => client?.toggle({ member, kind });
 
   const nameOf = (id: string) => view?.people.members.find((person) => person.id === id)?.name ?? "";
+
+  // Who comes and goes, whose share goes live and who starts watching yours, read out by a
+  // screen reader from a region kept for it: the bar shows each, but says none of them.
+  const said = new Announcer();
+  let looked: RoomLook | null = null;
+  $effect(() => {
+    if (!view) {
+      looked = null;
+      return;
+    }
+    const you = view.people.you.id;
+    const look: RoomLook = {
+      present: new Set(view.presence.present.filter((id) => id !== you)),
+      live: new Set(view.shares.live.filter((share) => share.member !== you).map((share) => `${share.member}:${share.kind}`)),
+      watching: Object.fromEntries(
+        view.watching.watchers
+          .filter((entry) => entry.share.member === you)
+          .map((entry) => [entry.share.kind, new Set(entry.members.filter((id) => id !== you))]),
+      ),
+    };
+    const news = looked ? roomNews(looked, look) : [];
+    looked = look;
+    if (news.length === 0) return;
+    const words = untrack(() => t().room.news);
+    said.say(
+      news
+        .map((item) => (item.type === "here" || item.type === "left" ? words[item.type](nameOf(item.member)) : words[item.type](nameOf(item.member), item.kind)))
+        .join(". "),
+    );
+  });
 
   // Your own shares from this tab, at the bar's foot once they are live.
   const mine = $derived((client?.mine ?? []).filter((share) => share.state !== "starting"));
@@ -227,6 +260,18 @@
     if (focusedKey && !focusedTile) focusedKey = null;
   });
 
+  // The tile whose own Focus or Back control just moved it, pressed from the keyboard: that
+  // control takes the focus in its new place. A tile that remounts drops the focus otherwise.
+  let claimKey = $state<string | null>(null);
+
+  /** Stops watching from the tile. From the keyboard, the focus goes to the share's icon on its row. */
+  async function stopWatching(share: LiveShare, byKeyboard: boolean) {
+    client?.unwatch(share);
+    if (!byKeyboard) return;
+    await tick();
+    document.getElementById(`watch-${share.member}-${share.kind}`)?.focus();
+  }
+
   // What this tab hears of the watched shares with screen audio: all of them at once, each
   // at its member's volume, kept on this device, unless muted for this watch.
   const hearing = new Hearing();
@@ -310,8 +355,21 @@
 {#if refused}
   <NothingHere />
 {:else}
+  <p class="sr-only" role="status">{said.text}</p>
+  <!-- Past the bar's people and shares to the stage, for the keyboard; shown while it has
+       the focus. The router would make it a move of its own, so it only moves the focus. -->
+  <a
+    href="#stage"
+    class="bg-raised text-fg shadow-lift fixed top-3 inset-s-3 z-50 rounded-md px-3 py-2 text-sm font-medium not-focus:sr-only"
+    onclick={(event) => {
+      event.preventDefault();
+      document.getElementById("stage")?.focus();
+    }}>{t().room.stage.skipTo}</a
+  >
   <div class="flex h-dvh py-2 pe-2">
     {#if folded}
+      <!-- Folded, the bar takes the room's name with it: it stays the page's heading, unseen. -->
+      {#if name}<h1 class="sr-only"><bdi>{name}</bdi></h1>{/if}
       <Rail
         people={room
           ? room.people.map((person) => ({
@@ -356,6 +414,7 @@
               <PersonRow
                 name={person.name}
                 reconnecting={person.reconnecting}
+                id="watch-{person.id}"
                 followed={client?.following === person.id}
                 screen={rowShare(person.id, "screen")}
                 webcam={rowShare(person.id, "webcam")}
@@ -364,6 +423,7 @@
               />
             {/each}
             <PersonRow
+              id={view ? `watch-${view.people.you.id}` : undefined}
               name={people.you}
               you
               screen={ownRowShare("screen")}
@@ -426,16 +486,9 @@
         {#snippet actions()}
           <!-- What happened to a share and what is asked before one stay by the buttons, out
                of the foot's scroll. -->
-          {#if client?.handedOver.length}
-            <div aria-live="polite">
-              <SharerNote label={t().common.dismiss} ondismiss={() => client?.dismissHandedOver()}>{t().room.ownShare.handedOver}</SharerNote>
-            </div>
-          {/if}
-          {#if client?.failed}
-            <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty" role="status">
-              {t().room.ownShare.failed(client.failed)}
-            </p>
-          {/if}
+          <!-- Both regions stay mounted, so what lands in them is read out. -->
+          <div class="empty:hidden" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={() => client?.dismissHandedOver()}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
+          <p class="text-muted-foreground px-0.5 pb-2 text-xs text-pretty empty:hidden" role="status">{#if client?.failed}{t().room.ownShare.failed(client.failed)}{/if}</p>
           {#if !askOnStage}{@render askFirst("foot")}{/if}
           <ShareButtons {...shareButtons} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}
@@ -513,9 +566,17 @@
       : null}
     lower={tile.lower}
     {place}
-    onstop={tile.share ? () => tile.share && client?.unwatch(tile.share) : undefined}
-    onfocus={() => (focusedKey = tile.key)}
-    onunfocus={() => (focusedKey = null)}
+    onstop={tile.share ? (byKeyboard) => tile.share && stopWatching(tile.share, byKeyboard) : undefined}
+    onfocus={(byKeyboard) => {
+      claimKey = byKeyboard ? tile.key : null;
+      focusedKey = tile.key;
+    }}
+    onunfocus={(byKeyboard) => {
+      claimKey = byKeyboard ? tile.key : null;
+      focusedKey = null;
+    }}
+    claim={claimKey === tile.key && place !== "strip"}
+    onclaimed={() => (claimKey = null)}
   >
     {#if tile.scene}
       <SampleScene scene={tile.scene} />

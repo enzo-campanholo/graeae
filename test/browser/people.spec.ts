@@ -36,7 +36,7 @@ test("the owner grants a room, then removes a present member from a room and fro
   const form = admin.getByRole("form", { name: "New invite" });
   await form.getByLabel("Display name").fill("Jo");
   await form.getByRole("button", { name: "Create and copy link" }).click();
-  const link = (await admin.getByLabel("Invite link").textContent())!.trim();
+  const link = (await admin.getByText(/\/invite\//).textContent())!.trim();
   const joContext = await newBrowser(browser, baseURL);
   const jo = await joContext.newPage();
   await jo.goto(link);
@@ -240,7 +240,7 @@ test("a 40-character unbroken name gives way to its row's trailing words, in the
 
   // Rooms: in the first room's inspector, the member's tick keeps "here" at its end.
   await admin.goto("/owner/rooms");
-  await admin.getByRole("listitem", { name: firstRoom, exact: true }).getByRole("button").click();
+  await admin.getByRole("listitem").filter({ has: admin.getByText(firstRoom, { exact: true }) }).getByRole("button").click();
   const tick = admin.getByRole("complementary").locator("label").filter({ hasText: longName });
   await expect(tick).toBeVisible();
   await wholeInside(tick, tick.getByText("here", { exact: true }));

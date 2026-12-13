@@ -22,6 +22,7 @@ export interface Messages {
     saved: string;
     copy: string;
     copied: string;
+    linkCopied: string;
     copyAgain: string;
     copyLink: string;
     forget: string;
@@ -82,7 +83,6 @@ export interface Messages {
       add: string;
       addFailed: string;
       linkRegionLabel: string;
-      linkLabel: string;
       expiredHeading: string;
       expiredBody: string;
       copiedHeading: string;
@@ -100,6 +100,13 @@ export interface Messages {
     };
   };
   room: {
+    /** What changed in the room, read out by a screen reader (`room-news.ts`). */
+    news: {
+      here: (name: string) => string;
+      left: (name: string) => string;
+      live: (name: string, kind: "screen" | "webcam") => string;
+      watching: (name: string, kind: "screen" | "webcam") => string;
+    };
     bar: {
       peopleLabel: string;
       hide: string;
@@ -108,7 +115,7 @@ export interface Messages {
       notHere: string;
       youTag: string;
       reconnectingTag: string;
-      follow: (name: string, reconnecting: boolean) => string;
+      follow: (name: string, reconnecting: boolean) => Part[];
     };
     shortcuts: {
       groupLabel: string;
@@ -132,7 +139,7 @@ export interface Messages {
       own: boolean;
       watched: boolean;
       reconnecting: boolean;
-    }) => string;
+    }) => Part[];
     ownShare: {
       stop: string;
       stopLabel: (kind: ShareKind) => string;
@@ -160,6 +167,8 @@ export interface Messages {
     };
     stage: {
       label: string;
+      /** The link before the bar that takes the keyboard straight to the stage. */
+      skipTo: string;
       reconnecting: string;
       otherShares: string;
       empty: {
@@ -183,25 +192,25 @@ export interface Messages {
         usageLink: string;
       };
       tile: {
-        focus: (name: string, kind: ShareKind) => string;
+        focus: (name: string, kind: ShareKind) => Part[];
         unfocus: string;
         leaveFullscreen: string;
-        fullscreen: (name: string, kind: ShareKind) => string;
-        stopWatching: (name: string, kind: ShareKind) => string;
+        fullscreen: (name: string, kind: ShareKind) => Part[];
+        stopWatching: (name: string, kind: ShareKind) => Part[];
         videoOnlyTag: string;
         mutedTag: string;
         receivedAtSr: string;
         pictureLabel: (name: string, kind: ShareKind, state: "live" | "connecting" | "noPicture") => string;
         clickForSound: string;
-        clickForSoundLabel: (name: string, kind: ShareKind) => string;
+        clickForSoundLabel: (name: string, kind: ShareKind) => Part[];
       };
       audio: {
-        mute: (name: string, kind: ShareKind) => string;
-        unmute: (name: string, kind: ShareKind) => string;
+        mute: (name: string, kind: ShareKind) => Part[];
+        unmute: (name: string, kind: ShareKind) => Part[];
         volumeOf: (name: string, kind: ShareKind) => string;
         volumeValue: (volume: number, muted: boolean) => string;
         hearEvery: string;
-        hearOnly: (name: string, kind: ShareKind) => string;
+        hearOnly: (name: string, kind: ShareKind) => Part[];
       };
       quality: {
         groupLabel: (name: string, kind: ShareKind) => string;
@@ -247,7 +256,6 @@ export interface Messages {
       letBackInCopied: (name: string) => Part[];
       letBackInReady: (name: string) => Part[];
       letBackInHint: (expires: string) => string;
-      inviteLinkLabel: string;
       cancelInvite: string;
       inviteFailed: string;
     };
@@ -259,6 +267,8 @@ export interface Messages {
       namePlaceholder: string;
       createAndCopy: string;
       createFailed: string;
+      nameMissing: string;
+      roomsMissing: string;
       copiedStatus: (name: string, expires: string) => Part[];
       readyStatus: (name: string, expires: string) => Part[];
       unusedStatus: (expires: string) => string;
@@ -271,12 +281,12 @@ export interface Messages {
       namePlaceholder: string;
       createRoom: string;
       createFailed: string;
+      nameMissing: string;
       onlyYouAccess: string;
       renameFormLabel: (name: string) => string;
       renameFailed: string;
       /** The room's fixed address, set apart so it can render in monospace without translation. */
       addressStays: (address: string) => Part[];
-      addressLabel: string;
       rename: string;
       access: string;
     };

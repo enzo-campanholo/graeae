@@ -67,7 +67,17 @@
           <li><code class="select-all">{name}</code></li>
         {/each}
       </ul>
-      <Button class="min-w-40" onclick={() => navigate(answer.to, { replace: true })}>
+      <!-- A link, as it goes somewhere; it leaves no way back to setup, which only refuses
+           once its secret is spent. -->
+      <Button
+        class="min-w-40"
+        href={answer.to}
+        onclick={(event: MouseEvent) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          navigate(answer.to, { replace: true });
+        }}
+      >
         {answer.to === "/" ? t().setup.goToRooms : t().setup.goToRoom}
       </Button>
     </div>

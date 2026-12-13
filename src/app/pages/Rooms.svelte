@@ -66,7 +66,7 @@
             <li>
               <a
                 href="/r/{room.address}"
-                class="hover:bg-raised flex min-h-list-row items-center gap-4 rounded-md px-3 py-2.5 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                class="hover:bg-raised flex min-h-list-row items-center gap-4 rounded-md px-3 py-2.5 transition-colors duration-150 focus-visible:outline-offset-0"
               >
                 <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                   <span class="font-medium wrap-break-word"><bdi>{room.name}</bdi></span>

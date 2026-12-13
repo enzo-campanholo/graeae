@@ -21,11 +21,13 @@
     RenameRoomAnswer,
     RoomSummary,
   } from "../../../shared/api.ts";
+  import ClippedTip from "$lib/components/ClippedTip.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { getJson, load, patchJson, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
@@ -99,11 +101,21 @@
   let name = $state("");
   let creating = $state(false);
   let createFailed = $state(false);
-  const ready = $derived(name.trim() !== "" && !creating);
+  /** A press of Create with no name, said under the field until one is typed. */
+  let nameMissing = $state(false);
+  let nameInput = $state<HTMLInputElement | null>(null);
+  // Outcomes a screen reader would not otherwise hear: a link copied.
+  const said = new Announcer();
 
   async function create(event: SubmitEvent) {
     event.preventDefault();
-    if (!ready) return;
+    if (creating) return;
+    // Create stays pressable: a press with no name says so and goes to the field.
+    nameMissing = name.trim() === "";
+    if (nameMissing) {
+      nameInput?.focus();
+      return;
+    }
     creating = true;
     createFailed = false;
     const sent = name;
@@ -119,24 +131,42 @@
     picked = answer.room.address;
     // Only the owner has a new room; everyone else's ticks are already right.
     void refresh();
+    // The form that held the focus is gone: the new room's heading takes it, which says
+    // what was made.
+    await tick();
+    roomHeading?.focus();
   }
 
   // Renaming the room picked, in the inspector's header.
-  let renaming = $state<{ address: string; name: string; saving: boolean; failed: boolean } | null>(null);
+  let renaming = $state<{ address: string; name: string; saving: boolean; failed: boolean; missing: boolean } | null>(null);
   let renameInput = $state<HTMLInputElement | null>(null);
+  let renameButton = $state<HTMLElement | null>(null);
+  let roomHeading = $state<HTMLElement | null>(null);
 
   async function startRenaming(room: RoomSummary) {
-    renaming = { address: room.address, name: room.name, saving: false, failed: false };
+    renaming = { address: room.address, name: room.name, saving: false, failed: false, missing: false };
     await tick();
     renameInput?.select();
+  }
+
+  /** Leaves the rename form, the focus going back to Rename, which opened it. */
+  async function stopRenaming() {
+    renaming = null;
+    await tick();
+    renameButton?.focus();
   }
 
   async function rename(event: SubmitEvent, room: RoomSummary) {
     event.preventDefault();
     if (!renaming || renaming.saving) return;
     const next = renaming.name.trim();
+    if (next === "") {
+      renaming.missing = true;
+      renameInput?.focus();
+      return;
+    }
     if (next === room.name) {
-      renaming = null;
+      await stopRenaming();
       return;
     }
     renaming.saving = true;
@@ -152,13 +182,14 @@
       return;
     }
     replace(answer.room);
-    renaming = null;
+    await stopRenaming();
   }
 
+  // Escape undoes the rename and nothing more: the owner page stays open (`data-own-escape`).
   function onRenameKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       event.preventDefault();
-      renaming = null;
+      void stopRenaming();
     }
   }
 
@@ -168,6 +199,7 @@
 
   async function copyLink(room: RoomSummary) {
     if (!(await copy(linkTo(room)))) return;
+    said.say(t().common.linkCopied);
     justCopied = room.address;
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (justCopied = null), 1500);
@@ -181,7 +213,8 @@
   const confirm = $derived(ask && asked ? removalFromRoom(asked, ask.address, rooms) : null);
 
   async function setAccess(entry: MemberEntry, address: string, on: boolean) {
-    if (entry.owner) return;
+    // A tick being granted keeps the focus (it is not disabled meanwhile); a second press waits for it.
+    if (entry.owner || granting) return;
     if (!on) {
       ask = { member: entry.id, address };
       void refresh();
@@ -217,6 +250,7 @@
 {#if known.state === "loading" || people.state === "loading"}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
+  <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.rooms.everyRoom}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
@@ -226,7 +260,7 @@
       <button
         type="button"
         class={[
-          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-icon [&_svg]:stroke-[1.75]",
+          "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-[1.75]",
           chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
         ]}
         aria-current={chosen ? undefined : "true"}
@@ -238,21 +272,28 @@
         {#each rooms as room (room.address)}
           {@const on = room.address === chosen?.address}
           {@const count = here(room).length}
-          <li aria-label={room.name}>
-            <button
-              type="button"
-              class={[
-                "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                on ? "bg-raised" : "hover:bg-raised",
-              ]}
-              aria-current={on ? "true" : undefined}
-              onclick={() => pick(room.address)}
-            >
-              <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
-              <span class={["shrink-0 text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
-                {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
-              </span>
-            </button>
+          <li>
+            <!-- A name cut short opens whole under the row, on hover and on focus. -->
+            <ClippedTip side="bottom">
+              {#snippet trigger(props, measure)}
+                <button
+                  {...props}
+                  type="button"
+                  class={[
+                    "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 focus-visible:outline-offset-0",
+                    on ? "bg-raised" : "hover:bg-raised",
+                  ]}
+                  aria-current={on ? "true" : undefined}
+                  onclick={() => pick(room.address)}
+                >
+                  <span class="min-w-0 flex-1 truncate font-medium" {@attach measure}><bdi>{room.name}</bdi></span>
+                  <span class={["shrink-0 text-xs tabular-nums", count > 0 ? "text-soft" : "text-dim"]}>
+                    {count > 0 ? t().owner.rooms.countHere(count) : t().rooms.noOneHere}
+                  </span>
+                </button>
+              {/snippet}
+              {#snippet content()}<bdi>{room.name}</bdi>{/snippet}
+            </ClippedTip>
           </li>
         {/each}
       </ul>
@@ -260,78 +301,97 @@
 
     <Inspector label={chosen ? chosen.name : t().owner.rooms.newRoom}>
       {#if !chosen}
-        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.rooms.newRoom}>
+        <form class="grid gap-5" onsubmit={create} aria-label={t().owner.rooms.newRoom} novalidate>
           <h2 class="text-base font-medium">{t().owner.rooms.newRoom}</h2>
-          <label class="grid gap-1.5">
-            <span class="text-muted-foreground text-xs">{t().owner.rooms.roomName}</span>
-            <Input
-              bind:value={name}
-              maxlength={NAME_MAX}
-              placeholder={t().owner.rooms.namePlaceholder}
-              autocomplete="off"
-              spellcheck={false}
-              class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
-              oninput={() => (createFailed = false)}
-            />
-          </label>
+          <div class="grid gap-1.5">
+            <label class="grid gap-1.5">
+              <span class="text-muted-foreground text-xs">{t().owner.rooms.roomName}</span>
+              <Input
+                bind:ref={nameInput}
+                bind:value={name}
+                maxlength={NAME_MAX}
+                placeholder={t().owner.rooms.namePlaceholder}
+                autocomplete="off"
+                spellcheck={false}
+                aria-invalid={nameMissing || undefined}
+                aria-describedby={nameMissing ? "room-name-missing" : undefined}
+                class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover"
+                oninput={() => {
+                  createFailed = false;
+                  nameMissing = false;
+                }}
+              />
+            </label>
+            {#if nameMissing}<p id="room-name-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.rooms.nameMissing}</p>{/if}
+          </div>
+          <!-- Create stays pressable (`aria-disabled` only while the room is being made), so a
+               press with no name can say so. -->
           <div class="grid gap-2">
-            <Button type="submit" class="w-fit" disabled={!ready}>{t().owner.rooms.createRoom}</Button>
-            {#if createFailed}
-              <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.rooms.createFailed}</p>
-            {:else}
-              <p class="text-dim text-xs text-pretty">{t().owner.rooms.onlyYouAccess}</p>
-            {/if}
+            <Button type="submit" class="w-fit" aria-disabled={creating ? "true" : undefined}>{t().owner.rooms.createRoom}</Button>
+            {#if !createFailed}<p class="text-dim text-xs text-pretty">{t().owner.rooms.onlyYouAccess}</p>{/if}
+            <!-- Always there, so the failure is heard as it appears; it takes the help's place. -->
+            <p class={["text-muted-foreground text-xs text-pretty", !createFailed && "-mt-2"]} role="alert">
+              {#if createFailed}{t().owner.rooms.createFailed}{/if}
+            </p>
           </div>
         </form>
       {:else}
         {@const room = chosen}
         {@const present = here(room)}
         {#if renaming?.address === room.address}
-          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)}>
+          <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)} novalidate>
             <div class="flex items-center gap-1.5">
               <Input
                 bind:ref={renameInput}
                 bind:value={renaming.name}
                 maxlength={NAME_MAX}
                 aria-label={t().owner.rooms.roomName}
+                aria-invalid={renaming.missing || undefined}
+                aria-describedby={renaming.missing ? "rename-missing" : undefined}
                 autocomplete="off"
                 spellcheck={false}
+                data-own-escape
                 class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover flex-1"
                 onkeydown={onRenameKeydown}
-                oninput={() => renaming && (renaming.failed = false)}
+                oninput={() => {
+                  if (!renaming) return;
+                  renaming.failed = false;
+                  renaming.missing = false;
+                }}
               />
               <Button
                 type="submit"
                 variant="secondary"
                 class="bg-raised-2 hover:bg-raised-2-hover"
-                disabled={renaming.name.trim() === "" || renaming.saving}
+                aria-disabled={renaming.saving ? "true" : undefined}
               >
                 {t().common.save}
               </Button>
-              <Button variant="ghost" class="hover:bg-raised-2" onclick={() => (renaming = null)}>{t().common.cancel}</Button>
+              <Button variant="ghost" class="hover:bg-raised-2" onclick={stopRenaming}>{t().common.cancel}</Button>
             </div>
-            {#if renaming.failed}
-              <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.rooms.renameFailed}</p>
-            {:else}
+            {#if renaming.missing}
+              <p id="rename-missing" class="text-muted-foreground text-xs text-pretty">{t().owner.rooms.nameMissing}</p>
+            {:else if !renaming.failed}
               <p class="text-dim text-xs text-pretty">
                 {#each t().owner.rooms.addressStays(shown(room)) as part, i (i)}{#if part.strong}<code class="font-mono break-all" translate="no">{part.text}</code>{:else}{part.text}{/if}{/each}
               </p>
             {/if}
+            <!-- Always there, so the failure is heard as it appears; it takes the help's place. -->
+            <p class={["text-muted-foreground text-xs text-pretty", !renaming.failed && "-mt-1.5"]} role="alert">
+              {#if renaming.failed}{t().owner.rooms.renameFailed}{/if}
+            </p>
           </form>
         {:else}
           <header class="flex items-start gap-1">
             <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
-              <h2 class="text-base font-medium wrap-break-word"><bdi>{room.name}</bdi></h2>
-              <p class="text-muted-foreground font-mono text-xs break-all" translate="no" aria-label={t().owner.rooms.addressLabel}>{shown(room)}</p>
+              <h2 bind:this={roomHeading} class="text-base font-medium wrap-break-word focus:outline-none" tabindex="-1"><bdi>{room.name}</bdi></h2>
+              <p id="room-address" class="text-muted-foreground font-mono text-xs break-all" translate="no">{shown(room)}</p>
             </span>
-            <IconButton
-              label={justCopied === room.address ? t().common.copied : t().common.copyLink}
-              class="hover:bg-raised-2"
-              onclick={() => copyLink(room)}
-            >
+            <!-- Its name stays "Copy link"; the check says it is done, and the status line says so aloud. -->
+            <IconButton label={t().common.copyLink} describedby="room-address" class="hover:bg-raised-2" onclick={() => copyLink(room)}>
               {#if justCopied === room.address}<Check />{:else}<Copy />{/if}
             </IconButton>
-            <IconButton label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
+            <IconButton bind:ref={renameButton} label={t().owner.rooms.rename} class="hover:bg-raised-2" onclick={() => startRenaming(room)}><Pencil /></IconButton>
           </header>
         {/if}
 
@@ -351,7 +411,7 @@
                 >
                   <Checkbox
                     bind:checked={() => has, (on) => setAccess(entry, room.address, on)}
-                    disabled={entry.owner || granting === entry.id || removing}
+                    disabled={entry.owner || removing}
                   />
                   <span class="min-w-0 flex-1 truncate font-medium"><bdi>{entry.name}</bdi></span>
                   {#if entry.present.includes(room.address)}<span class="text-dim shrink-0 text-xs">{t().owner.people.hereTag}</span>{/if}

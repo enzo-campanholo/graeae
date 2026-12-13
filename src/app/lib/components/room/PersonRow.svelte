@@ -21,9 +21,11 @@
   import { t } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import Avatar from "../Avatar.svelte";
+  import ClippedTip from "../ClippedTip.svelte";
   import IconButton from "../IconButton.svelte";
 
   let {
+    id,
     name,
     you = false,
     away = false,
@@ -34,6 +36,8 @@
     onfollow,
     ontoggle,
   }: {
+    /** Names the row's share icons, `{id}-screen` and `{id}-webcam`, so the focus can come back to one. */
+    id?: string;
     name: string;
     you?: boolean;
     /** Has access to the room but is not present: dimmed, and nothing to click. */
@@ -47,24 +51,32 @@
     ontoggle?: (kind: ShareKind) => void;
   } = $props();
 
+  let row = $state<HTMLElement | null>(null);
 </script>
 
 {#if away}
   <div class="text-dim flex h-row items-center gap-2.5 px-2">
     <Avatar {name} away />
-    <span class="truncate"><bdi>{name}</bdi></span>
+    <!-- Nothing here takes the focus, so a cut name is whole under the pointer alone. -->
+    <span class="truncate" title={name}><bdi>{name}</bdi></span>
   </div>
 {:else if you}
-  <div class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pe-0.5 transition-colors duration-150">
+  <div bind:this={row} class="text-soft hover:bg-raised flex h-row items-center gap-0.5 rounded-md pe-0.5 transition-colors duration-150">
     <!-- Over the room, which carries on under it: its shares, watching and sound. -->
-    <a
-      href="/you"
-      class="hover:text-fg flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Avatar {name} />
-      <span class="truncate font-medium"><bdi>{name}</bdi></span>
-      <span class="text-dim -ms-1 shrink-0">· {t().room.bar.youTag}</span>
-    </a>
+    <ClippedTip anchor={row}>
+      {#snippet trigger(props, measure)}
+        <a
+          {...props}
+          href="/you"
+          class="hover:text-fg flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 focus-visible:outline-offset-0"
+        >
+          <Avatar {name} />
+          <span class="truncate font-medium" {@attach measure}><bdi>{name}</bdi></span>
+          <span class="text-dim -ms-1 shrink-0">· {t().room.bar.youTag}</span>
+        </a>
+      {/snippet}
+      {#snippet content()}<bdi>{name}</bdi>{/snippet}
+    </ClippedTip>
     {#if screen}
       {@render shareIcon("screen", screen, true)}
     {/if}
@@ -74,22 +86,30 @@
   </div>
 {:else}
   <div
+    bind:this={row}
     class={[
       // 2px between a member's share icons, so two watched pills read as two.
       "group flex h-row items-center gap-0.5 rounded-md pe-0.5 transition-colors duration-150",
       followed ? "bg-raised text-fg" : "text-soft hover:bg-raised hover:text-fg",
     ]}
   >
-    <button
-      type="button"
-      class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      aria-pressed={followed}
-      onclick={onfollow}
-    >
-      <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
-      <span class="truncate font-medium"><bdi>{name}</bdi></span>
-      {#if reconnecting}<span class="text-dim -ms-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
-    </button>
+    <!-- A name cut short opens whole beside the row, on hover and on focus. -->
+    <ClippedTip anchor={row}>
+      {#snippet trigger(props, measure)}
+        <button
+          {...props}
+          type="button"
+          class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-start focus-visible:outline-offset-0"
+          aria-pressed={followed}
+          onclick={onfollow}
+        >
+          <Avatar {name} {followed} {reconnecting} ring={followed ? "var(--raised)" : "var(--ground)"} />
+          <span class="truncate font-medium" {@attach measure}><bdi>{name}</bdi></span>
+          {#if reconnecting}<span class="text-dim -ms-1 shrink-0">· {t().room.bar.reconnectingTag}</span>{/if}
+        </button>
+      {/snippet}
+      {#snippet content()}<bdi>{name}</bdi>{/snippet}
+    </ClippedTip>
     {#if screen}
       {@render shareIcon("screen", screen, false)}
     {/if}
@@ -102,6 +122,7 @@
 {#snippet shareIcon(kind: ShareKind, share: RowShare, own: boolean)}
   <IconButton
     label={t().room.watchToggle({ name, kind, own, watched: share.watched, reconnecting: !!share.reconnecting })}
+    id={id && `${id}-${kind}`}
     size="icon-xs"
     side="right"
     pressed={share.watched}

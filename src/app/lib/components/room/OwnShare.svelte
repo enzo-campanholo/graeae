@@ -14,6 +14,8 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { watchersLine } from "$lib/words.js";
+  import BdiParts from "../BdiParts.svelte";
+  import ClippedTip from "../ClippedTip.svelte";
   import IconButton from "../IconButton.svelte";
   import SharerNote from "./SharerNote.svelte";
 
@@ -43,6 +45,7 @@
   } = $props();
 
   const line = $derived(watchersLine(watchers));
+  const uid = $props.id();
 
   /** Notes you dismissed. One comes back if it goes away by itself and later holds again. */
   let dismissed = $state({ at48: false, upload: false });
@@ -58,9 +61,16 @@
   </div>
   <figcaption class="caption text-muted-foreground grid grid-cols-1 px-0.5 text-xs">
     <div class="head flex min-h-control-lg items-center justify-between gap-2">
-      <span class="watchers truncate tabular-nums" title={line.map((part) => part.text).join("")}>
-        {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
-      </span>
+      <!-- Cut short (to a line, or to three as a row), who is watching opens whole in a
+           tooltip on hover and on focus; Stop is described by it, so the keyboard hears it. -->
+      <ClippedTip side="top">
+        {#snippet trigger(props, measure)}
+          <span {...props} id="{uid}-watchers" class="watchers truncate tabular-nums" {@attach measure}>
+            {#each line as part, i (i)}{#if part.strong}<bdi class="text-soft font-medium">{part.text}</bdi>{:else}{part.text}{/if}{/each}
+          </span>
+        {/snippet}
+        {#snippet content()}<BdiParts parts={line} />{/snippet}
+      </ClippedTip>
       <span class="controls flex shrink-0 items-center gap-1">
         {#if audio}
           <IconButton
@@ -74,7 +84,15 @@
             {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
           </IconButton>
         {/if}
-        <Button variant="destructive" size="xs" class="bg-raised px-2" aria-label={t().room.ownShare.stopLabel(kind)} disabled={stopping} onclick={onstop}>
+        <Button
+          variant="destructive"
+          size="xs"
+          class="bg-raised px-2"
+          aria-label={t().room.ownShare.stopLabel(kind)}
+          aria-describedby="{uid}-watchers"
+          aria-disabled={stopping ? "true" : undefined}
+          onclick={() => !stopping && onstop?.()}
+        >
           {t().room.ownShare.stop}
         </Button>
       </span>

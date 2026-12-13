@@ -34,7 +34,7 @@
   });
 
   async function join() {
-    if (sample) return;
+    if (sample || joining) return;
     joining = true;
     const answer = await postJson<JoinAnswer>(path, {}).catch(() => null);
     // Refused at the press: used, cancelled or expired since the page was opened.
@@ -57,7 +57,7 @@
         <div class="grid justify-items-center gap-3">
           <!-- Says what the link is to someone who has just opened it, above its one button. -->
           <h1 class="mb-2 text-base font-medium text-balance">{t().invite.heading}</h1>
-          <Button size="lg" class="min-w-48" disabled={joining} onclick={join}><BdiParts parts={t().invite.joinAs(known.data.name)} /></Button>
+          <Button size="lg" class="min-w-48" aria-disabled={joining ? "true" : undefined} onclick={join}><BdiParts parts={t().invite.joinAs(known.data.name)} /></Button>
           <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
         </div>
       {/if}

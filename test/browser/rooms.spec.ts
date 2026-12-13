@@ -34,27 +34,38 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await expect(admin.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
   const every = admin.getByRole("region", { name: "Every room" });
   await expect(admin.getByRole("form", { name: "New room" })).toBeVisible();
-  await every.getByRole("listitem", { name: "First room" }).getByRole("button").click();
-  await expect(admin.getByRole("complementary", { name: "First room" }).getByLabel("Address")).toHaveText(
+  await every.getByRole("listitem").filter({ hasText: "First room" }).getByRole("button").click();
+  await expect(admin.getByRole("complementary", { name: "First room" }).getByText(/\/r\//)).toHaveText(
     new RegExp(`${firstPath}$`),
   );
 
   // Making a room: it is listed and shown, and the owner's open room gains the link back at once.
   await every.getByRole("button", { name: "New room" }).click();
+  // Created with no name, the form says what it needs and puts the focus in the field.
+  await admin.getByRole("button", { name: "Create room" }).click();
+  await expect(admin.getByLabel("Room name")).toBeFocused();
+  await expect(admin.getByText("Give the room a name.")).toBeVisible();
   await admin.getByLabel("Room name").fill("Late shift");
   await admin.getByRole("button", { name: "Create room" }).click();
-  await expect(every.getByRole("listitem", { name: "Late shift" })).toBeVisible();
+  await expect(every.getByRole("listitem").filter({ hasText: "Late shift" })).toBeVisible();
   const late = admin.getByRole("complementary", { name: "Late shift" });
-  const lateAddress = (await late.getByLabel("Address").textContent())!.trim();
+  const lateAddress = (await late.getByText(/\/r\//).textContent())!.trim();
   await expect(owner.getByRole("link", { name: "Rooms" })).toBeVisible();
+
+  // Escape while renaming puts the name back and the focus on Rename, and the owner page stays open.
+  await late.getByRole("button", { name: "Rename" }).click();
+  await late.getByRole("textbox", { name: "Room name" }).fill("Typo");
+  await late.getByRole("textbox", { name: "Room name" }).press("Escape");
+  await expect(late.getByRole("button", { name: "Rename" })).toBeFocused();
+  await expect(admin.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
 
   // Renaming it keeps its address.
   await late.getByRole("button", { name: "Rename" }).click();
   await late.getByRole("textbox", { name: "Room name" }).fill("Night shift");
   await late.getByRole("textbox", { name: "Room name" }).press("Enter");
   const night = admin.getByRole("complementary", { name: "Night shift" });
-  await expect(night.getByLabel("Address")).toHaveText(lateAddress);
-  await expect(every.getByRole("listitem", { name: "Night shift" })).toBeVisible();
+  await expect(night.getByText(/\/r\//)).toHaveText(lateAddress);
+  await expect(every.getByRole("listitem").filter({ hasText: "Night shift" })).toBeVisible();
   await expect(every.getByRole("listitem")).toHaveCount(2);
   const nightPath = lateAddress.slice(lateAddress.indexOf("/r/"));
 
@@ -64,7 +75,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await form.getByLabel("Display name").fill("Gil");
   await form.getByRole("checkbox", { name: "Night shift" }).click();
   await form.getByRole("button", { name: "Create and copy link" }).click();
-  const link = (await admin.getByLabel("Invite link").textContent())!.trim();
+  const link = (await admin.getByText(/\/invite\//).textContent())!.trim();
 
   // Gil joins and lands on the list of rooms, which shows who is present in each.
   const gilContext = await newBrowser(browser, baseURL);
@@ -100,7 +111,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await expect(gil.getByRole("heading", { name: "Night shift" })).toBeVisible();
   await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Gil" })).toBeVisible();
   await admin.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click();
-  await every.getByRole("listitem", { name: "Night shift" }).getByRole("button").click();
+  await every.getByRole("listitem").filter({ hasText: "Night shift" }).getByRole("button").click();
   await night.getByRole("button", { name: "Rename" }).click();
   await night.getByRole("textbox", { name: "Room name" }).fill("Late nights");
   await night.getByRole("button", { name: "Save" }).click();
@@ -119,7 +130,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
 
   // Access, from the room's side: a room shows everyone with a tick for who has it.
   await admin.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click();
-  await every.getByRole("listitem", { name: "First room" }).getByRole("button").click();
+  await every.getByRole("listitem").filter({ hasText: "First room" }).getByRole("button").click();
   const first = admin.getByRole("complementary", { name: "First room" });
   const gilHas = first.getByRole("checkbox", { name: /^Gil/ });
   await expect(gilHas).toBeChecked();
@@ -145,7 +156,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await gilHas.click();
   await confirm.getByRole("button", { name: "Remove Gil", exact: true }).click();
   await expect(gilHas).not.toBeChecked();
-  await every.getByRole("listitem", { name: "Late nights" }).getByRole("button").click();
+  await every.getByRole("listitem").filter({ hasText: "Late nights" }).getByRole("button").click();
   const lateNights = admin.getByRole("complementary", { name: "Late nights" });
   await lateNights.getByRole("checkbox", { name: /^Gil/ }).click();
   await admin
@@ -156,7 +167,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await gil.goto("/");
   await expect(gil.getByRole("heading", { name: "No rooms yet" })).toBeVisible();
   await expect(gil.getByText("Ask the owner for access to a room. Once you have it, it opens here.")).toBeVisible();
-  await every.getByRole("listitem", { name: "First room" }).getByRole("button").click();
+  await every.getByRole("listitem").filter({ hasText: "First room" }).getByRole("button").click();
   await gilHas.click();
   await expect(gil.getByRole("heading", { name: "First room" })).toBeVisible();
 });

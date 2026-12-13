@@ -22,16 +22,19 @@
     PeopleAnswer,
     PendingInvite,
   } from "../../../shared/api.ts";
+  import { tick as settled } from "svelte";
   import Avatar from "$lib/components/Avatar.svelte";
   import BdiParts from "$lib/components/BdiParts.svelte";
+  import ClippedTip from "$lib/components/ClippedTip.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { Checkbox } from "$lib/components/ui/checkbox/index.js";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { getJson, load, postJson, type Load } from "$lib/api.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { copy } from "$lib/clipboard.js";
-  import { t, type Part } from "$lib/i18n/index.svelte.js";
+  import { t, textOf, type Part } from "$lib/i18n/index.svelte.js";
   import { plain } from "$lib/i18n/parts.js";
   import { andList, deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
   import Inspector from "./Inspector.svelte";
@@ -93,7 +96,8 @@
   let granting = $state<string | null>(null);
 
   async function tick(entry: MemberEntry, address: string, on: boolean) {
-    if (entry.owner) return;
+    // A tick being granted keeps the focus (it is not disabled meanwhile); a second press waits for it.
+    if (entry.owner || granting) return;
     if (!on) {
       ask = { kind: "room", member: entry.id, address };
       void refresh();
@@ -145,22 +149,42 @@
   }
 
   // Devices. The owner's own device asks first, since this page becomes "nothing here".
+  // The focus follows the swap: Keep holds it once the device asks, and Forget gets it back
+  // when Keep is pressed; a device forgotten hands it to the next one's Forget.
   let confirmingThis = $state(false);
   let forgetting = $state<string | null>(null);
+  let keepButton = $state<HTMLElement | null>(null);
+  let forgetThis = $state<HTMLElement | null>(null);
+  let devicesList = $state<HTMLElement | null>(null);
+  let letBackInButton = $state<HTMLElement | null>(null);
+
+  async function keep() {
+    confirmingThis = false;
+    await settled();
+    forgetThis?.focus();
+  }
 
   async function forget(entry: MemberEntry, device: MemberDevice) {
+    if (forgetting) return;
     if (device.current && !confirmingThis) {
       confirmingThis = true;
+      await settled();
+      keepButton?.focus();
       return;
     }
+    const at = entry.devices.indexOf(device);
     forgetting = device.id;
     const done = await send("DELETE", `/api/owner/people/${entry.id}/devices/${device.id}`);
     forgetting = null;
     confirmingThis = false;
     // This browser is a stranger here now: show what any stranger sees.
     if (device.current && done !== null) window.location.reload();
-    else if (done !== null) replace({ ...entry, devices: entry.devices.filter((d) => d.id !== device.id) });
-    else await refresh();
+    else if (done !== null) {
+      replace({ ...entry, devices: entry.devices.filter((d) => d.id !== device.id) });
+      await settled();
+      const left = devicesList?.querySelectorAll<HTMLElement>("[data-forget]") ?? [];
+      (left[Math.min(at, left.length - 1)] ?? letBackInButton)?.focus();
+    } else await refresh();
   }
 
   // Let back in: a fresh invite for this member, copied at the press and shown too.
@@ -169,6 +193,8 @@
   let copied = $state<{ code: string; done: boolean } | null>(null);
   let justCopied = $state(false);
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  // Outcomes a screen reader would not otherwise hear: a link made, a link copied.
+  const said = new Announcer();
 
   function linkTo(invite: PendingInvite): string {
     return `${window.location.origin}/invite/${invite.code}`;
@@ -190,11 +216,13 @@
     now = Date.now();
     replace({ ...entry, letBackIn: value.invite });
     copied = { code: value.invite.code, done: await onClipboard };
+    said.say(textOf(copied.done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)));
   }
 
   async function copyAgain(invite: PendingInvite) {
     if (!(await copy(linkTo(invite)))) return;
     copied = { code: invite.code, done: true };
+    said.say(t().common.linkCopied);
     justCopied = true;
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (justCopied = false), 1500);
@@ -203,6 +231,9 @@
   async function cancelInvite(entry: MemberEntry, invite: PendingInvite) {
     await fetch(`/api/owner/invites/${encodeURIComponent(invite.code)}`, { method: "DELETE" }).catch(() => null);
     replace({ ...entry, letBackIn: null });
+    // Its cancel button went with it: the focus goes back to "Let back in".
+    await settled();
+    letBackInButton?.focus();
   }
 
   function pick(entry: MemberEntry) {
@@ -227,6 +258,7 @@
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
   {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
+  <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid gap-1" aria-label={t().owner.people.membersLabel}>
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
@@ -238,25 +270,32 @@
           {@const chosen = entry.id === picked}
           {@const away = entry.present.length === 0}
           <li>
-            <button
-              type="button"
-              class={[
-                "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                chosen ? "bg-raised" : "hover:bg-raised",
-              ]}
-              aria-current={chosen ? "true" : undefined}
-              onclick={() => pick(entry)}
-            >
-              <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
-              <span class="min-w-0 flex-1 truncate font-medium">
-                <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ms-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
-              </span>
-              <span class={["shrink-0 text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
-            </button>
+            <!-- A name cut short opens whole under the row, on hover and on focus. -->
+            <ClippedTip side="bottom">
+              {#snippet trigger(props, measure)}
+                <button
+                  {...props}
+                  type="button"
+                  class={[
+                    "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-start transition-colors duration-150 focus-visible:outline-offset-0",
+                    chosen ? "bg-raised" : "hover:bg-raised",
+                  ]}
+                  aria-current={chosen ? "true" : undefined}
+                  onclick={() => pick(entry)}
+                >
+                  <Avatar name={entry.name} {away} ring={chosen ? "var(--raised)" : "var(--stage)"} />
+                  <span class="min-w-0 flex-1 truncate font-medium" {@attach measure}>
+                    <bdi>{entry.name}</bdi>{#if entry.owner}<span class="text-dim ms-1 font-normal">· {t().owner.people.ownerTag}</span>{/if}
+                  </span>
+                  <span class={["shrink-0 text-xs tabular-nums", away ? "text-muted-foreground" : "text-soft"]}>{lastVisit(entry)}</span>
+                </button>
+              {/snippet}
+              {#snippet content()}<bdi>{entry.name}</bdi>{/snippet}
+            </ClippedTip>
           </li>
         {/each}
       </ul>
-      <!-- Always there, so a screen reader hears a warning when it appears. -->
+      <!-- Always there, so a screen reader hears a warning, or a removal, when it appears. -->
       <div class={["grid gap-1", unconfirmed.length > 0 && "pt-2"]} role="status">
         {#each unconfirmed as cutOff (cutOff.member)}
           <p class="text-warn flex items-center gap-2 text-xs text-pretty">
@@ -264,10 +303,11 @@
             <span><BdiParts parts={t().owner.people.stillStopping(cutOff.name)} /></span>
           </p>
         {/each}
+        {#if removedName}
+          <p class="text-muted-foreground py-2 text-xs text-pretty first:mt-1"><BdiParts parts={t().owner.people.removedNote(removedName)} /></p>
+        {/if}
       </div>
-      {#if removedName}
-        <p class="text-muted-foreground py-2 text-xs text-pretty" role="status"><BdiParts parts={t().owner.people.removedNote(removedName)} /></p>
-      {:else if people.length === 1}
+      {#if !removedName && people.length === 1}
         <p class="text-dim py-2 text-pretty">{t().owner.people.nobodyElse}</p>
       {/if}
     </section>
@@ -306,7 +346,7 @@
                 >
                   <Checkbox
                     bind:checked={() => has, (on) => tick(entry, room.address, on)}
-                    disabled={entry.owner || granting === room.address || removing}
+                    disabled={entry.owner || removing}
                   />
                   <span class="min-w-0 flex-1 truncate font-medium"><bdi>{room.name}</bdi></span>
                   {#if entry.present.includes(room.address)}<span class="text-dim shrink-0 text-xs">{t().owner.people.hereTag}</span>{/if}
@@ -321,7 +361,7 @@
           {#if entry.devices.length === 0}
             <p class="text-dim text-pretty">{t().owner.people.noDeviceLeft}</p>
           {:else}
-            <ul class="-mx-2 grid gap-0.5">
+            <ul bind:this={devicesList} class="-mx-2 grid gap-0.5">
               {#each entry.devices as device (device.id)}
                 {@const label = deviceLabel(device.browser, device.os)}
                 {@const asking = device.current && confirmingThis}
@@ -331,7 +371,6 @@
                     // Asking, the row stays on the inspector's raised: Forget's stop tint over raised-2 would fall under 4.5:1.
                     asking ? "" : "hover:bg-raised-2",
                   ]}
-                  aria-label={label}
                 >
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="truncate font-medium">{label}</span>
@@ -346,12 +385,13 @@
                     </span>
                   </span>
                   {#if asking}
-                    <Button variant="ghost" size="sm" class="hover:bg-raised-2" onclick={() => (confirmingThis = false)}>{t().common.keep}</Button>
+                    <Button bind:ref={keepButton} variant="ghost" size="sm" class="hover:bg-raised-2" onclick={keep}>{t().common.keep}</Button>
                     <Button
                       variant="destructive"
                       size="sm"
+                      data-forget
                       class="bg-stop/14 text-stop hover:bg-stop/22"
-                      disabled={forgetting === device.id}
+                      aria-disabled={forgetting === device.id ? "true" : undefined}
                       aria-label={t().you.devices.forgetThis}
                       aria-describedby="member-device-{device.id}-when"
                       onclick={() => forget(entry, device)}
@@ -365,10 +405,12 @@
                     <Button
                       variant="destructive"
                       size="sm"
+                      bind:ref={() => (device.current ? forgetThis : null), (element) => device.current && (forgetThis = element)}
+                      data-forget
                       class="hover:bg-stop/8 active:bg-stop/15"
                       aria-label={t().you.devices.forgetLabel(label)}
                       aria-describedby="member-device-{device.id}-when"
-                      disabled={forgetting === device.id}
+                      aria-disabled={forgetting === device.id ? "true" : undefined}
                       onclick={() => forget(entry, device)}
                     >
                       {t().common.forget}
@@ -385,7 +427,7 @@
           <div class="border-raised-2 grid gap-4 border-t pt-5">
             {#if invite}
               {@const done = copied?.code === invite.code && copied.done}
-              <section class="grid gap-3" aria-label={t().owner.people.letBackIn} aria-live="polite">
+              <section class="grid gap-3" aria-label={t().owner.people.letBackIn}>
                 <div class="grid gap-0.5">
                   <p class="font-medium text-pretty wrap-break-word">
                     <BdiParts parts={done ? t().owner.people.letBackInCopied(entry.name) : t().owner.people.letBackInReady(entry.name)} />
@@ -394,11 +436,11 @@
                     {t().owner.people.letBackInHint(timeLeft(invite.expiresAt, now))}
                   </p>
                 </div>
-                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" aria-label={t().owner.people.inviteLinkLabel}>
+                <p class="bg-raised-2 text-soft rounded-md px-2.5 py-2 font-mono text-xs break-all select-all" translate="no" id="letback-link">
                   {linkTo(invite)}
                 </p>
                 <div class="flex items-center gap-1.5">
-                  <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" onclick={() => copyAgain(invite)}>
+                  <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover min-w-28" aria-describedby="letback-link" onclick={() => copyAgain(invite)}>
                     {#if justCopied}<Check />{t().common.copied}{:else}<Copy />{done ? t().common.copyAgain : t().common.copy}{/if}
                   </Button>
                   <IconButton label={t().owner.people.cancelInvite} variant="destructive" onclick={() => cancelInvite(entry, invite)}>
@@ -410,14 +452,12 @@
 
             <div class="grid gap-2">
               <div class="flex flex-wrap gap-1.5">
-                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={inviting} onclick={() => letBackIn(entry)}>
+                <Button variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" bind:ref={letBackInButton} aria-disabled={inviting ? "true" : undefined} onclick={() => letBackIn(entry)}>
                   <KeyRound />{t().owner.people.letBackIn}
                 </Button>
                 <Button variant="destructive" onclick={() => askToRemove(entry)}>{t().owner.people.removeFromGraeae}</Button>
               </div>
-              {#if inviteFailed}
-                <p class="text-muted-foreground text-xs text-pretty" role="alert">{t().owner.people.inviteFailed}</p>
-              {/if}
+              <p class="text-muted-foreground text-xs text-pretty empty:hidden" role="alert">{#if inviteFailed}{t().owner.people.inviteFailed}{/if}</p>
             </div>
           </div>
         {/if}

@@ -42,6 +42,8 @@ function shareWord(kind: "screen" | "webcam"): string {
   return kind === "screen" ? "tela" : "webcam";
 }
 
+// Given the slot "{name}" in place of a name, these make a sentence for `fill()`, which
+// sets the name apart (a button names it in full; its tooltip isolates it in `<bdi>`).
 function shareDefinite(name: string, kind: "screen" | "webcam"): string {
   return `a ${shareWord(kind)} de ${name}`;
 }
@@ -62,6 +64,7 @@ export const ptBR: Messages = {
     saved: "Salvo",
     copy: "Copiar",
     copied: "Copiado",
+    linkCopied: "Link copiado",
     copyAgain: "Copiar de novo",
     copyLink: "Copiar link",
     forget: "Esquecer",
@@ -126,7 +129,6 @@ export const ptBR: Messages = {
       add: "Adicionar dispositivo",
       addFailed: "Não foi possível criar o link. Tente de novo.",
       linkRegionLabel: "Link para outro navegador",
-      linkLabel: "Link do dispositivo",
       expiredHeading: "Esse link expirou",
       expiredBody: "Clique em Adicionar dispositivo para gerar um novo.",
       copiedHeading: "O link está na sua área de transferência",
@@ -148,6 +150,12 @@ export const ptBR: Messages = {
     },
   },
   room: {
+    news: {
+      here: (name) => `${name} chegou`,
+      left: (name) => `${name} saiu`,
+      live: (name, kind) => `A ${shareWord(kind)} de ${name} está ao vivo`,
+      watching: (name, kind) => `${name} está assistindo à sua ${shareWord(kind)}`,
+    },
     bar: {
       peopleLabel: "Pessoas",
       hide: "Ocultar a barra",
@@ -156,7 +164,7 @@ export const ptBR: Messages = {
       notHere: "Ausentes",
       youTag: "você",
       reconnectingTag: "reconectando",
-      follow: (name, reconnecting) => (reconnecting ? `Acompanhar ${name}, reconectando` : `Acompanhar ${name}`),
+      follow: (name, reconnecting) => fill(reconnecting ? "Acompanhar {name}, reconectando" : "Acompanhar {name}", { name }),
     },
     shortcuts: {
       groupLabel: "Assistir",
@@ -175,8 +183,8 @@ export const ptBR: Messages = {
       startingWebcam: "Iniciando compartilhamento de webcam…",
     },
     watchToggle: ({ name, kind, own, watched, reconnecting }) => {
-      const target = own ? `à sua ${shareWord(kind)}` : shareTo(name, kind);
-      return `${watched ? "Parar de assistir" : "Assistir"} ${target}${reconnecting ? ", reconectando" : ""}`;
+      const target = own ? `à sua ${shareWord(kind)}` : shareTo("{name}", kind);
+      return fill(`${watched ? "Parar de assistir" : "Assistir"} ${target}${reconnecting ? ", reconectando" : ""}`, { name });
     },
     ownShare: {
       stop: "Parar",
@@ -212,6 +220,7 @@ export const ptBR: Messages = {
     },
     stage: {
       label: "Palco",
+      skipTo: "Pular para o palco",
       reconnecting: "Reconectando…",
       otherShares: "Outros compartilhamentos",
       empty: {
@@ -237,11 +246,11 @@ export const ptBR: Messages = {
         usageLink: "Uso",
       },
       tile: {
-        focus: (name, kind) => `Focar ${shareDefinite(name, kind)}`,
+        focus: (name, kind) => fill(`Focar ${shareDefinite("{name}", kind)}`, { name }),
         unfocus: "Mostrar o que você está assistindo",
         leaveFullscreen: "Sair da tela cheia",
-        fullscreen: (name, kind) => `Mostrar ${shareDefinite(name, kind)} em tela cheia`,
-        stopWatching: (name, kind) => `Parar de assistir ${shareTo(name, kind)}`,
+        fullscreen: (name, kind) => fill(`Mostrar ${shareDefinite("{name}", kind)} em tela cheia`, { name }),
+        stopWatching: (name, kind) => fill(`Parar de assistir ${shareTo("{name}", kind)}`, { name }),
         videoOnlyTag: "só vídeo",
         mutedTag: "sem som",
         receivedAtSr: "Recebendo em",
@@ -252,15 +261,15 @@ export const ptBR: Messages = {
           return base;
         },
         clickForSound: "Clique para ativar o som",
-        clickForSoundLabel: (name, kind) => `Clique para ouvir o som ${shareOf(name, kind)}`,
+        clickForSoundLabel: (name, kind) => fill(`Clique para ouvir o som ${shareOf("{name}", kind)}`, { name }),
       },
       audio: {
-        mute: (name, kind) => `Silenciar ${shareDefinite(name, kind)}`,
-        unmute: (name, kind) => `Ativar o som ${shareOf(name, kind)}`,
+        mute: (name, kind) => fill(`Silenciar ${shareDefinite("{name}", kind)}`, { name }),
+        unmute: (name, kind) => fill(`Ativar o som ${shareOf("{name}", kind)}`, { name }),
         volumeOf: (name, kind) => `Volume ${shareOf(name, kind)}`,
         volumeValue: (volume, muted) => (muted ? `${volume}%, sem som` : `${volume}%`),
         hearEvery: "Ouvir todos os compartilhamentos de novo",
-        hearOnly: (name, kind) => `Ouvir só ${shareDefinite(name, kind)}`,
+        hearOnly: (name, kind) => fill(`Ouvir só ${shareDefinite("{name}", kind)}`, { name }),
       },
       quality: {
         groupLabel: (name, kind) => `Qualidade ${shareOf(name, kind)}`,
@@ -319,7 +328,6 @@ export const ptBR: Messages = {
       letBackInReady: (name) => fill("O link de {name} está pronto", { name }),
       letBackInHint: (expires) =>
         `Ao usar o link, os outros dispositivos dessa pessoa são esquecidos, mas ela mantém o nome e o acesso às salas. Ele funciona uma vez e expira ${expires}.`,
-      inviteLinkLabel: "Link do convite",
       cancelInvite: "Cancelar convite",
       inviteFailed: "Não foi possível criar o convite. Tente de novo.",
     },
@@ -331,6 +339,8 @@ export const ptBR: Messages = {
       namePlaceholder: "Ana",
       createAndCopy: "Criar e copiar link",
       createFailed: "Não foi possível criar o convite. Confira o nome e as salas e tente de novo.",
+      nameMissing: "Digite o nome da pessoa.",
+      roomsMissing: "Escolha pelo menos uma sala.",
       copiedStatus: (name, expires) =>
         fill("O link de {name} está na sua área de transferência. Envie para essa pessoa. Ele funciona uma vez e expira {expires}.", {
           name,
@@ -351,11 +361,11 @@ export const ptBR: Messages = {
       namePlaceholder: "Noite de filme",
       createRoom: "Criar sala",
       createFailed: "Não foi possível criar a sala. Confira o nome e tente de novo.",
+      nameMissing: "Dê um nome à sala.",
       onlyYouAccess: "No começo, só você tem acesso a uma sala nova.",
       renameFormLabel: (name) => `Renomear ${name}`,
       renameFailed: "Não foi possível renomear a sala. Confira o nome e tente de novo.",
       addressStays: (address) => fill("O endereço continua {address}", { address }),
-      addressLabel: "Endereço",
       rename: "Renomear",
       access: "Acesso",
     },

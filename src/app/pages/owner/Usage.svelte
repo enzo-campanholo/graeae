@@ -7,6 +7,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { Input } from "$lib/components/ui/input/index.js";
   import CircleAlert from "@lucide/svelte/icons/circle-alert";
+  import { Announcer } from "$lib/announce.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { budgetCost, DOLLARS_PER_GIGABYTE, INCLUDED_GIGABYTES, type OwnerUsage } from "$lib/owner-usage.svelte.js";
   import { day, dollars, gigabytes, wholeNumber } from "$lib/words.js";
@@ -46,6 +47,9 @@
   let draft = $state<string | null>(null);
   let saving = $state(false);
   let problem = $state<Problem>(null);
+  let resetInput = $state<HTMLInputElement | null>(null);
+  // "Saved", for a screen reader: the Save button only turns off.
+  const said = new Announcer();
   const shown = $derived(draft ?? String(current?.resetDay ?? ""));
 
   async function save(event: SubmitEvent) {
@@ -54,14 +58,17 @@
     const value = Number(draft);
     if (!Number.isInteger(value) || value < 1 || value > 31) {
       problem = "invalid";
+      resetInput?.focus();
       return;
     }
     saving = true;
     problem = null;
     const saved = await usage.setResetDay(value);
     saving = false;
-    if (saved) draft = null;
-    else problem = "failed";
+    if (saved) {
+      draft = null;
+      said.say(t().common.saved);
+    } else problem = "failed";
   }
 
   // The usage budget, in whole GB, as typed until it is saved. Raising it asks first, in
@@ -69,6 +76,7 @@
   let budgetDraft = $state<string | null>(null);
   let budgetSaving = $state(false);
   let budgetProblem = $state<Problem>(null);
+  let budgetInput = $state<HTMLInputElement | null>(null);
   let confirming = $state(false);
   const budgetNow = $derived(figures ? Math.round(figures.budget) : 0);
   const budgetShown = $derived(budgetDraft ?? String(budgetNow || ""));
@@ -86,6 +94,7 @@
     if (budgetDraft === null || budgetSaving) return;
     if (budgetTyped === null) {
       budgetProblem = "invalid";
+      budgetInput?.focus();
       return;
     }
     budgetProblem = null;
@@ -98,8 +107,10 @@
     const saved = await usage.setBudget(value);
     budgetSaving = false;
     confirming = false;
-    if (saved) budgetDraft = null;
-    else budgetProblem = "failed";
+    if (saved) {
+      budgetDraft = null;
+      said.say(t().common.saved);
+    } else budgetProblem = "failed";
   }
 </script>
 
@@ -113,6 +124,7 @@
 {#if !current || !figures}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else}
+  <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid gap-3" aria-labelledby="usage-month">
       <h2 class="text-muted-foreground flex min-h-control-sm items-center justify-between text-xs font-normal">
@@ -138,13 +150,13 @@
             aria-valuetext={t().owner.meter.valueText(gigabytes(figures.used), gigabytes(figures.budget))}
           >
             <div
-              class={["projected absolute inset-y-0 transition-[inset-inline-start,width] duration-300", runsOut ? "text-warn" : "text-soft"]}
+              class={["projected absolute inset-y-0 transition-[inset-inline-start,width] duration-300 motion-reduce:transition-none", runsOut ? "text-warn" : "text-soft"]}
               style:inset-inline-start="calc({usedShare * 100}% + 2px)"
               style:width="max(0px, calc({(projectedShare - usedShare) * 100}% - 2px))"
             ></div>
             <div
               class={[
-                "absolute inset-y-0 inset-s-0 rounded-full transition-[width] duration-300",
+                "absolute inset-y-0 inset-s-0 rounded-full transition-[width] duration-300 motion-reduce:transition-none",
                 { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level],
               ]}
               style:width="{usedShare * 100}%"
@@ -191,20 +203,21 @@
           <div class="flex items-center gap-1.5">
             <Input
               id="usage-budget-gb"
+              bind:ref={budgetInput}
               type="number"
               inputmode="numeric"
               min={1}
               step={1}
               value={budgetShown}
               aria-invalid={budgetProblem === "invalid" ? true : undefined}
-              aria-describedby="usage-budget-cost"
+              aria-describedby="usage-budget-cost usage-budget-problem"
               class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-28 [appearance:textfield] text-end tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 budgetDraft = event.currentTarget.value;
                 budgetProblem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={budgetDraft === null || budgetSaving}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" aria-disabled={budgetDraft === null || budgetSaving ? "true" : undefined}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
@@ -219,15 +232,9 @@
               {t().owner.usage.costPerMonth(cost === 0, dollars(cost))}
             {/if}
           </p>
-          {#if budgetProblem}
-            <p class="text-muted-foreground text-pretty" role="alert">
-              {budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}
-            </p>
-          {:else if stopsWatching}
-            <p class="text-warn flex items-center gap-2 text-pretty" role="status">
-              <CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}
-            </p>
-          {/if}
+          <!-- Mounted all along, so what lands in them is read out. -->
+          <p id="usage-budget-problem" class="text-muted-foreground text-pretty empty:hidden" role="alert">{#if budgetProblem}{budgetProblem === "invalid" ? t().owner.usage.budgetInvalid : t().owner.usage.budgetFailed}{/if}</p>
+          <p class="text-warn flex items-center gap-2 text-pretty empty:hidden" role="status">{#if !budgetProblem && stopsWatching}<CircleAlert class="size-icon-sm shrink-0" aria-hidden="true" />{t().owner.usage.stopsWatching}{/if}</p>
           <p class="text-dim text-pretty">
             {t().owner.usage.pricingNote(wholeNumber(INCLUDED_GIGABYTES), dollars(DOLLARS_PER_GIGABYTE))}
           </p>
@@ -249,6 +256,7 @@
           <div class="flex items-center gap-1.5">
             <Input
               id="usage-reset-day"
+              bind:ref={resetInput}
               type="number"
               inputmode="numeric"
               min={1}
@@ -256,22 +264,20 @@
               step={1}
               value={shown}
               aria-invalid={problem === "invalid" ? true : undefined}
+              aria-describedby="usage-reset-problem usage-reset-next"
               class="bg-raised-2 hover:bg-raised-2-hover focus-visible:bg-raised-2-hover w-16 [appearance:textfield] text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               oninput={(event) => {
                 draft = event.currentTarget.value;
                 problem = null;
               }}
             />
-            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" disabled={draft === null || saving}>{t().common.save}</Button>
+            <Button type="submit" variant="secondary" class="bg-raised-2 hover:bg-raised-2-hover" aria-disabled={draft === null || saving ? "true" : undefined}>{t().common.save}</Button>
           </div>
         </div>
         <div class="grid gap-1 text-xs">
-          {#if problem}
-            <p class="text-muted-foreground text-pretty" role="alert">
-              {problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}
-            </p>
-          {:else}
-            <p class="text-soft text-pretty tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
+          <p id="usage-reset-problem" class="text-muted-foreground text-pretty empty:hidden" role="alert">{#if problem}{problem === "invalid" ? t().owner.usage.resetDayInvalid : t().owner.usage.resetDayFailed}{/if}</p>
+          {#if !problem}
+            <p id="usage-reset-next" class="text-soft text-pretty tabular-nums">{t().owner.usage.nextResetSentence(day(current.until))}</p>
           {/if}
           <p class="text-dim text-pretty">
             {t().owner.usage.resetDayHint}
