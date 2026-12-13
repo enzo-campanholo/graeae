@@ -115,11 +115,11 @@
     <!-- The foot reaches into the bar's side padding, so Stop's focus ring is not cut by
          its scroll edge; it fades only at an edge it can scroll past. -->
     <div class="foot scroll-fade -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2" {@attach fit} {@attach scrollEdges}>
-      <div class="grid grid-cols-1 gap-2 pb-2">{@render foot()}</div>
+      <div class="grid grid-cols-1 gap-2">{@render foot()}</div>
     </div>
   {/if}
   {#if actions}
-    <div class="grid shrink-0 pb-1">{@render actions()}</div>
+    <div class="actions grid shrink-0 pb-1">{@render actions()}</div>
   {/if}
 </aside>
 
@@ -130,5 +130,12 @@
      the people scroll and what is asked by the share buttons stays in view. */
   aside:has(> .foot > .grid > :global(*)) > .people {
     min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
+  }
+  /* Your shares sit 8px above the share buttons (or what is said by them). The space is the
+     buttons' row's, not the foot's, so `fit` counts it with them and the foot never scrolls
+     for it; with no share, or with both live and nothing by the buttons, there is none, and
+     the last share's foot is the buttons' foot. */
+  aside:has(> .foot > .grid > :global(*)) > .actions:has(> :global(:not(:empty))) {
+    padding-top: 8px;
   }
 </style>

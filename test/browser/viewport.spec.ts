@@ -169,6 +169,69 @@ test.describe("the room", () => {
     expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(foot.y + foot.height + 0.5);
     await fits(page);
   });
+
+  test("at 683x384, one share with no notes sits whole in the foot, 8px above the share buttons, and nothing scrolls for the space between", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 683, height: 384 });
+    // Your webcam alone, with no notes.
+    await page.goto("/r/den?sample=none");
+    await page.evaluate("document.fonts.ready.then(() => undefined)");
+    const bar = page.getByRole("complementary", { name: "People" });
+    await expect(bar.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+    await page.evaluate(FRAMES);
+    const measured = await page.evaluate<{ scrolls: boolean; unitToFoot: number; footToButtons: number }>(`(() => {
+      const foot = document.querySelector("aside .foot");
+      const unit = foot.querySelector("figure");
+      const buttons = document.getElementById("share-screen");
+      return {
+        scrolls: foot.scrollHeight > foot.clientHeight,
+        unitToFoot: foot.getBoundingClientRect().bottom - unit.getBoundingClientRect().bottom,
+        footToButtons: buttons.getBoundingClientRect().top - foot.getBoundingClientRect().bottom,
+      };
+    })()`);
+    expect(measured.scrolls).toBe(false);
+    expect(measured.unitToFoot).toBeCloseTo(0, 0);
+    expect(measured.footToButtons).toBeCloseTo(8, 0);
+    await fits(page);
+  });
+
+  test("alone, the stage's Share screen opens its tooltip clear of the hint above and of Share webcam below", async ({ page }) => {
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 683, height: 384 },
+      { width: 320, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/r/den?sample=quiet");
+      await page.evaluate("document.fonts.ready.then(() => undefined)");
+      const stage = page.getByRole("main");
+      const hint = stage.getByText("Share your screen or webcam, and whoever is here can watch it.");
+      const screen = stage.getByRole("button", { name: "Share screen" });
+      const webcam = stage.getByRole("button", { name: "Share webcam" });
+      await screen.focus();
+      const tip = page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])').filter({ hasText: "Share screen" });
+      await expect(tip).toBeVisible();
+      await page.evaluate(FRAMES);
+      const [hintBox, tipBox, webcamBox] = [(await hint.boundingBox())!, (await tip.boundingBox())!, (await webcam.boundingBox())!];
+      expect(tipBox.y, `${size.width}x${size.height}: the tooltip covers the hint`).toBeGreaterThanOrEqual(hintBox.y + hintBox.height);
+      expect(tipBox.y + tipBox.height, `${size.width}x${size.height}: the tooltip covers Share webcam`).toBeLessThanOrEqual(webcamBox.y);
+    }
+  });
+
+  test("with no share of yours, the empty foot takes no height and the share buttons take no space above them", async ({ page }) => {
+    await page.setViewportSize({ width: 683, height: 384 });
+    await page.goto("/r/den?sample=quiet");
+    await page.evaluate("document.fonts.ready.then(() => undefined)");
+    await expect(page.getByRole("complementary", { name: "People" }).getByRole("button", { name: "Share screen" })).toBeVisible();
+    await page.evaluate(FRAMES);
+    const foot = await page.evaluate<{ height: number; actionsPadding: string }>(`(() => ({
+      height: document.querySelector("aside .foot").getBoundingClientRect().height,
+      actionsPadding: getComputedStyle(document.querySelector("aside .actions")).paddingTop,
+    }))()`);
+    expect(foot.height).toBe(0);
+    expect(foot.actionsPadding).toBe("0px");
+  });
 });
 
 test("“You” fits at 320", async ({ page }) => {

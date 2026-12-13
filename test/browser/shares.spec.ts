@@ -110,7 +110,17 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect(live).toBeDisabled();
   await expect(live).toBeFocused();
   expect(await inGrayText(live)).toBe(false);
+  // The bar folded, the rail's button stays where the bar's left, as an icon stating it the
+  // same way.
+  await iara.getByRole("button", { name: "Hide the bar" }).click();
+  const railLive = iara.locator("#share-webcam");
+  await expect(railLive).toHaveAccessibleName("Webcam live");
+  expect(await inGrayText(railLive)).toBe(false);
   await iara.emulateMedia({ forcedColors: null });
+  expect(await opacity(railLive)).toBe(1);
+  expect(await opacity(railLive, "svg")).toBe(1);
+  await iara.getByRole("button", { name: "Show the bar" }).click();
+  await expect(inBar(iara)).toBeVisible();
   expect(await opacity(live)).toBe(1);
   expect(await opacity(live, "svg")).toBe(1);
   await expect(iarasWebcam).toBeVisible();
@@ -173,7 +183,55 @@ test("pressed from the keyboard, the bar's Share webcam keeps the focus while it
   // The share names itself in words, which forced colours would not wash out.
   await expect(bar.getByRole("figure").filter({ has: owner.getByRole("button", { name: "Stop sharing your webcam" }) })).toContainText("Your webcam");
 
-  // Stopped, the button is back.
+  // Stopped from the keyboard, the button is back and holds the focus again.
   await owner.keyboard.press("Enter");
+  await expect(bar.getByRole("button", { name: "Share webcam" })).toBeFocused();
+});
+
+test("the screen's way through the keyboard: Share screen hands the focus to its Stop as it leaves, and Stop hands it back", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  const bar = inBar(owner);
+  await bar.getByRole("button", { name: "Share screen" }).focus();
+  await owner.keyboard.press("Enter");
+  // What it asks first holds the focus on its way on.
+  const go = owner.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" });
+  await expect(go).toBeFocused();
+  await owner.keyboard.press("Enter");
+  const stop = bar.getByRole("button", { name: "Stop sharing your screen" });
+  await expect(stop).toBeFocused();
+  // Live, the bar's Share screen has left; the webcam is still on offer.
+  await expect(bar.getByRole("button", { name: /^(Share screen|Starting…)$/ })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Share webcam" })).toBeVisible();
+
+  await owner.keyboard.press("Enter");
+  await expect(bar.getByRole("button", { name: "Share screen" })).toBeFocused();
+});
+
+test("clicked, Share webcam lets the focus go as it leaves rather than parking it on Stop, and a clicked Stop does not move it either", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+
+  const bar = inBar(owner);
+  await bar.getByRole("button", { name: "Share webcam" }).click();
+  const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
+  await expect(stop).toBeVisible();
+  await expect(stop).not.toBeFocused();
+  await expect(bar.getByRole("button", { name: "Share webcam" })).toHaveCount(0);
+
+  await stop.click();
+  const back = bar.getByRole("button", { name: "Share webcam" });
+  await expect(back).toBeVisible();
+  await expect(back).not.toBeFocused();
 });

@@ -3,11 +3,12 @@
   // icons in the rail. Share screen is the one filled button in the room. Each reads
   // "Starting…" once pressed, off while it starts (`aria-disabled`, so it keeps the focus
   // and its tooltip as it turns off). Once this tab sends a share of its kind, the bar's
-  // button leaves, its share in the foot saying what is live, and the focus it held goes on
-  // to that share's Stop; the rail's stays, as an icon that states what is live.
+  // button leaves, its share in the foot saying what is live, and the keyboard's focus on it
+  // goes on to that share's Stop; the rail's stays, as an icon that states what is live.
   // While yours is live from another tab or device it stays enabled: pressing it offers
   // to hand that share over to this tab. Each has an id (`share-screen`, `share-webcam`) for
-  // the focus to go back to once a note about its share is dismissed.
+  // the focus to go back to once a note about its share is dismissed, or once Stop pressed
+  // from the keyboard has ended it.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
   import { tick } from "svelte";
@@ -57,12 +58,15 @@
 
   // In the bar, a button that leaves as its share goes live, holding the keyboard's focus,
   // hands it to that share's Stop (`OwnShare`), mounted in the same update, rather than
-  // dropping it to the page. Read before the update, while the button is still there.
+  // dropping it to the page. Only the keyboard's (the button shows its ring): after a click
+  // the focus is let go, as a click anywhere does, never parked on Stop. Read before the
+  // update, while the button is still there.
   $effect.pre(() => {
     if (compact) return;
     const leaving = [screenLive && "screen", webcamLive && "webcam"].filter((kind) => kind !== false);
     for (const kind of leaving) {
-      if (document.activeElement?.id !== `share-${kind}`) continue;
+      const held = document.activeElement;
+      if (held?.id !== `share-${kind}` || !held.matches(":focus-visible")) continue;
       void tick().then(() => {
         const now = document.activeElement;
         if (now === null || now === document.body) document.getElementById(`stop-${kind}`)?.focus();

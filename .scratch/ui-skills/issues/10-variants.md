@@ -133,3 +133,27 @@ Gate:
 Not checked:
 - Screen-reader output.
 - Hover, beyond what the stills show.
+
+### Worker: round 2 (every finding in `.impeccable/review/p10-variants/r1/findings.md`)
+
+Each finding, what was done and the shot that shows it are in `.impeccable/review/p10-variants/r2/notes.md`.
+
+- **Alone stage:** the panel has 12px more room above it, so the S tooltip is clear of the hint at 320, 683x384 and 1366, in both languages and under forced colours. A journey measures it.
+- **The foot:**
+  - It lost `pb-2`. The 8px before the share buttons is now the buttons' row's own padding, and only while a share is in the foot and the row shows something.
+  - A lone share at 683x384 no longer scrolls or fades. With both shares live, the last unit sits flush with the bottom. With no share, the foot adds nothing.
+  - Two journeys check this.
+- **Focus:**
+  - The hand-off to Stop is keyboard-only.
+  - Stop pressed from the keyboard gives the focus back to the share button that returns.
+  - Journeys cover both kinds and the click path.
+- **Docs and the rest:**
+  - `.impeccable/design.json` has the rows panel, Stop on raised-2, and the new Own Share and Rooms List entries.
+  - Stop has an edge under forced colours.
+  - DESIGN.md has the updated Raised Two, Ghost and Destructive lines, plus the foot's 8px, the keyboard-only hand-off and the alone panel's clearance.
+  - Every nit is taken.
+
+Gate:
+- `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 595 in 41 files, Playwright 111.
+- `pnpm perf` passes.
+- The capture `p10-variants-r2` against `p10-variants-final` passes (272 shots).

@@ -66,6 +66,26 @@
     const now = document.activeElement;
     if (now === null || now === document.body) stopButton?.focus();
   }
+
+  // Stop pressed from the keyboard ends the share, and the unit goes with its focus: the
+  // focus goes back to the share button that returns in its place, not to the page. After a
+  // click it is let go, as a click anywhere does.
+  let byKey = false;
+  function stop() {
+    if (stopping) return;
+    byKey = stopButton?.matches(":focus-visible") ?? false;
+    onstop?.();
+  }
+  $effect(() => {
+    if (!stopButton) return;
+    return () => {
+      if (!byKey) return;
+      void tick().then(() => {
+        const now = document.activeElement;
+        if (now === null || now === document.body) document.getElementById(`share-${kind}`)?.focus();
+      });
+    };
+  });
 </script>
 
 <figure class="share">
@@ -76,9 +96,10 @@
     <div class="head">
       <!-- Which share it is, in words, as forced colours wash the picture out; then who is
            watching, cut short (to a line, or to three stepped down), whole in a tooltip on
-           hover and on focus. Stop is described by it, so the keyboard hears it. -->
+           hover and on focus. Stop is described by it, so the keyboard hears it. The words
+           are for the eye: the preview already names the share to a screen reader. -->
       <span class="words">
-        <span class="label text-soft text-sm font-medium">{t().room.ownShare.previewLabel(kind, true)}</span>
+        <span class="label text-soft text-sm font-medium" aria-hidden="true">{t().room.ownShare.previewLabel(kind, true)}</span>
         <ClippedTip side="top">
           {#snippet trigger(props, measure)}
             <span {...props} id="{uid}-watchers" class="watchers text-muted-foreground truncate text-xs tabular-nums" {@attach measure}>
@@ -106,12 +127,12 @@
           id="stop-{kind}"
           variant="destructive"
           size="xs"
-          class="bg-raised-2 aria-disabled:bg-raised-2/40 px-2"
+          class="bg-raised-2 aria-disabled:bg-raised-2/40 px-2 forced-colors:border"
           aria-label={t().room.ownShare.stopLabel(kind)}
           aria-describedby="{uid}-watchers"
           bind:ref={stopButton}
           aria-disabled={stopping ? "true" : undefined}
-          onclick={() => !stopping && onstop?.()}
+          onclick={stop}
         >
           {t().room.ownShare.stop}
         </Button>
@@ -157,8 +178,8 @@
       border: 1px solid;
     }
   }
-  /* At the unit's width, not the watchers' unbroken line; the words start 8px in, under the
-     preview's corner. */
+  /* At the unit's width, not the watchers' unbroken line; the words start 10px in (the
+     unit's 4px and their own 6px), under the preview's corner. */
   .caption {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

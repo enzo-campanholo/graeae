@@ -113,10 +113,16 @@
     height: 1px;
     background: var(--raised-2);
   }
-  /* A row under the pointer, or holding the keyboard's focus, hides the rules at its edges, so
-     its fill and its ring are not cut. */
-  .rule:has(> a:hover, > a:focus-visible)::before,
-  li:has(> a:hover, > a:focus-visible) + .rule::before {
+  /* A row under the pointer (where there is one, as with the row's own fill), or holding the
+     keyboard's focus, hides the rules at its edges, so its fill and its ring are not cut. */
+  @media (hover: hover) {
+    .rule:has(> a:hover)::before,
+    li:has(> a:hover) + .rule::before {
+      background: transparent;
+    }
+  }
+  .rule:has(> a:focus-visible)::before,
+  li:has(> a:focus-visible) + .rule::before {
     background: transparent;
   }
 </style>

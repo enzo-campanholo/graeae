@@ -117,13 +117,15 @@
             {/each}
           </div>
         {/each}
-        <hr class="border-raised-2 mx-2.5" />
+        <hr class="border-raised-2 mx-2.5" aria-hidden="true" />
         <StageChoice label={t().room.stage.empty.watchEverything} icon={Eye} onclick={oneverything} />
       </div>
     {:else}
       <!-- Raised rows, not filled buttons, so the bar's Share screen stays the room's one filled
-           button. What a press asks first opens under the panel (`FootPanel`). -->
-      <div class="relative grid w-[min(22rem,100cqw)]">
+           button. What a press asks first opens under the panel (`FootPanel`). 12px more above
+           it than the shares' panel has, so Share screen's tooltip, which opens upward to keep
+           clear of Share webcam, keeps clear of the hint too. -->
+      <div class="relative mt-3 grid w-[min(22rem,100cqw)]">
         <div class="choices">
           <div class="grid gap-1">
             <StageChoice
