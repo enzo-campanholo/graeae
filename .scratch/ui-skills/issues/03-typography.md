@@ -1,7 +1,7 @@
 # Typography: scale, spacing, wrapping, numerals
 
 Type: task
-Status: claimed (in review)
+Status: resolved
 Blocked by: 02
 Spec: ../spec.md
 
@@ -104,3 +104,19 @@ Commit: see `git log` on `feat/ui-skills` ("UI skills 03 (r2): ..."). Captures: 
 - `pnpm test`: 40/40 Vitest files (591/591 tests) + 86/86 Playwright browser tests passed.
 - `pnpm perf`: 1/1 passed (20/20 moves ok, 17.4s).
 - `GRAEAE_CAPTURE=p3-typography-r2 GRAEAE_CAPTURE_AGAINST=p2-writing-r3 pnpm capture`: 5/5 passed (244 PNGs). Visually inspected `owner--pt-BR-usage.dark.1366x768` (intro now on a single line), `owner--pt-BR-people-member.dark.1366x768` (balanced two-line intro + `<bdi>` present line), `owner--removal-modal.dark.1920x953`, and `rooms--pt-BR-sample-long.dark.1366x768`.
+
+### Round 3 and closed (orchestrator)
+
+Round 2 reviews: Opus code review approved (one pre-existing nit, carried to 07); Neon and Sol
+each found the Join button split by the button's flex gap once `BdiParts` sat directly in it
+(about 4px of extra word space). Fixed in 23e8406e by holding the sentence in one inline span inside
+`BdiParts`, so no flex or grid parent can split it; DESIGN.md's You Menu items and Usage lines are
+now minimums. Not taken: Sol's request to widen the pt-BR People intro to one line. It rated the
+same wrap "better" in round 1, and it holds the skill's 60-75 character measure; the
+inspector shift between sections it pointed at goes to 04. Carried: 04 (section-switch shift), 05
+(names in tooltips and accessible names), 07 (confirm content blanking on close), 09 (wrapped
+strip with the reconnecting pill). Final gate on 23e8406e: typecheck and lint clean, 591 Vitest and
+86 browser tests pass, perf passes, 245 captures (`p3-typography-r3` against `p2-writing-r3`).
+Merged into main at 23e8406e and deployed to graeae-test, Current Version ID
+d0eb6db2-9539-44e4-847e-885920da0474. No real-media check applies, though the real-media
+scripts' selectors moved to curly apostrophes and were checked by review only.
