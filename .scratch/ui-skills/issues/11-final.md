@@ -165,3 +165,29 @@ Gate:
     - the removal and untick confirms (8) differ only below the diff threshold;
     - the invite link and room address (8) are run-to-run data;
     - 6 room shots differ by antialiasing or sub-threshold noise (0–8 pixels).
+
+### Worker: round 4 handoff
+
+`badf964a` covers all seven items in `.impeccable/review/p11-final/r3-findings.md`. `.impeccable/review/p11-final/r4/notes.md` gives each item's change, test and shot. The shots are in `r4/shots/`: the Portuguese long-name removal at 320x180 and 342x192, the raise at 342x192 (opened, Home, resized), and Try again before, pending and failed.
+
+- **The confirm** (`ConfirmDialog.svelte`):
+  - It opens scrolled only as far as shows Cancel whole (`reveal()`, by layout offsets).
+  - Cancel and the action stack, each the row's whole width, once the action's label won't fit on one line beside Cancel.
+  - The panel takes `scroll-fade` and `scrollEdges`. Its 20px scroll padding keeps a revealed ring clear of the 16px fade. While the panel scrolls (400% zoom), the mask also hides its shadow.
+  - The four-line floor reads the text from its lines and is set a frame after the ResizeObserver, so it lets go after a resize and can't loop.
+  - The description no longer has `overscroll-contain`.
+- **Journeys** (`people.spec.ts`):
+  - every confirm's focused control shows whole with its ring;
+  - Home brings the title back;
+  - the raise's box follows its text across a resize, with no page errors;
+  - a new Portuguese 40-character journey at 320x180 and 342x192.
+- **The invite.** Its line lies over a hidden copy of itself once said, so Try again (and Join pressed again) never moves while the live region empties and refills. `invites.spec.ts` holds the second request to check the boxes.
+- **The tooltip helper.** `closingTooltipPointer` pauses the fade as the tooltip closes.
+- **Gate:**
+  - `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 598 in 42 files and Playwright 122.
+  - `pnpm perf` passes 20 of 20 with no flash.
+  - `GRAEAE_CAPTURE=p11-final-r4 GRAEAE_CAPTURE_AGAINST=p11-final-r3 pnpm capture` takes 272 shots, and 40 differ:
+    - 24 are the usage meter's month mark (the day rolled over);
+    - 8 are the invite link and room address;
+    - 8 are room shots differing by frame timing or antialiasing.
+  - The removal and untick confirms are byte-identical.
