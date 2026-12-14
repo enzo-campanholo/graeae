@@ -1,7 +1,7 @@
 # Final cross-discipline review
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 10
 Spec: ../spec.md
 
@@ -204,3 +204,22 @@ Gate:
   - perf 20/20;
   - captures `p11-final-r5` against `p11-final-r4`: 234 of 272 identical, with the removal and untick confirms byte-identical and the rest run data.
 - Notes: `.impeccable/review/p11-final/r5/notes.md`.
+
+### Closed (orchestrator)
+
+Five rounds. The reviews:
+- **Neon:** round 1 changes required; round 2 approve.
+- **Sol:** changes required on rounds 1–4; approve on round 5, a check of its round 4 points only, at the owner's word to drop nitpicks.
+- **Opus code review:** approve on rounds 1, 3, 4 and 5; changes required on round 2 (the confirm by keyboard, and the tooltip's pointer).
+
+The orchestrator finished round 5 after the worker stopped on an API rate limit, and made the code review's last nit (5daf8e7f).
+
+Final gate on 79f97c74:
+- typecheck and lint clean;
+- Vitest 598 and Playwright 122;
+- perf 20/20;
+- captures `p11-final-r5`.
+
+After the nit, people.spec.ts passed again (108).
+
+Merged to main at 5daf8e7f and deployed to graeae-test as 048e88c5-2350-40d2-923f-9ad95d331ae3. The root answers 404 to a stranger, as it should. Not pushed.
