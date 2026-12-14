@@ -57,22 +57,27 @@ export async function tooltipStillBeside(page: Page, opening: string, closing: s
 }
 
 /**
- * Starts watching for the tooltip holding `text` to begin closing: on the first frame it is
- * closed and still shows (fading out), the `pointer-events` of it and of the floating wrapper
- * around it. Call the result once the tooltip has been left.
+ * Starts watching for the tooltip holding `text` to begin closing: as it is marked closed, its
+ * fade is paused (so a slow renderer cannot miss it) and, while it still shows, the
+ * `pointer-events` of it and of the floating wrapper around it are read; then the fade goes on.
+ * Call the result once the tooltip has been left.
  */
 export async function closingTooltipPointer(page: Page, text: string): Promise<() => Promise<string[] | null>> {
   await page.evaluate(`window.__closingTooltipPointer = new Promise((resolve) => {
-    const gaveUp = performance.now() + 2000;
-    const look = () => {
+    const closed = new MutationObserver(() => {
       const closing = [...document.querySelectorAll('[data-slot="tooltip-content"][data-state="closed"]')].find(
-        (one) => one.textContent.includes(${JSON.stringify(text)}) && one.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+        (one) => one.textContent.includes(${JSON.stringify(text)}),
       );
-      if (closing) return resolve([closing, closing.parentElement].map((one) => getComputedStyle(one).pointerEvents));
-      if (performance.now() > gaveUp) return resolve(null);
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
+      if (!closing) return;
+      closed.disconnect();
+      const fades = document.getAnimations();
+      fades.forEach((one) => one.pause());
+      const shows = closing.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      resolve(shows ? [closing, closing.parentElement].map((one) => getComputedStyle(one).pointerEvents) : null);
+      fades.forEach((one) => one.play());
+    });
+    closed.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
+    setTimeout(() => (closed.disconnect(), resolve(null)), 2000);
   }); undefined`);
   return () => page.evaluate<string[] | null>("window.__closingTooltipPointer");
 }

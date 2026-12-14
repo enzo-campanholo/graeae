@@ -71,25 +71,30 @@ test("an invite, from the owner page to the new member standing in the room", as
   // An invite that never loads, as no answer or as an error from on the way, is not "Nothing
   // here": the page says graeae could not be reached and loads it again on "Try again".
   for (const fail of ["abort", 503] as const) {
-    await bia.route("**/api/invites/*", (route) =>
-      route.request().method() !== "GET" ? route.fallback() : fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" }),
-    );
+    // The first load fails at once; one after it waits to be let go, so the page can be seen asking.
+    let letGo = () => {};
+    let held = 0;
+    await bia.route("**/api/invites/*", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      if (held++ > 0) await new Promise<void>((resolve) => (letGo = resolve));
+      return fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" });
+    });
     await bia.goto(link);
     await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
     await expect(bia.getByRole("heading", { name: "Nothing here" })).toHaveCount(0);
-    // Tried again and still not reached, the page stays as it was, its alert emptied while it
-    // tries, so the second failure is said again.
+    // Tried again and still not reached, the page stays as it was: its alert empties while it
+    // tries, so the second failure is said again, and nothing moves, Try again least of all.
     const again = bia.getByRole("button", { name: "Try again" });
-    await bia.evaluate(`window.__alertEmptied = new Promise((resolve) => {
-      const alert = document.querySelector('[role="alert"]');
-      const seen = new MutationObserver(() => alert.textContent === "" && (seen.disconnect(), resolve(true)));
-      seen.observe(alert, { childList: true, subtree: true, characterData: true });
-      setTimeout(() => resolve(false), 5000);
-    }); undefined`);
+    const before = await again.boundingBox();
     await again.click();
-    expect(await bia.evaluate<boolean>("window.__alertEmptied"), String(fail)).toBe(true);
+    await expect(again).toHaveAttribute("aria-disabled", "true");
+    await expect(bia.getByRole("alert"), String(fail)).toHaveText("");
+    expect(await again.boundingBox(), String(fail)).toEqual(before);
+    await expect.poll(() => held, String(fail)).toBe(2);
+    letGo();
     await expect(again).not.toHaveAttribute("aria-disabled");
     await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
+    expect(await again.boundingBox(), String(fail)).toEqual(before);
     await bia.unrouteAll();
     // Reached, Join takes its place and the focus it held.
     await again.click();
@@ -97,15 +102,28 @@ test("an invite, from the owner page to the new member standing in the room", as
     await expect(bia.getByRole("alert")).toHaveText("");
   }
   // A press that gets no answer at all, or an error on the way, uses nothing up: the page says
-  // so and keeps Join.
+  // so and keeps Join. Pressed again, the line empties while it asks and Join stays where it is.
   const join = bia.getByRole("button", { name: "Join as Bia" });
+  let joinAt: Awaited<ReturnType<typeof join.boundingBox>> = null;
   for (const fail of ["abort", 502] as const) {
-    await bia.route("**/api/invites/*", (route) =>
-      route.request().method() !== "POST" ? route.fallback() : fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" }),
-    );
+    let letGo = () => {};
+    let asked = 0;
+    await bia.route("**/api/invites/*", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      asked++;
+      await new Promise<void>((resolve) => (letGo = resolve));
+      return fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" });
+    });
     await join.click();
+    await expect(join).toHaveAttribute("aria-disabled", "true");
+    await expect(bia.getByRole("alert"), String(fail)).toHaveText("");
+    if (joinAt) expect(await join.boundingBox(), String(fail)).toEqual(joinAt);
+    await expect.poll(() => asked, String(fail)).toBe(1);
+    letGo();
     await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
     await expect(join).not.toHaveAttribute("aria-disabled");
+    if (joinAt) expect(await join.boundingBox(), String(fail)).toEqual(joinAt);
+    joinAt = await join.boundingBox();
     await bia.unrouteAll();
   }
   await join.click();

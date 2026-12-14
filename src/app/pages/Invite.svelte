@@ -37,6 +37,8 @@
   let joining = $state(false);
   // The press got no answer, not even a refusal: the invite may still be good.
   let unreached = $state(false);
+  // Join has failed once: its line keeps its place from then on (`line` below).
+  let joinFailed = $state(false);
   let joinButton = $state<HTMLElement | null>(null);
   holdUntil(() => known.state !== "loading");
 
@@ -74,11 +76,23 @@
       // Nothing was used up, so Join stays, with a line saying why the press did nothing.
       joining = false;
       unreached = true;
+      joinFailed = true;
     }
   }
 </script>
 
 {#if known.state !== "refused"}<PageTitle title={t().common.pageTitle(t().invite.title)} />{/if}
+
+<!-- The line saying graeae couldn't be reached, under the button that asks again. It empties
+     while the page asks again, so a second failure is said again as it comes back. Once `held`,
+     it lies over a hidden copy of itself that keeps its place, so emptying it moves nothing
+     (the button above it most of all, which has the focus). -->
+{#snippet line(said: boolean, held: boolean)}
+  <div class={held ? "grid max-w-72" : "contents"}>
+    {#if held}<Problem class="invisible col-start-1 row-start-1 text-start" text={t().invite.unreached} />{/if}
+    <Problem live="alert" class="col-start-1 row-start-1 max-w-72 text-start empty:sr-only" text={said && t().invite.unreached} />
+  </div>
+{/snippet}
 
 {#if known.state === "refused"}
   <NothingHere />
@@ -103,14 +117,13 @@
                 if (!retrying) attempt++;
               }}>{t().invite.tryAgain}</Button
             >
-            <!-- Emptied while it tries again, so a second failure is said again as it comes back. -->
-            <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={!retrying && t().invite.unreached} />
+            {@render line(!retrying, true)}
           {:else}
             <!-- One block of words, the name in it isolated, wrapping inside the column (anywhere, for a name with no spaces). -->
             <Button size="lg" class="h-auto min-h-control-lg max-w-full min-w-48 py-2 whitespace-normal" bind:ref={joinButton} aria-disabled={joining ? "true" : undefined} onclick={join}>
               <span class="min-w-0 wrap-anywhere"><BdiParts parts={t().invite.joinAs(known.data.name)} /></span>
             </Button>
-            <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={unreached && t().invite.unreached} />
+            {@render line(unreached, joinFailed)}
             <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
           {/if}
         </div>

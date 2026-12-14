@@ -41,16 +41,48 @@
   let byKey = $state(false);
 
   // Cancel takes the focus as the confirm opens, rather than the panel itself. On a window too
-  // short for the whole panel (400% zoom), the panel scrolls, and opens scrolled to its buttons,
-  // so the focus is in view.
+  // short for the whole panel (400% zoom), the panel scrolls, and opens scrolled just far
+  // enough to show Cancel whole, its ring clear of the panel's fade.
   function arrive(event: Event) {
     const cancel = content?.querySelector<HTMLElement>("[data-cancel]");
     byKey = false;
     if (!cancel || !content) return;
     event.preventDefault();
     cancel.focus({ preventScroll: true });
-    if (content.scrollHeight > content.clientHeight) content.scrollTop = content.scrollHeight;
+    reveal(content, cancel);
     byKey = cancel.matches(":focus-visible");
+  }
+
+  /**
+   * Scrolls `panel` as little as shows `control` whole inside its scroll padding, or its top when
+   * it is taller than that. By layout offsets rather than `scrollIntoView`, which would read the
+   * panel mid-way through growing in.
+   */
+  function reveal(panel: HTMLElement, control: HTMLElement) {
+    const style = getComputedStyle(panel);
+    const top = control.offsetTop - parseFloat(style.scrollPaddingTop);
+    const bottom = control.offsetTop + control.offsetHeight + parseFloat(style.scrollPaddingBottom);
+    if (top < panel.scrollTop || bottom - top > panel.clientHeight) panel.scrollTop = top;
+    else if (bottom > panel.scrollTop + panel.clientHeight) panel.scrollTop = bottom - panel.clientHeight;
+  }
+
+  /**
+   * Runs `check` now and again whenever `element` or what is in it changes size, a frame later,
+   * so what it sets is not seen by the observer in the same delivery (a "ResizeObserver loop").
+   */
+  function watchSize(element: HTMLElement, check: () => void) {
+    let frame = 0;
+    const sizes = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(check);
+    });
+    sizes.observe(element);
+    for (const child of element.children) sizes.observe(child);
+    check();
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+    };
   }
 
   /** The lines of what the action means kept in view however short the window, or all of it if fewer. */
@@ -59,27 +91,46 @@
   // What the action means, which scrolls between the title and the buttons when it is long:
   // a stop in the tab order while it has more than shows (it holds nothing else the keyboard
   // could reach, so the keyboard could not scroll it otherwise), and none once it all fits. It
-  // keeps `LINES_KEPT` lines however short the window, the panel scrolling past that.
+  // keeps `LINES_KEPT` lines however short the window, the panel scrolling past that. Its text's
+  // height is read from its lines, not its own scroll height, which its floor would hold up.
   const reach: Attachment<HTMLElement> = (element) => {
     const check = () => {
+      const first = element.firstElementChild as HTMLElement | null;
+      const last = element.lastElementChild as HTMLElement | null;
+      const text = first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : 0;
       const line = parseFloat(getComputedStyle(element).lineHeight) || 22;
       // All of it when what is left past those lines is less than a line, rather than a scroll of a few pixels.
-      const kept = element.scrollHeight - LINES_KEPT * line < line ? element.scrollHeight : LINES_KEPT * line;
-      element.style.minHeight = `${kept}px`;
-      if (element.scrollHeight > element.clientHeight + 1) element.tabIndex = 0;
+      element.style.minHeight = `${text - LINES_KEPT * line < line ? text : LINES_KEPT * line}px`;
+      if (text > element.clientHeight + 1) element.tabIndex = 0;
       // Held while it has the focus, so the focus is not left on something Tab skips.
       else if (element.ownerDocument.activeElement !== element) element.removeAttribute("tabindex");
     };
-    const sizes = new ResizeObserver(check);
-    sizes.observe(element);
-    for (const child of element.children) sizes.observe(child);
+    const stop = watchSize(element, check);
     element.addEventListener("blur", check);
-    check();
     return () => {
-      sizes.disconnect();
+      stop();
       element.removeEventListener("blur", check);
     };
   };
+
+  // Cancel and the action side by side while the action's label fits on one line beside Cancel;
+  // past that, one above the other the whole width, the label wrapping across it, rather than a
+  // narrow column of it beside Cancel (a long name on a narrow window, Portuguese at 400%).
+  const stack: Attachment<HTMLElement> = (row) =>
+    watchSize(row, () => {
+      const one = (button: Element) => {
+        const element = button as HTMLElement;
+        const was = element.style.cssText;
+        element.style.cssText += ";flex:none;width:max-content;max-width:none;white-space:nowrap";
+        const width = element.offsetWidth;
+        element.style.cssText = was;
+        return width;
+      };
+      const style = getComputedStyle(row);
+      const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const [cancel, action] = row.children;
+      if (cancel && action) row.toggleAttribute("data-stacked", one(cancel) + parseFloat(style.columnGap) + one(action) > room);
+    });
 </script>
 
 <AlertDialog.Root bind:open>
@@ -88,26 +139,29 @@
     <AlertDialog.Content
       bind:ref={content}
       onOpenAutoFocus={arrive}
-      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(auto,1fr)_auto] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl py-5 shadow-lift outline-none forced-colors:border {byKey
+      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(auto,1fr)_auto] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl py-5 shadow-lift outline-none forced-colors:border scroll-fade {byKey
         ? ''
         : 'data-[state=open]:arrive-grow'}"
+      {@attach scrollEdges}
     >
       <!-- On a short window the panel stops 24px from its edges, as it does at the sides: the
            title and both buttons stay, and what the action means scrolls between them. On one
-           too short to keep four lines of it as well, the whole panel scrolls. -->
+           too short to keep four lines of it as well, the whole panel scrolls, fading at an edge
+           with more beyond it, and a control the keyboard reaches comes whole into view, ring
+           and all, clear of the fade (`scroll-fade`'s scroll padding). -->
       <AlertDialog.Title class="text-fg min-w-0 px-5 text-base font-medium text-balance wrap-break-word">
         {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
       </AlertDialog.Title>
       <!-- Inset 12px with its text still 20px in, so the ring the keyboard draws around it (no
            fade under it then, as a mask would cut the ring) stays inside the panel. -->
       <AlertDialog.Description
-        class="scroll-fade text-soft mx-3 mt-2 grid min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain rounded-md px-2 text-pretty wrap-break-word focus-visible:mask-none!"
+        class="scroll-fade text-soft mx-3 mt-2 grid min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto rounded-md px-2 text-pretty wrap-break-word focus-visible:mask-none!"
         {@attach scrollEdges}
         {@attach reach}
       >
         {@render children()}
       </AlertDialog.Description>
-      <div class="mt-5 flex min-w-0 justify-end gap-1.5 px-5">
+      <div class="mt-5 flex min-w-0 justify-end gap-1.5 px-5 data-stacked:flex-col" {@attach stack}>
         <AlertDialog.Cancel>
           {#snippet child({ props })}
             <Button {...props} data-cancel variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>

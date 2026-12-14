@@ -22,6 +22,37 @@ async function newBrowser(browser: Browser, baseURL: string | undefined): Promis
 /** About 2 seconds is the promise for a removal; a little slack for a loaded machine. */
 const CUT_OFF_MS = 3_000;
 
+/**
+ * Whether the confirm's focused control shows whole with its focus ring (2px, 2px out from it)
+ * inside the panel's scrollport, clear of the 16px it fades at an edge with more beyond it where
+ * there is room for that (a Remove of four lines at 320x180 has not); with the boxes, for the
+ * message.
+ */
+const focusShows = (dialog: Locator) =>
+  dialog.evaluate((panel) => {
+    const ring = 4;
+    const focused = panel.ownerDocument.activeElement!.getBoundingClientRect();
+    const port = panel.getBoundingClientRect();
+    const fades = [panel.hasAttribute("data-above") ? 16 : 0, panel.hasAttribute("data-below") ? 16 : 0];
+    const room = focused.height + 2 * ring + fades[0]! + fades[1]! <= panel.clientHeight;
+    const top = port.top + panel.clientTop + (room ? fades[0]! : 0);
+    const bottom = port.top + panel.clientTop + panel.clientHeight - (room ? fades[1]! : 0);
+    const shows =
+      focused.top - ring >= top - 0.5 &&
+      focused.bottom + ring <= bottom + 0.5 &&
+      focused.left - ring >= port.left - 0.5 &&
+      focused.right + ring <= port.right + 0.5;
+    return { shows, focused: [focused.top, focused.bottom, focused.left, focused.right], port: [top, bottom, port.left, port.right] };
+  });
+
+/** Whether the confirm's title shows whole inside the panel's scrollport. */
+const titleShows = (dialog: Locator) =>
+  dialog.evaluate((panel) => {
+    const title = panel.ownerDocument.getElementById(panel.getAttribute("aria-labelledby")!)!.getBoundingClientRect();
+    const port = panel.getBoundingClientRect();
+    return title.top >= port.top + panel.clientTop - 0.5 && title.bottom <= port.top + panel.clientTop + panel.clientHeight + 0.5;
+  });
+
 test("the owner grants a room, then removes a present member from a room and from graeae", async ({
   browser,
   baseURL,
@@ -304,6 +335,8 @@ test("every confirm is read and answered from the keyboard on a short window and
 }) => {
   const longName = "Alexandrina Vasconcelos Cavalcanti";
   const ownerContext = await newBrowser(browser, baseURL);
+  // Every error the page reports, a "ResizeObserver loop" among them.
+  await ownerContext.addInitScript(`window.__errors = []; addEventListener("error", (event) => window.__errors.push(event.message));`);
   const admin = await ownerContext.newPage();
   await admin.goto(`/setup#${SETUP_SECRET}`);
   await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
@@ -329,7 +362,7 @@ test("every confirm is read and answered from the keyboard on a short window and
     await admin.getByRole("region", { name: "Members" }).getByRole("button", { name: new RegExp(`^${longName}`) }).click();
     return admin.getByRole("complementary", { name: longName });
   };
-  const confirms: Record<string, () => Promise<Locator>> = {
+  const confirms: Record<"removal" | "untick" | "raise", () => Promise<Locator>> = {
     removal: async () => {
       await (await inspector()).getByRole("button", { name: "Remove from graeae" }).click();
       return admin.getByRole("alertdialog", { name: `Remove ${longName} from graeae?` });
@@ -374,14 +407,13 @@ test("every confirm is read and answered from the keyboard on a short window and
       expect(box.y + box.height, at).toBeLessThanOrEqual(viewport.height - 23.5);
       const cancel = dialog.getByRole("button", { name: "Cancel" });
       const action = dialog.getByRole("button").nth(1);
-      // A focused button is in view, inside the panel, even where the panel scrolls to show it.
-      const inView = async (button: Locator) => {
-        const one = (await button.boundingBox())!;
-        expect(one.y, at).toBeGreaterThanOrEqual(box.y - 0.5);
-        expect(one.y + one.height, at).toBeLessThanOrEqual(box.y + box.height + 0.5);
+      // A focused button shows whole, ring and all, even where the panel scrolls to show it.
+      const inView = async () => {
+        const seen = await focusShows(dialog);
+        expect(seen.shows, `${at}: ${JSON.stringify(seen)}`).toBe(true);
       };
       await expect(cancel, at).toBeFocused();
-      await inView(cancel);
+      await inView();
       const start = await means(dialog);
       expect(start.keepsLines, at).toBe(true);
       // While it has more than shows, what it means is one stop, before Cancel: reached, End
@@ -397,13 +429,94 @@ test("every confirm is read and answered from the keyboard on a short window and
       }
       await admin.keyboard.press("Tab");
       await expect(action, at).toBeFocused();
-      await inView(action);
+      await inView();
       await admin.keyboard.press("Shift+Tab");
       await expect(cancel, at).toBeFocused();
-      await inView(cancel);
+      await inView();
+      // Where the whole panel scrolls, Home from Cancel brings the title back into view.
+      if (!(await titleShows(dialog))) {
+        await admin.keyboard.press("Home");
+        await expect.poll(() => titleShows(dialog), { message: at }).toBe(true);
+      }
       await cancel.press("Enter");
       await expect(dialog, at).toHaveCount(0);
     }
+  }
+
+  // The raise opened at 400% zoom keeps all of what it means (a line within four); once the
+  // window is wider, the box is again as tall as its text, and no resize was left undelivered.
+  await admin.setViewportSize({ width: 342, height: 192 });
+  const raise = await confirms.raise();
+  await expect(raise).toBeVisible();
+  const fits = () =>
+    raise.evaluate((panel) => {
+      const box = panel.ownerDocument.getElementById(panel.getAttribute("aria-describedby")!)!;
+      const text = box.lastElementChild!.getBoundingClientRect().bottom - box.firstElementChild!.getBoundingClientRect().top;
+      return Math.abs(box.clientHeight - text) < 1;
+    });
+  await expect.poll(fits).toBe(true);
+  await admin.setViewportSize({ width: 683, height: 384 });
+  await expect.poll(fits).toBe(true);
+  await admin.setViewportSize({ width: 342, height: 192 });
+  await expect.poll(fits).toBe(true);
+  await raise.getByRole("button", { name: "Cancel" }).press("Enter");
+  expect(await admin.evaluate("window.__errors")).toEqual([]);
+});
+
+test("a 40-character name in Portuguese at 400% zoom: the removal confirm stacks its buttons and shows each one the focus reaches whole", async ({
+  browser,
+  baseURL,
+}) => {
+  const longName = "W".repeat(40);
+  const ownerContext = await browser.newContext({ baseURL, locale: "pt-BR" });
+  opened.push(ownerContext);
+  const admin = await ownerContext.newPage();
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Salas|First room)$/ })).toBeVisible();
+  const rooms = Array.from({ length: 12 }, (_, i) => ({ address: `late-${i + 1}`, name: `${i + 1}: The late-night watch and raid room` }));
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const member = {
+      id: "many-rooms",
+      name: longName,
+      owner: false,
+      rooms: rooms.map((room) => room.address),
+      present: [],
+      sharing: [],
+      devices: [],
+      lastVisit: null,
+      letBackIn: null,
+    };
+    await route.fulfill({ response, json: { ...answer, rooms: [...answer.rooms, ...rooms], people: [...answer.people, member] } });
+  });
+  for (const viewport of [{ width: 320, height: 180 }, { width: 342, height: 192 }]) {
+    const at = `${viewport.width}x${viewport.height}`;
+    await admin.setViewportSize(viewport);
+    await admin.goto("/owner/people");
+    await admin.getByRole("region", { name: "Membros" }).getByRole("button", { name: new RegExp(`^${longName}`) }).click();
+    await admin.getByRole("button", { name: "Remover do graeae" }).focus();
+    await admin.keyboard.press("Enter");
+    const dialog = admin.getByRole("alertdialog", { name: `Remover ${longName} do graeae?` });
+    await expect(dialog, at).toBeVisible();
+    const cancel = dialog.getByRole("button", { name: "Cancelar" });
+    const action = dialog.getByRole("button", { name: `Remover ${longName}`, exact: true });
+    // One above the other, each the row's whole width.
+    const [one, two] = [(await cancel.boundingBox())!, (await action.boundingBox())!];
+    expect(two.y, at).toBeGreaterThanOrEqual(one.y + one.height);
+    expect(Math.abs(one.width - two.width), at).toBeLessThan(1);
+    for (const [button, key] of [
+      [cancel, null],
+      [action, "Tab"],
+      [cancel, "Shift+Tab"],
+    ] as const) {
+      if (key) await admin.keyboard.press(key);
+      await expect(button, at).toBeFocused();
+      const seen = await focusShows(dialog);
+      expect(seen.shows, `${at} ${key}: ${JSON.stringify(seen)}`).toBe(true);
+    }
+    await admin.keyboard.press("Escape");
+    await expect(dialog, at).toHaveCount(0);
   }
 });
 
