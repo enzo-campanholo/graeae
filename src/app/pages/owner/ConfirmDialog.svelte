@@ -46,12 +46,14 @@
   // short for the whole panel (400% zoom), the panel scrolls, and opens scrolled just far
   // enough to show Cancel whole, its ring clear of the panel's fade.
   function arrive(event: Event) {
+    // Found in the panel rather than through `scroller`, so this never waits on the binding.
     const cancel = content?.querySelector<HTMLElement>("[data-cancel]");
+    const scrolls = content?.querySelector<HTMLElement>("[data-confirm-scroll]");
     byKey = false;
-    if (!cancel || !scroller) return;
+    if (!cancel || !scrolls) return;
     event.preventDefault();
     cancel.focus({ preventScroll: true });
-    reveal(scroller, cancel);
+    reveal(scrolls, cancel);
     byKey = cancel.matches(":focus-visible");
   }
 
