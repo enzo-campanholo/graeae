@@ -120,3 +120,26 @@ Gate:
   - 51 differ from `p10-variants-r3`. The rail ones (`room--rail`, `room--sample-rail`, `room--sample-crowd-rail` and `-end`) show the new ring.
   - The rest differ only in run-to-run data: dates, ports and room addresses in the owner pages, and video frames. They differ the same way between phase 10's own sets.
   - Nothing looks worse in either theme or size.
+
+### Worker: round 2 handoff
+
+`612ae2af` covers all ten items in `.impeccable/review/p11-final/r1-findings.md`. `.impeccable/review/p11-final/r2/notes.md` gives each item's change, test and shot. The forced-colours and stress shots are in `r2/shots/`.
+
+- **twMerge, fixed at the root.**
+  - `src/app/lib/merge.ts` extends tailwind-merge with every `@theme` token, and `test/merge.test.ts` fails when `app.css` gains a token the list lacks.
+  - The audit of every ui base against every class added to it found two things that change:
+    - the intended `h-auto` overrides now win;
+    - Kbd's key hint is muted, as DESIGN.md says. The old config read `text-key` as a colour.
+  - No local `!` fallback was needed.
+- **The ring** is a 1.5px spread on an empty pseudo-element. A 1.5px border floors to 1px on a 1x screen, and the captures caught it. Under forced colours it is a border, with the eye over it on a Canvas halo.
+- **Also found and fixed:** Svelte had always trimmed the space before the rail tooltip's " · " tags.
+- **Invite.** It uses its own `ask()` in `api.ts`, where only a 404 counts as refused. Other `postJson` callers are untouched.
+- **Gate:**
+  - `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 597 in 42 files and Playwright 120.
+  - `pnpm perf` passes 20 of 20 with no flash.
+  - `GRAEAE_CAPTURE=p11-final-r2 GRAEAE_CAPTURE_AGAINST=p11-final pnpm capture` takes 272 shots, and 62 differ:
+    - the muted key hint (4);
+    - sub-pixel text on the invite (8);
+    - 12 rail shots, within a pixel of round 1;
+    - the rest is dates (the day rolled over), ports, codes and video frames.
+- **The loopback's 05 flake came back once.** In one gate run, the "steered smoothly" after-picture offset was 10.39ms against 10. Its runs before and after passed. Nothing was changed. If it recurs, the next step is still the one under round 1's carried items.
