@@ -1,7 +1,7 @@
 # Watch toggles without the ring
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Spec: ../spec.md
 
@@ -113,3 +113,14 @@ The research behind this ticket: `.impeccable/review/watch-toggles/report.md`, w
   - a colour-vision simulation of the new ink;
   - the favicon on a real browser tab.
 - **Direction change:** D1 is amended in `spec.md` (the ring only under more contrast, eye-ink, hover keeps faint).
+
+### Closed (orchestrator)
+
+- **Code review:** approved. Its Should is applied in c0daeec9: under more contrast, light's `--eye-ink` keeps `#01353b` instead of following `--eye` (`#044c54`), which was lighter and contradicted the block's own rule. The gap there is 1.67, and the edge still comes back. Two nits are applied:
+  - the ink's comment says that a block setting `--eye` below the root must declare the ink again;
+  - `colours.test.ts` gives the reason for each edge separately.
+- **Sol's design review:** approved (`better` on every room surface and on the dark mark, `same` elsewhere). Its test nit is applied: the watched and lit gaps are checked separately, and light's ink under more contrast is pinned to the default. Its evidence Should is applied: the built-CSS readback and ratio table were redone on c0daeec9 (`contrast-more-final.txt`, `tables-final-c0daeec9.md`). The `shots/pairs/light-more-*` close-ups still show the superseded `#044c54` glyph. Light's watched glyph is otherwise unchanged.
+- **Gate on c0daeec9:**
+  - typecheck and lint are clean;
+  - `pnpm test` passed: Vitest 602, Playwright 125.
+- **Owner check:** the build was opened for the owner in the local preview (`/r/den?sample=sharing`) before merge.
