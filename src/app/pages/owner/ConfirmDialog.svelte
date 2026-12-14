@@ -6,6 +6,7 @@
   // with a ring (a key opened it), the panel is there at once and only the dim fades, so the
   // ring does not fade in with it.
   import type { Snippet } from "svelte";
+  import type { Attachment } from "svelte/attachments";
   import { AlertDialog } from "bits-ui";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
@@ -39,15 +40,46 @@
   // confirm; read in the same frame, so the panel comes at once with the ring already whole.
   let byKey = $state(false);
 
-  // Cancel takes the focus as the confirm opens, rather than the panel itself.
+  // Cancel takes the focus as the confirm opens, rather than the panel itself. On a window too
+  // short for the whole panel (400% zoom), the panel scrolls, and opens scrolled to its buttons,
+  // so the focus is in view.
   function arrive(event: Event) {
     const cancel = content?.querySelector<HTMLElement>("[data-cancel]");
     byKey = false;
-    if (!cancel) return;
+    if (!cancel || !content) return;
     event.preventDefault();
     cancel.focus({ preventScroll: true });
+    if (content.scrollHeight > content.clientHeight) content.scrollTop = content.scrollHeight;
     byKey = cancel.matches(":focus-visible");
   }
+
+  /** The lines of what the action means kept in view however short the window, or all of it if fewer. */
+  const LINES_KEPT = 4;
+
+  // What the action means, which scrolls between the title and the buttons when it is long:
+  // a stop in the tab order while it has more than shows (it holds nothing else the keyboard
+  // could reach, so the keyboard could not scroll it otherwise), and none once it all fits. It
+  // keeps `LINES_KEPT` lines however short the window, the panel scrolling past that.
+  const reach: Attachment<HTMLElement> = (element) => {
+    const check = () => {
+      const line = parseFloat(getComputedStyle(element).lineHeight) || 22;
+      // All of it when what is left past those lines is less than a line, rather than a scroll of a few pixels.
+      const kept = element.scrollHeight - LINES_KEPT * line < line ? element.scrollHeight : LINES_KEPT * line;
+      element.style.minHeight = `${kept}px`;
+      if (element.scrollHeight > element.clientHeight + 1) element.tabIndex = 0;
+      // Held while it has the focus, so the focus is not left on something Tab skips.
+      else if (element.ownerDocument.activeElement !== element) element.removeAttribute("tabindex");
+    };
+    const sizes = new ResizeObserver(check);
+    sizes.observe(element);
+    for (const child of element.children) sizes.observe(child);
+    element.addEventListener("blur", check);
+    check();
+    return () => {
+      sizes.disconnect();
+      element.removeEventListener("blur", check);
+    };
+  };
 </script>
 
 <AlertDialog.Root bind:open>
@@ -56,18 +88,22 @@
     <AlertDialog.Content
       bind:ref={content}
       onOpenAutoFocus={arrive}
-      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] -translate-x-1/2 -translate-y-1/2 rounded-xl py-5 shadow-lift outline-none forced-colors:border {byKey
+      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(auto,1fr)_auto] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl py-5 shadow-lift outline-none forced-colors:border {byKey
         ? ''
         : 'data-[state=open]:arrive-grow'}"
     >
       <!-- On a short window the panel stops 24px from its edges, as it does at the sides: the
-           title and both buttons stay, and what the action means scrolls between them. -->
+           title and both buttons stay, and what the action means scrolls between them. On one
+           too short to keep four lines of it as well, the whole panel scrolls. -->
       <AlertDialog.Title class="text-fg min-w-0 px-5 text-base font-medium text-balance wrap-break-word">
         {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
       </AlertDialog.Title>
+      <!-- Inset 12px with its text still 20px in, so the ring the keyboard draws around it (no
+           fade under it then, as a mask would cut the ring) stays inside the panel. -->
       <AlertDialog.Description
-        class="scroll-fade text-soft mt-2 grid min-h-0 min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain px-5 text-pretty wrap-break-word"
+        class="scroll-fade text-soft mx-3 mt-2 grid min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain rounded-md px-2 text-pretty wrap-break-word focus-visible:mask-none!"
         {@attach scrollEdges}
+        {@attach reach}
       >
         {@render children()}
       </AlertDialog.Description>

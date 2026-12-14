@@ -5,8 +5,9 @@ import { extendTailwindMerge } from "tailwind-merge";
  * given to a component replaces the component's own of the same kind: `h-auto` after the
  * Button's `h-control`, `text-sm` after `text-tag`. Without them it took `h-control` for an
  * unknown class and kept both, and took `text-tag` and `text-key` for colours, so they
- * removed a colour given before them. A token added to `@theme` is added here too
- * (`test/merge.test.ts` fails until it is).
+ * removed a colour given before them. A token added to `@theme`, in any namespace, is added
+ * here too unless tailwind-merge already takes its name (Tailwind's own, and any colour or font
+ * family): `test/merge.test.ts` fails until it is.
  */
 export const themeTokens = {
   spacing: [

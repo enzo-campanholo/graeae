@@ -56,6 +56,27 @@ export async function tooltipStillBeside(page: Page, opening: string, closing: s
   return () => page.evaluate<boolean>("window.__tooltipStillBeside");
 }
 
+/**
+ * Starts watching for the tooltip holding `text` to begin closing: on the first frame it is
+ * closed and still shows (fading out), the `pointer-events` of it and of the floating wrapper
+ * around it. Call the result once the tooltip has been left.
+ */
+export async function closingTooltipPointer(page: Page, text: string): Promise<() => Promise<string[] | null>> {
+  await page.evaluate(`window.__closingTooltipPointer = new Promise((resolve) => {
+    const gaveUp = performance.now() + 2000;
+    const look = () => {
+      const closing = [...document.querySelectorAll('[data-slot="tooltip-content"][data-state="closed"]')].find(
+        (one) => one.textContent.includes(${JSON.stringify(text)}) && one.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+      );
+      if (closing) return resolve([closing, closing.parentElement].map((one) => getComputedStyle(one).pointerEvents));
+      if (performance.now() > gaveUp) return resolve(null);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }); undefined`);
+  return () => page.evaluate<string[] | null>("window.__closingTooltipPointer");
+}
+
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 

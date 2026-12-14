@@ -664,8 +664,10 @@ body:has([data-slot="tooltip-content"]:is([data-state="delayed-open"], [data-sta
   visibility: hidden;
 }
 
-/* A closing tooltip, fading or not, takes no pointer: what is under it is pointed at already. */
+/* A closing tooltip, fading or not, takes no pointer: what is under it is pointed at already.
+   bits-ui sets `pointer-events: auto` inline on the content and its wrapper, which only an
+   author `!important` outranks. */
 [data-slot="tooltip-content"][data-state="closed"],
 [data-bits-floating-content-wrapper]:has(> [data-slot="tooltip-content"][data-state="closed"]) {
-  pointer-events: none;
+  pointer-events: none !important;
 }

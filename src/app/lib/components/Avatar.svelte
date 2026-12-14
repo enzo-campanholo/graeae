@@ -146,9 +146,11 @@
       inset: -4.5px;
       border: 1.5px solid CanvasText;
     }
+    /* Chromium's forced Highlight can be translucent, so the dot is laid on Canvas: the
+       circle's and the ring's lines under it never show through. */
     .eye {
       forced-color-adjust: none;
-      background: Highlight;
+      background: linear-gradient(Highlight, Highlight), Canvas;
       box-shadow: 0 0 0 2px Canvas;
     }
   }

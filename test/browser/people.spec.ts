@@ -298,6 +298,115 @@ test("on a short window, the removal confirm of a member with twelve rooms scrol
   }
 });
 
+test("every confirm is read and answered from the keyboard on a short window and at 400% zoom: what it means takes the focus while it scrolls, and the buttons come into view", async ({
+  browser,
+  baseURL,
+}) => {
+  const longName = "Alexandrina Vasconcelos Cavalcanti";
+  const ownerContext = await newBrowser(browser, baseURL);
+  const admin = await ownerContext.newPage();
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
+  const rooms = Array.from({ length: 12 }, (_, i) => ({ address: `late-${i + 1}`, name: `${i + 1}: The late-night watch and raid room` }));
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const member = {
+      id: "many-rooms",
+      name: longName,
+      owner: false,
+      rooms: rooms.map((room) => room.address),
+      present: [],
+      sharing: [],
+      devices: [],
+      lastVisit: null,
+      letBackIn: null,
+    };
+    await route.fulfill({ response, json: { ...answer, rooms: [...answer.rooms, ...rooms], people: [...answer.people, member] } });
+  });
+  const inspector = async () => {
+    await admin.goto("/owner/people");
+    await admin.getByRole("region", { name: "Members" }).getByRole("button", { name: new RegExp(`^${longName}`) }).click();
+    return admin.getByRole("complementary", { name: longName });
+  };
+  const confirms: Record<string, () => Promise<Locator>> = {
+    removal: async () => {
+      await (await inspector()).getByRole("button", { name: "Remove from graeae" }).click();
+      return admin.getByRole("alertdialog", { name: `Remove ${longName} from graeae?` });
+    },
+    untick: async () => {
+      await (await inspector()).getByRole("checkbox", { name: /^1: / }).click();
+      return admin.getByRole("alertdialog", { name: new RegExp(`^Remove ${longName} from 1: `) });
+    },
+    raise: async () => {
+      await admin.goto("/owner/usage");
+      const form = admin.getByRole("form", { name: "Usage budget" });
+      const field = form.getByRole("spinbutton", { name: "GB a month" });
+      await expect(field).not.toHaveValue("");
+      await field.fill(String(Number(await field.inputValue()) + 1000));
+      await form.getByRole("button", { name: "Save" }).click();
+      return admin.getByRole("alertdialog");
+    },
+  };
+  // What the action means, found as the dialog names it.
+  const means = (dialog: Locator) =>
+    dialog.evaluate((panel) => {
+      const box = panel.ownerDocument.getElementById(panel.getAttribute("aria-describedby")!)!;
+      const line = parseFloat(panel.ownerDocument.defaultView!.getComputedStyle(box).lineHeight);
+      return {
+        overflows: box.scrollHeight > box.clientHeight + 1,
+        focused: panel.ownerDocument.activeElement === box,
+        reachable: box.getAttribute("tabindex") === "0",
+        atEnd: box.scrollTop + box.clientHeight >= box.scrollHeight - 1,
+        keepsLines: box.clientHeight >= Math.min(box.scrollHeight, 4 * line) - 1,
+      };
+    });
+
+  for (const viewport of [{ width: 683, height: 384 }, { width: 342, height: 192 }]) {
+    await admin.setViewportSize(viewport);
+    for (const [kind, open] of Object.entries(confirms)) {
+      const at = `${kind} at ${viewport.width}x${viewport.height}`;
+      const dialog = await open();
+      await expect(dialog, at).toBeVisible();
+      await dialog.evaluate((panel) => Promise.all(panel.getAnimations().map((one: { finished: Promise<unknown> }) => one.finished)));
+      const box = (await dialog.boundingBox())!;
+      expect(box.y, at).toBeGreaterThanOrEqual(23.5);
+      expect(box.y + box.height, at).toBeLessThanOrEqual(viewport.height - 23.5);
+      const cancel = dialog.getByRole("button", { name: "Cancel" });
+      const action = dialog.getByRole("button").nth(1);
+      // A focused button is in view, inside the panel, even where the panel scrolls to show it.
+      const inView = async (button: Locator) => {
+        const one = (await button.boundingBox())!;
+        expect(one.y, at).toBeGreaterThanOrEqual(box.y - 0.5);
+        expect(one.y + one.height, at).toBeLessThanOrEqual(box.y + box.height + 0.5);
+      };
+      await expect(cancel, at).toBeFocused();
+      await inView(cancel);
+      const start = await means(dialog);
+      expect(start.keepsLines, at).toBe(true);
+      // While it has more than shows, what it means is one stop, before Cancel: reached, End
+      // scrolls it to its last line. Once it all fits, it is no stop at all.
+      expect(start.reachable, at).toBe(start.overflows);
+      if (start.overflows) {
+        await admin.keyboard.press("Shift+Tab");
+        expect((await means(dialog)).focused, at).toBe(true);
+        await admin.keyboard.press("End");
+        await expect.poll(async () => (await means(dialog)).atEnd, { message: at }).toBe(true);
+        await admin.keyboard.press("Tab");
+        await expect(cancel, at).toBeFocused();
+      }
+      await admin.keyboard.press("Tab");
+      await expect(action, at).toBeFocused();
+      await inView(action);
+      await admin.keyboard.press("Shift+Tab");
+      await expect(cancel, at).toBeFocused();
+      await inView(cancel);
+      await cancel.press("Enter");
+      await expect(dialog, at).toHaveCount(0);
+    }
+  }
+});
+
 test("the inspector's Let back in and Remove from graeae grow to hold a label that wraps", async ({ browser, baseURL }) => {
   const ownerContext = await browser.newContext({ baseURL, locale: "pt-BR" });
   opened.push(ownerContext);

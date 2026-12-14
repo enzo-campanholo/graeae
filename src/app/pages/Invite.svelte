@@ -103,7 +103,8 @@
                 if (!retrying) attempt++;
               }}>{t().invite.tryAgain}</Button
             >
-            <Problem live="alert" class="max-w-72 text-start" text={t().invite.unreached} />
+            <!-- Emptied while it tries again, so a second failure is said again as it comes back. -->
+            <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={!retrying && t().invite.unreached} />
           {:else}
             <!-- One block of words, the name in it isolated, wrapping inside the column (anywhere, for a name with no spaces). -->
             <Button size="lg" class="h-auto min-h-control-lg max-w-full min-w-48 py-2 whitespace-normal" bind:ref={joinButton} aria-disabled={joining ? "true" : undefined} onclick={join}>

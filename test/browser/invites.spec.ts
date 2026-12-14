@@ -77,9 +77,17 @@ test("an invite, from the owner page to the new member standing in the room", as
     await bia.goto(link);
     await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
     await expect(bia.getByRole("heading", { name: "Nothing here" })).toHaveCount(0);
-    // Tried again and still not reached, the page stays as it was.
+    // Tried again and still not reached, the page stays as it was, its alert emptied while it
+    // tries, so the second failure is said again.
     const again = bia.getByRole("button", { name: "Try again" });
+    await bia.evaluate(`window.__alertEmptied = new Promise((resolve) => {
+      const alert = document.querySelector('[role="alert"]');
+      const seen = new MutationObserver(() => alert.textContent === "" && (seen.disconnect(), resolve(true)));
+      seen.observe(alert, { childList: true, subtree: true, characterData: true });
+      setTimeout(() => resolve(false), 5000);
+    }); undefined`);
     await again.click();
+    expect(await bia.evaluate<boolean>("window.__alertEmptied"), String(fail)).toBe(true);
     await expect(again).not.toHaveAttribute("aria-disabled");
     await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
     await bia.unrouteAll();

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { leave, SETUP_SECRET, tooltipStillBeside } from "./app.ts";
+import { closingTooltipPointer, leave, SETUP_SECRET, tooltipStillBeside } from "./app.ts";
 
 // This journey gives the owner a second room, after which the root address shows the
 // owner the list instead of going straight in. It therefore runs after every other
@@ -86,7 +86,10 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await late.getByRole("button", { name: "Rename" }).hover();
   expect(await stillBeside()).toBe(false);
   await expect(tooltip).toHaveText("Rename");
+  // Fading out, it already takes no pointer, though bits-ui sets `pointer-events: auto` on it inline.
+  const pointer = await closingTooltipPointer(admin, "Rename");
   await admin.mouse.move(0, 0);
+  expect(await pointer()).toEqual(["none", "none"]);
   await expect(tooltip).toHaveCount(0);
 
   // Renaming it keeps its address.
