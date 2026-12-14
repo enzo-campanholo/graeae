@@ -71,3 +71,35 @@ The code review's two Shoulds and four nits.
   - The two notes take about 21px more than in round 1, and that tips the bar's unchanged measure. DESIGN.md already allows it ("unless their notes run long").
   - It is still a visible change at 1080p, and it is the owner's call whether to keep it or tighten the room.
 - **Notes and shots.** `.impeccable/review/p13-note-rules/r2/notes.md` and `r2/shots/`: full and stepped down; dark, light and forced; none, one, two, two in RTL, dismissed and gone; with `report.json`.
+
+### Round 3 handoff (worker), 30c1ccb9
+
+The 1080p step-down fixed.
+
+- **The threshold:** I worked it out from `fit` in `Bar.svelte`, with a probe that runs its sum in the `room--sharer-notes` state.
+  - At 1920x953 with five people, the shares may take 581px (room 841 − the people's 260).
+  - Slack on each committed build: p11-final-r5 21px, round 1 9px, round 2 −1px (stepped down), round 3 **9px**.
+  - Round 2 cost about 10px over round 1, not 21px (21 was its cost over p11).
+- **The room:**
+  - Each rule is 6.5px from the text on either side (14px text to text), head or thumbnail row included.
+  - Every note's box is its text, dismissible and quiet alike.
+  - The 28px close stands 4.5px out of its note above and below, which leaves it **2px** clear of each rule. Its focus ring sits on its edge, inside those 2px.
+  - The last text is 9px from the unit's edge in both layouts (10px under forced colours).
+- **For the coordinator:**
+  - **The close is 2px clear, not 4px.** A 4px-clear close needs 8.5px of text room on its side; with even room everywhere that is round 2's geometry, about 0px of slack.
+  - The options are:
+    - even 6.5px with the close 2px clear (this commit);
+    - uneven room (8.5px above a dismissible note's text);
+    - 8.5px everywhere, with the 1080p step-down accepted.
+- **Layout check (item 2):** against p11-final-r5, nothing steps down now that was full, and nothing the other way. Round 2's `room--sharer-notes` 1920x953 was the only regression and is full again. Where the people list scrolls (`sample-crowd-end`), it shows about one row fewer; the people keep their floor.
+- **Journey:**
+  - A new step: at 1920x945, five people, screen and webcam, both notes; the shares stay whole. As a canary, round 2's files fail it.
+  - The rules journey now expects 6.5px of text room, the close 2px from its rule, every close ≥ 2px from every rule, and the foot at 9px.
+- **Docs:** DESIGN.md (the notes paragraph) and design.json (the own-share card and its sample).
+- **Gate:**
+  - Typecheck and lint are clean.
+  - Vitest 598, Playwright 124.
+  - The first run's one failure was the loopback's audio steering (10.16ms against a 10ms bound), which this ticket doesn't touch. A full re-run passed.
+  - `pnpm perf` passed.
+  - Captures `p13-note-rules-r3` against `p11-final-r5`: 218 of 272 are identical. Of the other 54, 20 show the rules, 32 are run data and 2 are noise.
+- **Notes and shots:** `.impeccable/review/p13-note-rules/r3/notes.md`, `r3/shots/` (with a keyboard-focus state for the close's ring), `r3/probe.spec.ts`, `r3/capture-diff/`.
