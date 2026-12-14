@@ -143,3 +143,25 @@ Gate:
     - 12 rail shots, within a pixel of round 1;
     - the rest is dates (the day rolled over), ports, codes and video frames.
 - **The loopback's 05 flake came back once.** In one gate run, the "steered smoothly" after-picture offset was 10.39ms against 10. Its runs before and after passed. Nothing was changed. If it recurs, the next step is still the one under round 1's carried items.
+
+### Worker: round 3 handoff
+
+`6b762158` covers all five items in `.impeccable/review/p11-final/r2-findings.md`. `.impeccable/review/p11-final/r3/notes.md` gives each item's change, test and shot. The confirm shots (683x384 and 342x192; raise, untick and removal; dark, light and forced) and the forced ring-eye shots are in `r3/shots/`.
+
+- **The confirm, by keyboard.**
+  - The description gets `tabindex="0"` only while it overflows, through a ResizeObserver attachment, and keeps it while it has the focus.
+  - It is inset 12px so the focus ring draws inside the panel. While it is focused, its scroll fade is dropped, because the mask would clip the ring.
+  - It keeps a floor of four lines, or all of it when that is less than a line more.
+  - The panel scrolls when the title, those lines and the buttons don't fit, and it opens scrolled to its buttons with Cancel focused.
+  - A journey in `people.spec.ts` walks raise, untick and removal at 683x384 and 342x192. The raise description fits at both sizes, so it is not a stop.
+- **The tooltip.** A closing tooltip's `pointer-events: none` is now `!important`. `rooms.spec.ts` reads it mid-fade on the content and on its wrapper.
+- **The forced eye.** The forced-colours eye is Highlight laid over Canvas.
+- **The invite.** The load failure's alert empties while Try again asks, which `invites.spec.ts` asserts for an abort and a 503.
+- **The merge test.** `test/merge.test.ts` covers every `@theme` namespace through tailwind-merge's own default theme.
+- **Gate:**
+  - `pnpm typecheck && pnpm lint && pnpm test` passes: Vitest 598 in 42 files and Playwright 121.
+  - `pnpm perf` passes 20 of 20 with no flash.
+  - `GRAEAE_CAPTURE=p11-final-r3 GRAEAE_CAPTURE_AGAINST=p11-final-r2 pnpm capture` takes 272 shots, and 22 differ:
+    - the removal and untick confirms (8) differ only below the diff threshold;
+    - the invite link and room address (8) are run-to-run data;
+    - 6 room shots differ by antialiasing or sub-threshold noise (0–8 pixels).
