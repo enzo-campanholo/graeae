@@ -45,3 +45,29 @@ The owner's request (14 December 2026): in a share's unit at the bar's foot (`Ow
     - 6 are anti-aliasing noise.
   - `room--sharer` has no note, so it is unchanged.
 - **Notes and shots:** `.impeccable/review/p13-note-rules/notes.md` and `shots/`: full and stepped down; dark, light and forced; none, one, two, dismissed and gone; with `report.json`.
+
+### Round 2 handoff (worker), 1b4f57f2
+
+The code review's two Shoulds and four nits.
+
+- **Even room to the eye.**
+  - In a share, a quiet note gets the X's 4.5px centring padding, shared as one constant in `SharerNote.svelte`.
+  - The notes' top padding goes from 9px to 13.5px in both layouts. The 9px gap and the rule's position stay.
+  - Every rule is now 8.5px from the text on either side, the head (or the thumbnail's row) included. The X and every note's box stay 4px clear.
+  - The bottom padding goes from 4px to 0 at full width (2px stepped down, unchanged), so the last note's text is 10.5px from the unit's edge in both layouts.
+- **RTL.** The caption's padding is logical (`padding-block: 0 2px; padding-inline: 6px 2px`), so the rules meet both edges right to left.
+- **Journey.**
+  - It now measures text to rule (8.5px), box to rule (4px), and last text to edge (10.5px).
+  - The rule's colour is checked against the resolved `--raised-2`.
+  - An RTL step is added. Run against the old physical padding as a canary, it failed (`start: 4, end: -4`).
+  - `rules()` has a comment saying it assumes nothing clips the rule.
+- **Docs.** In design.json, the sample's room now matches the app (margin 7.5px, padding 4.5px 2px 6.5px 6px). DESIGN.md is updated to match.
+- **Gate.**
+  - Typecheck and lint are clean.
+  - Vitest 598 and Playwright 123.
+  - `pnpm perf` passed.
+  - Captures `p13-note-rules-r2` against `p11-final-r5`: 215 of 272 are identical. Of the other 57, 20 show the rules, 32 are run data and 5 are noise.
+- **For the coordinator.** At 1920x953, `room--sharer-notes` now steps down: two shares, the 48 fps note and the software note.
+  - The two notes take about 21px more than in round 1, and that tips the bar's unchanged measure. DESIGN.md already allows it ("unless their notes run long").
+  - It is still a visible change at 1080p, and it is the owner's call whether to keep it or tighten the room.
+- **Notes and shots.** `.impeccable/review/p13-note-rules/r2/notes.md` and `r2/shots/`: full and stepped down; dark, light and forced; none, one, two, two in RTL, dismissed and gone; with `report.json`.
