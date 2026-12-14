@@ -90,7 +90,14 @@ describe("the watch toggles' colours", () => {
   for (const theme of ["dark, more contrast", "light, more contrast"]) {
     const tokens = themes[theme]!;
     it(`give the pill an edge at 3:1 on it and on every row where the gap closes (${theme})`, () => {
-      expect(contrast("eye-ink", "faint", tokens), "the gap closes here, which is why the edge comes back").toBeLessThan(3);
+      // Why the edges exist, each on its own: if a later change opens the watched gap to 3:1,
+      // the `contrast-more:` edge in `PersonRow` may go, and its check with it; the same for the
+      // lit gap and the edge in `Shortcuts`.
+      expect(contrast("eye-ink", "faint", tokens), "the watched gap closes here, which is why PersonRow's edge comes back").toBeLessThan(3);
+      expect(contrast("fg", "faint", tokens), "the lit gap closes here, which is why Shortcuts' edge comes back").toBeLessThan(3);
+      // More contrast never lightens the light watched glyph: it keeps the default petrol,
+      // already darker than the eye there.
+      if (theme === "light, more contrast") expect(tokens["eye-ink"], "light's watched glyph under more contrast").toBe(themes.light!["eye-ink"]);
       for (const behind of ["raised-2", "raised-2-hover", "ground", "raised"])
         expect(contrast("edge", behind, tokens), `edge on ${behind}`).toBeGreaterThanOrEqual(3);
       for (const pill of ["raised-2", "raised-2-hover"]) {

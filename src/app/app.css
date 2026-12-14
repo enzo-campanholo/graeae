@@ -51,7 +51,8 @@
    * 3:1 or more in luminance from faint's (WCAG 1.4.1's lightness note), and the pill under
    * it only adds to that. On light that takes a deep petrol (3.13:1 from faint, 9.75:1 on the
    * pill); in dark it is the eye itself, bright enough for it (3.16:1). Both margins are thin,
-   * so a change to faint, the eye or this needs `test/colours.test.ts` to still pass.
+   * so a change to faint, the eye or this needs `test/colours.test.ts` to still pass. A block
+   * that sets --eye below the root (as dark does) declares --eye-ink again, or keeps this one.
    */
   --eye-ink: #01353b;
   --stop: #9b1f1d;
@@ -116,9 +117,10 @@
  * the track away from the surfaces (in dark only as far as its amber and red fills still gain
  * contrast against it);
  * the eye, warn and stop by as much as each still reads as its hue (0.06 to 0.15), so they
- * stay above the greys they sit among, and a watched glyph is the eye in both. Soft in dark
- * stops at 0.12, short of the foreground. Faint coming up to the words closes the lightness
- * gap that tells a watched share icon or a lit shortcut from the rest (1.93 and 1.21, 2.66
+ * stay above the greys they sit among; a watched glyph is the eye in dark and keeps its petrol
+ * in light, already darker than the eye there. Soft in dark stops at 0.12, short of the
+ * foreground. Faint coming up to the words closes the lightness
+ * gap that tells a watched share icon or a lit shortcut from the rest (1.93 and 1.67, 2.66
  * and 2.62), so here, and only here, each takes back a 1px edge round its pill
  * (`contrast-more:` in `PersonRow` and `Shortcuts`).
  * These blocks belong to graeae's two themes alone: a later theme, under its own selector
@@ -134,7 +136,6 @@
     --letterbox-icon: #9e9ea5;
     --track: #a6a6aa;
     --eye: #044c54;
-    --eye-ink: var(--eye);
     --warn: #713d01;
     --stop: #5d0004;
   }
