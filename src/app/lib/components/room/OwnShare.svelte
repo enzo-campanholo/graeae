@@ -7,7 +7,8 @@
   //
   // Beneath it too, inside the unit, the notes only you see, from the share's statistics:
   // capture stuck at 48 fps and an upload that cannot carry 1080p, each until you dismiss it
-  // or it no longer holds, and a quiet line while the share is encoded in software.
+  // or it no longer holds, and a quiet line while the share is encoded in software; a rule
+  // above each one, across the unit, sets them off from the head and from each other.
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { tick, type Snippet } from "svelte";
@@ -214,12 +215,29 @@
     display: grid;
     min-width: 0;
   }
+  /* The notes read as a list: a 1px raised-2 rule above each one, between the head and the
+     first and between one note and the next, with 4px of room on either side of it, so
+     nothing hangs above the head or under the last. It is the note's own, so it rises with
+     it (`arrive-up`) and goes when it is dismissed. It runs to the unit's edges, through
+     the unit's 4px and the 6px and 2px the words sit in from it (the caption's padding at
+     full width, the notes' own stepped down), and, a border, it stays under forced colours,
+     in CanvasText. */
   .notes {
     display: grid;
-    gap: 4px;
+    gap: 9px;
   }
   .notes:has(> :global(*)) {
-    padding-block: 2px 4px;
+    padding-block: 9px 4px;
+  }
+  .notes > :global(*) {
+    position: relative;
+  }
+  .notes > :global(*)::before {
+    content: "";
+    position: absolute;
+    inset-inline: -10px -6px;
+    top: -5px;
+    border-top: 1px solid var(--raised-2);
   }
   /* When your shares at full width would not fit the bar's foot (the bar sets
      `data-compact` on the foot from what it measures: two shares on a 1366x768 laptop, or
@@ -273,6 +291,6 @@
     padding-inline: 6px 2px;
   }
   :global([data-compact]) > .share .notes:has(> :global(*)) {
-    padding-block: 6px 2px;
+    padding-block: 9px 2px;
   }
 </style>

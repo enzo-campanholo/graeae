@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
@@ -8,7 +8,7 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 // weak upload. The media is fake: a journey feeds the page the browser's statistics of
 // its live share, through `window.graeaeFakeMedia.stats`, at times counted from the
 // share's start, and they go through the same rule as a real browser's. Journeys share
-// one instance; these name their members Quim and Rosa, whom no other journey uses.
+// one instance; these name their members Quim, Rosa and Tavi, whom no other journey uses.
 
 /** The page's global, as a journey reads it inside `page.evaluate`. */
 type Fake = { graeaeFakeMedia: FakeMediaControl };
@@ -187,4 +187,89 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
   await expect.poll(() => sending(rosa)).toEqual({ full: true, offers });
   await expect(rosa.getByText(UPLOAD)).toHaveCount(0);
   await expect(owner.getByRole("img", { name: "Rosa’s screen, with no picture" })).toBeVisible();
+});
+
+/**
+ * The rule above each of the notes on `own`, in px: whether it is drawn (a 1px solid line,
+ * not transparent), how far its ends fall short of the unit's outer edges (the unit's own
+ * edge alone, which forced colours draw), and the room between it and what is above it (the
+ * head, or the thumbnail's row stepped down, or the note before) and below it (its note).
+ */
+async function rules(own: Locator) {
+  return own.evaluate((figure) => {
+    const round = (px: number) => Math.round(px * 10) / 10;
+    const unit = figure.getBoundingClientRect();
+    const head = figure.querySelector(".head")!.getBoundingClientRect();
+    const preview = figure.querySelector(".preview")!.getBoundingClientRect();
+    const compact = figure.parentElement!.hasAttribute("data-compact");
+    let above = compact ? Math.max(head.bottom, preview.bottom) : head.bottom;
+    return [...figure.querySelector("[data-notes]")!.children].map((note) => {
+      const box = note.getBoundingClientRect();
+      const rule = figure.ownerDocument.defaultView!.getComputedStyle(note, "::before");
+      const top = box.top + parseFloat(rule.top);
+      const measured = {
+        drawn:
+          rule.content !== "none" &&
+          rule.borderTopStyle === "solid" &&
+          rule.borderTopWidth === "1px" &&
+          rule.borderTopColor !== "rgba(0, 0, 0, 0)",
+        start: round(box.left + parseFloat(rule.left) - unit.left),
+        end: round(unit.right - (box.right - parseFloat(rule.right))),
+        above: round(top - above),
+        below: round(box.top - (top + 1)),
+      };
+      above = box.bottom;
+      return measured;
+    });
+  });
+}
+
+test("a sharer's notes are ruled off from the head and from each other, across the whole unit, and no rule outstays its note", async ({
+  browser,
+  baseURL,
+}) => {
+  const { join } = await ownerInRoom(browser, baseURL);
+  const tavi = await join("Tavi");
+  const own = tavi.getByRole("figure").filter({ has: tavi.getByRole("button", { name: "Stop sharing your screen" }) });
+  const notes = own.locator("[data-notes]");
+  await shareScreen(tavi);
+  await expect(own).toBeVisible();
+  const ruled = (edge = 0) => ({ drawn: true, start: edge, end: edge, above: 4, below: 4 });
+
+  // One note: a rule between the head and it, from one edge of the unit to the other, with
+  // the same 4px of room above and below it.
+  await readings(tavi, 5, sent({ fps: 48 }), 0);
+  await expect(own.getByText(AT_48)).toBeVisible();
+  await expect.poll(() => rules(own)).toEqual([ruled()]);
+
+  // Two: another between the first and the quiet one under it, nothing under the last.
+  await readings(tavi, 1, sent({ fps: 48, software: true }), 10);
+  await expect(own.getByText(SOFTWARE)).toBeVisible();
+  await expect.poll(() => rules(own)).toEqual([ruled(), ruled()]);
+
+  // The first dismissed: its rule goes with it, and the one left is ruled off from the head.
+  await own.getByRole("button", { name: "Dismiss the note on 48 fps" }).click();
+  await expect(tavi.getByText(AT_48)).toHaveCount(0);
+  await expect.poll(() => rules(own)).toEqual([ruled()]);
+
+  // The last gone: no rule left under the head, and no room kept for one.
+  await readings(tavi, 5, sent({ fps: 60 }), 12);
+  await expect(tavi.getByText(SOFTWARE)).toHaveCount(0);
+  expect(await rules(own)).toEqual([]);
+  expect(await notes.evaluate((element) => element.getBoundingClientRect().height)).toBe(0);
+
+  // Stepped down, with the webcam live too: the rules run under the whole thumbnail's row,
+  // still edge to edge.
+  await inBar(tavi).getByRole("button", { name: "Share webcam" }).click();
+  await expect(inBar(tavi).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+  await expect(own.locator("xpath=..")).toHaveAttribute("data-compact", "");
+  await readings(tavi, 5, sent({ fps: 48, software: true }), 22);
+  await expect(own.getByText(AT_48)).toBeVisible();
+  await expect(own.getByText(SOFTWARE)).toBeVisible();
+  await expect.poll(() => rules(own)).toEqual([ruled(), ruled()]);
+
+  // Under forced colours, which drop the tone, the rules stay, meeting the unit's own edge.
+  await tavi.emulateMedia({ forcedColors: "active" });
+  await expect.poll(() => rules(own)).toEqual([ruled(1), ruled(1)]);
+  await tavi.emulateMedia({ forcedColors: null });
 });
