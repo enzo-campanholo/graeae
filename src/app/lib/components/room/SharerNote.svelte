@@ -28,10 +28,11 @@
   // takes the room above and below it (`centred`, 4.5px a side). In a share, every note's box
   // is its text alone, dismissible or quiet, so the rules between them sit the same distance
   // from every line (`OwnShare`): there the close button takes the room instead, standing
-  // out of the note by as much above and below (`overhang`), and its ring sits on its edge,
-  // so the ring stays inside the 2px it keeps from a rule.
+  // out of the note by as much above and below (`overhang`), and its 2px ring is drawn half
+  // inside its edge, so it keeps 1px of the 2px between the button and a rule (it would touch
+  // the rule drawn wholly outside, as under forced colours, where both are drawn).
   const centred = "py-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))]";
-  const overhang = "-my-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))] focus-visible:outline-offset-0";
+  const overhang = "-my-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))] focus-visible:-outline-offset-1";
 </script>
 
 {#if ondismiss}

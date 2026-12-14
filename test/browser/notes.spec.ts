@@ -197,10 +197,29 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
  * draw); the room between it and the text above it (the head's words, or the thumbnail's
  * row stepped down, or the note before) and the text below it (its note's); how far below it
  * its own note's close button starts (null for a quiet note); and whether every button in
- * the unit (the closes, Stop, the sound switch) keeps at least 2px clear of it, its ring on
- * its edge in that room. The ends are worked out from the rule's offsets, not from what is painted: they assume nothing between the note and the
- * unit clips it (no `overflow` on the notes or the caption).
+ * the unit (the closes, Stop, the sound switch) keeps at least 2px clear of it (a close's
+ * ring drawn half inside its edge, so 1px of that stays clear). The ends are worked out from the rule's offsets, not from what is
+ * painted: they assume nothing between the note and the unit clips it (no `overflow` on the
+ * notes or the caption).
  */
+/**
+ * What `rules` reads when the notes are ruled off as they should be: each rule edge to edge,
+ * 6.5px from the text on either side, a dismissible note's close starting 2px under it and
+ * every button at least 2px clear; the last note's text 9px above the unit's edge. `edge` is
+ * the unit's own edge, which forced colours draw. The notes are listed by kind, top to
+ * bottom: "x" dismissible, "-" quiet.
+ */
+const ruled = (kind: string, edge: number) => ({
+  drawn: true,
+  start: edge,
+  end: edge,
+  above: 6.5,
+  below: 6.5,
+  close: kind === "x" ? 2 : null,
+  clear: true,
+});
+const ruledOff = (kinds: string, edge = 0) => ({ rules: [...kinds].map((kind) => ruled(kind, edge)), under: 9 + edge });
+
 async function rules(own: Locator) {
   return own.evaluate((figure) => {
     const view = figure.ownerDocument.defaultView!;
@@ -259,20 +278,6 @@ test("a sharer's notes are ruled off from the head and from each other, across t
   const notes = own.locator("[data-notes]");
   await shareScreen(tavi);
   await expect(own).toBeVisible();
-  // Each rule edge to edge, 6.5px from the text on either side, a dismissible note's close
-  // starting 2px under it and every button at least 2px clear; the last note's text 9px
-  // above the unit's edge. `edge` is the unit's own edge, which forced colours draw. The
-  // notes are listed by kind, top to bottom: "x" dismissible, "-" quiet.
-  const ruled = (kind: string, edge: number) => ({
-    drawn: true,
-    start: edge,
-    end: edge,
-    above: 6.5,
-    below: 6.5,
-    close: kind === "x" ? 2 : null,
-    clear: true,
-  });
-  const ruledOff = (kinds: string, edge = 0) => ({ rules: [...kinds].map((kind) => ruled(kind, edge)), under: 9 + edge });
 
   // One note: a rule between the head and it, from one edge of the unit to the other, with
   // the same room above and below it.
@@ -323,7 +328,7 @@ test("at 1080p, two notes on a sharer's screen leave both their shares whole, wi
   // Five here, as in the capture of a sharer's notes: the bar keeps the people five rows
   // before the shares step down, whoever else has come and gone.
   for (const name of ["Val", "Wim", "Yara"]) await join(name);
-  await expect(inBar(una).getByRole("region", { name: "Here" }).getByText("Yara")).toBeVisible();
+  await expect(inBar(una).getByRole("region", { name: "Here" }).getByRole("button", { name: "Yara" })).toBeVisible();
   const own = una.getByRole("figure").filter({ has: una.getByRole("button", { name: "Stop sharing your screen" }) });
   // 8px shorter than 1920x953 (the browser's height at 1080p), so a share whose notes took
   // the last 8px of the bar's room would step down here.
@@ -334,6 +339,10 @@ test("at 1080p, two notes on a sharer's screen leave both their shares whole, wi
   await readings(una, 5, sent({ fps: 48, software: true }), 0);
   await expect(own.getByText(AT_48)).toBeVisible();
   await expect(own.getByText(SOFTWARE)).toBeVisible();
-  await expect.poll(async () => (await rules(own)).rules.length).toBe(2);
-  await expect(own.locator("xpath=..")).not.toHaveAttribute("data-compact");
+  // The whole ruling, which holds only once both notes have arrived and settled; then two
+  // frames, the bar measuring a frame after the notes change and stepping the shares down in
+  // the next, so the check below cannot pass before the bar has decided.
+  await expect.poll(() => rules(own), "the notes ruled off at 1080p").toEqual(ruledOff("x-"));
+  await una.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await expect(own.locator("xpath=.."), "both shares whole, the notes within the bar's 8px to spare").not.toHaveAttribute("data-compact");
 });
