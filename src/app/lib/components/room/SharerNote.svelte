@@ -24,20 +24,24 @@
     children: Snippet;
   } = $props();
 
-  // The room that centres a line of label text on the 28px close button. In a share, a quiet
-  // note keeps the same above and below, so every note's text sits the same distance from
-  // the rules between them (`OwnShare`).
+  // A line of label text is centred on the 28px close button. On its own panel the text
+  // takes the room above and below it (`centred`, 4.5px a side). In a share, every note's box
+  // is its text alone, dismissible or quiet, so the rules between them sit the same distance
+  // from every line (`OwnShare`): there the close button takes the room instead, standing
+  // out of the note by as much above and below (`overhang`), and its ring sits on its edge,
+  // so the ring stays inside the 2px it keeps from a rule.
   const centred = "py-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))]";
+  const overhang = "-my-[max(0px,calc((var(--control-xs)-var(--label)*var(--label-lh))/2))] focus-visible:outline-offset-0";
 </script>
 
 {#if ondismiss}
   <!-- The close button hovers to raised-2, whether on the share's unit or the panel, both raised. -->
   <div class={["arrive-up flex items-start gap-1", !inShare && "bg-raised mb-2 rounded-lg py-1.5 ps-2.5 pe-1 forced-colors:border"]}>
-    <p class={["text-soft flex-1 text-xs text-pretty", centred]}>{@render children()}</p>
-    <IconButton label={label ?? t().common.dismiss} size="icon-xs" side="top" class="hover:bg-raised-2 shrink-0" onclick={ondismiss}>
+    <p class={["text-soft flex-1 text-xs text-pretty", !inShare && centred]}>{@render children()}</p>
+    <IconButton label={label ?? t().common.dismiss} size="icon-xs" side="top" class={["hover:bg-raised-2 shrink-0", inShare && overhang].filter(Boolean).join(" ")} onclick={ondismiss}>
       <X />
     </IconButton>
   </div>
 {:else}
-  <p class={["arrive-up text-muted-foreground text-xs text-pretty", inShare && centred]}>{@render children()}</p>
+  <p class="arrive-up text-muted-foreground text-xs text-pretty">{@render children()}</p>
 {/if}

@@ -218,12 +218,15 @@
   }
   /* The notes read as a list: a 1px raised-2 rule above each one, between the head and the
      first and between one note and the next, so nothing hangs above the head or under the
-     last. Every note's text sits 4.5px inside its box (centred on the 28px close button,
-     and a quiet note given the same: `SharerNote`), so with 4px between the rule and each
-     box (9px between notes, the rule 5px above its note) the text is 8.5px from the rule
-     on either side; above the first, the head's words are 13.5px from the note's box, the
-     same 8.5px from the rule, and under the last, the text is 10.5px from the unit's edge,
-     in both layouts. The close button stays 4px clear of the rule, its focus ring with it.
+     last. Every note's box is its text (a dismissible note's close button stands out of it
+     by 4.5px above and below: `SharerNote`), so each rule is 6.5px from the text on either
+     side: 14px between notes and above the first (the head's words above it, or stepped
+     down the thumbnail's row), the rule 7.5px above its note. The close button keeps 2px
+     clear of it, its ring on its edge. Under the last note its text is 9px from the unit's
+     edge in both layouts (3px here, the caption's 2px and the unit's 4px; 5px and 4px
+     stepped down). That keeps the room tight enough that a share's notes cost the
+     shares at full width no more than they must: at 1920x953 both shares, with two notes
+     on the screen, stay whole.
      The rule is the note's own, so it rises with it (`arrive-up`) and goes when it is
      dismissed. It runs to the unit's edges, through the unit's 4px and the 6px and 2px the
      words sit in from it (the caption's padding at full width, the notes' own stepped
@@ -231,10 +234,10 @@
      CanvasText. */
   .notes {
     display: grid;
-    gap: 9px;
+    gap: 14px;
   }
   .notes:has(> :global(*)) {
-    padding-block: 13.5px 0;
+    padding-block: 14px 3px;
   }
   .notes > :global(*) {
     position: relative;
@@ -243,7 +246,7 @@
     content: "";
     position: absolute;
     inset-inline: -10px -6px;
-    top: -5px;
+    top: -7.5px;
     border-top: 1px solid var(--raised-2);
   }
   /* When your shares at full width would not fit the bar's foot (the bar sets
@@ -298,6 +301,6 @@
     padding-inline: 6px 2px;
   }
   :global([data-compact]) > .share .notes:has(> :global(*)) {
-    padding-block: 13.5px 2px;
+    padding-block: 14px 5px;
   }
 </style>
