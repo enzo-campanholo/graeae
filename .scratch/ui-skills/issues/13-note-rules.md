@@ -24,3 +24,24 @@ The owner's request (14 December 2026): in a share's unit at the bar's foot (`Ow
 - The gate: `pnpm typecheck && pnpm lint && pnpm test`, `pnpm perf`, `GRAEAE_CAPTURE=p13-note-rules GRAEAE_CAPTURE_AGAINST=p11-final-r5 pnpm capture`.
 
 ## Comments
+
+### Handoff (worker), 5e83b531
+
+- **`OwnShare.svelte`:** each note in the unit (`[data-notes] > *`, dismissible or quiet) has a `::before` rule.
+  - The rule is `border-top: 1px solid var(--raised-2)`, 5px above the note, at `inset-inline: -10px -6px`.
+  - That reaches the unit's edges in both layouts, because the words sit 10px in from the start and 6px in from the end in both. Stepped down, it runs under the whole thumbnail row.
+  - Because it is a border, under forced colours it is CanvasText and meets the unit's own edge.
+  - The rule belongs to its note, so it rises with the note's `arrive-up` and goes when the note is dismissed. Nothing sits above the head or under the last note.
+  - **Room:** 4px above and below each rule, box to box. The notes' gap went from 4px to 9px. Their top padding went from 2px to 9px at full width and from 6px to 9px stepped down. The text alignment and the X are unchanged.
+- **DESIGN.md:** Tone Not Lines' list now includes the notes, and the own share's notes paragraph describes the rules. In `.impeccable/design.json`, the rule text, the own-share card and its sample (now with a ruled quiet note) are updated.
+- **Journey:** `notes.spec.ts`, "a sharer's notes are ruled off from the head and from each other, across the whole unit, and no rule outstays its note" (Tavi). It measures each rule with one note, with two, after dismissing the first, with none left (no rules and no height), stepped down, and stepped down under forced colours.
+- **Gate:**
+  - typecheck and lint are clean;
+  - Vitest 598, Playwright 123;
+  - `pnpm perf` passed;
+  - captures `p13-note-rules` against `p11-final-r5`: 214 of 272 are identical. Of the other 58:
+    - 20 show the rules (`room--sharer-notes`, `room--sample-sharing` and its pt-BR version, `room--sample-crowd`, `room--sample-crowd-end`; the unit is 7px taller for one note and 5px more for each after it);
+    - 32 are run data (ports, codes, the usage "now" tick and figures);
+    - 6 are anti-aliasing noise.
+  - `room--sharer` has no note, so it is unchanged.
+- **Notes and shots:** `.impeccable/review/p13-note-rules/notes.md` and `shots/`: full and stepped down; dark, light and forced; none, one, two, dismissed and gone; with `report.json`.
