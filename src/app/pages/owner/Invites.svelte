@@ -163,7 +163,7 @@
         type="button"
         class={[
           "-mx-3 flex h-row items-center gap-2.5 rounded-md px-3 text-start font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-2",
-          chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg",
+          chosen ? "text-muted-foreground hover:bg-raised hover:text-fg" : "bg-raised text-fg chosen-edge",
         ]}
         aria-current={chosen ? undefined : "true"}
         onclick={() => (picked = "new")}
@@ -185,7 +185,7 @@
                     type="button"
                     class={[
                       "flex h-row w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-150 focus-visible:outline-offset-0",
-                      on ? "bg-raised" : "hover:bg-raised",
+                      on ? "bg-raised chosen-edge" : "hover:bg-raised",
                     ]}
                     aria-current={on ? "true" : undefined}
                     onclick={() => (picked = invite.code)}

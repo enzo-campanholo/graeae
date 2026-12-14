@@ -70,4 +70,14 @@
       animation: none;
     }
   }
+  /* Forced colours would drop the dots' fills and leave nothing: they keep their shape in the
+     system's colours, the grey ones in its text colour and the lit one in its highlight, as
+     the avatar's eye is there. */
+  @media (forced-colors: active) {
+    .mark {
+      forced-color-adjust: none;
+      --mark-dot: CanvasText;
+      --eye: Highlight;
+    }
+  }
 </style>

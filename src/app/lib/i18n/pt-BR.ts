@@ -89,6 +89,7 @@ export const ptBR: Messages = {
     joinAs: (name) => fill("Entrar como {name}", { name }),
     remember: "O graeae vai reconhecer você neste navegador.",
     unreached: "Não foi possível falar com o graeae. Confira sua conexão e tente de novo.",
+    tryAgain: "Tentar de novo",
   },
   setup: {
     missingTitle: "Segredos faltando",

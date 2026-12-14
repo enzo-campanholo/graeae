@@ -78,6 +78,7 @@ export const en: Messages = {
     joinAs: (name) => fill("Join as {name}", { name }),
     remember: "graeae will remember this browser as yours.",
     unreached: "Couldn’t reach graeae. Check your connection and try again.",
+    tryAgain: "Try again",
   },
   setup: {
     missingTitle: "Missing secrets",

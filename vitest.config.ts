@@ -11,5 +11,6 @@ export default defineConfig({
   // Three at a time: about 950 MB with workerd, against 830 MB for two and no faster at
   // four (docs/research/faster-checks.md), well under what the browser journeys take next.
   // Seam 2 (test/browser) runs under Playwright instead.
-  test: { include: ["test/**/*.test.ts"], maxWorkers: 3 },
+  // `test/merge.test.ts` reads the theme in `app.css` as text, which Vitest would otherwise empty.
+  test: { include: ["test/**/*.test.ts"], maxWorkers: 3, css: { include: [/app\.css/] } },
 });

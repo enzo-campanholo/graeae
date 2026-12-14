@@ -37,6 +37,25 @@ export async function tooltipBesideDialog(page: Page, text: string, tip: string)
   return () => page.evaluate<boolean>("window.__tooltipBesideDialog");
 }
 
+/**
+ * Watches, frame by frame, for the tooltip holding `opening` to show, and resolves with
+ * whether a tooltip holding `closing` was still visible on that frame: false is one tooltip
+ * at a time, the one shut by the other gone at once rather than fading under it. Await it
+ * before what moves the pointer or the focus on, then await what it returns.
+ */
+export async function tooltipStillBeside(page: Page, opening: string, closing: string): Promise<() => Promise<boolean>> {
+  await page.evaluate(`window.__tooltipStillBeside = new Promise((resolve) => {
+    const tips = () => [...document.querySelectorAll('[data-slot="tooltip-content"]')];
+    const look = () => {
+      const open = tips().find((one) => one.textContent.includes(${JSON.stringify(opening)}) && one.dataset.state !== "closed" && one.checkVisibility({ visibilityProperty: true }));
+      if (!open) return requestAnimationFrame(look);
+      resolve(tips().some((one) => one.textContent.includes(${JSON.stringify(closing)}) && one.checkVisibility({ visibilityProperty: true })));
+    };
+    requestAnimationFrame(look);
+  }); undefined`);
+  return () => page.evaluate<boolean>("window.__tooltipStillBeside");
+}
+
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 

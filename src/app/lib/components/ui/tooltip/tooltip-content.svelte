@@ -25,7 +25,7 @@
 		{sideOffset}
 		{side}
 		class={cn(
-			"data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 bg-popover text-popover-foreground z-50 inline-flex w-fit max-w-xs origin-(--bits-tooltip-content-transform-origin) items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-lift duration-100 forced-colors:border",
+			"data-[state=instant-open]:animate-in data-[state=instant-open]:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 bg-popover text-popover-foreground z-50 inline-flex w-fit max-w-[min(var(--container-xs),calc(var(--bits-tooltip-content-available-width)-8px))] wrap-anywhere origin-(--bits-tooltip-content-transform-origin) items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium shadow-lift duration-100 forced-colors:border",
 			className
 		)}
 		{...restProps}

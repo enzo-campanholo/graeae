@@ -50,5 +50,5 @@
       {@render trigger({ ...props, "aria-describedby": undefined, type: undefined }, measure)}
     {/snippet}
   </Tooltip.Trigger>
-  <Tooltip.Content {side} customAnchor={anchor} class="wrap-break-word">{@render content()}</Tooltip.Content>
+  <Tooltip.Content {side} customAnchor={anchor}>{@render content()}</Tooltip.Content>
 </Tooltip.Root>

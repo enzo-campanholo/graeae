@@ -73,7 +73,8 @@
             {/snippet}
           </Tooltip.Trigger>
           <Tooltip.Content side="right">
-            <bdi>{person.name}</bdi>{#if person.sharing}<span class="text-muted-foreground"> · {t().room.bar.sharingTag}</span>{/if}{#if person.reconnecting}<span class="text-muted-foreground"> · {t().room.bar.reconnectingTag}</span>{/if}
+            <!-- One block of words, so a long name and its tags wrap together in the tooltip. The spaces sit between the nodes, since Svelte trims one at the start of an element or block. -->
+            <span class="min-w-0"><bdi>{person.name}</bdi> {#if person.sharing}<span class="text-muted-foreground">· {t().room.bar.sharingTag}</span>{/if} {#if person.reconnecting}<span class="text-muted-foreground">· {t().room.bar.reconnectingTag}</span>{/if}</span>
           </Tooltip.Content>
         </Tooltip.Root>
       </li>

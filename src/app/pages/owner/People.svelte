@@ -324,7 +324,7 @@
                   type="button"
                   class={[
                     "flex h-row w-full items-center gap-2.5 rounded-md px-3 text-start transition-colors duration-150 focus-visible:outline-offset-0",
-                    chosen ? "bg-raised" : "hover:bg-raised",
+                    chosen ? "bg-raised chosen-edge" : "hover:bg-raised",
                   ]}
                   aria-current={chosen ? "true" : undefined}
                   onclick={() => pick(entry)}
@@ -438,7 +438,7 @@
                       variant="destructive"
                       size="sm"
                       data-forget
-                      class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
+                      class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6 forced-colors:border"
                       aria-disabled={forgetting === device.id ? "true" : undefined}
                       aria-label={device.current ? t().you.devices.forgetThis : t().you.devices.forgetLabel(label)}
                       aria-describedby="member-device-{device.id}-when member-device-{device.id}-asks member-device-{device.id}-failed"

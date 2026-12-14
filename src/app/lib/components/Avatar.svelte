@@ -62,13 +62,21 @@
     height: var(--avatar-lg);
     font-size: var(--avatar-lg-text);
   }
-  /* A live share: a 1.5px ring in foreground, held 2px off the circle by what is behind the
-     avatar, as the eye is cut out of it. The initial brightens with it. */
+  /* A live share: a 1.5px ring in foreground, 2px off the circle with nothing drawn in the gap,
+     so whatever is behind the avatar (a row's fill, its hover) shows through. The ring comes
+     before the eye, which sits over it with its cut-out. The initial brightens with it. The ring
+     is a spread around an empty circle, not a border: Chromium floors a 1.5px border to 1px on
+     a 1x screen, and a spread keeps its width. */
   .sharing {
     color: var(--fg);
-    box-shadow:
-      0 0 0 2px var(--cutout),
-      0 0 0 3.5px var(--fg);
+  }
+  .sharing::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--fg);
+    pointer-events: none;
   }
   .away {
     background: transparent;
@@ -122,20 +130,21 @@
     }
   }
   /* Forced colours drop the fill and the shadows: the circle is drawn as a line (grey for
-     someone not here), a live share as a second line outside it, and the eye keeps its fill
-     in the system's highlight, cut out of the canvas. */
+     someone not here), a live share's ring keeps its line in the system's text colour, and the
+     eye keeps its fill in the system's highlight, cut out of the canvas, over both. */
   @media (forced-colors: active) {
+    /* A border, not an outline, which would be drawn over the eye. */
     .avatar {
-      outline: 1px solid CanvasText;
-      outline-offset: -1px;
+      border: 1px solid CanvasText;
     }
     .away {
-      outline-color: GrayText;
+      border-color: GrayText;
     }
-    .sharing {
-      outline: 1.5px solid CanvasText;
-      outline-offset: 2px;
-      border: 1px solid CanvasText;
+    /* Forced colours drop the spread, so the ring is a border here, placed from inside the
+       circle's border: 1px further out, to keep its 2px gap. */
+    .sharing::before {
+      inset: -4.5px;
+      border: 1.5px solid CanvasText;
     }
     .eye {
       forced-color-adjust: none;

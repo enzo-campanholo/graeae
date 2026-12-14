@@ -150,7 +150,7 @@
             track. The stretch moves with the fill, so the gap holds while the figures change.
           -->
           <div
-            class="bg-track relative h-1 overflow-hidden rounded-full"
+            class="bg-track meter-track relative h-1 overflow-hidden rounded-full"
             role="meter"
             aria-label={t().owner.meter.ariaLabel}
             aria-valuemin={0}
@@ -167,7 +167,7 @@
           </div>
           <!-- Today, as far along the track as the month is gone: a fill short of it is a budget that lasts. -->
           <span
-            class="bg-fg absolute -top-1.5 h-4 w-0.5 rounded-full"
+            class="today bg-fg absolute -top-1.5 h-4 w-0.5 rounded-full"
             style:inset-inline-start="calc({month.gone * 100}% - 1px)"
             aria-hidden="true"
           ></span>
@@ -316,6 +316,18 @@
   @media (prefers-reduced-motion: reduce) {
     .projected {
       transition: none;
+    }
+  }
+  /* Under forced colours (see `meter-track`) the dashes are in the text colour, and today's
+     tick keeps its fill, cut out of the canvas where it crosses the fill. */
+  @media (forced-colors: active) {
+    .projected {
+      color: CanvasText;
+    }
+    .today {
+      forced-color-adjust: none;
+      background: CanvasText;
+      box-shadow: 0 0 0 1px Canvas;
     }
   }
 </style>

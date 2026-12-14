@@ -458,6 +458,24 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+  @media (forced-colors: active) {
+    background: CanvasText !important;
+  }
+}
+
+/*
+ * A meter's track. Forced colours would drop its fills and leave nothing, so there it keeps
+ * them in the system's colours (with `forced-color-adjust: none`, which what is inside takes
+ * too): the track a 1px line around the canvas, the fill (`meter-fill`) and what is drawn on
+ * it in the text colour. Amber and red are gone there; the figures beside it say the same.
+ */
+@utility meter-track {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Canvas !important;
+    color: CanvasText;
+    outline: 1px solid CanvasText;
+  }
 }
 
 /*
@@ -644,4 +662,10 @@ body:has([data-slot="tooltip-content"]:is([data-state="delayed-open"], [data-sta
   /* Its 100ms duration would also hold visibility, which changes at a transition's end. */
   transition: none;
   visibility: hidden;
+}
+
+/* A closing tooltip, fading or not, takes no pointer: what is under it is pointed at already. */
+[data-slot="tooltip-content"][data-state="closed"],
+[data-bits-floating-content-wrapper]:has(> [data-slot="tooltip-content"][data-state="closed"]) {
+  pointer-events: none;
 }

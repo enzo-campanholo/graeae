@@ -45,6 +45,43 @@ async function answer<T>(path: string, response: Response): Promise<T | null> {
   return (await response.json()) as T;
 }
 
+/**
+ * What a request came to, told apart where a page must not mistake one for the other (the
+ * invite page): the instance's answer, its refusal (its one "nothing here", a 404), or no
+ * answer from it at all (no connection, or any other status, as a 502 from on the way).
+ */
+export type Reply<T> = { state: "answered"; data: T } | { state: "refused" } | { state: "unreached" };
+
+/** `GET`s `path`, or `POST`s `body` to it, telling a refusal from no answer at all. */
+export async function ask<T>(path: string, body?: unknown): Promise<Reply<T>> {
+  let response: Response;
+  try {
+    response = await logged(
+      path,
+      body === undefined ? "GET" : "POST",
+      fetch(
+        path,
+        body === undefined
+          ? { headers: { Accept: "application/json" } }
+          : { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) },
+      ),
+    );
+  } catch {
+    return { state: "unreached" };
+  }
+  if (response.status === 404) {
+    await answer<T>(path, response);
+    return { state: "refused" };
+  }
+  try {
+    const data = await answer<T>(path, response);
+    return data === null ? { state: "unreached" } : { state: "answered", data };
+  } catch {
+    // A body that is not the instance's JSON came from something on the way.
+    return { state: "unreached" };
+  }
+}
+
 /** What a page that loads its data from the instance is showing. */
 export type Load<T> = { state: "loading" } | { state: "refused" } | { state: "loaded"; data: T };
 

@@ -8,9 +8,10 @@
   import PageTitle from "$lib/components/PageTitle.svelte";
   import Problem from "$lib/components/Problem.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
-  import { load, postJson, type Load } from "$lib/api.js";
+  import { ask } from "$lib/api.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import { holdUntil } from "$lib/swap.svelte.js";
+  import { tick } from "svelte";
   import type { InviteAnswer, JoinAnswer } from "../../shared/api.ts";
   import { navigate, type Params } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
@@ -19,17 +20,42 @@
 
   const path = $derived(`/api/invites/${encodeURIComponent(params.invite ?? "")}`);
 
-  let known = $state<Load<InviteAnswer>>(sample ? { state: "loaded", data: sample.invite } : { state: "loading" });
+  // Only the instance's refusal ("nothing here") turns the page to "Nothing here". No answer at
+  // all, or an error on the way (a 502), may leave the invite good: the page says it could not
+  // reach graeae and offers the press again.
+  type Known =
+    | { state: "loading" }
+    | { state: "refused" }
+    | { state: "unreached" }
+    | { state: "loaded"; data: InviteAnswer };
+
+  let known = $state<Known>(sample ? { state: "loaded", data: sample.invite } : { state: "loading" });
+  // Bumped by "Try again" on a page whose invite never loaded, which loads it again.
+  let attempt = $state(0);
+  // "Try again" pressed and not yet answered: the page stays as it is, the button off.
+  let retrying = $state(false);
   let joining = $state(false);
-  // The press got no answer at all, not even a refusal: the invite may still be good.
+  // The press got no answer, not even a refusal: the invite may still be good.
   let unreached = $state(false);
+  let joinButton = $state<HTMLElement | null>(null);
   holdUntil(() => known.state !== "loading");
 
   $effect(() => {
     if (sample) return;
+    const again = attempt > 0;
     let current = true;
-    load<InviteAnswer>(path, (value) => {
-      if (current) known = value;
+    if (again) retrying = true;
+    else known = { state: "loading" };
+    ask<InviteAnswer>(path).then(async (reply) => {
+      if (!current) return;
+      // "Try again" hands the focus it holds to Join, which takes its place.
+      const handOver = again && document.activeElement?.hasAttribute("data-try-again");
+      retrying = false;
+      known = reply.state === "answered" ? { state: "loaded", data: reply.data } : reply;
+      if (handOver && known.state === "loaded") {
+        await tick();
+        joinButton?.focus();
+      }
     });
     return () => {
       current = false;
@@ -40,19 +66,15 @@
     if (sample || joining) return;
     joining = true;
     unreached = false;
-    let answer: JoinAnswer | null;
-    try {
-      answer = await postJson<JoinAnswer>(path, {});
-    } catch {
-      // No answer at all (offline, or the connection dropped): nothing was used up, so
-      // Join stays, with a line saying why the press did nothing.
+    const reply = await ask<JoinAnswer>(path, {});
+    // Refused at the press: used, cancelled or expired since the page was opened.
+    if (reply.state === "refused") known = { state: "refused" };
+    else if (reply.state === "answered") navigate(reply.data.to, { replace: true });
+    else {
+      // Nothing was used up, so Join stays, with a line saying why the press did nothing.
       joining = false;
       unreached = true;
-      return;
     }
-    // Refused at the press: used, cancelled or expired since the page was opened.
-    if (answer === null) known = { state: "refused" };
-    else navigate(answer.to, { replace: true });
   }
 </script>
 
@@ -62,17 +84,34 @@
   <NothingHere />
 {:else}
   <main class="grid min-h-dvh place-items-center p-6">
-    <div class="grid justify-items-center gap-6 text-center">
+    <div class="grid w-full max-w-sm min-w-0 justify-items-center gap-6 text-center">
       {#if known.state === "loading"}
         <Loading />
       {:else}
         <Mark size="lg" />
-        <div class="grid justify-items-center gap-3">
+        <div class="grid w-full min-w-0 justify-items-center gap-3">
           <!-- Says what the link is to someone who has just opened it, above its one button. -->
           <h1 class="mb-2 text-base font-medium text-balance">{t().invite.heading}</h1>
-          <Button size="lg" class="min-w-48" aria-disabled={joining ? "true" : undefined} onclick={join}><BdiParts parts={t().invite.joinAs(known.data.name)} /></Button>
-          <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={unreached && t().invite.unreached} />
-          <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
+          {#if known.state === "unreached"}
+            <!-- The invite never loaded: try loading it again. -->
+            <Button
+              size="lg"
+              class="min-w-48"
+              data-try-again
+              aria-disabled={retrying ? "true" : undefined}
+              onclick={() => {
+                if (!retrying) attempt++;
+              }}>{t().invite.tryAgain}</Button
+            >
+            <Problem live="alert" class="max-w-72 text-start" text={t().invite.unreached} />
+          {:else}
+            <!-- One block of words, the name in it isolated, wrapping inside the column (anywhere, for a name with no spaces). -->
+            <Button size="lg" class="h-auto min-h-control-lg max-w-full min-w-48 py-2 whitespace-normal" bind:ref={joinButton} aria-disabled={joining ? "true" : undefined} onclick={join}>
+              <span class="min-w-0 wrap-anywhere"><BdiParts parts={t().invite.joinAs(known.data.name)} /></span>
+            </Button>
+            <Problem live="alert" class="max-w-72 text-start empty:sr-only" text={unreached && t().invite.unreached} />
+            <p class="text-muted-foreground max-w-72 text-xs text-pretty">{t().invite.remember}</p>
+          {/if}
         </div>
       {/if}
     </div>

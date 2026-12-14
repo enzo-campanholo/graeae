@@ -17,7 +17,7 @@
     <span class="text-muted-foreground">{t().owner.meter.title}</span>
     <span class="text-soft tabular-nums">{gigabytes(used)} <span class="text-dim">{t().owner.meter.of(gigabytes(budget))}</span></span>
   </div>
-  <div class="bg-track h-1 overflow-hidden rounded-full" aria-hidden="true">
+  <div class="bg-track meter-track h-1 overflow-hidden rounded-full" aria-hidden="true">
     <div
       class={["meter-fill h-full", { ok: "bg-soft", warn: "bg-warn", stop: "bg-stop" }[level]]}
       style:--share="{Math.min(fraction, 1) * 100}%"

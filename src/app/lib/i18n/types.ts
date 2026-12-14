@@ -46,8 +46,10 @@ export interface Messages {
     heading: string;
     joinAs: (name: string) => Part[];
     remember: string;
-    /** The press got no answer at all: the invite may still be good, so Join stays. */
+    /** Loading the invite or pressing Join got no answer, or an error on the way: the invite may still be good. */
     unreached: string;
+    /** Loads an invite that never loaded again. */
+    tryAgain: string;
   };
   setup: {
     missingTitle: string;

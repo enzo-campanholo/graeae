@@ -302,7 +302,7 @@
                   variant="destructive"
                   size="sm"
                   data-forget
-                  class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6"
+                  class="bg-stop/14 text-stop hover:bg-stop/22 aria-disabled:bg-stop/6 forced-colors:border"
                   aria-label={device.current ? undefined : t().you.devices.forgetLabel(label)}
                   aria-describedby="device-{device.id}-when device-{device.id}-asks device-{device.id}-failed"
                   aria-disabled={forgetting === device.id ? "true" : undefined}

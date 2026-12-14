@@ -10,6 +10,7 @@
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t, type Part } from "$lib/i18n/index.svelte.js";
+  import { scrollEdges } from "$lib/scroll-edges.js";
 
   let {
     open = $bindable(false),
@@ -55,36 +56,40 @@
     <AlertDialog.Content
       bind:ref={content}
       onOpenAutoFocus={arrive}
-      class="bg-raised fixed top-1/2 left-1/2 z-50 grid w-[min(440px,calc(100%-48px))] grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl p-5 shadow-lift outline-none forced-colors:border {byKey
+      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] -translate-x-1/2 -translate-y-1/2 rounded-xl py-5 shadow-lift outline-none forced-colors:border {byKey
         ? ''
         : 'data-[state=open]:arrive-grow'}"
     >
-      <div class="grid min-w-0 grid-cols-1 gap-2">
-        <AlertDialog.Title class="text-fg text-base font-medium text-balance wrap-break-word">
-          {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
-        </AlertDialog.Title>
-        <AlertDialog.Description class="text-soft grid min-w-0 grid-cols-1 gap-1.5 text-pretty wrap-break-word">
-          {@render children()}
-        </AlertDialog.Description>
-      </div>
-      <div class="flex min-w-0 justify-end gap-1.5">
+      <!-- On a short window the panel stops 24px from its edges, as it does at the sides: the
+           title and both buttons stay, and what the action means scrolls between them. -->
+      <AlertDialog.Title class="text-fg min-w-0 px-5 text-base font-medium text-balance wrap-break-word">
+        {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
+      </AlertDialog.Title>
+      <AlertDialog.Description
+        class="scroll-fade text-soft mt-2 grid min-h-0 min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain px-5 text-pretty wrap-break-word"
+        {@attach scrollEdges}
+      >
+        {@render children()}
+      </AlertDialog.Description>
+      <div class="mt-5 flex min-w-0 justify-end gap-1.5 px-5">
         <AlertDialog.Cancel>
           {#snippet child({ props })}
             <Button {...props} data-cancel variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
           {/snippet}
         </AlertDialog.Cancel>
+        <!-- A long name wraps the action's label onto more lines rather than cutting it. -->
         {#if destructive}
           <Button
             variant="destructive"
-            class="bg-stop/14 text-stop hover:bg-stop/22 min-w-20 max-w-full shrink"
+            class="bg-stop/14 text-stop hover:bg-stop/22 h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal forced-colors:border"
             disabled={busy}
             onclick={onconfirm}
           >
-            <span class="truncate">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
+            <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
           </Button>
         {:else}
-          <Button class="min-w-20 max-w-full shrink" disabled={busy} onclick={onconfirm}>
-            <span class="truncate">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
+          <Button class="h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal" disabled={busy} onclick={onconfirm}>
+            <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
           </Button>
         {/if}
       </div>

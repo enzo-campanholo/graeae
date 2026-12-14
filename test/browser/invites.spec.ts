@@ -67,14 +67,39 @@ test("an invite, from the owner page to the new member standing in the room", as
 
   // The invited person sees one button, and the press takes them into the room.
   const bia = await newBrowser(browser, baseURL);
-  await bia.goto(link);
-  // A press that gets no answer at all uses nothing up: the page says so and keeps Join.
+  const unreached = "Couldn’t reach graeae. Check your connection and try again.";
+  // An invite that never loads, as no answer or as an error from on the way, is not "Nothing
+  // here": the page says graeae could not be reached and loads it again on "Try again".
+  for (const fail of ["abort", 503] as const) {
+    await bia.route("**/api/invites/*", (route) =>
+      route.request().method() !== "GET" ? route.fallback() : fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" }),
+    );
+    await bia.goto(link);
+    await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
+    await expect(bia.getByRole("heading", { name: "Nothing here" })).toHaveCount(0);
+    // Tried again and still not reached, the page stays as it was.
+    const again = bia.getByRole("button", { name: "Try again" });
+    await again.click();
+    await expect(again).not.toHaveAttribute("aria-disabled");
+    await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
+    await bia.unrouteAll();
+    // Reached, Join takes its place and the focus it held.
+    await again.click();
+    await expect(bia.getByRole("button", { name: "Join as Bia" })).toBeFocused();
+    await expect(bia.getByRole("alert")).toHaveText("");
+  }
+  // A press that gets no answer at all, or an error on the way, uses nothing up: the page says
+  // so and keeps Join.
   const join = bia.getByRole("button", { name: "Join as Bia" });
-  await bia.route("**/api/invites/*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
-  await join.click();
-  await expect(bia.getByRole("alert")).toHaveText("Couldn’t reach graeae. Check your connection and try again.");
-  await expect(join).not.toHaveAttribute("aria-disabled");
-  await bia.unrouteAll();
+  for (const fail of ["abort", 502] as const) {
+    await bia.route("**/api/invites/*", (route) =>
+      route.request().method() !== "POST" ? route.fallback() : fail === "abort" ? route.abort() : route.fulfill({ status: fail, body: "" }),
+    );
+    await join.click();
+    await expect(bia.getByRole("alert"), String(fail)).toHaveText(unreached);
+    await expect(join).not.toHaveAttribute("aria-disabled");
+    await bia.unrouteAll();
+  }
   await join.click();
   await expect(bia).toHaveURL(room);
   await expect(bia.getByRole("heading", { name: "First room" })).toBeVisible();

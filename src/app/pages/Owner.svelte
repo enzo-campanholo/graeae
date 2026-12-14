@@ -105,7 +105,7 @@
             aria-current={key === shown ? "page" : undefined}
             class={[
               "flex h-row items-center gap-2.5 rounded-md px-2 font-medium transition-colors duration-150 focus-visible:outline-offset-0 [&_svg]:size-icon [&_svg]:stroke-2",
-              key === shown ? "bg-raised text-fg" : "text-muted-foreground hover:bg-raised hover:text-fg",
+              key === shown ? "bg-raised text-fg chosen-edge" : "text-muted-foreground hover:bg-raised hover:text-fg",
             ]}
           >
             <Icon />{t().owner.sections[key].label}

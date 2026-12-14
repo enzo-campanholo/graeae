@@ -139,6 +139,28 @@ test.describe("the room", () => {
     await fits(page);
   });
 
+  test("the rail's tooltip wraps a long unbroken name and its tags inside the window", async ({ page }) => {
+    for (const viewport of [{ width: 320, height: 844 }, { width: 1366, height: 768 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/r/den?sample=busy");
+      // Folded once, the rail stays folded across the reload.
+      const fold = page.getByRole("button", { name: /^(Hide|Show) the bar$/ });
+      await expect(fold).toBeVisible();
+      if ((await fold.textContent())?.includes("Hide") || (await fold.getAttribute("aria-label")) === "Hide the bar") await fold.click();
+      await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
+      // Duda shares and is reconnecting; her name is made 40 characters long where the tooltip shows it.
+      await page.getByRole("button", { name: "Follow Duda, sharing, reconnecting" }).hover();
+      const tip = page.locator('[data-slot="tooltip-content"]:not([data-state="closed"])');
+      await expect(tip).toHaveText("Duda · sharing · reconnecting");
+      await tip.locator("bdi").evaluate((name) => (name.textContent = "AlexandrinaVasconcelosCavalcantiNogueira"));
+      await page.evaluate(FRAMES);
+      const box = (await tip.boundingBox())!;
+      expect(box.x + box.width, `${viewport.width}: past the window`).toBeLessThanOrEqual(viewport.width);
+      expect(await tip.evaluate((content) => content.scrollWidth <= content.clientWidth), `${viewport.width}: past the tooltip`).toBe(true);
+      await fits(page);
+    }
+  });
+
   test("at 683x384, your shares' notes scroll in the foot before the people give up their heading and three rows", async ({ page }) => {
     await page.setViewportSize({ width: 683, height: 384 });
     // The crowded sample: 20 here, and both your shares live, the screen with all four notes.
@@ -232,6 +254,18 @@ test.describe("the room", () => {
     expect(foot.height).toBe(0);
     expect(foot.actionsPadding).toBe("0px");
   });
+});
+
+test("the invite page fits at 320 with a 40-character name, Join's label wrapping whole inside the column", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/invite/sample?sample=long-rooms");
+  const join = page.getByRole("button", { name: "Join as AlexandrinaVasconcelosCavalcantiNogueira" });
+  await expect(join).toBeVisible();
+  await fits(page);
+  const box = (await join.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(24);
+  expect(box.x + box.width).toBeLessThanOrEqual(320 - 24);
+  expect(await join.evaluate((button) => button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight)).toBe(true);
 });
 
 test("“You” fits at 320", async ({ page }) => {

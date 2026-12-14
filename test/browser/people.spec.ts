@@ -230,6 +230,100 @@ test("a 40-character unbroken name keeps both buttons inside the removal confirm
   }
 });
 
+test("on a short window, the removal confirm of a member with twelve rooms scrolls what it means between its title and both buttons", async ({
+  browser,
+  baseURL,
+}) => {
+  const longName = "Alexandrina Vasconcelos Cavalcanti";
+  const ownerContext = await newBrowser(browser, baseURL);
+  const admin = await ownerContext.newPage();
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Rooms|First room)$/ })).toBeVisible();
+  const rooms = Array.from({ length: 12 }, (_, i) => ({ address: `late-${i + 1}`, name: `${i + 1}: The late-night watch and raid room` }));
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const member = {
+      id: "many-rooms",
+      name: longName,
+      owner: false,
+      rooms: rooms.map((room) => room.address),
+      present: [],
+      sharing: [],
+      devices: [],
+      lastVisit: null,
+      letBackIn: null,
+    };
+    await route.fulfill({ response, json: { ...answer, rooms: [...answer.rooms, ...rooms], people: [...answer.people, member] } });
+  });
+
+  for (const viewport of [{ width: 683, height: 384 }, { width: 320, height: 568 }]) {
+    await admin.setViewportSize(viewport);
+    await admin.goto("/owner/people");
+    await admin.getByRole("region", { name: "Members" }).getByRole("button", { name: new RegExp(`^${longName}`) }).click();
+    await admin.getByRole("complementary", { name: longName }).getByRole("button", { name: "Remove from graeae" }).click();
+    const dialog = admin.getByRole("alertdialog", { name: `Remove ${longName} from graeae?` });
+    await expect(dialog).toBeVisible();
+    const at = `${viewport.width}x${viewport.height}`;
+    // Measured once it has grown in.
+    await dialog.evaluate((panel) => Promise.all(panel.getAnimations().map((one: { finished: Promise<unknown> }) => one.finished)));
+    // Inside the window by 24px, its title and both buttons whole in it.
+    const box = (await dialog.boundingBox())!;
+    expect(box.y, at).toBeGreaterThanOrEqual(23.5);
+    expect(box.y + box.height, at).toBeLessThanOrEqual(viewport.height - 23.5);
+    for (const part of [
+      dialog.getByRole("heading", { name: `Remove ${longName} from graeae?` }),
+      dialog.getByRole("button", { name: "Cancel" }),
+      dialog.getByRole("button", { name: `Remove ${longName}`, exact: true }),
+    ]) {
+      const partBox = (await part.boundingBox())!;
+      expect(partBox.y, at).toBeGreaterThanOrEqual(box.y);
+      expect(partBox.y + partBox.height, at).toBeLessThanOrEqual(box.y + box.height + 0.5);
+      expect(partBox.x + partBox.width, at).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    }
+    // The named action wraps rather than cutting the name.
+    const action = dialog.getByRole("button", { name: `Remove ${longName}`, exact: true });
+    expect(await action.evaluate((button) => button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight), at).toBe(true);
+    // What it means scrolls inside the dialog, down to its last line.
+    const scrolled = await dialog.evaluate((box) => {
+      const means = box.ownerDocument.getElementById(box.getAttribute("aria-describedby")!)!;
+      const overflows = means.scrollHeight > means.clientHeight;
+      means.scrollTop = means.scrollHeight;
+      const last = means.lastElementChild!.getBoundingClientRect();
+      return { overflows, lastInside: last.bottom <= means.getBoundingClientRect().bottom + 0.5 };
+    });
+    expect(scrolled, at).toEqual({ overflows: true, lastInside: true });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+});
+
+test("the inspector's Let back in and Remove from graeae grow to hold a label that wraps", async ({ browser, baseURL }) => {
+  const ownerContext = await browser.newContext({ baseURL, locale: "pt-BR" });
+  opened.push(ownerContext);
+  const admin = await ownerContext.newPage();
+  await admin.goto(`/setup#${SETUP_SECRET}`);
+  await expect(admin.getByRole("heading", { name: /^(Salas|First room)$/ })).toBeVisible();
+  await admin.route("**/api/owner/people", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    const member = { id: "narrow", name: "Iolanda", owner: false, rooms: [], present: [], sharing: [], devices: [], lastVisit: null, letBackIn: null };
+    await route.fulfill({ response, json: { ...answer, people: [...answer.people, member] } });
+  });
+  await admin.setViewportSize({ width: 320, height: 844 });
+  await admin.goto("/owner/people");
+  await admin.getByRole("button", { name: /^Iolanda/ }).click();
+  const inspector = admin.getByRole("complementary", { name: "Iolanda" });
+  // A card narrower than "Deixar entrar de novo", as a larger text or a narrower window would make it.
+  await inspector.evaluate((card) => (card.style.maxWidth = "150px"));
+  for (const name of ["Deixar entrar de novo", "Remover do graeae"]) {
+    const button = inspector.getByRole("button", { name });
+    const size = await button.evaluate((one) => ({ height: one.offsetHeight, fits: one.scrollHeight <= one.clientHeight && one.scrollWidth <= one.clientWidth }));
+    expect(size.height, name).toBeGreaterThan(36);
+    expect(size.fits, name).toBe(true);
+  }
+});
+
 test("a 40-character unbroken name gives way to its row's trailing words, in the lists and the inspector's ticks", async ({
   browser,
   baseURL,

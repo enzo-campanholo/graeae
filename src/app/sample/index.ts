@@ -137,7 +137,8 @@ function build(): Sample {
       ],
       home: "/",
     },
-    invite: { name: "Bia" },
+    // `?sample=long-rooms` on the invite page: an unbroken 40-char name on Join.
+    invite: { name: variant === "long-rooms" ? UNBROKEN : "Bia" },
     owner: { used: 312, budget: 1000 },
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { leave, SETUP_SECRET } from "./app.ts";
+import { leave, SETUP_SECRET, tooltipStillBeside } from "./app.ts";
 
 // This journey gives the owner a second room, after which the root address shows the
 // owner the list instead of going straight in. It therefore runs after every other
@@ -77,6 +77,17 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   await admin.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
   await expect(admin.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
+  // Pointed from Copy link on to Rename, one tooltip at a time: the one shut by the other
+  // opening goes at once rather than fading out under it. Left with none opening, it fades.
+  await admin.mouse.move(0, 0);
+  await late.getByRole("button", { name: "Copy link" }).hover();
+  await expect(tooltip).toHaveText("Copy link");
+  const stillBeside = await tooltipStillBeside(admin, "Rename", "Copy link");
+  await late.getByRole("button", { name: "Rename" }).hover();
+  expect(await stillBeside()).toBe(false);
+  await expect(tooltip).toHaveText("Rename");
+  await admin.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
 
   // Renaming it keeps its address.
   await late.getByRole("button", { name: "Rename" }).click();
