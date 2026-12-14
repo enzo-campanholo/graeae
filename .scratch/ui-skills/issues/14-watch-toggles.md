@@ -2,7 +2,7 @@
 
 Type: task
 Status: ready-for-agent
-Blocked by: 13 (both edit DESIGN.md and `.impeccable/design.json`; start from 13's merge)
+Blocked by: none
 Spec: ../spec.md
 
 The owner's request (14 December 2026): the watched share icons in the bar (`PersonRow.svelte`, `shareIcon`) and the lit watch shortcut (`Shortcuts.svelte`) sit on a raised-2 pill with a 1px `--edge` inset ring (phase 01's D1). Repeated down every row, it reads as a grid of outlined boxes. The owner wants the pill without its ring (round 1 of phase 01, "C"). They have rejected these alternatives:

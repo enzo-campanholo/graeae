@@ -1,7 +1,7 @@
 # Rules between a share's notes
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Spec: ../spec.md
 
@@ -103,3 +103,15 @@ The 1080p step-down fixed.
   - `pnpm perf` passed.
   - Captures `p13-note-rules-r3` against `p11-final-r5`: 218 of 272 are identical. Of the other 54, 20 show the rules, 32 are run data and 2 are noise.
 - **Notes and shots:** `.impeccable/review/p13-note-rules/r3/notes.md`, `r3/shots/` (with a keyboard-focus state for the close's ring), `r3/probe.spec.ts`, `r3/capture-diff/`.
+
+### Closed (orchestrator)
+
+- Code review (three rounds) and Sol's design review approved. Their six nits are fixed in fed20688:
+  - a close's focus ring is drawn half inside its edge, so 1px stays clear of the rule;
+  - the 1080p journey waits for the full ruling and two frames, with messages, and finds Yara by her button (a repeat run had found her twice);
+  - DESIGN.md's 9px to spare is for five or more people;
+  - design.json's caption is the figure's last child.
+- Gate on fed20688:
+  - typecheck and lint are clean;
+  - `notes.spec.ts` passed 12 of 12 with `--repeat-each 3`;
+  - `pnpm test` passed (Vitest 598, Playwright 124).
