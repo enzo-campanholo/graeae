@@ -191,3 +191,16 @@ Gate:
     - 8 are the invite link and room address;
     - 8 are room shots differing by frame timing or antialiasing.
   - The removal and untick confirms are byte-identical.
+
+#### Round 5 (handoff, finished by the orchestrator)
+
+- Sol's two round 4 shoulds, both at 400% zoom in `ConfirmDialog.svelte`:
+  - The scroll fade moves from the panel to an inner scroller, so the panel stays opaque and the page behind never shows through.
+  - A focused control cut off by a resize comes back into view, unless it was scrolled away on purpose.
+- The worker stopped on an API rate limit with one journey red. The orchestrator found the cause: a scroll forced while everything fitted cleared "scrolled away". The orchestrator fixed it, and both confirm journeys then passed three times over.
+- Gate on the final code:
+  - typecheck and lint clean;
+  - Vitest 598 and Playwright 122;
+  - perf 20/20;
+  - captures `p11-final-r5` against `p11-final-r4`: 234 of 272 identical, with the removal and untick confirms byte-identical and the rest run data.
+- Notes: `.impeccable/review/p11-final/r5/notes.md`.

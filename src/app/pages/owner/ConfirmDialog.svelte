@@ -36,6 +36,8 @@
   } = $props();
 
   let content = $state<HTMLElement | null>(null);
+  // What scrolls inside the panel on a window too short for all of it.
+  let scroller = $state<HTMLElement | null>(null);
   // Whether Cancel shows a focus ring once it has the focus, as it does when a key opened the
   // confirm; read in the same frame, so the panel comes at once with the ring already whole.
   let byKey = $state(false);
@@ -46,25 +48,64 @@
   function arrive(event: Event) {
     const cancel = content?.querySelector<HTMLElement>("[data-cancel]");
     byKey = false;
-    if (!cancel || !content) return;
+    if (!cancel || !scroller) return;
     event.preventDefault();
     cancel.focus({ preventScroll: true });
-    reveal(content, cancel);
+    reveal(scroller, cancel);
     byKey = cancel.matches(":focus-visible");
   }
 
   /**
-   * Scrolls `panel` as little as shows `control` whole inside its scroll padding, or its top when
-   * it is taller than that. By layout offsets rather than `scrollIntoView`, which would read the
-   * panel mid-way through growing in.
+   * Scrolls `scroller` as little as shows `control` whole inside its scroll padding, or its top
+   * when it is taller than that. By layout offsets (the scroller is positioned, so they are its
+   * own) rather than `scrollIntoView`, which would read the panel mid-way through growing in.
    */
-  function reveal(panel: HTMLElement, control: HTMLElement) {
-    const style = getComputedStyle(panel);
+  function reveal(scroller: HTMLElement, control: HTMLElement) {
+    const style = getComputedStyle(scroller);
     const top = control.offsetTop - parseFloat(style.scrollPaddingTop);
     const bottom = control.offsetTop + control.offsetHeight + parseFloat(style.scrollPaddingBottom);
-    if (top < panel.scrollTop || bottom - top > panel.clientHeight) panel.scrollTop = top;
-    else if (bottom > panel.scrollTop + panel.clientHeight) panel.scrollTop = bottom - panel.clientHeight;
+    if (top < scroller.scrollTop || bottom - top > scroller.clientHeight) scroller.scrollTop = top;
+    else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = bottom - scroller.clientHeight;
   }
+
+  // After a resize (the window's, or a zoom), the control with the focus comes back into view if
+  // a resize cut it off; one scrolled away on purpose (Home, a wheel) stays away, through any
+  // number of resizes, until it is scrolled back to or the focus moves. Checked in the observer's
+  // own delivery, before the scroll event of a scroll the resize forced could pass for one on
+  // purpose; it sets only the scroll, which no observer here sees.
+  const keep: Attachment<HTMLElement> = (scroller) => {
+    const focused = () => {
+      const one = scroller.ownerDocument.activeElement;
+      return one instanceof HTMLElement && one !== scroller && scroller.contains(one) ? one : null;
+    };
+    const shows = (one: HTMLElement) =>
+      one.offsetTop >= scroller.scrollTop - 0.5 && one.offsetTop + one.offsetHeight <= scroller.scrollTop + scroller.clientHeight + 0.5;
+    // The focused control was scrolled out of whole view.
+    let away = false;
+    const scrolled = () => {
+      // Only while there is something to scroll: on a window tall enough for all of it, a scroll
+      // the resize forces (the end of a smooth Home, a clamp to 0) is nobody's choice.
+      if (scroller.scrollHeight <= scroller.clientHeight) return;
+      const one = focused();
+      away = one !== null && !shows(one);
+    };
+    const moved = () => {
+      away = false;
+    };
+    const sizes = new ResizeObserver(() => {
+      const one = focused();
+      if (one && !away && !shows(one)) reveal(scroller, one);
+    });
+    sizes.observe(scroller);
+    for (const child of scroller.children) sizes.observe(child);
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    scroller.addEventListener("focusin", moved);
+    return () => {
+      sizes.disconnect();
+      scroller.removeEventListener("scroll", scrolled);
+      scroller.removeEventListener("focusin", moved);
+    };
+  };
 
   /**
    * Runs `check` now and again whenever `element` or what is in it changes size, a frame later,
@@ -139,49 +180,58 @@
     <AlertDialog.Content
       bind:ref={content}
       onOpenAutoFocus={arrive}
-      class="bg-raised fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-48px)] w-[min(440px,calc(100%-48px))] grid-cols-1 grid-rows-[auto_minmax(auto,1fr)_auto] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-xl py-5 shadow-lift outline-none forced-colors:border scroll-fade {byKey
+      class="bg-raised fixed top-1/2 left-1/2 z-50 w-[min(440px,calc(100%-48px))] -translate-x-1/2 -translate-y-1/2 rounded-xl shadow-lift outline-none forced-colors:border {byKey
         ? ''
         : 'data-[state=open]:arrive-grow'}"
-      {@attach scrollEdges}
     >
       <!-- On a short window the panel stops 24px from its edges, as it does at the sides: the
            title and both buttons stay, and what the action means scrolls between them. On one
-           too short to keep four lines of it as well, the whole panel scrolls, fading at an edge
-           with more beyond it, and a control the keyboard reaches comes whole into view, ring
-           and all, clear of the fade (`scroll-fade`'s scroll padding). -->
-      <AlertDialog.Title class="text-fg min-w-0 px-5 text-base font-medium text-balance wrap-break-word">
-        {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
-      </AlertDialog.Title>
-      <!-- Inset 12px with its text still 20px in, so the ring the keyboard draws around it (no
-           fade under it then, as a mask would cut the ring) stays inside the panel. -->
-      <AlertDialog.Description
-        class="scroll-fade text-soft mx-3 mt-2 grid min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto rounded-md px-2 text-pretty wrap-break-word focus-visible:mask-none!"
+           too short to keep four lines of it as well, all of it scrolls inside the panel, which
+           stays whole and opaque round it: what scrolls fades at an edge with more beyond it,
+           and a control the keyboard reaches comes whole into view, ring and all, clear of the
+           fade (`scroll-fade`'s scroll padding). The border under forced colours comes off the
+           24px, as it did when it was this box's own. -->
+      <div
+        bind:this={scroller}
+        data-confirm-scroll
+        class="scroll-fade relative grid max-h-[calc(100dvh-48px)] grid-cols-1 grid-rows-[auto_minmax(auto,1fr)_auto] overflow-y-auto overscroll-contain rounded-[inherit] py-5 forced-colors:max-h-[calc(100dvh-50px)]"
         {@attach scrollEdges}
-        {@attach reach}
+        {@attach keep}
       >
-        {@render children()}
-      </AlertDialog.Description>
-      <div class="mt-5 flex min-w-0 justify-end gap-1.5 px-5 data-stacked:flex-col" {@attach stack}>
-        <AlertDialog.Cancel>
-          {#snippet child({ props })}
-            <Button {...props} data-cancel variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
-          {/snippet}
-        </AlertDialog.Cancel>
-        <!-- A long name wraps the action's label onto more lines rather than cutting it. -->
-        {#if destructive}
-          <Button
-            variant="destructive"
-            class="bg-stop/14 text-stop hover:bg-stop/22 h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal forced-colors:border"
-            disabled={busy}
-            onclick={onconfirm}
-          >
-            <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
-          </Button>
-        {:else}
-          <Button class="h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal" disabled={busy} onclick={onconfirm}>
-            <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
-          </Button>
-        {/if}
+        <AlertDialog.Title class="text-fg min-w-0 px-5 text-base font-medium text-balance wrap-break-word">
+          {#if typeof title === "string"}{title}{:else}<BdiParts parts={title} />{/if}
+        </AlertDialog.Title>
+        <!-- Inset 12px with its text still 20px in, so the ring the keyboard draws around it (no
+             fade under it then, as a mask would cut the ring) stays inside the panel. -->
+        <AlertDialog.Description
+          class="scroll-fade text-soft mx-3 mt-2 grid min-w-0 grid-cols-1 content-start gap-1.5 overflow-y-auto rounded-md px-2 text-pretty wrap-break-word focus-visible:mask-none!"
+          {@attach scrollEdges}
+          {@attach reach}
+        >
+          {@render children()}
+        </AlertDialog.Description>
+        <div class="mt-5 flex min-w-0 justify-end gap-1.5 px-5 data-stacked:flex-col" {@attach stack}>
+          <AlertDialog.Cancel>
+            {#snippet child({ props })}
+              <Button {...props} data-cancel variant="ghost" class="hover:bg-raised-2" disabled={busy}>{t().common.cancel}</Button>
+            {/snippet}
+          </AlertDialog.Cancel>
+          <!-- A long name wraps the action's label onto more lines rather than cutting it. -->
+          {#if destructive}
+            <Button
+              variant="destructive"
+              class="bg-stop/14 text-stop hover:bg-stop/22 h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal forced-colors:border"
+              disabled={busy}
+              onclick={onconfirm}
+            >
+              <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
+            </Button>
+          {:else}
+            <Button class="h-auto min-h-control min-w-20 max-w-full shrink py-1.5 text-start whitespace-normal" disabled={busy} onclick={onconfirm}>
+              <span class="min-w-0 wrap-anywhere">{#if typeof action === "string"}{action}{:else}<BdiParts parts={action} />{/if}</span>
+            </Button>
+          {/if}
+        </div>
       </div>
     </AlertDialog.Content>
   </AlertDialog.Portal>
