@@ -202,7 +202,8 @@
   .caption {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    padding: 0 2px 2px 6px;
+    padding-block: 0 2px;
+    padding-inline: 6px 2px;
   }
   .head {
     display: flex;
@@ -216,18 +217,24 @@
     min-width: 0;
   }
   /* The notes read as a list: a 1px raised-2 rule above each one, between the head and the
-     first and between one note and the next, with 4px of room on either side of it, so
-     nothing hangs above the head or under the last. It is the note's own, so it rises with
-     it (`arrive-up`) and goes when it is dismissed. It runs to the unit's edges, through
-     the unit's 4px and the 6px and 2px the words sit in from it (the caption's padding at
-     full width, the notes' own stepped down), and, a border, it stays under forced colours,
-     in CanvasText. */
+     first and between one note and the next, so nothing hangs above the head or under the
+     last. Every note's text sits 4.5px inside its box (centred on the 28px close button,
+     and a quiet note given the same: `SharerNote`), so with 4px between the rule and each
+     box (9px between notes, the rule 5px above its note) the text is 8.5px from the rule
+     on either side; above the first, the head's words are 13.5px from the note's box, the
+     same 8.5px from the rule, and under the last, the text is 10.5px from the unit's edge,
+     in both layouts. The close button stays 4px clear of the rule, its focus ring with it.
+     The rule is the note's own, so it rises with it (`arrive-up`) and goes when it is
+     dismissed. It runs to the unit's edges, through the unit's 4px and the 6px and 2px the
+     words sit in from it (the caption's padding at full width, the notes' own stepped
+     down, both logical, so it mirrors), and, a border, it stays under forced colours, in
+     CanvasText. */
   .notes {
     display: grid;
     gap: 9px;
   }
   .notes:has(> :global(*)) {
-    padding-block: 9px 4px;
+    padding-block: 13.5px 0;
   }
   .notes > :global(*) {
     position: relative;
@@ -291,6 +298,6 @@
     padding-inline: 6px 2px;
   }
   :global([data-compact]) > .share .notes:has(> :global(*)) {
-    padding-block: 9px 2px;
+    padding-block: 13.5px 2px;
   }
 </style>

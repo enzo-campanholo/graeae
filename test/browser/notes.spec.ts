@@ -190,37 +190,58 @@ test("on a weak upload a share gives up 1080p, then 60 fps, steps back up, and n
 });
 
 /**
- * The rule above each of the notes on `own`, in px: whether it is drawn (a 1px solid line,
- * not transparent), how far its ends fall short of the unit's outer edges (the unit's own
- * edge alone, which forced colours draw), and the room between it and what is above it (the
- * head, or the thumbnail's row stepped down, or the note before) and below it (its note).
+ * The rule above each of the notes on `own`, in px, and the room under the last note's text.
+ * For each rule: whether it is drawn (a 1px solid line in raised-2, which forced colours
+ * turn to their own colour, as they do the probe it is matched against); how far its ends
+ * fall short of the unit's outer edges (the unit's own edge alone, which forced colours
+ * draw); the room between it and the text above it (the head's words, or the thumbnail's
+ * row stepped down, or the note before) and the text below it (its note's); and how clear
+ * of it its note's box, and so the close button, keeps. The ends are worked out from the
+ * rule's offsets, not from what is painted: they assume nothing between the note and the
+ * unit clips it (no `overflow` on the notes or the caption).
  */
 async function rules(own: Locator) {
   return own.evaluate((figure) => {
+    const view = figure.ownerDocument.defaultView!;
     const round = (px: number) => Math.round(px * 10) / 10;
+    const probe = figure.appendChild(figure.ownerDocument.createElement("span"));
+    probe.style.color = "var(--raised-2)";
+    const raised2 = view.getComputedStyle(probe).color;
+    probe.remove();
     const unit = figure.getBoundingClientRect();
+    // The head's box ends with its words' last line (taller than the head's least height).
     const head = figure.querySelector(".head")!.getBoundingClientRect();
     const preview = figure.querySelector(".preview")!.getBoundingClientRect();
     const compact = figure.parentElement!.hasAttribute("data-compact");
     let above = compact ? Math.max(head.bottom, preview.bottom) : head.bottom;
-    return [...figure.querySelector("[data-notes]")!.children].map((note) => {
+    const lines = (note: typeof figure) => {
+      const text = note.querySelector("p") ?? note;
+      const style = view.getComputedStyle(text);
+      const box = text.getBoundingClientRect();
+      return { top: box.top + parseFloat(style.paddingTop), bottom: box.bottom - parseFloat(style.paddingBottom) };
+    };
+    const notes = [...figure.querySelector("[data-notes]")!.children];
+    const ruled = notes.map((note) => {
       const box = note.getBoundingClientRect();
-      const rule = figure.ownerDocument.defaultView!.getComputedStyle(note, "::before");
+      const text = lines(note);
+      const rule = view.getComputedStyle(note, "::before");
       const top = box.top + parseFloat(rule.top);
       const measured = {
         drawn:
           rule.content !== "none" &&
           rule.borderTopStyle === "solid" &&
           rule.borderTopWidth === "1px" &&
-          rule.borderTopColor !== "rgba(0, 0, 0, 0)",
+          rule.borderTopColor === raised2,
         start: round(box.left + parseFloat(rule.left) - unit.left),
         end: round(unit.right - (box.right - parseFloat(rule.right))),
         above: round(top - above),
-        below: round(box.top - (top + 1)),
+        below: round(text.top - (top + 1)),
+        clear: round(box.top - (top + 1)),
       };
-      above = box.bottom;
+      above = text.bottom;
       return measured;
     });
+    return { rules: ruled, under: notes.length ? round(unit.bottom - above) : null };
   });
 }
 
@@ -234,28 +255,37 @@ test("a sharer's notes are ruled off from the head and from each other, across t
   const notes = own.locator("[data-notes]");
   await shareScreen(tavi);
   await expect(own).toBeVisible();
-  const ruled = (edge = 0) => ({ drawn: true, start: edge, end: edge, above: 4, below: 4 });
+  // Each rule edge to edge, 8.5px from the text on either side, its note's box (and close
+  // button) 4px clear of it; the last note's text 10.5px above the unit's edge. `edge` is
+  // the unit's own edge, which forced colours draw.
+  const ruled = (edge = 0) => ({ drawn: true, start: edge, end: edge, above: 8.5, below: 8.5, clear: 4 });
+  const ruledOff = (count: number, edge = 0) => ({ rules: Array.from({ length: count }, () => ruled(edge)), under: 10.5 + edge });
 
   // One note: a rule between the head and it, from one edge of the unit to the other, with
-  // the same 4px of room above and below it.
+  // the same room above and below it.
   await readings(tavi, 5, sent({ fps: 48 }), 0);
   await expect(own.getByText(AT_48)).toBeVisible();
-  await expect.poll(() => rules(own)).toEqual([ruled()]);
+  await expect.poll(() => rules(own)).toEqual(ruledOff(1));
 
   // Two: another between the first and the quiet one under it, nothing under the last.
   await readings(tavi, 1, sent({ fps: 48, software: true }), 10);
   await expect(own.getByText(SOFTWARE)).toBeVisible();
-  await expect.poll(() => rules(own)).toEqual([ruled(), ruled()]);
+  await expect.poll(() => rules(own)).toEqual(ruledOff(2));
+
+  // Right to left, the unit mirrored, the rules still meet both its edges.
+  await own.evaluate((figure) => (figure.ownerDocument.documentElement.dir = "rtl"));
+  await expect.poll(() => rules(own)).toEqual(ruledOff(2));
+  await own.evaluate((figure) => figure.ownerDocument.documentElement.removeAttribute("dir"));
 
   // The first dismissed: its rule goes with it, and the one left is ruled off from the head.
   await own.getByRole("button", { name: "Dismiss the note on 48 fps" }).click();
   await expect(tavi.getByText(AT_48)).toHaveCount(0);
-  await expect.poll(() => rules(own)).toEqual([ruled()]);
+  await expect.poll(() => rules(own)).toEqual(ruledOff(1));
 
   // The last gone: no rule left under the head, and no room kept for one.
   await readings(tavi, 5, sent({ fps: 60 }), 12);
   await expect(tavi.getByText(SOFTWARE)).toHaveCount(0);
-  expect(await rules(own)).toEqual([]);
+  expect(await rules(own)).toEqual({ rules: [], under: null });
   expect(await notes.evaluate((element) => element.getBoundingClientRect().height)).toBe(0);
 
   // Stepped down, with the webcam live too: the rules run under the whole thumbnail's row,
@@ -266,10 +296,10 @@ test("a sharer's notes are ruled off from the head and from each other, across t
   await readings(tavi, 5, sent({ fps: 48, software: true }), 22);
   await expect(own.getByText(AT_48)).toBeVisible();
   await expect(own.getByText(SOFTWARE)).toBeVisible();
-  await expect.poll(() => rules(own)).toEqual([ruled(), ruled()]);
+  await expect.poll(() => rules(own)).toEqual(ruledOff(2));
 
   // Under forced colours, which drop the tone, the rules stay, meeting the unit's own edge.
   await tavi.emulateMedia({ forcedColors: "active" });
-  await expect.poll(() => rules(own)).toEqual([ruled(1), ruled(1)]);
+  await expect.poll(() => rules(own)).toEqual(ruledOff(2, 1));
   await tavi.emulateMedia({ forcedColors: null });
 });
