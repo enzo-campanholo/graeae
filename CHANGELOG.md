@@ -6,6 +6,24 @@ A release that needs something done by hand, beyond checking out its tag and run
 
 Changes to stored data are applied by the instance itself and need no manual step. Going back to an older release is not supported.
 
+## v0.1.1 (2026-12-14)
+
+A pass over the whole interface, with the same features. Only the pages change: the instance and its stored data are as in v0.1.0.
+
+- Colours hold WCAG 2.2 AA contrast in both themes, with a stronger set when the system asks for more contrast, and Windows High Contrast draws every control's edge. Fields and unticked boxes show their edge.
+- Every word, in English and Brazilian Portuguese, was rewritten. Errors carry an icon and say what to do next, and forms say what they need instead of keeping their button off.
+- A type scale in rem, so text follows the browser's size. Long names wrap or shorten cleanly, numbers line up, and addresses and codes are set in mono.
+- Keyboard and screen readers: every control has a name, the focus ring is always visible, dialogs take and give back the focus, and changes in the room are announced. The room's one-key shortcuts can be turned off on the You page.
+- Motion has exact timings. Under reduced motion nothing moves or grows, and what arrives only fades in.
+- Narrow windows, and 400% zoom, reflow instead of squeezing: the bar goes above the stage, and the owner page's navigation above its section.
+- Three pieces are redrawn:
+  - The empty stage's choices are rows like the bar's.
+  - The list of rooms sits on one panel, each room's live count beside its name.
+  - Each of your shares at the bar's foot is one unit with its preview, who is watching, Stop and its notes, ruled off from each other. The bar's share button gives way to the share once it is live.
+- A watched share icon, and the watch choice in use, sit on a plain pill with no outline. Watching shows by how much lighter (dark) or darker (light) the icon is, not by colour alone, and the outline comes back only under more contrast. Light's watched icon is a deep petrol, and dark's cyan is a step brighter, in the favicon too.
+
+No manual step.
+
 ## v0.1.0 (2026-12-04)
 
 The first release.

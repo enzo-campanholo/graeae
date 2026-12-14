@@ -92,7 +92,7 @@ function build(): Sample {
                 name: "Weekend strategy & late-night watch room",
                 present: [
                   "Fernanda Silveira Cavalcanti",
-                  "Guilherme Henrique Nogueira",
+                  "Francisco Henrique Nogueira",
                   "Alexandrina Vasconcelos Dias",
                   "Matheus Rodrigues Albuquerque",
                   "Constança Medeiros Peixoto",
@@ -105,7 +105,7 @@ function build(): Sample {
                 name: "Friday night raids",
                 present: [
                   "Fernanda Silveira Cavalcanti",
-                  "Guilherme Henrique Nogueira",
+                  "Francisco Henrique Nogueira",
                   "Alexandrina Vasconcelos Dias",
                   "Matheus Rodrigues Albuquerque",
                   "Constança Medeiros Peixoto",
