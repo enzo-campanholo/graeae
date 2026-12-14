@@ -11,9 +11,10 @@
   // One member in the bar. A present member's name follows them (watches everything they
   // share, now and later); each icon watches or stops watching one live share. An icon
   // lights with the eye while you watch that share, from the click on: the picture may
-  // take a moment to arrive. A watched icon also sits on a raised-2 pill inside the edge,
-  // so watching never rests on the eye's colour alone. Your own row leads to the "You" page,
-  // and shows the icons of your shares sent from another tab or device, to watch them here.
+  // take a moment to arrive. Watching never rests on the eye's hue alone: a watched glyph is
+  // far lighter (dark) or darker (light) than a faint one, and sits on a raised-2 pill.
+  // Your own row leads to the "You" page, and shows the icons of your shares sent from
+  // another tab or device, to watch them here.
   // A share whose sending device has gone quiet gets a breathing dot in its icon's corner,
   // as a reconnecting avatar breathes; the icon itself stays whole.
   import Monitor from "@lucide/svelte/icons/monitor";
@@ -127,13 +128,16 @@
     side="right"
     pressed={share.watched}
     class={[
-      // Watched: the eye on a raised-2 pill inside the edge, which holds 3:1 on every row and on
-      // the pill, so watching shows without its colour. Not watched: a faint ghost that hovers
-      // to raised-2, the row under it being raised by then. Forced colours drop the pill and
-      // its edge (a shadow), so there a border draws it.
+      // Watched: the eye's ink on a raised-2 pill. The glyph is 3:1 or more in luminance from a
+      // faint one (WCAG 1.4.1's lightness note), so watching shows in greyscale, and the pill
+      // only adds to it: no edge. More contrast brings faint up to the words and closes that
+      // gap, so there the pill takes back a 1px edge. Not watched: a faint ghost that hovers
+      // to the raised-2 pill (the row under it raised by then) and stays faint, so a hovered
+      // icon never looks watched. Forced colours drop the pill and the edge (a shadow), so
+      // there a border draws it.
       share.watched
-        ? "bg-raised-2 text-eye inset-ring inset-ring-edge hover:bg-raised-2-hover hover:text-eye forced-colors:border"
-        : "text-faint hover:bg-raised-2",
+        ? "bg-raised-2 text-eye-ink hover:bg-raised-2-hover hover:text-eye-ink contrast-more:inset-ring contrast-more:inset-ring-edge forced-colors:border"
+        : "text-faint hover:bg-raised-2 hover:text-faint",
       share.reconnecting && "share-reconnecting relative",
     ]
       .filter(Boolean)

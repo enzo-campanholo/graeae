@@ -41,11 +41,19 @@
   --soft: #3a3a3f; /* secondary text */
   --muted-text: #4f4f56; /* labels, captions, placeholders */
   --dim: #5f5f66; /* members not here, counts; a field's edge and the focus ring */
-  --faint: #7a7a81; /* icons of shares you are not watching, and the watch shortcuts not lit */
+  --faint: #7a7a81; /* icons of shares you are not watching, and the watch shortcuts not lit, hovered too */
   --track: #bfbfc3; /* the empty part of a meter or a volume */
   --primary-fill: #0b0b0c; /* the one filled button */
   --primary-text: #f4f4f5;
-  --eye: #00717d;
+  --eye: #00717d; /* the followed avatar's dot, the mark's lit dot */
+  /*
+   * A watched share icon's glyph. Watching shows by lightness, not by hue alone: the glyph is
+   * 3:1 or more in luminance from faint's (WCAG 1.4.1's lightness note), and the pill under
+   * it only adds to that. On light that takes a deep petrol (3.13:1 from faint, 9.75:1 on the
+   * pill); in dark it is the eye itself, bright enough for it (3.16:1). Both margins are thin,
+   * so a change to faint, the eye or this needs `test/colours.test.ts` to still pass.
+   */
+  --eye-ink: #01353b;
   --stop: #9b1f1d;
   --warn: #985400;
   --letterbox: #0b0b0c; /* behind a share's picture, in either mode */
@@ -82,7 +90,8 @@
   --track: #3a3a3f;
   --primary-fill: #ececee;
   --primary-text: #0b0b0c;
-  --eye: #62d2de;
+  --eye: #72e1ed;
+  --eye-ink: var(--eye);
   --stop: #f87372;
   --warn: #f0b45a;
   --letterbox: #050506;
@@ -103,11 +112,15 @@
 /*
  * More contrast, asked for by the system. Each role moves further from the surfaces, each
  * theme its own way: the greys (and the foreground) by 0.15 of OKLCH lightness, so labels,
- * counts, faint icons, fields' edges, the watched pill's edge and the focus ring all stand
- * out more, their order kept; the track away from the surfaces (in dark only as far as its
- * amber and red fills still gain contrast against it);
+ * counts, faint icons, fields' edges and the focus ring all stand out more, their order kept;
+ * the track away from the surfaces (in dark only as far as its amber and red fills still gain
+ * contrast against it);
  * the eye, warn and stop by as much as each still reads as its hue (0.06 to 0.15), so they
- * stay above the greys they sit among. Soft in dark stops at 0.12, short of the foreground.
+ * stay above the greys they sit among, and a watched glyph is the eye in both. Soft in dark
+ * stops at 0.12, short of the foreground. Faint coming up to the words closes the lightness
+ * gap that tells a watched share icon or a lit shortcut from the rest (1.93 and 1.21, 2.66
+ * and 2.62), so here, and only here, each takes back a 1px edge round its pill
+ * (`contrast-more:` in `PersonRow` and `Shortcuts`).
  * These blocks belong to graeae's two themes alone: a later theme, under its own selector
  * (`[data-theme]`), carries its own prefers-contrast variant.
  */
@@ -121,6 +134,7 @@
     --letterbox-icon: #9e9ea5;
     --track: #a6a6aa;
     --eye: #044c54;
+    --eye-ink: var(--eye);
     --warn: #713d01;
     --stop: #5d0004;
   }
@@ -133,6 +147,7 @@
     --letterbox-icon: #9e9ea5;
     --track: #46464b;
     --eye: #7eecf9;
+    --eye-ink: var(--eye);
     --warn: #ffc97e;
     --stop: #fe9d99;
   }
@@ -214,9 +229,10 @@
   --input: var(--raised);
   --ring: var(--dim);
   /*
-   * A field's and an unticked box's edge, and the watched pill's: what tone alone cannot show
-   * is a control at 3:1. Like --ring, it takes --dim where it is declared, so a block that sets
-   * --dim on part of the page declares both again.
+   * A field's and an unticked box's edge, and under more contrast a watched share icon's and a
+   * lit shortcut's: what tone alone cannot show is a control at 3:1. Like --ring, it takes
+   * --dim where it is declared, so a block that sets --dim on part of the page declares both
+   * again.
    */
   --edge: var(--dim);
   --radius: 6px;
@@ -286,6 +302,7 @@
   --color-track: var(--track);
   --color-edge: var(--edge);
   --color-eye: var(--eye);
+  --color-eye-ink: var(--eye-ink);
   --color-stop: var(--stop);
   --color-warn: var(--warn);
   --color-letterbox: var(--letterbox);

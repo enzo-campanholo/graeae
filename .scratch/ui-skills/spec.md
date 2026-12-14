@@ -92,6 +92,18 @@ and word, one eye colour that means watching.
   takes the same edge, so the two read as one pill. A reconnecting share keeps its icon whole and
   breathes a 5px soft dot in its corner instead of fading the button. Compare
   `room--sample-mixed.*`, `room--sample-mixed-hover.*`, `room--sample-one.*` in `p1-colors-r2`.
+  **Amended in 14** (the owner's request: down every row the edge read as a grid of outlined
+  boxes): the pill has no edge in the default themes, and the state is carried by the glyph's
+  lightness instead, which WCAG 1.4.1's Understanding note counts as more than colour at 3:1
+  (research: `.impeccable/review/watch-toggles/report.md`, candidate 1). Dark `--eye` moves from
+  `#62d2de` to `#72e1ed`; a new glyph role `--eye-ink` is `#01353b` in light and the eye in dark
+  and under more contrast, so a watched glyph is 3.16:1 (dark) and 3.13:1 (light) from faint, and
+  the lit shortcut's fg 4.11:1 and 4.62:1. A not-lit icon or shortcut hovers to the pill and stays
+  faint. Under `prefers-contrast: more`, which closes the gaps, the edge comes back
+  (`contrast-more:inset-ring`); forced colours keep the border. `test/colours.test.ts` holds the
+  gaps. Surfaces: the room's bar (share icons, shortcuts), and the dark eye wherever it shows
+  (avatar dot, mark, favicon, README icon). Compare `room--*` in `p14-watch-toggles` against
+  `p13-note-rules-r3`.
 - D2 (01): inputs get a 1px ring and unchecked checkboxes a 1.5px ring, in `--dim`, so a field is
   visible (WCAG 1.4.11). "Tone Not Lines" in DESIGN.md is amended to allow control edges.
   **Made in 01**, through a role token `--edge` (pointing at `--dim`): `inset-ring inset-ring-edge`

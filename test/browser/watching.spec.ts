@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { LOST_CLOSE_CODE } from "../../src/shared/socket/heartbeat.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
@@ -252,4 +252,73 @@ test("a share let go of on its way stays off when the socket is lost before the 
   await expect(picture.or(connecting)).toHaveCount(0);
   await expect(watch).toHaveAttribute("aria-pressed", "false");
   await expect(nothing).toBeVisible();
+});
+
+/** How a toggle in the bar is drawn, and the tokens it should be drawn in, as computed colours. */
+function drawn(button: Locator) {
+  return button.evaluate((element) => {
+    const view = element.ownerDocument.defaultView!;
+    const token = (name: string) => {
+      const probe = element.ownerDocument.body.appendChild(element.ownerDocument.createElement("span"));
+      probe.style.color = `var(--${name})`;
+      const color = view.getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
+    const style = view.getComputedStyle(element);
+    const ring = style.boxShadow.split(/,(?![^(]*\))/).find((shadow: string) => shadow.includes("inset") && !/0px 0px 0px 0px/.test(shadow));
+    const named = (color: string) =>
+      (["faint", "fg", "eye-ink", "raised-2", "raised-2-hover", "edge"] as const).find((name) => token(name) === color) ??
+      (color === "rgba(0, 0, 0, 0)" ? "none" : color);
+    return {
+      glyph: named(style.color),
+      pill: named(style.backgroundColor),
+      ring: ring ? named(ring.trim().replace(/ (-?[\d.]+px ?)+inset$/, "")) : "none",
+      border: style.borderTopStyle === "none" || style.borderTopWidth === "0px" ? "none" : `${style.borderTopStyle} ${style.borderTopWidth}`,
+    };
+  });
+}
+
+test("a watched share icon and a lit shortcut sit on a pill with no edge, which comes back under more contrast, and one not lit stays faint under the pointer", async ({
+  browser,
+  baseURL,
+}) => {
+  // Ticket 14: the state is in the glyph's lightness (3:1 or more from faint, test/colours.test.ts),
+  // so the pill needs no edge, except where more contrast closes that gap.
+  const { owner, watch, lit } = await ownerWatchingThrough(browser, baseURL, "Ravi");
+  const shortcuts = owner.getByRole("region", { name: "Here" }).getByRole("group", { name: "Watch" });
+  const nothing = shortcuts.getByRole("button", { name: "Watch nothing" });
+  const everything = shortcuts.getByRole("button", { name: "Watch everything" });
+  const away = () => owner.mouse.move(900, 400);
+
+  // On arrival "Nothing" is lit: the foreground on the pill, no edge; one not lit, hovered,
+  // takes the pill and keeps its faint glyph.
+  await expect(nothing).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => drawn(nothing)).toEqual({ glyph: "fg", pill: "raised-2", ring: "none", border: "none" });
+  await expect.poll(() => drawn(everything)).toEqual({ glyph: "faint", pill: "none", ring: "none", border: "none" });
+  await everything.hover();
+  await expect.poll(() => drawn(everything)).toEqual({ glyph: "faint", pill: "raised-2", ring: "none", border: "none" });
+  await away();
+  await owner.emulateMedia({ contrast: "more" });
+  await expect.poll(() => drawn(nothing)).toEqual({ glyph: "fg", pill: "raised-2", ring: "edge", border: "none" });
+  await owner.emulateMedia({ contrast: "no-preference" });
+
+  // A share's icon not watched: faint, and faint still under the pointer, on the pill.
+  await expect.poll(() => drawn(watch)).toEqual({ glyph: "faint", pill: "none", ring: "none", border: "none" });
+  await watch.hover();
+  await expect.poll(() => drawn(watch)).toEqual({ glyph: "faint", pill: "raised-2", ring: "none", border: "none" });
+
+  // Watched: the eye's ink on the pill, no edge, at rest and under the pointer.
+  await watch.click();
+  await expect(lit).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => drawn(lit)).toEqual({ glyph: "eye-ink", pill: "raised-2-hover", ring: "none", border: "none" });
+  await away();
+  await expect.poll(() => drawn(lit)).toEqual({ glyph: "eye-ink", pill: "raised-2", ring: "none", border: "none" });
+
+  // Under more contrast the edge comes back; under forced colours, which drop it, a border.
+  await owner.emulateMedia({ contrast: "more" });
+  await expect.poll(() => drawn(lit)).toEqual({ glyph: "eye-ink", pill: "raised-2", ring: "edge", border: "none" });
+  await owner.emulateMedia({ contrast: "no-preference", forcedColors: "active" });
+  await expect.poll(async () => (await drawn(lit)).border).toBe("solid 1px");
+  await owner.emulateMedia({ forcedColors: "none" });
 });

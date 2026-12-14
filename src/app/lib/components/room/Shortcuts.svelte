@@ -2,10 +2,13 @@
   // One-off picks for the whole room, as three icons at the right of the "Here" heading:
   // every webcam, everything, nothing. They follow nobody. Each is named by its tooltip
   // ("Watch every webcam", "Watch everything", "Watch nothing"), and the group is "Watch".
-  // The one whose pick the stage holds rests lit, as a pressed control: a raised-2 pill
-  // inside the edge, as a watched share icon. None is while the
-  // stage holds anything else. "Nothing" is a closed eye, not the eye-off that stops
-  // watching one share on a tile.
+  // The one whose pick the stage holds rests lit, as a pressed control: the foreground on a
+  // raised-2 pill, as a watched share icon has the eye's ink. The lit glyph is 4.11:1 (dark)
+  // and 4.62:1 (light) in luminance from a faint one, so it shows in greyscale and the pill
+  // needs no edge; more contrast closes that gap, so there the pill takes back a 1px edge,
+  // and forced colours, which drop both, a border. One not lit hovers to the same pill and
+  // stays faint, so it never looks lit. None is while the stage holds anything else.
+  // "Nothing" is a closed eye, not the eye-off that stops watching one share on a tile.
   import EyeClosed from "@lucide/svelte/icons/eye-closed";
   import Eye from "@lucide/svelte/icons/eye";
   import Video from "@lucide/svelte/icons/video";
@@ -30,7 +33,9 @@
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
       pressed={lit}
-      class={lit ? "bg-raised-2 text-fg inset-ring inset-ring-edge hover:bg-raised-2-hover forced-colors:border" : "text-faint"}
+      class={lit
+        ? "bg-raised-2 text-fg hover:bg-raised-2-hover contrast-more:inset-ring contrast-more:inset-ring-edge forced-colors:border"
+        : "text-faint hover:bg-raised-2 hover:text-faint"}
       onclick={() => onpick?.(shortcut.what)}
     >
       <shortcut.icon />

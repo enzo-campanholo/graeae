@@ -68,5 +68,8 @@ describe("cn()", () => {
     expect(cn("ease-out", "ease-swap")).toBe("ease-swap");
     expect(cn("max-w-plain", "max-w-owner")).toBe("max-w-owner");
     expect(cn("bg-raised", "bg-raised-2")).toBe("bg-raised-2");
+    // A watched share icon's glyph and an unwatched one's hover replace the ghost's own.
+    expect(cn("text-muted-foreground hover:text-fg", "text-eye-ink hover:text-eye-ink")).toBe("text-eye-ink hover:text-eye-ink");
+    expect(cn("hover:bg-raised hover:text-fg", "text-faint hover:bg-raised-2 hover:text-faint")).toBe("text-faint hover:bg-raised-2 hover:text-faint");
   });
 });
