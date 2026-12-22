@@ -18,7 +18,7 @@
   import { readStored, writeStored } from "$lib/stored.js";
   import { Runner } from "./chromium/runner.js";
   // Its notice ships beside it, as its licence asks.
-  import licence from "./chromium/LICENSE?url&no-inline";
+  import licence from "./chromium/LICENSE.txt?url&no-inline";
   import press from "./chromium/button-press.mp3?url&no-inline";
   import hit from "./chromium/hit.mp3?url&no-inline";
   import reached from "./chromium/score-reached.mp3?url&no-inline";

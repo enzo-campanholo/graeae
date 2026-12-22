@@ -462,6 +462,8 @@
   let gameFailed = $state(false);
   /** Its row was pressed from the keyboard. */
   let gameByRow = false;
+  /** The You menu is open, over the room. */
+  let menuOpen = $state(false);
   const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");
   const gameOn = $derived(playing && StageGame !== null && gameMayStay);
   $effect(() => {
@@ -473,6 +475,8 @@
   async function openGame(event?: MouseEvent) {
     gameByRow = event?.detail === 0;
     gameFailed = false;
+    notice = false;
+    offer = null;
     try {
       StageGame ??= (await import("$lib/dino/StageGame.svelte")).default;
     } catch {
@@ -480,9 +484,7 @@
       return;
     }
     // The room may have moved on while it loaded.
-    if (!stageOffers || !shown()) return;
-    notice = false;
-    offer = null;
+    if (!stageOffers || !shown() || asking || menuOpen) return;
     playing = true;
     // Off the row, which goes, so the next Space is a jump.
     document.getElementById("stage")?.focus();
@@ -496,7 +498,8 @@
     await tick();
     const now = document.activeElement;
     if (!giveBack || (now !== null && now !== document.body && now.id !== "stage")) return;
-    document.getElementById("stage-surprise")?.focus();
+    // With a share live to watch, the row is not there.
+    (document.getElementById("stage-surprise") ?? document.getElementById("stage"))?.focus();
   }
 </script>
 
@@ -552,7 +555,7 @@
         {#snippet foot()}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
           <ShareButtons compact {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
-          <div class="mt-3"><YouMenu name={me} {owner} side="right" large /></div>
+          <div class="mt-3"><YouMenu name={me} {owner} side="right" large bind:open={menuOpen} /></div>
         {/snippet}
       </Rail>
     {:else}
@@ -563,6 +566,7 @@
             {me}
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
+            bind:menuOpen
             oncollapse={(event) => fold(true, event.detail === 0 ? "keyboard" : "pointer")}
           />
         {/snippet}
@@ -669,7 +673,7 @@
       {#snippet empty()}
         <!-- Until the room is known, the stage says only that it is loading. -->
         {#if gameOn && StageGame}<StageGame
-            active={shown()}
+            active={shown() && !asking && !menuOpen}
             shares={others.length ? sharesToWatch : undefined}
             onnight={(value) => (night = value)}
             onclose={closeGame} />{:else if room || view}<StageEmpty

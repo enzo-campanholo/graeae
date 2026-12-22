@@ -19,7 +19,7 @@
     onnight,
     onclose,
   }: {
-    /** The room is on screen with nothing over it; otherwise the game waits, and its keys with it. */
+    /** The room is on screen, with nothing over it or asking; otherwise the game waits, and its keys with it. */
     active: boolean;
     /** The shares others have live, to watch, shown while no run is on. */
     shares?: Snippet;
@@ -30,15 +30,29 @@
 
   let over = $state(false);
 
-  function onkeydown(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !active || event.defaultPrevented) return;
-    // One pressed in a menu or a panel closes that.
+  // Back from what was over it, the focus is on what opened that, whose Space and arrows would
+  // be its own: the game takes them again, once the focus has been given back.
+  let waited = false;
+  $effect(() => {
+    if (!active) waited = true;
+    else if (waited) {
+      waited = false;
+      const frame = requestAnimationFrame(() => document.getElementById("stage")?.focus({ preventScroll: true }));
+      return () => cancelAnimationFrame(frame);
+    }
+  });
+
+  // Heard before anything else hears it, while `active` still says what the press found: one
+  // that closes an overlay, a menu or a panel leaves the game, and a tooltip left open under the
+  // pointer, which takes an Escape for itself, does not keep the game open.
+  function onkeydowncapture(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !active) return;
     if (event.target instanceof Element && event.target.closest("[role=menu], [role=dialog]")) return;
     onclose();
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydowncapture} />
 
 <!-- The game a little above the middle, so the shares that come under the keys have room and do
      not move it; where there are too many for that, it gives way upwards, then the stage scrolls. -->
@@ -65,6 +79,9 @@
     grid-template-columns: 3.5rem 1fr 3.5rem;
     gap: 8px;
     text-align: center;
+    /* Its words go over to the night with the ground under them (`Stage.svelte`). */
+    --cap-fade: 1.5s;
+    transition: color var(--cap-fade) cubic-bezier(0.65, 0.05, 0.36, 1);
   }
   .keys > * {
     display: grid;

@@ -49,7 +49,9 @@
     user-select: none;
     transition:
       translate 80ms,
-      box-shadow 80ms;
+      box-shadow 80ms,
+      background-color var(--cap-fade, 0s) cubic-bezier(0.65, 0.05, 0.36, 1),
+      color var(--cap-fade, 0s) cubic-bezier(0.65, 0.05, 0.36, 1);
   }
   .lg {
     width: 100%;
@@ -58,6 +60,7 @@
     font-size: var(--tag);
   }
   .down {
+    --cap-fade: 0s;
     color: var(--fg);
   }
   /* Under reduced motion nothing moves: a key held only brightens. */

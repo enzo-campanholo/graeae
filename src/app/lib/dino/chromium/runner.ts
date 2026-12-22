@@ -225,6 +225,8 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   private listening = new AbortController();
   // graeae: something covers the game (`setHeld`).
   private held: boolean = false;
+  // graeae: the keys down whose press the game took.
+  private pressed = new Set<number>();
 
   constructor(private outerContainerEl: HTMLElement, private options: RunnerOptions) {
     this.config = Object.assign({}, defaultBaseConfig, normalModeConfig);
@@ -244,6 +246,12 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     this.setPlayStatus(true);
     this.update();
     this.tRex.startJump(this.currentSpeed);
+
+    // Handle tabbing off the page. Pause the current game. (Chrome listens only
+    // once the intro is over, and plays on through one it lost the focus in.)
+    this.listen(document, RunnerEvents.VISIBILITY, this.onVisibilityChange.bind(this));
+    this.listen(window, RunnerEvents.BLUR, this.onVisibilityChange.bind(this));
+    this.listen(window, RunnerEvents.FOCUS, this.onVisibilityChange.bind(this));
   }
 
   /** graeae: follows the app's theme, not the system's. */
@@ -265,10 +273,18 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     this.held = held;
     if (held) {
       this.stop();
-    } else if (!this.crashed && document.hasFocus()) {
-      this.tRex?.reset();
-      this.play();
+    } else if (document.hasFocus()) {
+      this.resume();
     }
+  }
+
+  /** graeae: plays on from a pause, the first jump again if that was not over. */
+  private resume() {
+    if (this.crashed) return;
+    assert(this.tRex);
+    this.tRex.reset();
+    this.play();
+    if (!this.activated) this.tRex.startJump(this.currentSpeed);
   }
 
   /** graeae: ends the game and lets go of everything it holds. Chrome never does. */
@@ -610,13 +626,6 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       this.getGeneratedSoundFx().background();
       this.containerEl.setAttribute('title', getA11yString(A11yStrings.JUMP));
     }
-
-    // Handle tabbing off the page. Pause the current game.
-    this.listen(document, RunnerEvents.VISIBILITY, this.onVisibilityChange.bind(this));
-
-    this.listen(window, RunnerEvents.BLUR, this.onVisibilityChange.bind(this));
-
-    this.listen(window, RunnerEvents.FOCUS, this.onVisibilityChange.bind(this));
   }
 
   private clearCanvas() {
@@ -663,6 +672,10 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
    * Update the game frame and schedules the next one.
    */
   private update() {
+    // graeae: one loop at a time, and none once it is over. A second, from a run
+    // that starts while the first still blinks, doubled how fast it speeds up.
+    cancelAnimationFrame(this.raqId);
+    if (this.listening.signal.aborted) return;
     assert(this.tRex);
 
     this.updatePending = false;
@@ -813,6 +826,11 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   handleEvent(e: Event) {
     // graeae: held, it plays no key.
     if (this.held) return;
+    // graeae: a key let go is the game's only if its press was.
+    if (e instanceof KeyboardEvent && e.type === RunnerEvents.KEYUP) {
+      if (this.pressed.delete(e.keyCode)) this.onKeyUp(e);
+      return;
+    }
     // graeae: a key on a control of the app's is the control's.
     if (e instanceof KeyboardEvent && e.target instanceof Element &&
         e.target.closest('button, a[href], input, textarea, select, [role=menu], [role=dialog]')) {
@@ -822,9 +840,9 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       case RunnerEvents.KEYDOWN:
       case RunnerEvents.TOUCHSTART:
       case RunnerEvents.POINTERDOWN:
+        if (e instanceof KeyboardEvent) this.pressed.add(e.keyCode);
         this.onKeyDown(e);
         break;
-      case RunnerEvents.KEYUP:
       case RunnerEvents.TOUCHEND:
       case RunnerEvents.POINTERUP:
         this.onKeyUp(e);
@@ -1283,6 +1301,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   }
 
   private stop() {
+    this.pressed.clear();
     this.setPlayStatus(false);
     this.paused = true;
     cancelAnimationFrame(this.raqId);
@@ -1356,10 +1375,8 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     if (document.hidden || e.type === 'blur' ||
         document.visibilityState !== 'visible') {
       this.stop();
-    } else if (!this.crashed) {
-      assert(this.tRex);
-      this.tRex.reset();
-      this.play();
+    } else {
+      this.resume();
     }
   }
 

@@ -57,6 +57,10 @@ const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur 
 const read = <K extends keyof Game>(page: Page, what: K) =>
   page.evaluate((what) => (globalThis as unknown as { __dino: Game }).__dino[what], what) as Promise<Game[K]>;
 
+/** How many times the page has asked for the game's code. */
+const scripts = (page: Page) =>
+  page.evaluate(() => performance.getEntriesByType("resource").filter((one) => /StageGame.*\.js/.test(one.name)).length);
+
 /** The first run is past its opening, so nothing ahead has been met yet. */
 async function running(page: Page) {
   await expect(gameOf(page)).toBeVisible();
@@ -87,11 +91,10 @@ test("Space or its row opens the dino game, Escape or Close closes it, and a con
   await expect(surprise(owner).locator("kbd")).toHaveText("Space");
 
   // Its code is not on the page until it is asked for, and its licence comes with it.
-  const scripts = () => owner.evaluate(() => performance.getEntriesByType("resource").filter((one) => /StageGame.*\.js/.test(one.name)).length);
-  expect(await scripts()).toBe(0);
+  expect(await scripts(owner)).toBe(0);
   await owner.keyboard.press("Space");
   await running(owner);
-  expect(await scripts()).toBe(1);
+  expect(await scripts(owner)).toBe(1);
   await expect(surprise(owner)).toHaveCount(0);
   const licence = await owner.locator("[data-licence]").getAttribute("data-licence");
   const notice = await owner.request.get(licence!);
@@ -132,6 +135,9 @@ test("with the keyboard shortcuts off, the row has no key and Space does nothing
   await expect(surprise(owner)).not.toHaveAttribute("aria-keyshortcuts");
   await expect(surprise(owner).locator("kbd")).toHaveCount(0);
   await owner.keyboard.press("Space");
+  // Nor is its code asked for, which is where opening it starts.
+  await owner.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  expect(await scripts(owner)).toBe(0);
   await surprise(owner).click();
   await running(owner);
   await owner.keyboard.press("Escape");
@@ -174,6 +180,9 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await expect(offered).toBeVisible();
   await expect(gameOf(owner)).toHaveCount(0);
   await expect(surprise(owner)).toHaveCount(0);
+  await owner.keyboard.press("Space");
+  await owner.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await expect(gameOf(owner)).toHaveCount(0);
 });
 
 test("a share pressed in the bar mid-run closes the game at once", async ({ browser, baseURL }) => {
@@ -205,6 +214,33 @@ test("the game waits under an overlay, its night turns the stage alone, and its 
   await expect(owner.getByRole("heading", { name: "You", exact: true })).toHaveCount(0);
   await expect(gameOf(owner)).toBeVisible();
   await expect.poll(() => read(owner, "playing")).toBe(true);
+  // The keys are the game's again, though "You" gave the focus back to its link.
+  await expect(stageOf(owner)).toBeFocused();
+
+  // The same under the You menu, and while the screen notice asks: Escape closes each alone.
+  const menu = owner.getByRole("menu");
+  await owner.getByRole("button", { name: "You", exact: true }).click();
+  await expect(menu).toBeVisible();
+  await expect.poll(() => read(owner, "playing")).toBe(false);
+  await owner.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => read(owner, "playing")).toBe(true);
+  await expect(stageOf(owner)).toBeFocused();
+  await owner.keyboard.press("s");
+  const asks = owner.getByRole("dialog", { name: "Before you pick" });
+  await expect(asks).toBeVisible();
+  await expect.poll(() => read(owner, "playing")).toBe(false);
+  await owner.keyboard.press("Escape");
+  await expect(asks).toHaveCount(0);
+  await expect(gameOf(owner)).toBeVisible();
+  await expect.poll(() => read(owner, "playing")).toBe(true);
+
+  // And while the tab is away.
+  const away = (type: "blur" | "focus") => owner.evaluate(`window.dispatchEvent(new Event("${type}"))`);
+  await away("blur");
+  expect(await read(owner, "playing")).toBe(false);
+  await away("focus");
+  expect(await read(owner, "playing")).toBe(true);
 
   // Night comes at 700 points, on the stage alone.
   const [day, ground] = ["rgb(17, 17, 19)", "rgb(11, 11, 12)"];
@@ -237,4 +273,35 @@ test("a game whose code does not load says so, and the choices stay", async ({ b
   await owner.keyboard.press("Space");
   await expect(stageOf(owner).getByText("Couldn’t load it. Reload the page to try again.")).toBeVisible();
   await expect(surprise(owner)).toBeVisible();
+});
+
+test("a game paused in its first jump starts it again, and one closed there leaves nothing running", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  // The first opening loads the code; the next ones open at once.
+  await owner.keyboard.press("Space");
+  await running(owner);
+  await owner.keyboard.press("Escape");
+
+  const frames = `(async () => {
+    const game = globalThis.__dino;
+    let calls = 0;
+    const update = game.tRex.update;
+    game.tRex.update = function (...args) { calls++; return update.apply(this, args); };
+    for (let i = 0; i < 10; i++) await new Promise((done) => requestAnimationFrame(done));
+    delete game.tRex.update;
+    return calls;
+  })()`;
+  await owner.keyboard.press("Space");
+  await expect(gameOf(owner)).toBeVisible();
+  await owner.evaluate(`window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("focus"))`);
+  await running(owner);
+  // One frame loop, give or take the frame it is read in: two would double how fast it speeds up.
+  expect(await owner.evaluate<number>(frames)).toBeLessThanOrEqual(12);
+  await owner.keyboard.press("Escape");
+
+  await owner.keyboard.press("Space");
+  await expect(gameOf(owner)).toBeVisible();
+  await owner.keyboard.press("Escape");
+  await expect(gameOf(owner)).toHaveCount(0);
+  expect(await owner.evaluate<number>(frames)).toBe(0);
 });

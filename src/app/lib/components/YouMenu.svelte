@@ -16,6 +16,7 @@
     owner = false,
     side = "bottom",
     large = false,
+    open = $bindable(false),
   }: {
     /** Your display name, or null while it is still loading: then a plain person icon. */
     name: string | null;
@@ -24,13 +25,14 @@
     side?: "bottom" | "right";
     /** The rail's size. */
     large?: boolean;
+    open?: boolean;
   } = $props();
 
   const itemClass =
     "text-soft data-highlighted:bg-raised-2 data-highlighted:text-fg flex min-h-control-sm cursor-default items-center gap-2.5 rounded-md px-2 py-1 text-sm outline-none select-none forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:outline-solid forced-colors:data-highlighted:-outline-offset-2 [&_svg]:size-icon-sm [&_svg]:shrink-0";
 </script>
 
-<DropdownMenu.Root>
+<DropdownMenu.Root bind:open>
   <Tooltip.Root>
     <Tooltip.Trigger>
       {#snippet child({ props })}

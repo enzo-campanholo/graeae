@@ -20,6 +20,7 @@
     me,
     home = false,
     gear = false,
+    menuOpen = $bindable(false),
     oncollapse,
   }: {
     /** The room's name, or null while it is still loading. */
@@ -28,6 +29,8 @@
     me: string | null;
     home?: boolean;
     gear?: boolean;
+    /** The You menu is open. */
+    menuOpen?: boolean;
     oncollapse: (event: MouseEvent) => void;
   } = $props();
 </script>
@@ -43,7 +46,7 @@
     {#if gear}
       <IconButton label={t().common.ownerPage} href="/owner"><Settings /></IconButton>
     {/if}
-    <YouMenu name={me} owner={gear} />
+    <YouMenu name={me} owner={gear} bind:open={menuOpen} />
   </div>
   {#if name === null}
     <!-- The heading's own line height, so the people do not move when the name arrives. -->

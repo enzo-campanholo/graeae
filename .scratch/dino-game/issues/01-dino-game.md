@@ -11,7 +11,7 @@ The owner's request (22 December 2026): when no one is sharing, the stage offers
 The prototype is on the branch `prototype/dino-game` (`/r/den?sample=alone&variant=B&keys=4` under `pnpm dev:fake-media`).
 
 - The game takes the whole stage in place of the choices, as wide as it, up to 1200px. Turned down: a strip under the choices, and a tile.
-- Its night, at 700 points, turns the whole stage to the other theme for 12 seconds, in both themes.
+- Its night, at 700 points, turns the whole stage to the other theme for 12 seconds of play, in both themes. A run that ends at night leaves it so until the next, as in Chrome.
 - No lines of text. A row, "Surprise me", ends the panel of choices with its Space drawn as a key; under the game, Esc, Space and the down arrow are drawn as a small keyboard, with Close, Jump and Duck beneath. Space is a little smaller than on the prototype (224px, from 288px).
 - A share going live mid-run does not end the run. It is offered at game over, and pressing it in the bar closes the game at once.
 - The high score is kept on the device. A shared one would be a ticket of its own.

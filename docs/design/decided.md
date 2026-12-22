@@ -40,6 +40,6 @@ The owner ruled on these on 2026-11-18, in a grilling before the second critique
 ## The dino game (22 December 2026)
 
 - **Chromium's dinosaur game sits on the empty stage, behind "Surprise me" and Space.** The owner asked for it, and for the real game rather than a copy. It takes the whole stage, chosen over a strip under the choices and a tile.
-- **Its night turns the whole stage to the other theme, to white in dark mode too.** The owner chose to let the flip happen. It is the game's own, it lasts 12 seconds, and only someone who got to 700 points sees it.
+- **Its night turns the whole stage to the other theme, to white in dark mode too.** The owner chose to let the flip happen. It is the game's own, it lasts 12 seconds of play, and only someone who got to 700 points sees it.
 - **Its keys are drawn as keys, one of them inside a row.** The owner turned down two lines of text ("Or press Space for a surprise", "Space to jump…") for keys that belong to the design. The row starts its label at the left, so ticket 41's reason against a key in a button does not hold there.
 - **A share going live does not interrupt a run.** The bar already shows it, and the stage offers it at game over.

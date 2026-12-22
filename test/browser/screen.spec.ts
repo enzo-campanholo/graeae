@@ -364,7 +364,7 @@ test("the one-key shortcuts turn off on “You”: then neither key does anythin
   await expect(hide).toHaveAttribute("aria-keyshortcuts", "[");
   await owner.getByRole("link", { name: "Owner · you" }).click();
   await expect(choice.getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
-  await expect(choice).toHaveAccessibleDescription("In a room, single keys hide or show the bar and share your screen.");
+  await expect(choice).toHaveAccessibleDescription("In a room, single keys hide or show the bar, share your screen and open a surprise.");
   await choice.getByRole("radio", { name: "Off" }).click();
   await expect(choice.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
   await you.getByRole("button", { name: "Close" }).click();
