@@ -289,7 +289,8 @@ export class DistanceMeter {
     let x = 0;
     let y = 0;
 
-    if (e instanceof TouchEvent) {
+    // graeae: Firefox has no TouchEvent without a touch screen.
+    if (typeof TouchEvent !== 'undefined' && e instanceof TouchEvent) {
       // Bounds for touch differ from pointer.
       const canvasBounds = this.canvas.getBoundingClientRect();
       x = e.touches[0]!.clientX - canvasBounds.left;

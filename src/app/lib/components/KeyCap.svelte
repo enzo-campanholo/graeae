@@ -70,11 +70,6 @@
       box-shadow: 0 0 0 var(--cap-side);
     }
   }
-  .cap :global(svg) {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2;
-  }
   @media (forced-colors: active) {
     .cap {
       border: 1px solid;

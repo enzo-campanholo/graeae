@@ -18,7 +18,7 @@ const isDark = (choice: Theme) => !(choice === "light" || (choice === "system" &
 class ThemeChoice {
   current = $state<Theme>(stored());
   /** Whether the page is dark, as the choice or the device's scheme has it now. */
-  dark = $state(isDark(stored()));
+  dark = $state(isDark(this.current));
 
   set(theme: Theme) {
     this.current = theme;

@@ -215,7 +215,6 @@ export interface Messages {
         down: string;
         jump: string;
         duck: string;
-        close: string;
       };
       budgetStrip: {
         past: (level: "80%" | "95%") => string;

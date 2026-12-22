@@ -53,5 +53,5 @@
     </div>
   {/each}
   <hr class="border-raised-2 mx-2.5" aria-hidden="true" />
-  <StageChoice label={t().room.stage.empty.watchEverything} icon={Eye} onclick={() => oneverything?.()} />
+  <StageChoice label={t().room.stage.empty.watchEverything} icon={Eye} onclick={oneverything} />
 </StageChoices>

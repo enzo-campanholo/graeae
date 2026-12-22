@@ -440,12 +440,12 @@
   const yoursLive = $derived(
     room ? room.mine.length > 0 : !!view && (isLive(view.people.you.id, "screen") || isLive(view.people.you.id, "webcam")),
   );
+  // The stage has nothing to show or to say, so the dino game may be on it.
+  const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");
   // The empty stage offers sharing, so what a press of its buttons asks opens there. This
   // is the branch of StageEmpty that shows its share buttons; should the stage stop
   // showing them meanwhile, what was asked moves to the bar, still open.
-  const stageOffers = $derived(
-    !!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up" && others.length === 0,
-  );
+  const stageOffers = $derived(gameMayStay && others.length === 0);
   const askOnStage = $derived(pressedOn === "stage" && stageOffers);
   // Whether a press of a share button is asking first, and where: over the share buttons in the
   // bar or beside the rail, whose tooltips then stay shut, or on the empty stage.
@@ -464,7 +464,6 @@
   let gameByRow = false;
   /** The You menu is open, over the room. */
   let menuOpen = $state(false);
-  const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");
   const gameOn = $derived(playing && StageGame !== null && gameMayStay);
   $effect(() => {
     if (!playing || gameMayStay) return;
@@ -677,14 +676,12 @@
             shares={others.length ? sharesToWatch : undefined}
             onnight={(value) => (night = value)}
             onclose={closeGame} />{:else if room || view}<StageEmpty
-            shares={others}
+            shares={others.length ? sharesToWatch : undefined}
             {yoursLive}
             sharing={shareButtons}
             following={client?.following ? nameOf(client.following) : null}
             usedUp={budget === "used up"}
             owner={view?.people.you.owner ?? false}
-            oneverything={() => client?.pick("everything")}
-            onwatch={(share) => toggle(share.member, share.kind)}
             onscreen={() => shareScreen("stage")}
             onwebcam={() => shareWebcam("stage")}
             onsurprise={openGame}
@@ -707,7 +704,7 @@
 
 {#snippet askFirstOnStage()}{@render askFirst("stage")}{/snippet}
 
-<!-- Under the dino game, once a run is over. -->
+<!-- On the empty stage, and under the dino game once a run is over. -->
 {#snippet sharesToWatch()}
   <StageShares shares={others} oneverything={() => client?.pick("everything")} onwatch={(share) => toggle(share.member, share.kind)} />
 {/snippet}

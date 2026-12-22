@@ -61,7 +61,7 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown>)}
-  <button {...props} {id} type="button" class={["choice", { starting: disabled && starting }]} aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key ?? cap?.code} onclick={(event) => !disabled && onclick?.(event)}>
+  <button {...props} type="button" class={["choice", { starting: disabled && starting }]} aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key ?? cap?.code} onclick={(event) => !disabled && onclick?.(event)}>
     {#if who}
       <Avatar name={who} ring="var(--raised)" />
       <span class="min-w-0 flex-1 wrap-break-word">
@@ -82,7 +82,7 @@
      leave the panel it opened giving the focus back to one no longer on the page). Its tooltip
      opens above it, clear of the row under it. -->
 <Tooltip.Root bind:open={() => open, (value) => (open = value && !quiet)} disabled={!key || quiet}>
-  <Tooltip.Trigger>
+  <Tooltip.Trigger {id}>
     {#snippet child({ props })}{@render choice(props)}{/snippet}
   </Tooltip.Trigger>
   {#if key}<Tooltip.Content side="top" class={quiet ? "hidden" : undefined}>{label} <Kbd>{key}</Kbd></Tooltip.Content>{/if}

@@ -241,7 +241,6 @@ export const en: Messages = {
         down: "Down arrow",
         jump: "Jump",
         duck: "Duck",
-        close: "Close",
       },
       budgetStrip: {
         past: (level) => `Usage is past ${level} of this month’s usage budget.`,

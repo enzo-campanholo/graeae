@@ -1,7 +1,7 @@
 <script lang="ts">
   // The dino game on the empty stage, in place of its choices: the game as wide as the stage,
-  // up to twice its own size, and under it its keys, drawn as the real
-  // ones lie (Esc at the left, Space, the arrow at the right) with what each does beneath.
+  // up to twice its own size, and under it its keys, drawn as the real ones lie (Esc at the
+  // left, Space, the arrow at the right) with what each does beneath.
   // Escape, or a press of Close, brings the choices back. Someone else's share going live does
   // not end a run: once it is over, the shares to watch come under the keys (`shares`).
   //
@@ -62,11 +62,11 @@
   </div>
   <div class="row-start-3 grid content-start justify-items-center gap-6 pt-8 pb-2">
     <div class="keys text-muted-foreground text-xs">
-      <button type="button" aria-label={t().room.stage.dino.close} aria-keyshortcuts="Escape" onclick={onclose}>
-        <KeyCap size="lg" codes={["Escape"]}>Esc</KeyCap>{t().room.stage.dino.close}
+      <button type="button" aria-label={t().common.close} aria-keyshortcuts="Escape" onclick={onclose}>
+        <KeyCap size="lg" codes={["Escape"]}>Esc</KeyCap>{t().common.close}
       </button>
       <span><KeyCap size="lg" codes={["Space", "ArrowUp"]}>{t().room.stage.dino.space}</KeyCap>{t().room.stage.dino.jump}</span>
-      <span><KeyCap size="lg" codes={["ArrowDown"]}><ArrowDown /><span class="sr-only">{t().room.stage.dino.down}</span></KeyCap>{t().room.stage.dino.duck}</span>
+      <span><KeyCap size="lg" codes={["ArrowDown"]}><ArrowDown class="size-icon-xs" /><span class="sr-only">{t().room.stage.dino.down}</span></KeyCap>{t().room.stage.dino.duck}</span>
     </div>
     {#if over && shares}<div class="arrive-grow">{@render shares()}</div>{/if}
   </div>

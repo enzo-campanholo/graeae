@@ -259,7 +259,6 @@ export const ptBR: Messages = {
         down: "Seta para baixo",
         jump: "Pular",
         duck: "Abaixar",
-        close: "Fechar",
       },
       budgetStrip: {
         past: (level) => `O uso passou de ${level} do orçamento de uso deste mês.`,

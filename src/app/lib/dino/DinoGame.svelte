@@ -48,6 +48,8 @@
   /** From about here up, its pixels are whole screen pixels or more, and stay sharp-edged. */
   const CRISP = 1150;
 
+  const highScore = () => Number(readStored(HIGH_SCORE_KEY)) || 0;
+
   let width = $state(WIDTH);
   let runner = $state.raw<Runner | null>(null);
 
@@ -59,8 +61,11 @@
           sounds: { BUTTON_PRESS: press, HIT: hit, SCORE: reached },
           label,
           dark,
-          highScore: Number(readStored(HIGH_SCORE_KEY)) || 0,
-          onHighScore: (score) => writeStored(HIGH_SCORE_KEY, String(score)),
+          highScore: highScore(),
+          // 0 is the player's own reset; another tab may have kept a higher one meanwhile.
+          onHighScore: (score) => {
+            if (score === 0 || score > highScore()) writeStored(HIGH_SCORE_KEY, String(score));
+          },
           onNight: (night) => onnight?.(night),
           onOver: (over) => onover?.(over),
         }),

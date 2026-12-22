@@ -20,7 +20,6 @@
   import { shareLabels, type Sharing } from "$lib/share.js";
   import StageChoice from "./StageChoice.svelte";
   import StageChoices from "./StageChoices.svelte";
-  import StageShares, { type LiveChoice } from "./StageShares.svelte";
 
   let {
     shares,
@@ -29,16 +28,14 @@
     following = null,
     usedUp = false,
     owner = false,
-    oneverything,
-    onwatch,
     onscreen,
     onwebcam,
     panel,
     onsurprise,
     surpriseFailed = false,
   }: {
-    /** The shares others have live, by name, a screen before a webcam. */
-    shares: LiveChoice[];
+    /** The shares others have live, to watch (`StageShares`). */
+    shares?: Snippet;
     /** A share of yours is live, from this tab or another. */
     yoursLive?: boolean;
     /** Your shares from this tab, as the bar's share buttons have them. */
@@ -49,8 +46,6 @@
     usedUp?: boolean;
     /** You are the owner, who can raise the usage budget. */
     owner?: boolean;
-    oneverything?: () => void;
-    onwatch?: (share: LiveChoice) => void;
     onscreen?: () => void;
     onwebcam?: () => void;
     /** What a press of the share buttons asks first, under them. */
@@ -88,14 +83,14 @@
   <div class="grid justify-items-center gap-6 text-center">
     <div class="grid gap-1">
       <h2 class="text-fg text-base font-medium text-balance">
-        {shares.length ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
+        {shares ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
       </h2>
       <p class="text-muted-foreground text-balance">
-        {shares.length ? t().room.stage.empty.pickShareHint : t().room.stage.empty.startSharingHint}
+        {shares ? t().room.stage.empty.pickShareHint : t().room.stage.empty.startSharingHint}
       </p>
     </div>
-    {#if shares.length}
-      <StageShares {shares} {oneverything} {onwatch} />
+    {#if shares}
+      {@render shares()}
     {:else}
       <!-- Raised rows, not filled buttons, so the bar's Share screen stays the room's one filled
            button. What a press asks first opens under the panel (`FootPanel`). `mt-3` gives

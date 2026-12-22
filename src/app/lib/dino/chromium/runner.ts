@@ -246,12 +246,16 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     this.setPlayStatus(true);
     this.update();
     this.tRex.startJump(this.currentSpeed);
+    // Let go early, the Space that opened the game cuts this jump short.
+    this.pressed.add(32);
 
     // Handle tabbing off the page. Pause the current game. (Chrome listens only
     // once the intro is over, and plays on through one it lost the focus in.)
     this.listen(document, RunnerEvents.VISIBILITY, this.onVisibilityChange.bind(this));
     this.listen(window, RunnerEvents.BLUR, this.onVisibilityChange.bind(this));
     this.listen(window, RunnerEvents.FOCUS, this.onVisibilityChange.bind(this));
+    // The focus may have gone while the game's code loaded.
+    if (!document.hasFocus()) this.stop();
   }
 
   /** graeae: follows the app's theme, not the system's. */
@@ -278,9 +282,12 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     }
   }
 
-  /** graeae: plays on from a pause, the first jump again if that was not over. */
+  /**
+   * graeae: plays on from a pause, the first jump again if that was not over. Once:
+   * a tab coming back is heard twice, as shown and as focused.
+   */
   private resume() {
-    if (this.crashed) return;
+    if (this.crashed || this.playing) return;
     assert(this.tRex);
     this.tRex.reset();
     this.play();
@@ -291,6 +298,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   destroy() {
     this.stop();
     this.gameOverPanel?.reset();
+    if (this.distanceMeter?.isHighScoreFlashing()) this.distanceMeter.cancelHighScoreFlashing();
     this.listening.abort();
     void this.audioContext?.close();
     this.containerEl?.remove();
@@ -394,7 +402,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   }
 
   /**
-   * Load and decode base 64 encoded sounds.
+   * Load and decode the sounds.
    */
   private loadSounds() {
     if (IS_IOS) {
@@ -597,9 +605,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       const intro = this.containerEl.animate(
           [{width: this.tRex.config.width + 'px'}, {width: this.dimensions.width + 'px'}],
           {duration: 400, easing: 'ease-out'});
-      intro.onfinish = () => {
-        if (!this.listening.signal.aborted) this.startGame();
-      };
+      intro.onfinish = () => this.startGame();
       this.containerEl.style.width = this.dimensions.width + 'px';
 
       this.setPlayStatus(true);
@@ -672,9 +678,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
    * Update the game frame and schedules the next one.
    */
   private update() {
-    // graeae: one loop at a time, and none once it is over. A second, from a run
-    // that starts while the first still blinks, doubled how fast it speeds up.
-    cancelAnimationFrame(this.raqId);
+    // graeae: none after the game is closed.
     if (this.listening.signal.aborted) return;
     assert(this.tRex);
 
@@ -949,9 +953,9 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
 
     // Touch / pointer.
     this.listen(this.containerEl, RunnerEvents.TOUCHSTART, this);
-    this.listen(document, RunnerEvents.POINTERDOWN, this);
-    this.listen(document, RunnerEvents.POINTERUP, this);
-
+    // graeae: on the game only, as the rest of the page is the app's.
+    this.listen(this.containerEl, RunnerEvents.POINTERDOWN, this);
+    this.listen(this.containerEl, RunnerEvents.POINTERUP, this);
   }
 
   /**
@@ -1220,7 +1224,6 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
   /**
    * Sets the current high score and saves to the profile if available.
    * @param distanceRan Total distance ran.
-   * @param  resetScore Whether to reset the score.
    */
   private saveHighScore(distanceRan: number) {
     assert(this.distanceMeter);
@@ -1306,6 +1309,8 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
     this.paused = true;
     cancelAnimationFrame(this.raqId);
     this.raqId = 0;
+    // graeae: the intro, if it is on, waits too.
+    this.containerEl?.getAnimations().forEach(intro => intro.pause());
     if (this.hasAudioCuesInternal) {
       this.getGeneratedSoundFx().stopAll();
     }
@@ -1316,6 +1321,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       assert(this.tRex);
       this.setPlayStatus(true);
       this.paused = false;
+      this.containerEl?.getAnimations().forEach(intro => intro.play());
       this.tRex.update(0, TrexStatus.RUNNING);
       this.time = getTimeStamp();
       this.update();

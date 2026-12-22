@@ -57,6 +57,8 @@ const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur 
 const read = <K extends keyof Game>(page: Page, what: K) =>
   page.evaluate((what) => (globalThis as unknown as { __dino: Game }).__dino[what], what) as Promise<Game[K]>;
 
+const jumping = (page: Page) => page.evaluate<boolean>("globalThis.__dino.tRex.jumping");
+
 /** How many times the page has asked for the game's code. */
 const scripts = (page: Page) =>
   page.evaluate(() => performance.getEntriesByType("resource").filter((one) => /StageGame.*\.js/.test(one.name)).length);
@@ -110,6 +112,11 @@ test("Space or its row opens the dino game, Escape or Close closes it, and a con
   await surprise(owner).focus();
   await owner.keyboard.press("Space");
   await running(owner);
+  await untouchable(owner, true);
+  expect(await jumping(owner)).toBe(false);
+  await owner.keyboard.down("Space");
+  expect(await jumping(owner)).toBe(true);
+  await owner.keyboard.up("Space");
   await owner.keyboard.press("Escape");
   await expect(surprise(owner)).toBeFocused();
 
@@ -257,6 +264,13 @@ test("the game waits under an overlay, its night turns the stage alone, and its 
   const kept = Number(await owner.evaluate(() => localStorage.getItem("graeae:dino")));
   expect(kept).toBeGreaterThanOrEqual(695 / 0.025);
 
+  // A higher one, kept by another tab since this game was opened, is not lost to a lower.
+  await owner.evaluate((best) => localStorage.setItem("graeae:dino", String(best)), kept * 2);
+  await owner.keyboard.press("Enter");
+  await owner.evaluate((score) => ((globalThis as unknown as { __dino: Game }).__dino.distanceRan = score), kept + 1000);
+  await crash(owner);
+  expect(await owner.evaluate(() => localStorage.getItem("graeae:dino"))).toBe(String(kept * 2));
+
   // Closed at night, the stage is its own again, and the next game knows the score.
   await owner.keyboard.press("Escape");
   await expect(stageOf(owner)).toHaveCSS("background-color", day);
@@ -264,7 +278,7 @@ test("the game waits under an overlay, its night turns the stage alone, and its 
   await expect(surprise(owner)).toBeVisible();
   await owner.keyboard.press("Space");
   await running(owner);
-  expect(await owner.evaluate(() => (globalThis as unknown as { __dino: { highestScore: number } }).__dino.highestScore)).toBe(kept);
+  expect(await owner.evaluate(() => (globalThis as unknown as { __dino: { highestScore: number } }).__dino.highestScore)).toBe(kept * 2);
 });
 
 test("a game whose code does not load says so, and the choices stay", async ({ browser, baseURL }) => {
@@ -275,33 +289,67 @@ test("a game whose code does not load says so, and the choices stay", async ({ b
   await expect(surprise(owner)).toBeVisible();
 });
 
-test("a game paused in its first jump starts it again, and one closed there leaves nothing running", async ({ browser, baseURL }) => {
-  const { owner } = await ownerInRoom(browser, baseURL);
-  // The first opening loads the code; the next ones open at once.
-  await owner.keyboard.press("Space");
-  await running(owner);
-  await owner.keyboard.press("Escape");
-
-  const frames = `(async () => {
-    const game = globalThis.__dino;
+/** How many times the game updates in 10 frames of the screen. */
+const updates = (page: Page) =>
+  page.evaluate<number>(`(async () => {
+    const { tRex } = globalThis.__dino;
     let calls = 0;
-    const update = game.tRex.update;
-    game.tRex.update = function (...args) { calls++; return update.apply(this, args); };
+    const update = tRex.update;
+    tRex.update = function (...args) { calls++; return update.apply(this, args); };
     for (let i = 0; i < 10; i++) await new Promise((done) => requestAnimationFrame(done));
-    delete game.tRex.update;
+    delete tRex.update;
     return calls;
-  })()`;
+  })()`);
+
+function expectAbout(count: number, expected: number) {
+  expect(count).toBeGreaterThanOrEqual(expected - 2);
+  expect(count).toBeLessThanOrEqual(expected + 2);
+}
+
+test("the first run speeds up twice as fast as the next, as in Chrome, and a game closed in its first jump leaves nothing running", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  // As in Firefox on a computer with no touch screen, where a run could not be started again.
+  await owner.evaluate("delete globalThis.TouchEvent");
   await owner.keyboard.press("Space");
   await expect(gameOf(owner)).toBeVisible();
-  await owner.evaluate(`window.dispatchEvent(new Event("blur")); window.dispatchEvent(new Event("focus"))`);
+  // Paused in its first jump, it starts it again; coming back is heard twice, and counts once.
+  await owner.evaluate(`for (const type of ["blur", "focus", "focus"]) window.dispatchEvent(new Event(type))`);
   await running(owner);
-  // One frame loop, give or take the frame it is read in: two would double how fast it speeds up.
-  expect(await owner.evaluate<number>(frames)).toBeLessThanOrEqual(12);
+  // Two updates a frame, then one, give or take the frame it is read in.
+  expectAbout(await updates(owner), 20);
+  // Into the first thing that comes: the run ends in a frame of its own, as a player's does.
+  await expect.poll(() => read(owner, "crashed"), { timeout: 15_000 }).toBe(true);
+  await owner.keyboard.press("Enter");
+  expect(await read(owner, "crashed")).toBe(false);
+  expectAbout(await updates(owner), 10);
   await owner.keyboard.press("Escape");
 
   await owner.keyboard.press("Space");
   await expect(gameOf(owner)).toBeVisible();
+  expect(await read(owner, "activated")).toBe(false);
   await owner.keyboard.press("Escape");
   await expect(gameOf(owner)).toHaveCount(0);
-  expect(await owner.evaluate<number>(frames)).toBe(0);
+  expect(await updates(owner)).toBe(0);
+});
+
+test("a game opened with the focus elsewhere waits for it, and a pause holds its opening too", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  await owner.evaluate("document.hasFocus = () => false");
+  await owner.keyboard.press("Space");
+  await expect(gameOf(owner)).toBeVisible();
+  expect(await read(owner, "playing")).toBe(false);
+
+  // Back, and away again while the ground is being uncovered, which is over in 400ms.
+  await owner.evaluate(`delete document.hasFocus; window.dispatchEvent(new Event("focus"))`);
+  await owner.evaluate(`(async () => {
+    while (!globalThis.__dino.playingIntro) await new Promise((done) => requestAnimationFrame(done));
+    window.dispatchEvent(new Event("blur"));
+  })()`);
+  const width = (await gameOf(owner).boundingBox())!.width;
+  await owner.waitForTimeout(600);
+  expect(await read(owner, "playingIntro")).toBe(true);
+  expect((await gameOf(owner).boundingBox())!.width).toBe(width);
+  await owner.evaluate(`window.dispatchEvent(new Event("focus"))`);
+  await running(owner);
+  expect((await gameOf(owner).boundingBox())!.width).toBeGreaterThan(width);
 });
