@@ -52,7 +52,7 @@
 {#if current.state === "refused"}
   <NothingHere />
 {:else if current.state === "missing"}
-  {@const { answer } = current}
+  {const { answer } = $derived(current)}
   <main class="grid min-h-dvh place-items-center p-6">
     <div class="grid max-w-[380px] justify-items-center gap-6 text-center">
       <Mark size="lg" />

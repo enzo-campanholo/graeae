@@ -99,7 +99,7 @@
       </header>
       <nav class="grid gap-0.5 pt-3" aria-label={t().owner.navLabel}>
         {#each OWNER_SECTIONS as key (key)}
-          {@const Icon = sectionIcons[key]}
+          {const Icon = $derived(sectionIcons[key])}
           <a
             href="/owner/{key}"
             aria-current={key === shown ? "page" : undefined}

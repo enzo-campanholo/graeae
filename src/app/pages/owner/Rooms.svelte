@@ -295,8 +295,8 @@
       </button>
       <ul class="-mx-3 grid grid-cols-1 gap-0.5">
         {#each rooms as room (room.address)}
-          {@const on = room.address === chosen?.address}
-          {@const count = here(room).length}
+          {const on = $derived(room.address === chosen?.address)}
+          {const count = $derived(here(room).length)}
           <li>
             <!-- A name cut short opens whole under the row, on hover and on focus. -->
             <ClippedTip side="bottom">
@@ -359,8 +359,8 @@
           </div>
         </form>
       {:else}
-        {@const room = chosen}
-        {@const present = here(room)}
+        {const room = $derived(chosen)}
+        {const present = $derived(here(room))}
         {#if renaming?.address === room.address}
           <form class="grid gap-1.5" onsubmit={(event) => rename(event, room)} aria-label={t().owner.rooms.renameFormLabel(room.name)} novalidate data-own-escape {@attach undoOnEscape}>
             <div class="flex items-center gap-1.5">
@@ -420,7 +420,7 @@
           </legend>
           <ul class="-mx-2 grid grid-cols-1 gap-0.5">
             {#each everyone as entry (entry.id)}
-              {@const has = entry.owner || entry.rooms.includes(room.address)}
+              {const has = $derived(entry.owner || entry.rooms.includes(room.address))}
               <li>
                 <label
                   class={[

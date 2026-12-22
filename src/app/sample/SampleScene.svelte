@@ -15,7 +15,7 @@
       <i class="block" style:left="{i * 12.5}%" style:height="{height}%"></i>
     {/each}
     <i class="trunk"></i><i class="leaves"></i>
-    <div class="hotbar">{#each Array.from({ length: 9 }, (_, i) => i) as i (i)}<i class:on={i === 2}></i>{/each}</div>
+    <div class="hotbar">{#each Array.from({ length: 9 }, (_, i) => i) as i (i)}<i class={{ on: i === 2 }}></i>{/each}</div>
   {:else if scene === "race"}
     <i class="hills"></i><i class="road"></i><i class="lane"></i><i class="car"></i>
     <b class="pos">2/12</b><b class="speed">187<small>km/h</small></b>

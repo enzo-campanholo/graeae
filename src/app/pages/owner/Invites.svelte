@@ -150,7 +150,7 @@
 {#if known.state === "loading"}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
-  {@const chosen = invites.find((invite) => invite.code === picked) ?? null}
+  {const chosen = $derived(invites.find((invite) => invite.code === picked) ?? null)}
   <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid grid-cols-1 gap-1" aria-label={t().owner.invites.pendingLabel}>
@@ -175,7 +175,7 @@
       {:else}
         <ul class="-mx-3 grid grid-cols-1 gap-0.5">
           {#each invites as invite (invite.code)}
-            {@const on = invite.code === chosen?.code}
+            {const on = $derived(invite.code === chosen?.code)}
             <li>
               <!-- Cut short, the name and its rooms open whole under the row, on hover and on focus. -->
               <ClippedTip side="bottom">
@@ -261,9 +261,9 @@
           </div>
         </form>
       {:else}
-        {@const fresh = made?.invite.code === chosen.code}
-        {@const copied = fresh && !!made?.copied}
-        {@const expires = timeLeft(chosen.expiresAt, now)}
+        {const fresh = $derived(made?.invite.code === chosen.code)}
+        {const copied = $derived(fresh && !!made?.copied)}
+        {const expires = $derived(timeLeft(chosen.expiresAt, now))}
         <header class="grid min-w-0 grid-cols-1 gap-0.5">
           <h2 class="text-base font-medium wrap-break-word"><bdi>{chosen.name}</bdi></h2>
           <p class="text-muted-foreground text-xs text-pretty tabular-nums">

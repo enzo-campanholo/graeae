@@ -275,8 +275,8 @@
           {/each}
         {:else}
           {#each you.devices as device (device.id)}
-            {@const label = deviceLabel(device.browser, device.os)}
-            {@const asking = confirming === device.id}
+            {const label = $derived(deviceLabel(device.browser, device.os))}
+            {const asking = $derived(confirming === device.id)}
             <li
               data-device={device.id}
               class={[
@@ -339,7 +339,7 @@
         </div>
 
         {#if made}
-          {@const { invite, copied } = made}
+          {const { invite, copied } = $derived(made)}
           <!-- What it says as it appears is heard from the page's status line (`said`). -->
           <section class="bg-raised grid gap-3 rounded-lg p-3 forced-colors:border" aria-label={t().you.devices.linkRegionLabel}>
             {#if expired}
@@ -348,7 +348,7 @@
                 <p class="text-muted-foreground text-xs text-pretty">{t().you.devices.expiredBody}</p>
               </div>
             {:else}
-              {@const expires = timeLeft(invite.expiresAt, now)}
+              {const expires = $derived(timeLeft(invite.expiresAt, now))}
               <div class="grid gap-0.5">
                 <p class="font-medium">{copied ? t().you.devices.copiedHeading : t().you.devices.readyHeading}</p>
                 <p class="text-muted-foreground text-xs text-pretty tabular-nums">
@@ -379,7 +379,7 @@
         onkeydown={(event) => onRadioKeydown(event, THEME_VALUES, theme.current, (value) => theme.set(value))}
       >
         {#each THEME_VALUES as value (value)}
-          {@const checked = theme.current === value}
+          {const checked = $derived(theme.current === value)}
           <button
             type="button"
             role="radio"
@@ -406,7 +406,7 @@
         onkeydown={(event) => onRadioKeydown(event, LANGUAGE_CHOICES, language.choice, (value) => language.set(value))}
       >
         {#each LANGUAGE_CHOICES as value (value)}
-          {@const checked = language.choice === value}
+          {const checked = $derived(language.choice === value)}
           <button
             type="button"
             role="radio"
@@ -435,7 +435,7 @@
         onkeydown={(event) => onRadioKeydown(event, SHORTCUT_CHOICES, keyShortcuts.on, (value) => keyShortcuts.set(value))}
       >
         {#each SHORTCUT_CHOICES as value (value)}
-          {@const checked = keyShortcuts.on === value}
+          {const checked = $derived(keyShortcuts.on === value)}
           <button
             type="button"
             role="radio"

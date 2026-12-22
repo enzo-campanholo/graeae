@@ -303,7 +303,7 @@
 {#if known.state === "loading"}
   <div class="col-span-full grid h-40 place-items-center"><Loading /></div>
 {:else if known.state === "loaded"}
-  {@const hereNow = people.filter((entry) => entry.present.length > 0).length}
+  {const hereNow = $derived(people.filter((entry) => entry.present.length > 0).length)}
   <p class="sr-only" role="status">{said.text}</p>
   <div class="owner-columns">
     <section class="grid grid-cols-1 gap-1" aria-label={t().owner.people.membersLabel}>
@@ -313,8 +313,8 @@
       </h2>
       <ul class="-mx-3 grid grid-cols-1 gap-0.5">
         {#each people as entry (entry.id)}
-          {@const chosen = entry.id === picked}
-          {@const away = entry.present.length === 0}
+          {const chosen = $derived(entry.id === picked)}
+          {const away = $derived(entry.present.length === 0)}
           <li>
             <!-- A name cut short opens whole under the row, on hover and on focus. -->
             <ClippedTip side="bottom">
@@ -367,7 +367,7 @@
           </p>
         </div>
       {:else}
-        {@const entry = person}
+        {const entry = $derived(person)}
         <header class="flex items-center gap-3">
           <Avatar name={entry.name} large away={entry.present.length === 0} ring="var(--raised)" />
           <span class="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
@@ -382,7 +382,7 @@
           <legend class="text-muted-foreground mb-1.5 text-xs">{t().common.rooms}</legend>
           <ul class="-mx-2 grid grid-cols-1 gap-0.5">
             {#each rooms as room (room.address)}
-              {@const has = entry.owner || entry.rooms.includes(room.address)}
+              {const has = $derived(entry.owner || entry.rooms.includes(room.address))}
               <li>
                 <label
                   class={[
@@ -409,8 +409,8 @@
           {:else}
             <ul bind:this={devicesList} class="-mx-2 grid grid-cols-1 gap-0.5">
               {#each entry.devices as device (device.id)}
-                {@const label = deviceLabel(device.browser, device.os)}
-                {@const asking = confirming === device.id}
+                {const label = $derived(deviceLabel(device.browser, device.os))}
+                {const asking = $derived(confirming === device.id)}
                 <li
                   data-device={device.id}
                   class={[
@@ -472,10 +472,10 @@
         </section>
 
         {#if !entry.owner}
-          {@const invite = entry.letBackIn}
+          {const invite = $derived(entry.letBackIn)}
           <div class="border-raised-2 grid gap-4 border-t pt-5">
             {#if invite}
-              {@const done = copied?.code === invite.code && copied.done}
+              {const done = $derived(copied?.code === invite.code && copied.done)}
               <section class="grid gap-3" aria-label={t().owner.people.letBackIn}>
                 <div class="grid gap-0.5">
                   <p class="font-medium text-pretty wrap-break-word">

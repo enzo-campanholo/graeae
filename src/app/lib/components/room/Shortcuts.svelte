@@ -28,7 +28,7 @@
 
 <div class="flex items-center gap-0.5" role="group" aria-label={t().room.shortcuts.groupLabel}>
   {#each shortcuts as shortcut (shortcut.what)}
-    {@const lit = shortcut.what === picked}
+    {const lit = $derived(shortcut.what === picked)}
     <IconButton
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"

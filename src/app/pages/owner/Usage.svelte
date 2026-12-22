@@ -231,7 +231,7 @@
             {#if budgetTyped === null}
               &nbsp;
             {:else}
-              {@const cost = budgetCost(budgetTyped)}
+              {const cost = $derived(budgetCost(budgetTyped))}
               {t().owner.usage.costPerMonth(cost === 0, dollars(cost))}
             {/if}
           </p>
