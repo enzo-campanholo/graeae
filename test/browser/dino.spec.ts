@@ -1,0 +1,240 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
+
+// The dino game on the empty stage: what opens and closes it, what a share going live does to
+// a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
+// what graeae changed in it is covered. Journeys share one instance; these name their members
+// Iggy and Jonah, whom no other journey uses.
+
+/** What the journeys read and set in the running game, which the fake-media build leaves on the window. */
+interface Game {
+  playing: boolean;
+  crashed: boolean;
+  inverted: boolean;
+  activated: boolean;
+  playingIntro: boolean;
+  distanceRan: number;
+  checkForCollision: () => unknown;
+}
+
+const opened: BrowserContext[] = [];
+
+test.afterEach(async () => {
+  await leave(opened);
+});
+
+async function newBrowser(browser: Browser, baseURL: string | undefined): Promise<BrowserContext> {
+  const context = await browser.newContext({ baseURL });
+  opened.push(context);
+  return context;
+}
+
+async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
+  const context = await newBrowser(browser, baseURL);
+  const owner = await context.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(surprise(owner)).toBeVisible();
+
+  async function join(name: string): Promise<Page> {
+    const made = await context.request.post("/api/owner/invites", { data: { name } });
+    expect(made.status(), "the invite was refused").toBe(200);
+    const { invite } = (await made.json()) as CreateInviteAnswer;
+    const page = await (await newBrowser(browser, baseURL)).newPage();
+    await page.goto(`/invite/${invite.code}`);
+    await page.getByRole("button", { name: `Join as ${name}` }).click();
+    await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
+    return page;
+  }
+
+  return { owner, join };
+}
+
+const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
+const surprise = (page: Page) => stageOf(page).getByRole("button", { name: "Surprise me" });
+const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur game" });
+
+const read = <K extends keyof Game>(page: Page, what: K) =>
+  page.evaluate((what) => (globalThis as unknown as { __dino: Game }).__dino[what], what) as Promise<Game[K]>;
+
+/** The first run is past its opening, so nothing ahead has been met yet. */
+async function running(page: Page) {
+  await expect(gameOf(page)).toBeVisible();
+  await expect.poll(async () => (await read(page, "activated")) && !(await read(page, "playingIntro"))).toBe(true);
+  expect(await read(page, "playing")).toBe(true);
+}
+
+/** Lets the dinosaur run through whatever comes, or into the next thing. */
+const untouchable = (page: Page, on: boolean) =>
+  page.evaluate((on) => {
+    const game = (globalThis as unknown as { __dino: Partial<Game> }).__dino;
+    if (on) game.checkForCollision = () => null;
+    else delete game.checkForCollision;
+  }, on);
+
+/** Ends the run now, as running into something does. */
+const crash = async (page: Page) => {
+  await page.evaluate(() => {
+    const game = (globalThis as unknown as { __dino: { gameOver: () => void } & Game }).__dino;
+    game.gameOver();
+  });
+  await expect.poll(() => read(page, "crashed")).toBe(true);
+};
+
+test("Space or its row opens the dino game, Escape or Close closes it, and a control keeps its own Space", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  await expect(surprise(owner)).toHaveAttribute("aria-keyshortcuts", "Space");
+  await expect(surprise(owner).locator("kbd")).toHaveText("Space");
+
+  // Its code is not on the page until it is asked for, and its licence comes with it.
+  const scripts = () => owner.evaluate(() => performance.getEntriesByType("resource").filter((one) => /StageGame.*\.js/.test(one.name)).length);
+  expect(await scripts()).toBe(0);
+  await owner.keyboard.press("Space");
+  await running(owner);
+  expect(await scripts()).toBe(1);
+  await expect(surprise(owner)).toHaveCount(0);
+  const licence = await owner.locator("[data-licence]").getAttribute("data-licence");
+  const notice = await owner.request.get(licence!);
+  expect(notice.ok()).toBe(true);
+  expect(await notice.text()).toContain("The Chromium Authors");
+
+  await owner.keyboard.press("Escape");
+  await expect(gameOf(owner)).toHaveCount(0);
+  await expect(surprise(owner)).toBeVisible();
+
+  // The row, from the keyboard: Space presses it, the game's own Space is a jump, and the focus
+  // comes back to it.
+  await surprise(owner).focus();
+  await owner.keyboard.press("Space");
+  await running(owner);
+  await owner.keyboard.press("Escape");
+  await expect(surprise(owner)).toBeFocused();
+
+  // By click, and closed by click.
+  await surprise(owner).click();
+  await running(owner);
+  await stageOf(owner).getByRole("button", { name: "Close" }).click();
+  await expect(gameOf(owner)).toHaveCount(0);
+
+  // A Space on another control is that control's.
+  await owner.getByRole("button", { name: "Hide the bar" }).focus();
+  await owner.keyboard.press("Space");
+  await expect(owner.getByRole("button", { name: "Show the bar" })).toBeVisible();
+  await expect(gameOf(owner)).toHaveCount(0);
+  await owner.getByRole("button", { name: "Show the bar" }).click();
+});
+
+test("with the keyboard shortcuts off, the row has no key and Space does nothing, but a click still opens it", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  await owner.evaluate(() => localStorage.setItem("graeae:shortcuts", "off"));
+  await owner.reload();
+  await expect(surprise(owner)).toBeVisible();
+  await expect(surprise(owner)).not.toHaveAttribute("aria-keyshortcuts");
+  await expect(surprise(owner).locator("kbd")).toHaveCount(0);
+  await owner.keyboard.press("Space");
+  await surprise(owner).click();
+  await running(owner);
+  await owner.keyboard.press("Escape");
+  await expect(surprise(owner)).toBeVisible();
+});
+
+test("a share going live leaves the run alone and is offered once it is over; watching it closes the game", async ({ browser, baseURL }) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  const iggy = await join("Iggy");
+  await owner.keyboard.press("Space");
+  await running(owner);
+  await untouchable(owner, true);
+
+  await inBar(iggy).getByRole("button", { name: "Share webcam" }).click();
+  const inBarOfOwner = owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Iggy’s webcam" });
+  await expect(inBarOfOwner).toBeVisible();
+  const offered = stageOf(owner).getByRole("button", { name: "Watch Iggy, webcam" });
+  expect(await read(owner, "playing")).toBe(true);
+  await expect(offered).toHaveCount(0);
+
+  await untouchable(owner, false);
+  const before = (await gameOf(owner).boundingBox())!;
+  await crash(owner);
+  await expect(offered).toBeVisible();
+  expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was").toBeCloseTo(before.y, 0);
+
+  // Space plays again, and the offer goes for as long as the run lasts.
+  await expect(async () => {
+    await owner.keyboard.press("Space");
+    expect(await read(owner, "crashed")).toBe(false);
+  }).toPass();
+  await expect(offered).toHaveCount(0);
+  await crash(owner);
+  await offered.click();
+  await expect(gameOf(owner)).toHaveCount(0);
+  await expect(stageOf(owner).getByRole("img", { name: "Iggy’s webcam, with no picture" })).toBeVisible();
+
+  // Once the stage is empty again it offers the share, not the game, and Space opens nothing.
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(offered).toBeVisible();
+  await expect(gameOf(owner)).toHaveCount(0);
+  await expect(surprise(owner)).toHaveCount(0);
+});
+
+test("a share pressed in the bar mid-run closes the game at once", async ({ browser, baseURL }) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  const jonah = await join("Jonah");
+  await owner.keyboard.press("Space");
+  await running(owner);
+  await untouchable(owner, true);
+  await inBar(jonah).getByRole("button", { name: "Share webcam" }).click();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Jonah’s webcam" }).click();
+  await expect(gameOf(owner)).toHaveCount(0);
+  await expect(stageOf(owner).getByRole("img", { name: "Jonah’s webcam, with no picture" })).toBeVisible();
+});
+
+test("the game waits under an overlay, its night turns the stage alone, and its high score is kept", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  await owner.keyboard.press("Space");
+  await running(owner);
+  await untouchable(owner, true);
+
+  // "You" over the room: the game stands still, takes no key, and its Escape closes only "You".
+  await owner.getByRole("link", { name: /· you$/ }).click();
+  await expect(owner.getByRole("heading", { name: "You", exact: true })).toBeVisible();
+  await expect.poll(() => read(owner, "playing")).toBe(false);
+  const stood = await read(owner, "distanceRan");
+  await owner.keyboard.press("ArrowUp");
+  expect(await read(owner, "distanceRan")).toBe(stood);
+  await owner.keyboard.press("Escape");
+  await expect(owner.getByRole("heading", { name: "You", exact: true })).toHaveCount(0);
+  await expect(gameOf(owner)).toBeVisible();
+  await expect.poll(() => read(owner, "playing")).toBe(true);
+
+  // Night comes at 700 points, on the stage alone.
+  const [day, ground] = ["rgb(17, 17, 19)", "rgb(11, 11, 12)"];
+  await expect(stageOf(owner)).toHaveCSS("background-color", day);
+  await owner.evaluate(() => {
+    (globalThis as unknown as { __dino: Game }).__dino.distanceRan = 695 / 0.025;
+  });
+  await expect.poll(() => read(owner, "inverted")).toBe(true);
+  await expect(stageOf(owner)).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(owner.locator("body")).toHaveCSS("background-color", ground);
+
+  await untouchable(owner, false);
+  await crash(owner);
+  const kept = Number(await owner.evaluate(() => localStorage.getItem("graeae:dino")));
+  expect(kept).toBeGreaterThanOrEqual(695 / 0.025);
+
+  // Closed at night, the stage is its own again, and the next game knows the score.
+  await owner.keyboard.press("Escape");
+  await expect(stageOf(owner)).toHaveCSS("background-color", day);
+  await owner.reload();
+  await expect(surprise(owner)).toBeVisible();
+  await owner.keyboard.press("Space");
+  await running(owner);
+  expect(await owner.evaluate(() => (globalThis as unknown as { __dino: { highestScore: number } }).__dino.highestScore)).toBe(kept);
+});
+
+test("a game whose code does not load says so, and the choices stay", async ({ browser, baseURL }) => {
+  const { owner } = await ownerInRoom(browser, baseURL);
+  await owner.route(/StageGame.*\.js/, (route) => route.abort());
+  await owner.keyboard.press("Space");
+  await expect(stageOf(owner).getByText("Couldn’t load it. Reload the page to try again.")).toBeVisible();
+  await expect(surprise(owner)).toBeVisible();
+});

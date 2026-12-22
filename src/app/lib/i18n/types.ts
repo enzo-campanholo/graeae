@@ -202,6 +202,21 @@ export interface Messages {
         watchShareLabel: (name: string, kind: ShareKind) => string;
         watchEverything: string;
       };
+      /** The dino game, on the empty stage. */
+      dino: {
+        /** The row that opens it. */
+        open: string;
+        failed: string;
+        /** The game's accessible name. */
+        label: string;
+        /** The Space key's name, on the drawn key. */
+        space: string;
+        /** The Down arrow key's name, for a screen reader. */
+        down: string;
+        jump: string;
+        duck: string;
+        close: string;
+      };
       budgetStrip: {
         past: (level: "80%" | "95%") => string;
         stopsWhenOut: string;

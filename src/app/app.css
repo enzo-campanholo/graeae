@@ -24,12 +24,18 @@
  * every word, and three colours that each mean one thing. `--eye` is "watching" and
  * nothing else; `--stop` is ending or removing; `--warn` is a warning. A later theme
  * redefines this block under its own selector and leaves the components alone.
+ *
+ * Each theme's block also takes a class below the root, `.light` in a dark page and `.dark` in
+ * a light one, for a part of the page in the other theme: the stage at night in the dino game.
  */
-:root {
+:root,
+.light {
   --ground: #f4f4f5; /* the page */
   --stage: #ffffff; /* the inset panel: the stage, the owner page's content */
   --raised: #e9e9eb; /* a hovered or chosen row, a secondary button, an input */
   --raised-2: #dcdcdf; /* an avatar, a tooltip, a pressed control */
+  --cap: #d0d0d4; /* a drawn key's face, a step past the row or the stage it sits on */
+  --cap-side: #a8a8ae; /* the key's side, 2px under its face */
   /*
    * A control that already rests on raised-2, under the pointer: a state, not a fourth surface.
    * It is worked out where it is declared, so a block on an element below the root that sets
@@ -74,6 +80,7 @@
   /* A share's picture and your own preview: a 1px edge inside it, so a bright picture does
      not melt into the white stage. Pure black or white, never a tinted grey, which fringes. */
   --picture-edge: oklch(0 0 0 / 0.1);
+  --sprite: invert(0); /* a filter: the dino game is drawn dark on light */
   color-scheme: light;
 }
 
@@ -82,6 +89,8 @@
   --stage: #111113;
   --raised: #18181b;
   --raised-2: #232326;
+  --cap: #323236;
+  --cap-side: #1f1f22;
   --raised-2-hover: color-mix(in srgb, var(--raised-2), var(--fg) 6%);
   --fg: #ececee;
   --soft: #b9b9bf;
@@ -107,6 +116,8 @@
    */
   --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px -4px rgb(0 0 0 / 0.5);
   --picture-edge: oklch(1 0 0 / 0.1);
+  /* Short of whole: the white line round each of its figures lands on the stage's own tone. */
+  --sprite: invert(0.933);
   color-scheme: dark;
 }
 
@@ -127,7 +138,8 @@
  * (`[data-theme]`), carries its own prefers-contrast variant.
  */
 @media (prefers-contrast: more) {
-  :root:not(.dark, [data-theme]) {
+  :root:not(.dark, [data-theme]),
+  .light:not([data-theme]) {
     --fg: #000000;
     --soft: #16161a;
     --muted-text: #28282e;
@@ -210,6 +222,7 @@
 
 /* The names shadcn-svelte's components read, mapped onto the theme. */
 :root,
+.light,
 .dark {
   --background: var(--ground);
   --foreground: var(--fg);

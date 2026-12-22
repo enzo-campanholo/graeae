@@ -143,7 +143,7 @@ export const en: Messages = {
     },
     shortcuts: {
       title: "Keyboard shortcuts",
-      description: "In a room, single keys hide or show the bar and share your screen.",
+      description: "In a room, single keys hide or show the bar, share your screen and open a surprise.",
       options: { on: "On", off: "Off" },
     },
   },
@@ -232,6 +232,16 @@ export const en: Messages = {
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
         watchShareLabel: (name, kind) => `Watch ${name}, ${shareWord(kind)}`,
         watchEverything: "Watch everything",
+      },
+      dino: {
+        open: "Surprise me",
+        failed: "Couldn’t load it. Reload the page to try again.",
+        label: "Dinosaur game",
+        space: "Space",
+        down: "Down arrow",
+        jump: "Jump",
+        duck: "Duck",
+        close: "Close",
       },
       budgetStrip: {
         past: (level) => `Usage is past ${level} of this month’s usage budget.`,

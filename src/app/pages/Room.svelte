@@ -19,7 +19,8 @@
   import ShareButtons from "$lib/components/room/ShareButtons.svelte";
   import Shortcuts from "$lib/components/room/Shortcuts.svelte";
   import Stage from "$lib/components/room/Stage.svelte";
-  import StageEmpty, { type LiveChoice } from "$lib/components/room/StageEmpty.svelte";
+  import StageEmpty from "$lib/components/room/StageEmpty.svelte";
+  import StageShares, { type LiveChoice } from "$lib/components/room/StageShares.svelte";
   import type { PanelPlace } from "$lib/components/room/FootPanel.svelte";
   import StageTile from "$lib/components/room/StageTile.svelte";
   import WatchedPicture from "$lib/components/room/WatchedPicture.svelte";
@@ -40,6 +41,7 @@
   import type { Sharing } from "$lib/share.js";
   import { focusDrawn } from "$lib/focus.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
+  import { theme } from "$lib/theme.svelte.js";
   import type { Params } from "../router/router.svelte.ts";
   import NothingHere from "./NothingHere.svelte";
 
@@ -391,6 +393,11 @@
     } else if (event.key.toLowerCase() === "s" && !event.altKey && !event.repeat && isShortcut(event)) {
       event.preventDefault();
       shareScreen();
+    } else if (event.key === " " && !event.altKey && !event.repeat && isShortcut(event) && stageOffers && !asking && !gameOn) {
+      // A Space on a control is that control's press.
+      if (event.target instanceof Element && event.target.closest(`${CONTROLS}, [role=menu], [role=dialog]`)) return;
+      event.preventDefault();
+      void openGame();
     }
   }
 
@@ -444,6 +451,53 @@
   // bar or beside the rail, whose tooltips then stay shut, or on the empty stage.
   const asking = $derived((notice && !!client) || offer !== null);
   const askInBar = $derived(!askOnStage && asking);
+
+  // The dino game, which Space or its row opens while the stage offers sharing. Its code comes
+  // the first time it is opened, and the choices stay until it is here. Shares that go live
+  // meanwhile, yours or anyone's, leave it be; it goes once there is anything to watch, or
+  // to say, on the stage.
+  let StageGame = $state.raw<typeof import("$lib/dino/StageGame.svelte").default | null>(null);
+  let playing = $state(false);
+  let night = $state(false);
+  let gameFailed = $state(false);
+  /** Its row was pressed from the keyboard. */
+  let gameByRow = false;
+  const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");
+  const gameOn = $derived(playing && StageGame !== null && gameMayStay);
+  $effect(() => {
+    if (!playing || gameMayStay) return;
+    playing = false;
+    night = false;
+  });
+
+  async function openGame(event?: MouseEvent) {
+    gameByRow = event?.detail === 0;
+    gameFailed = false;
+    try {
+      StageGame ??= (await import("$lib/dino/StageGame.svelte")).default;
+    } catch {
+      gameFailed = true;
+      return;
+    }
+    // The room may have moved on while it loaded.
+    if (!stageOffers || !shown()) return;
+    notice = false;
+    offer = null;
+    playing = true;
+    // Off the row, which goes, so the next Space is a jump.
+    document.getElementById("stage")?.focus();
+  }
+
+  async function closeGame() {
+    // From the row's keyboard press or on the game's Close, the focus goes back to the row.
+    const giveBack = gameByRow || document.activeElement !== document.getElementById("stage");
+    playing = false;
+    night = false;
+    await tick();
+    const now = document.activeElement;
+    if (!giveBack || (now !== null && now !== document.body && now.id !== "stage")) return;
+    document.getElementById("stage-surprise")?.focus();
+  }
 </script>
 
 {#if !refused}<PageTitle title={name ? t().common.pageTitle(name) : "graeae"} />{/if}
@@ -607,13 +661,18 @@
       {strip}
       warning={budget === "80%" || budget === "95%" ? budgetWarning : undefined}
       reconnecting={client?.reconnecting ?? false}
+      look={!gameOn ? undefined : !night ? "same" : theme.dark ? "light" : "dark"}
     >
       {#each tiles as tile (tile.key)}
         {@render stageTile(tile, "grid")}
       {/each}
       {#snippet empty()}
         <!-- Until the room is known, the stage says only that it is loading. -->
-        {#if room || view}<StageEmpty
+        {#if gameOn && StageGame}<StageGame
+            active={shown()}
+            shares={others.length ? sharesToWatch : undefined}
+            onnight={(value) => (night = value)}
+            onclose={closeGame} />{:else if room || view}<StageEmpty
             shares={others}
             {yoursLive}
             sharing={shareButtons}
@@ -624,6 +683,8 @@
             onwatch={(share) => toggle(share.member, share.kind)}
             onscreen={() => shareScreen("stage")}
             onwebcam={() => shareWebcam("stage")}
+            onsurprise={openGame}
+            surpriseFailed={gameFailed}
             panel={askOnStage && asking ? askFirstOnStage : undefined} />{:else}<Loading />{/if}
       {/snippet}
     </Stage>
@@ -641,6 +702,11 @@
 {/snippet}
 
 {#snippet askFirstOnStage()}{@render askFirst("stage")}{/snippet}
+
+<!-- Under the dino game, once a run is over. -->
+{#snippet sharesToWatch()}
+  <StageShares shares={others} oneverything={() => client?.pick("everything")} onwatch={(share) => toggle(share.member, share.kind)} />
+{/snippet}
 
 <!-- The watch shortcuts, at the right of the "Here" heading. -->
 {#snippet shortcuts()}

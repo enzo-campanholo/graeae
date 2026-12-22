@@ -25,6 +25,7 @@
     empty,
     warning,
     reconnecting = false,
+    look,
   }: {
     count: number;
     /** The grid's tiles. */
@@ -38,6 +39,11 @@
     warning?: Snippet;
     /** The room's connection has been lost for about 3 seconds and is reconnecting. */
     reconnecting?: boolean;
+    /**
+     * The dino game is on: "same" in the page's theme, or the other theme, on the stage alone,
+     * for the game's night. The ground goes from one to the other as the game's own does.
+     */
+    look?: "same" | "light" | "dark";
   } = $props();
 
   // The table's columns, unless they would make a tile narrower than its controls need: then as
@@ -109,7 +115,11 @@
 <main
   id="stage"
   tabindex="-1"
-  class="bg-stage relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none forced-colors:border"
+  class={[
+    "bg-stage text-fg relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none forced-colors:border",
+    look && "playing",
+    look !== "same" && look,
+  ]}
   aria-label={t().room.stage.label}
 >
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
@@ -174,6 +184,9 @@
 </main>
 
 <style>
+  .playing {
+    transition: background-color 1.5s cubic-bezier(0.65, 0.05, 0.36, 1);
+  }
   .area {
     container-type: size;
   }

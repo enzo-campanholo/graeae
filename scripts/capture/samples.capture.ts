@@ -58,6 +58,14 @@ test("the room, with pictures", async ({ page }) => {
   await expect(stageOf(page).getByRole("button", { name: "Share webcam" })).toBeVisible();
   await shoot(page, "room--sample-quiet");
 
+  // The dino game, crashed at once and its restart button's turn over, so every shot has the
+  // same frame but for the clouds.
+  await page.keyboard.press("Space");
+  await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro");
+  await page.evaluate("globalThis.__dino.gameOver()");
+  await page.waitForTimeout(2_000);
+  await shoot(page, "room--sample-dino");
+
   // Rows that hold a watched icon beside one that is not, at rest and with Bia's row hovered.
   await open(page, "/r/den", "mixed");
   await expect(stageOf(page).getByRole("figure")).toHaveCount(5);

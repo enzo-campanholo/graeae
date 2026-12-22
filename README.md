@@ -212,6 +212,8 @@ There is no export and no backup. If an instance's stored data is lost, open the
 
 graeae is released under the [0BSD licence](LICENSE): do anything you like with it. It comes with **no warranty** of any kind, and **no promise of support**. Issues and pull requests are open, but they may go unanswered. You run your instance, and answer for its bill, yourself.
 
+One part is not graeae's: the dinosaur game on the empty stage is Chromium's, Copyright The Chromium Authors, under the [BSD 3-clause licence](src/app/lib/dino/chromium/LICENSE) in its folder. Keep that notice with it if you pass graeae on.
+
 Changes from release to release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Working on graeae

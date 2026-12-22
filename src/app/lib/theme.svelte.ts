@@ -13,8 +13,12 @@ function stored(): Theme {
   return value === "light" || value === "system" ? value : "dark";
 }
 
+const isDark = (choice: Theme) => !(choice === "light" || (choice === "system" && systemLight.matches));
+
 class ThemeChoice {
   current = $state<Theme>(stored());
+  /** Whether the page is dark, as the choice or the device's scheme has it now. */
+  dark = $state(isDark(stored()));
 
   set(theme: Theme) {
     this.current = theme;
@@ -29,9 +33,9 @@ export const theme = new ThemeChoice();
 // worked out while it holds, and it lets go two frames later, once they are painted.
 function apply() {
   const root = document.documentElement;
-  const light = theme.current === "light" || (theme.current === "system" && systemLight.matches);
+  theme.dark = isDark(theme.current);
   root.classList.add("switching-theme");
-  root.classList.toggle("dark", !light);
+  root.classList.toggle("dark", theme.dark);
   void document.body.offsetHeight;
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("switching-theme")));
 }

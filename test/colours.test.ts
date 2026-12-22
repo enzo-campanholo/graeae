@@ -27,16 +27,16 @@ function block(opening: string): Tokens {
   return Object.fromEntries([...body.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!.trim()]));
 }
 
-const light = block(":root {");
+const light = block(":root,\n.light {");
 const dark = { ...light, ...block(".dark {") };
 const themes: Record<string, Tokens> = {
   light,
   dark,
-  "light, more contrast": { ...light, ...block(":root:not(.dark, [data-theme]) {") },
+  "light, more contrast": { ...light, ...block(":root:not(.dark, [data-theme]),\n  .light:not([data-theme]) {") },
   "dark, more contrast": { ...dark, ...block(".dark:not([data-theme]) {") },
 };
 // The root's own declarations that hold for every theme (`--edge`, `--ring`).
-const shared = block(":root,\n.dark {");
+const shared = block(":root,\n.light,\n.dark {");
 for (const tokens of Object.values(themes)) for (const [name, value] of Object.entries(shared)) tokens[name] ??= value;
 
 type Rgb = [number, number, number];
@@ -106,6 +106,15 @@ describe("the watch toggles' colours", () => {
       }
       for (const behind of ["ground", "raised", "raised-2"])
         expect(contrast("faint", behind, tokens), `faint glyph on ${behind}`).toBeGreaterThanOrEqual(3);
+    });
+  }
+});
+
+describe("a drawn key's colours", () => {
+  for (const [theme, tokens] of Object.entries(themes)) {
+    it(`hold its word at 4.5:1 on its face, up and down (${theme})`, () => {
+      expect(contrast("soft", "cap", tokens), "a key that is up").toBeGreaterThanOrEqual(4.5);
+      expect(contrast("fg", "cap", tokens), "a key that is down").toBeGreaterThanOrEqual(4.5);
     });
   }
 });

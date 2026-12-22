@@ -3,7 +3,8 @@
   // share leads with its sharer's avatar, then the name and the kind after it, and ends with
   // the share's icon; a choice to share, or to watch everything, leads with its icon in the
   // avatar's place. A keyed choice names its key in its tooltip, as the bar's buttons do,
-  // never inside. Off, it stays focusable (`aria-disabled`, its press ignored), as the bar's
+  // never inside; the dino game's alone has it drawn at the row's end (`cap`), where it moves
+  // no label. Off, it stays focusable (`aria-disabled`, its press ignored), as the bar's
   // share buttons do, so starting a share from it does not drop the focus.
   import type { Component } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -11,19 +12,23 @@
   import { Kbd } from "$lib/components/ui/kbd/index.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
   import Avatar from "../Avatar.svelte";
+  import KeyCap from "../KeyCap.svelte";
 
   let {
+    id,
     label,
     icon: Icon,
     who,
     kind,
     key,
+    cap,
     name,
     disabled = false,
     starting = false,
     quiet = false,
     onclick,
   }: {
+    id?: string;
     /** What it says: an action, or for a share its sharer's name. */
     label: string;
     icon: Component;
@@ -33,6 +38,8 @@
     kind?: ShareKind;
     /** The keyboard shortcut, shown in the tooltip and announced. */
     key?: string;
+    /** A key drawn at the row's end instead, by its `KeyboardEvent.code` and its name, and announced. */
+    cap?: { code: string; label: string };
     /** The accessible name, where the label alone does not say what it does. */
     name?: string;
     disabled?: boolean;
@@ -40,7 +47,7 @@
     starting?: boolean;
     /** Holds its tooltip shut while the panel it opened sits where the tooltip would show. */
     quiet?: boolean;
-    onclick?: () => void;
+    onclick?: (event: MouseEvent) => void;
   } = $props();
 
   // Disabling an open tooltip leaves it open (bits-ui), and a hover begun before the key went
@@ -54,7 +61,7 @@
 </script>
 
 {#snippet choice(props: Record<string, unknown>)}
-  <button {...props} type="button" class={["choice", { starting: disabled && starting }]} aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key} onclick={() => !disabled && onclick?.()}>
+  <button {...props} {id} type="button" class={["choice", { starting: disabled && starting }]} aria-disabled={disabled ? "true" : undefined} aria-label={name} aria-keyshortcuts={key ?? cap?.code} onclick={(event) => !disabled && onclick?.(event)}>
     {#if who}
       <Avatar name={who} ring="var(--raised)" />
       <span class="min-w-0 flex-1 wrap-break-word">
@@ -65,6 +72,7 @@
     {:else}
       <span class="grid size-(--avatar) shrink-0 place-items-center"><Icon class="size-icon" /></span>
       <span class="min-w-0 flex-1 font-medium wrap-break-word">{label}</span>
+      {#if cap}<span aria-hidden="true" class="flex"><KeyCap codes={[cap.code]}>{cap.label}</KeyCap></span>{/if}
     {/if}
   </button>
 {/snippet}

@@ -154,7 +154,7 @@ export const ptBR: Messages = {
     },
     shortcuts: {
       title: "Atalhos de teclado",
-      description: "Em uma sala, teclas únicas ocultam ou mostram a barra e compartilham sua tela.",
+      description: "Em uma sala, teclas únicas ocultam ou mostram a barra, compartilham sua tela e abrem uma surpresa.",
       options: { on: "Ativados", off: "Desativados" },
     },
   },
@@ -250,6 +250,16 @@ export const ptBR: Messages = {
         startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
         watchShareLabel: (name, kind) => `Assistir: ${name}, ${shareWord(kind)}`,
         watchEverything: "Assistir a tudo",
+      },
+      dino: {
+        open: "Me surpreenda",
+        failed: "Não foi possível carregar. Recarregue a página para tentar de novo.",
+        label: "Jogo do dinossauro",
+        space: "Espaço",
+        down: "Seta para baixo",
+        jump: "Pular",
+        duck: "Abaixar",
+        close: "Fechar",
       },
       budgetStrip: {
         past: (level) => `O uso passou de ${level} do orçamento de uso deste mês.`,
