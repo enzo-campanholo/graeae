@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Checks the staged tickets' Status and Blocked by lines (scripts/check-tickets.sh), then
-# typechecks and lints before a commit that touches code. Commits of tickets, docs and
-# other Markdown alone skip the typecheck. `pnpm prepare` (run by `pnpm install`) points git here.
+# Checks the staged lines for personal details (scripts/check-public.sh) and the staged
+# tickets' Status and Blocked by lines (scripts/check-tickets.sh), then typechecks and lints
+# before a commit that touches code. Commits of tickets, docs and other Markdown alone skip
+# the typecheck. `pnpm prepare` (run by `pnpm install`) points git here.
 set -euo pipefail
+
+bash scripts/check-public.sh
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 # Word splitting is safe: ticket paths have no spaces, and check-tickets.sh skips the rest.
