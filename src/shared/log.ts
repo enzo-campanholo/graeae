@@ -2,7 +2,7 @@
 // the tabs hand to the instance to write (ticket 48). Both sides build every line here,
 // so what is left out is decided in one place. The instance's own lines are written by
 // `src/instance/log.ts`, a tab's events are kept and sent by `src/app/lib/log.ts`, and
-// how to pull them is in CLAUDE.md, under "Logs".
+// how to pull them is in docs/logs.md.
 //
 // Every line carries:
 // - `source`: "instance", or "tab" for an event a tab recorded;
@@ -24,7 +24,7 @@
 // sound ever reaches the instance. Workers Logs adds its own `$workers` and `$metadata`
 // to every line, with the request's address but no headers: an invite code in it is
 // written as `REDACTED` only because `newInviteCode` makes codes Cloudflare's heuristic
-// masks, and CLAUDE.md's pull leaves those fields out.
+// masks, and the pull in docs/logs.md leaves those fields out.
 //
 // The events. On the instance (`source: "instance"`):
 // - `instance.start` (`build`, `migrations` run), `restart.restored`, `restart.swept`

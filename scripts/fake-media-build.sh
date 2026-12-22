@@ -27,7 +27,7 @@ inputs() {
   echo fake-media
   git describe --always --dirty
   git ls-files -z --cached --others --exclude-standard --deduplicate |
-    grep -z -v -E '^(test|scripts|docs|\.scratch|\.impeccable|\.githooks)/|\.md$' |
+    grep -z -v -E '^(test|scripts|docs|\.scratch|\.githooks)/|\.md$' |
     xargs -0 sha256sum 2>&1 || true
   for file in .env .env.* .dev.vars*; do if [ -f "$file" ]; then sha256sum "$file"; fi; done
   # Without pnpm's record of what it installed, a key that matches nothing stored.

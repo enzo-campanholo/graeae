@@ -12,7 +12,7 @@ export const SIZES = [
 
 export const THEMES = ["dark", "light"] as const;
 
-export const ROOT = join(import.meta.dirname, "../../.impeccable/review/captures");
+export const ROOT = join(import.meta.dirname, "../../.review/captures");
 export const LABEL = process.env.GRAEAE_CAPTURE || "current";
 const DIR = join(ROOT, LABEL);
 

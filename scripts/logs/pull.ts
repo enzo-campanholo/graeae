@@ -34,7 +34,7 @@ const TOKEN_FILE = ".logs/cloudflare-token";
 const API = "https://api.cloudflare.com/client/v4";
 const PAGE = 2000;
 
-/** How the owner makes a token, for an agent to hand them (CLAUDE.md, "Logs"). */
+/** How the owner makes a token, for an agent to hand them (docs/logs.md). */
 const NEW_TOKEN = `The owner makes a new token:
   1. dash.cloudflare.com/profile/api-tokens, Create Token, then Custom token > Get started. Name it "graeae logs".
   2. One permission: Account, Workers Observability, Edit. The query endpoint accepts only Edit.

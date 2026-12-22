@@ -177,7 +177,7 @@ tab `ws.out` line (`src/shared/log.ts` header), so an evening is at least 36,000
 from the reports alone, plus everything else the tabs log. The free plan keeps 200,000
 events a day for 3 days; the page does not say what happens past it on the free plan.
 ([Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/))
-Worth a look at a real evening's count; CLAUDE.md already notes lines are dropped past the
+Worth a look at a real evening's count; docs/logs.md already notes lines are dropped past the
 allowance.
 
 ## 2. Which CPU limit applies to a free-plan Durable Object
@@ -266,7 +266,7 @@ Worker's routes, not its custom domains.
 
 ## What graeae-test's logs show
 
-Pulled 2026-11-20 as CLAUDE.md's "Logs" describes, for the last 3 days, into
+Pulled 2026-11-20 as docs/logs.md describes, for the last 3 days, into
 `.logs/graeae-test-1794926137065-1795184737065.jsonl`: 3,984 events, all from
 2026-11-20 03:40 to 14:25 UTC (the account holds no Workers Logs events before 03:40 UTC
 that day, so nothing earlier exists to pull). This is test use, not a real evening: one

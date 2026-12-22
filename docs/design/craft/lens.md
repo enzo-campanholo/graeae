@@ -1,13 +1,12 @@
 # Critique lens
 
-The questions the craft references raise for each of graeae's surfaces, for the second critique, audit and polish pass. It adds to impeccable's own critique (Nielsen's heuristics, cognitive load, the detector) and does not replace it. Each question names its source: an entry in [README.md](README.md) for what an image shows, a section of [write-ups.md](write-ups.md) for what a write-up says.
+The questions the craft references raise for each of graeae's surfaces, for the second critique, audit and polish pass. Each question names its source: an entry in [README.md](README.md) for what an image shows, a section of [write-ups.md](write-ups.md) for what a write-up says.
 
 ## How to use it
 
-1. Take a "before" set: `GRAEAE_CAPTURE=before pnpm capture`. Open `.impeccable/review/captures/before/index.html`.
-2. Run impeccable's critique as usual, with its two assessments as two subagents.
-3. Then walk the surfaces below with their captures open. Answer each question yes, n/a, or with a finding. A finding is fixed, or listed in the ticket with a reason, like any other.
-4. After the fixes, `GRAEAE_CAPTURE=after GRAEAE_CAPTURE_AGAINST=before pnpm capture` puts each shot beside its "before" in `.impeccable/review/captures/after/index.html`.
+1. Take a "before" set: `GRAEAE_CAPTURE=before pnpm capture`. Open `.review/captures/before/index.html`.
+2. Walk the surfaces below with their captures open. Answer each question yes, n/a, or with a finding. A finding is fixed, or listed in the ticket with a reason, like any other.
+3. After the fixes, `GRAEAE_CAPTURE=after GRAEAE_CAPTURE_AGAINST=before pnpm capture` puts each shot beside its "before" in `.review/captures/after/index.html`.
 
 Rules for using the references:
 
@@ -15,7 +14,7 @@ Rules for using the references:
 - **DESIGN.md wins.** Where a reference does something DESIGN.md forbids (borders between surfaces, colour as status, an accent on controls, a day of the week), the reference loses. The known conflicts are under each entry in README.md and in write-ups.md's "Tensions with graeae's rules".
 - **No behaviour changes.** A reference may suggest a feature, such as a command palette, a filter row or a countdown. That is a note for after v1, not a fix in this pass.
 - **Aim for changes nobody notices.** Linear's refresh closes: "If most people don't immediately notice what changed, that's probably a good sign" (write-ups.md: Linear, "A calmer interface"). This pass is polish, so its fixes should be felt rather than seen.
-- **What the owner has decided stays decided.** Ticket 28's taste calls and earlier tickets' choices, once the owner has ruled on them, are listed in `.impeccable/critique/ignore.md`. Do not raise them again.
+- **What the owner has decided stays decided.** Ticket 28's taste calls and earlier tickets' choices, once the owner has ruled on them, are listed in `docs/design/decided.md`. Do not raise them again.
 
 ## The bar and the rail
 

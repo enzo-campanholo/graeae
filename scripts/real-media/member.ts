@@ -24,7 +24,7 @@
 //   --webcam real|fake|<file.y4m>   the camera: the real one (default), or a generated
 //                        640x480 (4:3) test picture, or a .y4m file
 //   --every <seconds>    how often it prints its streams (default 5; 0 for never)
-//   --shots <dir>        where `shot` saves (default .impeccable/review/real-media)
+//   --shots <dir>        where `shot` saves (default .review/real-media)
 //   --position X,Y       where its window opens
 //   --chromium-arg <arg> passed to Chromium; repeatable
 //   --max-bitrate <kbps> adds x-google-max-bitrate=<kbps> to every video codec of each
@@ -125,7 +125,7 @@ const { values: options } = parseArgs({
     pick: { type: "string" },
     webcam: { type: "string", default: "real" },
     every: { type: "string", default: "5" },
-    shots: { type: "string", default: ".impeccable/review/real-media" },
+    shots: { type: "string", default: ".review/real-media" },
     position: { type: "string", default: "0,0" },
     "chromium-arg": { type: "string", multiple: true, default: [] },
     "max-bitrate": { type: "string" },

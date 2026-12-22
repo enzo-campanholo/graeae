@@ -129,7 +129,7 @@ What changed, biggest first:
 - **[source]** `scripts/fake-media-build.sh` keys the build on: the mode; `git describe --always
   --dirty`, the stamp the build writes into every log line (`vite.config.ts`'s `build()`); the
   contents of every file git does not ignore outside `test/`, `scripts/`, `docs/`, `.scratch/`,
-  `.impeccable/`, `.githooks/` and `*.md`, which the build never imports; the env files; and
+  `.githooks/` and `*.md`, which the build never imports; the env files; and
   `node_modules/.pnpm/lock.yaml`, pnpm's record of every package it installed, direct ones included
   (missing, the key matches nothing). The key is written into both `dist/client/` and
   `dist/graeae/` after the build succeeds, and both must match, as must
@@ -184,7 +184,7 @@ What changed, biggest first:
 
 ## Review fixes
 
-From the code review of the branch (`.impeccable/review/faster-checks/review-code.md`, outside
+From the code review of the branch (`.review/faster-checks/review-code.md`, outside
 the repo):
 
 - **`scripts/fake-media-build.sh`** keys on `node_modules/.pnpm/lock.yaml` instead of

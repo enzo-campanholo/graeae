@@ -11,7 +11,7 @@
 //   sections and confirms, the sharer's notes, the hand-over, the reconnecting states
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
 //
-// Shots land in `.impeccable/review/captures/<label>/` (never committed), with an
+// Shots land in `.review/captures/<label>/` (never committed), with an
 // `index.html` contact sheet. `GRAEAE_CAPTURE=<label>` names the set (default
 // "current"); `GRAEAE_CAPTURE_AGAINST=<label>` puts an earlier set beside it in the sheet.
 

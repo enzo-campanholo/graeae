@@ -9,17 +9,19 @@ dist/
 !.dev.vars.example
 .env
 .env.*
-.impeccable/mocks/
+
+# `pnpm capture` shots and design review notes.
+.review/
 
 # Seam 2 output.
 test-results/
 playwright-report/
 
-# Logs pulled from Workers Logs: they hold friends' display names (CLAUDE.md, "Logs").
+# Logs pulled from Workers Logs: they hold friends' display names (docs/logs.md).
 .logs/
 
 # Screenshots of other products, used locally by the design lens; not ours to republish.
-.impeccable/reference/craft/images/
+docs/design/craft/images/
 
 # The owner's device cookie for each deployed instance, kept by `pnpm as-owner` (scripts/owner.ts).
 .owner/

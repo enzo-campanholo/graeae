@@ -8,8 +8,7 @@
 //   pnpm logs:view <file> failures                 failed calls and every failing event, counted
 //
 // `tab` leaves out statistics and socket messages; `--all` keeps them. A name matches
-// every tab its member opened. The lines are the file's `.source`, as CLAUDE.md's "Logs"
-// describes.
+// every tab its member opened. The lines are the file's `.source`, as docs/logs.md describes.
 
 import { readFileSync } from "node:fs";
 
