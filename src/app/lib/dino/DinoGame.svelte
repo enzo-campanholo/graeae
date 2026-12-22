@@ -100,6 +100,7 @@
   }
   @media (forced-colors: active) {
     .frame {
+      border-radius: 8px;
       background: var(--stage);
       forced-color-adjust: none;
     }
@@ -112,7 +113,7 @@
     transform-origin: 0 0;
     filter: var(--sprite);
     /* With the stage under it (`Stage.svelte`). */
-    transition: filter 1.5s cubic-bezier(0.65, 0.05, 0.36, 1);
+    transition: filter var(--night);
   }
   .game :global(.runner-container) {
     position: absolute;

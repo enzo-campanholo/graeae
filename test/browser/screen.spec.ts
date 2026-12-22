@@ -393,7 +393,16 @@ test("the one-key shortcuts turn off on “You”: then neither key does anythin
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "Cancel" }).click();
   await owner.keyboard.press("[");
-  await expect(owner.getByRole("button", { name: "Show the bar" })).toHaveAttribute("aria-keyshortcuts", "[");
+  const show = owner.getByRole("button", { name: "Show the bar" });
+  await expect(show).toHaveAttribute("aria-keyshortcuts", "[");
+
+  // The You menu goes with the side it was opened on.
+  await show.click();
+  await owner.getByRole("button", { name: "You", exact: true }).click();
+  await expect(owner.getByRole("menu")).toBeVisible();
+  await owner.keyboard.press("[");
+  await expect(show).toBeFocused();
+  await expect(owner.getByRole("menu")).toHaveCount(0);
 });
 
 test("a tab that watches share after share on one media connection gets every new one", async ({ browser, baseURL }) => {

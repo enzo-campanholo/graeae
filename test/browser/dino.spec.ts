@@ -170,6 +170,11 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await crash(owner);
   await expect(offered).toBeVisible();
   expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was").toBeCloseTo(before.y, 0);
+  // On a stage too short for that, it gives way upwards, and all of the offer still shows.
+  const size = owner.viewportSize()!;
+  await owner.setViewportSize({ width: 1280, height: 560 });
+  await expect(stageOf(owner).getByRole("button", { name: "Watch everything" })).toBeInViewport({ ratio: 1 });
+  await owner.setViewportSize(size);
 
   // Space plays again, and the offer goes for as long as the run lasts.
   await expect(async () => {

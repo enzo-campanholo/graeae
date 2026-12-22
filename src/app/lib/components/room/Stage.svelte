@@ -185,7 +185,7 @@
 
 <style>
   .playing {
-    transition: background-color 1.5s cubic-bezier(0.65, 0.05, 0.36, 1);
+    transition: background-color var(--night);
   }
   .area {
     container-type: size;

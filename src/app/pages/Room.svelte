@@ -374,6 +374,8 @@
   async function fold(value: boolean, by: "keyboard" | "key" | "pointer") {
     const before = document.activeElement;
     folded = value;
+    // The bar's You menu goes with it, and does not open again at the rail's.
+    menuOpen = false;
     writeStored(FOLDED_KEY, value ? "1" : "0");
     if (by === "pointer") return;
     await tick();

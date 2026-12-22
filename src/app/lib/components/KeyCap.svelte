@@ -30,48 +30,58 @@
   onblur={() => (down = false)}
 />
 
-<kbd translate="no" class={["cap font-mono text-key leading-none font-medium", size, { down }]}>{@render children()}</kbd>
+<kbd translate="no" class={["cap font-mono text-key leading-none font-medium", size, { down }]}><span class="face">{@render children()}</span></kbd>
 
 <style>
+  /* The side: it stays where it is, and the face goes down onto it. It and the name at rest go
+     over to the dino game's night with the ground under them (`--cap-fade`); a press does not
+     wait for that. */
   .cap {
     display: inline-grid;
-    min-width: 24px;
-    height: 22px;
     flex-shrink: 0;
-    place-items: center;
-    padding: 0 7px;
     /* The side, inside its box, so the face and the side together are centred on a line. */
     margin-bottom: 2px;
     border-radius: 6px;
-    background: var(--cap);
     box-shadow: 0 2px 0 var(--cap-side);
     color: var(--soft);
     user-select: none;
     transition:
+      box-shadow var(--cap-fade, 0s),
+      color var(--cap-fade, 0s);
+  }
+  .face {
+    display: grid;
+    min-width: 24px;
+    height: 22px;
+    place-items: center;
+    padding: 0 7px;
+    border-radius: inherit;
+    background: var(--cap);
+    /* A button it is part of lights it under the pointer (`StageGame.svelte`). */
+    color: var(--cap-name, inherit);
+    transition:
       translate 80ms,
-      box-shadow 80ms,
-      background-color var(--cap-fade, 0s) cubic-bezier(0.65, 0.05, 0.36, 1),
-      color var(--cap-fade, 0s) cubic-bezier(0.65, 0.05, 0.36, 1);
+      background-color var(--cap-fade, 0s);
   }
   .lg {
     width: 100%;
-    height: 34px;
     border-radius: 8px;
     font-size: var(--tag);
   }
-  .down {
-    --cap-fade: 0s;
+  .lg .face {
+    height: 34px;
+  }
+  .down .face {
     color: var(--fg);
   }
   /* Under reduced motion nothing moves: a key held only brightens. */
   @media (prefers-reduced-motion: no-preference) {
-    .down {
+    .down .face {
       translate: 0 2px;
-      box-shadow: 0 0 0 var(--cap-side);
     }
   }
   @media (forced-colors: active) {
-    .cap {
+    .face {
       border: 1px solid;
     }
   }

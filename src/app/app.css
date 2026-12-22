@@ -192,6 +192,8 @@
   --tag-lh: calc(16 / 12);
   --key: 0.6875rem; /* a keyboard hint (11px) */
 
+  --night: 1.5s cubic-bezier(0.65, 0.05, 0.36, 1); /* the stage going over to the dino game's night, and back */
+
   --row: 40px; /* a person in the bar, a link in the owner navigation, a room to tick, a line of an owner section's list */
   --list-row: 64px; /* a room on the list of rooms */
   --item-row: 56px; /* a device, a line of the Usage statement */

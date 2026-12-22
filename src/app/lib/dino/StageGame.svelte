@@ -56,19 +56,21 @@
 
 <!-- The game a little above the middle, so the shares that come under the keys have room and do
      not move it; where there are too many for that, it gives way upwards, then the stage scrolls. -->
-<div class="arrive-fade grid h-full w-full grid-rows-[minmax(0,2fr)_auto_minmax(min-content,3fr)] justify-items-center">
-  <div class="row-start-2 w-full max-w-[1200px]">
+<div class="arrive-fade flex h-full w-full flex-col items-center before:flex-[2_1_0px]">
+  <div class="w-full max-w-[1200px] shrink-0">
     <DinoGame label={t().room.stage.dino.label} dark={theme.dark} held={!active} {onnight} onover={(value) => (over = value)} />
   </div>
-  <div class="row-start-3 grid content-start justify-items-center gap-6 pt-8 pb-2">
-    <div class="keys text-muted-foreground text-xs">
-      <button type="button" aria-label={t().common.close} aria-keyshortcuts="Escape" onclick={onclose}>
-        <KeyCap size="lg" codes={["Escape"]}>Esc</KeyCap>{t().common.close}
-      </button>
-      <span><KeyCap size="lg" codes={["Space", "ArrowUp"]}>{t().room.stage.dino.space}</KeyCap>{t().room.stage.dino.jump}</span>
-      <span><KeyCap size="lg" codes={["ArrowDown"]}><ArrowDown class="size-icon-xs" /><span class="sr-only">{t().room.stage.dino.down}</span></KeyCap>{t().room.stage.dino.duck}</span>
+  <div class="flex-[3_0_0px]">
+    <div class="grid content-start justify-items-center gap-6 pt-8 pb-2">
+      <div class="keys text-muted-foreground text-xs">
+        <button type="button" aria-label={t().common.close} aria-keyshortcuts="Escape" onclick={onclose}>
+          <KeyCap size="lg" codes={["Escape"]}>Esc</KeyCap>{t().common.close}
+        </button>
+        <span><KeyCap size="lg" codes={["Space", "ArrowUp"]}>{t().room.stage.dino.space}</KeyCap>{t().room.stage.dino.jump}</span>
+        <span><KeyCap size="lg" codes={["ArrowDown"]}><ArrowDown class="size-icon-xs" /><span class="sr-only">{t().room.stage.dino.down}</span></KeyCap>{t().room.stage.dino.duck}</span>
+      </div>
+      {#if over && shares}<div class="arrive-grow">{@render shares()}</div>{/if}
     </div>
-    {#if over && shares}<div class="arrive-grow">{@render shares()}</div>{/if}
   </div>
 </div>
 
@@ -80,8 +82,8 @@
     gap: 8px;
     text-align: center;
     /* Its words go over to the night with the ground under them (`Stage.svelte`). */
-    --cap-fade: 1.5s;
-    transition: color var(--cap-fade) cubic-bezier(0.65, 0.05, 0.36, 1);
+    --cap-fade: var(--night);
+    transition: color var(--night);
   }
   .keys > * {
     display: grid;
@@ -92,11 +94,9 @@
   }
   @media (hover: hover) {
     button:hover {
+      --cap-name: var(--fg);
       color: var(--fg);
+      transition: color 150ms;
     }
-  }
-  button:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 4px;
   }
 </style>
