@@ -6,6 +6,19 @@ A release that needs something done by hand, beyond checking out its tag and run
 
 Changes to stored data are applied by the instance itself and need no manual step. Going back to an older release is not supported.
 
+## v0.1.2 (2026-12-22)
+
+A game for the empty stage. Only the pages change: the instance and its stored data are as in v0.1.1.
+
+- "Surprise me" on the empty stage, or Space, opens Chromium's dinosaur game in the choices' place, with its sounds, its night and your highest score kept in the browser.
+  - A share that goes live leaves the run alone, and is offered once it is over.
+  - Esc closes it. Space opens it only while the one-key shortcuts on the You page are on.
+  - Its code loads when it is first opened, so the room opens as quickly as before.
+  - The game is under Chromium's BSD 3-clause licence, which ships beside it. The rest of graeae stays 0BSD.
+- Dependencies are updated, which clears two security advisories in the tools that build and test graeae.
+
+No manual step.
+
 ## v0.1.1 (2026-12-14)
 
 A pass over the whole interface, with the same features. Only the pages change: the instance and its stored data are as in v0.1.0.
