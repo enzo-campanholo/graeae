@@ -1,7 +1,8 @@
 <script lang="ts">
   // What a viewer hears of one watched share with screen audio, in its pill of controls:
   // mute, the volume, and "hear only this one" while another watched share has sound too.
-  // In the strip beneath a focused share there is room for mute alone. The speaker shows
+  // In the strip beneath a focused share there is room for mute alone. A browser that keeps a
+  // video's volume at 1 (an iPhone's) gets no volume, and still mutes. The speaker shows
   // the volume, and a muted share's speaker and volume go dim, as the sharer's own audio
   // switch does while off.
   import Headphones from "@lucide/svelte/icons/headphones";
@@ -10,6 +11,7 @@
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { videoVolume } from "$lib/abilities.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import IconButton from "../IconButton.svelte";
 
@@ -52,18 +54,20 @@
     {#if muted}<VolumeOff />{:else if volume === 0}<Volume />{:else if volume < 50}<Volume1 />{:else}<Volume2 />{/if}
   </IconButton>
   {#if !compact}
-    <input
-      type="range"
-      class={["volume ms-0.5 me-1.5", { muted }]}
-      min="0"
-      max="100"
-      step="5"
-      value={volume}
-      style:--level="{volume}%"
-      aria-label={t().room.stage.audio.volumeOf(name, kind)}
-      aria-valuetext={t().room.stage.audio.volumeValue(volume, muted)}
-      oninput={(event) => onvolume(Number(event.currentTarget.value))}
-    />
+    {#if videoVolume.settable}
+      <input
+        type="range"
+        class={["volume ms-0.5 me-1.5", { muted }]}
+        min="0"
+        max="100"
+        step="5"
+        value={volume}
+        style:--level="{volume}%"
+        aria-label={t().room.stage.audio.volumeOf(name, kind)}
+        aria-valuetext={t().room.stage.audio.volumeValue(volume, muted)}
+        oninput={(event) => onvolume(Number(event.currentTarget.value))}
+      />
+    {/if}
     {#if only !== null}
       <IconButton
         label={only ? t().room.stage.audio.hearEvery : t().room.stage.audio.hearOnly(name, kind)}

@@ -146,7 +146,7 @@
           id="stop-{kind}"
           variant="destructive"
           size="xs"
-          class="bg-raised-2 aria-disabled:bg-raised-2/40 px-2 forced-colors:border"
+          class="bg-raised-2 aria-disabled:bg-raised-2/40 min-w-control-xs px-2 forced-colors:border"
           aria-label={t().room.ownShare.stopLabel(kind)}
           aria-describedby="{uid}-watchers"
           bind:ref={stopButton}
@@ -238,6 +238,13 @@
   }
   .notes:has(> :global(*)) {
     padding-block: 14px 3px;
+  }
+  /* A finger's close button is 44px over a line of text of 19px: the notes stand far enough
+     apart for two of them. */
+  @media (pointer: coarse) {
+    .notes {
+      gap: 26px;
+    }
   }
   .notes > :global(*) {
     position: relative;

@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import type { PeopleAnswer } from "../../src/shared/api.ts";
 
 // Seam 2: the whole app, built and running locally on an empty instance held in memory,
@@ -13,6 +13,30 @@ export const SECRETS = {
   TURN_KEY_ID: "seam-2-turn-key-id",
   TURN_KEY_TOKEN: "seam-2-turn-key-token",
 };
+
+// A phone, as a desktop's Chromium imitates one: for the journeys, `pnpm capture` and
+// `pnpm real-media --phone` alike.
+
+/** A phone in its browser, held upright and sideways (an iPhone's sizes). */
+export const UPRIGHT = { width: 390, height: 664 };
+export const SIDEWAYS = { width: 750, height: 342 };
+
+/** Upright, under a finger: a touch screen, and a pointer that is coarse and cannot hover. */
+export const PHONE = { viewport: UPRIGHT, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } satisfies BrowserContextOptions;
+
+/**
+ * What a phone's browser may lack, each a script to run before the page's own: capturing a
+ * screen (one a script has put on `mediaDevices` itself goes too), and fullscreen for elements.
+ */
+export const NO_CAPTURE = "delete navigator.mediaDevices?.getDisplayMedia; delete MediaDevices.prototype.getDisplayMedia;";
+export const NO_FULLSCREEN = `
+  for (const name of ["requestFullscreen", "webkitRequestFullscreen", "webkitRequestFullScreen"]) delete Element.prototype[name];
+  for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled", "exitFullscreen"]) delete Document.prototype[name];`;
+
+/** Has a tap bring up the controls of the tile whose `picture` this is, unless one has: another would send them away again. */
+export async function tapUpControls(picture: Locator) {
+  if ((await picture.locator(".controls.tapped").count()) === 0) await picture.tap({ position: { x: 20, y: 60 } });
+}
 
 /**
  * The bar of people, or the rail when it is folded. The share buttons are found in it,

@@ -60,12 +60,13 @@ What the 1,000 GB buys, by the estimate graeae was designed to: 30 hours a month
 - A shared game window carries only that game's audio, even with its launcher running beside it. This was checked once, with one game and launcher on Windows Chrome.
 - Hardware encoding at 1080p60 has been proven on two recent NVIDIA graphics cards only. The effect of sharing on a game is unmeasured on a weaker machine.
 - **The 144 Hz caveat:** on Windows, a sharer whose monitor runs at 144 Hz gets 48 fps instead of 60, until Chrome's fix for it ships. graeae notices and tells the sharer; setting the monitor to 120 Hz gives 60.
-- No phone layout, no sharing from a phone, no voice or text chat, no recording.
+- On mobile data, one 1080p60 screen share can use about 5.4 GB an hour, sent or watched (12 Mbps).
+- No voice or text chat, no recording.
 - The instance runs on Cloudflare's free plan, as one Durable Object. A busy evening uses a small part of its daily allowances (about 11% of the rows written for ten tabs over eight hours). A second instance on the same account shares those allowances.
 
 ## Platforms
 
-Three levels. **Supported**: the targets hold, and a failure is a bug. **Limited**: it works, with named gaps that are not bugs. **Best effort**: never blocked, never tested, no fix promised.
+Three levels. **Supported**: the targets hold, and a failure is a bug. **Limited**: it works, with named gaps that are not bugs. **Best effort**: never blocked, never tested on the real thing, no fix promised.
 
 | Platform | Level | Watching | Sharing |
 |---|---|---|---|
@@ -73,9 +74,10 @@ Three levels. **Supported**: the targets hold, and a failure is a bug. **Limited
 | Windows 11, current stable Firefox | Limited | Everything, with screen audio | Webcam. Screen is video only, with no quality promise; sending a screen share on Windows has not been verified |
 | Windows 11, current stable Zen | Limited | Everything, with screen audio | Webcam. Screen sharing is video only and may send no picture; use Chromium to share a screen |
 | Linux, current stable Chromium | Limited | Everything, with screen audio | A tab with its audio; a window or whole screen as video only; a webcam. No quality promise |
+| Phones | Best effort | Whatever the browser can do | The webcam. The screen only where the browser can capture one |
 | Everything else | Best effort, untested | Whatever the browser can do | Whatever the browser can do |
 
-"Everything else" is untested: macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, Safari, and every phone browser. graeae never checks the operating system and never blocks a browser. The 144 Hz caveat under [Limits](#limits) applies to the Supported level.
+"Everything else" is untested: macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, and tablets. The room has a layout for phones, tested only in a desktop browser that imitates one. graeae never checks the operating system and never blocks a browser. The 144 Hz caveat under [Limits](#limits) applies to the Supported level.
 
 ## Deploying
 

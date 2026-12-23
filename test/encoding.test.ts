@@ -2,7 +2,7 @@
 // expected values are the spec's table under Encoding and quality, not the code's.
 
 import { describe, expect, it } from "vitest";
-import { codecPreferences, hardwareQuery, receivedQuality, sendEncodings } from "../src/app/lib/media/encodings.ts";
+import { codecPreferences, hardwareQuery, limitedLines, receivedQuality, sendEncodings } from "../src/app/lib/media/encodings.ts";
 import { encodingPlan } from "../src/shared/encoding.ts";
 
 const HARDWARE_FIRST = [{ mimeType: "video/H264", profile: "baseline" }, { mimeType: "video/VP8" }];
@@ -249,6 +249,28 @@ describe("the encodings a share is sent with", () => {
     expect(sendEncodings(encodingPlan("firefox", "screen"), 1080)).toEqual([
       { maxBitrate: 6_000_000, maxFramerate: 30, scaleResolutionDownBy: 1 },
     ]);
+  });
+});
+
+describe("the side of a capture its height limit is held to", () => {
+  const sent = (kind: "screen" | "webcam", width: number, height: number) =>
+    sendEncodings(encodingPlan("chromium", kind), limitedLines(kind, { width, height }));
+
+  it("is a webcam's shorter one, so an upright phone's camera goes out whole, as a sideways one does", () => {
+    const whole = [{ maxBitrate: 1_500_000, maxFramerate: 30, scaleResolutionDownBy: 1 }];
+    expect(sent("webcam", 720, 1280)).toEqual(whole);
+    expect(sent("webcam", 1280, 720)).toEqual(whole);
+    expect(sent("webcam", 1080, 1920)).toEqual([{ maxBitrate: 1_500_000, maxFramerate: 30, scaleResolutionDownBy: 1.5 }]);
+  });
+
+  it("is a screen share's height, whichever way the window stands", () => {
+    expect(sent("screen", 1920, 1080)).toEqual([{ maxBitrate: 12_000_000, maxFramerate: 60, scaleResolutionDownBy: 1 }]);
+    expect(sent("screen", 1080, 1620)).toEqual([{ maxBitrate: 12_000_000, maxFramerate: 60, scaleResolutionDownBy: 1.5 }]);
+  });
+
+  it("is not known where the browser does not say the capture's size", () => {
+    expect(limitedLines("webcam", {})).toBeUndefined();
+    expect(limitedLines("screen", {})).toBeUndefined();
   });
 });
 

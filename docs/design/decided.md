@@ -37,6 +37,20 @@ The owner ruled on these on 2026-11-18, in a grilling before the second critique
 - **42: the empty stage offers sharing as large choices, beside the bar's own share buttons, and with shares live a large choice per share.** The owner chose this on 2026-11-19 over the stage's own shape (a frame where each share would sit) and a lobby of cards by person, knowing the cost: the stage repeats the bar's share buttons and share icons in a larger form. Someone sharing nothing is probably about to share, so the offer sits where they look. The choices are raised, not filled, so the bar's Share screen stays the room's one filled button, and the screen notice or hand-over offer a choice asks opens under it, where the click was.
 - **43: the room's name heads the bar under a row of its own for the tools, at the headline step.** The owner chose this on 2026-11-19 over a path ("Rooms / The den") and a switcher of rooms, since most members have one room and nobody needs to switch between rooms fast. The cost: the people start 32px lower (64px under a two-line name), and the tools' row is sparse, with nothing between its two ends (most of all for a member with one room, and on the owner page, whose house stands alone). If the gap still reads as odd once used, a shorter tools row (on the room and the owner page alike) is the next thing to try, not a new round.
 
+## The room on a phone (23 December 2026)
+
+Ticket 74. Desktop is what graeae is designed for first; these are for the room under 40rem or under a finger.
+
+- **Under 40rem the stage comes first, and there is no rail.** The picture is what someone opens the room on a phone for. Starting with the rail instead was one line of code, but it leaves the picture 294px wide rather than 350, and its names show only in tooltips, which a finger does not open.
+- **The keyboard still reaches the bar first there, though the stage is above it.** Turning a phone crosses 40rem, and a picture moved in the document restarts, so the stage moves by CSS alone. "Skip to the stage" covers the difference.
+- **A tile's controls are hidden until a tap.** On two small pictures side by side they covered a sixth of each. The tap that shows them never presses one.
+- **On a small picture a finger gets Focus, Fullscreen and Stop alone.** The sound and the quality choice come with Focus.
+- **Nothing says why "Share screen" is missing where the browser cannot capture a screen.** It is not a fault, and nothing the member can mend.
+- **Fullscreen on an iPhone fills the window, not the screen.** The iPhone's own video player (`webkitEnterFullscreen`) would fill the screen, but one project reports a black picture from it with live video, and nobody here would see it happen.
+- **Nothing checks for "iPhone" or "Android".** Layout follows the window, touch follows the pointer, and each ability is asked of the browser. A check by name would already be wrong for screen capture since iOS 27.
+- **An upright camera sits between bars.** Every tile stays 16:9, as above.
+- **The promise for phones stays at best effort.** Nobody has yet watched on a phone where the logs could show how it went.
+
 ## The dino game (22 December 2026)
 
 - **Chromium's dinosaur game sits on the empty stage, behind "Surprise me" and Space.** The owner asked for it, and for the real game rather than a copy. It takes the whole stage, chosen over a strip under the choices and a tile.

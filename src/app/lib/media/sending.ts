@@ -280,13 +280,13 @@ export interface StepEncoding {
 }
 
 /**
- * What a share of `plan`, captured `captureHeight` lines high, sends at `step`. A share
+ * What a share of `plan`, captured at `captureLines` lines (`limitedLines`), sends at `step`. A share
  * with two qualities stops its 1080p quality; a share with one is scaled down to 720p.
  * At 720p30 the 720p quality is limited to 30 fps. No step changes a bitrate limit.
  */
-export function stepEncodings(plan: EncodingPlan, step: Step, captureHeight: number | undefined): StepEncoding[] {
-  const height = captureHeight ?? plan.capture.height;
-  const full = sendEncodings(plan, captureHeight);
+export function stepEncodings(plan: EncodingPlan, step: Step, captureLines: number | undefined): StepEncoding[] {
+  const lines = captureLines ?? plan.capture.height;
+  const full = sendEncodings(plan, captureLines);
   const twoQualities = plan.qualities.some((quality) => quality.height <= STEPPED.height) && plan.qualities.length > 1;
   return full.map((encoding, index) => {
     const quality = plan.qualities[index]!;
@@ -296,7 +296,7 @@ export function stepEncodings(plan: EncodingPlan, step: Step, captureHeight: num
     return {
       ...sent,
       maxFramerate: step === "720p30" ? Math.min(STEPPED.lastFramerate, quality.maxFramerate) : quality.maxFramerate,
-      scaleResolutionDownBy: Math.max(1, height / STEPPED.height),
+      scaleResolutionDownBy: Math.max(1, lines / STEPPED.height),
     };
   });
 }
@@ -357,7 +357,7 @@ export interface Follower {
 }
 
 /**
- * Follows a live share of `plan`, captured `captureHeight` lines high, that starts
+ * Follows a live share of `plan`, captured at `captureLines` lines (`limitedLines`), that starts
  * sending at `at`: it goes out at its full plan and with no note at once, and each
  * reading given to the returned function may step it down or up, through
  * `follower.apply`, and change the sharer's notes, through `follower.notes`. It steps
@@ -365,20 +365,20 @@ export interface Follower {
  */
 export function follow(
   plan: EncodingPlan,
-  captureHeight: number | undefined,
+  captureLines: number | undefined,
   at: number,
   follower: Follower,
   { stepDown = STEP_DOWN }: { stepDown?: boolean } = {},
 ): (reading: Reading) => void {
   let sending = startSending(plan, at, { stepDown });
   let told = JSON.stringify(sharerNotes(sending));
-  follower.apply(stepEncodings(plan, sending.step, captureHeight), degradationPreference(sending));
+  follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
   follower.notes(sharerNotes(sending));
   return (reading) => {
     const before = sending;
     sending = nextSending(sending, reading);
     if (sending.step !== before.step)
-      follower.apply(stepEncodings(plan, sending.step, captureHeight), degradationPreference(sending));
+      follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
     const notes = sharerNotes(sending);
     if (JSON.stringify(notes) !== told) {
       told = JSON.stringify(notes);

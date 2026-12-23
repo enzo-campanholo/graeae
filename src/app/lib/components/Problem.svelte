@@ -7,11 +7,13 @@
   import type { ClassValue } from "svelte/elements";
   import type { Part } from "$lib/i18n/index.svelte.js";
   import BdiParts from "./BdiParts.svelte";
+  import CodeParts from "./CodeParts.svelte";
 
   let {
     id,
     live,
     text,
+    code = false,
     class: className,
   }: {
     id?: string;
@@ -19,6 +21,8 @@
     live?: "alert" | "status";
     /** What it says; nothing while there is nothing wrong. */
     text: string | readonly Part[] | null | undefined | false;
+    /** The pieces set apart in it are literal (a secret's name, a file), not names people typed. */
+    code?: boolean;
     class?: ClassValue | false;
   } = $props();
 </script>
@@ -27,6 +31,6 @@
   {#if text}
     <!-- As tall as the first line, so the icon sits on it however many lines the text takes. -->
     <span class="flex h-lh shrink-0 items-center"><CircleAlert class="text-fg size-icon-xs" aria-hidden="true" /></span>
-    {#if typeof text === "string"}<span class="min-w-0">{text}</span>{:else}<span class="min-w-0"><BdiParts parts={text} /></span>{/if}
+    {#if typeof text === "string"}<span class="min-w-0">{text}</span>{:else}<span class="min-w-0">{#if code}<CodeParts parts={text} />{:else}<BdiParts parts={text} />{/if}</span>{/if}
   {/if}
 </p>

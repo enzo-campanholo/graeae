@@ -6,7 +6,7 @@
 // goes on no record and no browser joins it, so the media server drops it in seconds, and
 // the relay credential is thrown away.
 
-import { MEDIA_VALUES, type MediaPart } from "../../shared/api.ts";
+import { MEDIA_SECRETS, type MediaPart, type MediaSecret } from "../../shared/api.ts";
 import { missingSecrets } from "../setup-secret.ts";
 import type { MediaLayer } from "./index.ts";
 
@@ -23,9 +23,9 @@ const REFUSALS: readonly unknown[] = [401, 403, 404];
 /** Which of the media server and the relay refuse the values `env` holds for them. One with a value missing is not asked. */
 export async function refusedParts(media: MediaLayer, env: Env): Promise<MediaPart[]> {
   const missing = missingSecrets(env);
-  const questions: { part: MediaPart; names: readonly string[]; ask: () => Promise<unknown> }[] = [
-    { part: "media server", names: MEDIA_VALUES["media server"], ask: () => media.connect() },
-    { part: "relay", names: MEDIA_VALUES.relay, ask: () => media.relayCredential(CHECK_CREDENTIAL_SECONDS) },
+  const questions: { part: MediaPart; names: readonly MediaSecret[]; ask: () => Promise<unknown> }[] = [
+    { part: "media server", names: MEDIA_SECRETS["media server"], ask: () => media.connect() },
+    { part: "relay", names: MEDIA_SECRETS.relay, ask: () => media.relayCredential(CHECK_CREDENTIAL_SECONDS) },
   ];
   const answers = await Promise.all(
     questions.map(async ({ part, names, ask }) =>

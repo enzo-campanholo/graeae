@@ -93,13 +93,13 @@
     if (!refused) video.muted = muted;
   });
 
-  /** The page has been clicked or a key pressed: the browser lets the sound in now. */
+  /** The page has been clicked or a key pressed: the browser lets the sound in now. For a tap, only once it is over. */
   function retry() {
     if (refused && video) play(video);
   }
 </script>
 
-<svelte:document onpointerdown={retry} onkeydown={retry} />
+<svelte:document onpointerdown={retry} onclick={retry} onkeydown={retry} />
 
 {#if stream}
   <video

@@ -4,8 +4,11 @@
   // as wide as its column allows or as tall as its row allows, whichever is less; in the
   // strip beneath a focused share it is a small, fixed height, and a click on it focuses
   // it. Its controls sit on the picture's corner and show while the pointer is on the
-  // tile or a control has the keyboard's focus. Any tile can go fullscreen, from its
-  // button or a double-click on the picture. A share that goes out at two qualities has
+  // tile or a control has the keyboard's focus. Where the pointer cannot hover, a tap on the
+  // picture shows them, and another, or about 3 seconds without a press, hides them; in the
+  // strip there are none. Any tile can go fullscreen, from its button or a double-click on the
+  // picture; where the browser has no fullscreen for elements, the same button fills the window
+  // with the picture instead, and Escape leaves as well. A share that goes out at two qualities has
   // the viewer's choice of quality among its controls, and its caption carries a small
   // "720p" mark while it arrives at the lower quality. A share with screen audio leads its
   // controls with what the viewer hears of it: mute, volume and "hear only this one".
@@ -16,6 +19,8 @@
   import Minimize from "@lucide/svelte/icons/minimize";
   import { untrack, type Snippet } from "svelte";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
+  import { noHover } from "$lib/abilities.svelte.js";
+  import { Fullscreen } from "$lib/fullscreen.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
@@ -91,7 +96,6 @@
     return fresh;
   });
 
-  let picture = $state<HTMLDivElement | null>(null);
   let move = $state<HTMLElement | null>(null);
 
   $effect(() => {
@@ -102,80 +106,113 @@
 
   /** A press from the keyboard (Enter or Space) clicks with no count. */
   const byKeyboard = (event: MouseEvent) => event.detail === 0;
-  let fullscreen = $state(false);
+  const fullscreen = new Fullscreen();
 
-  function onfullscreenchange() {
-    fullscreen = !!picture && document.fullscreenElement === picture;
+  /** How long the controls a tap brought up stay with no press on them. */
+  const TAPPED_MS = 3_000;
+  let controls = $state<HTMLDivElement | null>(null);
+  /** A tap brought up the controls. The keyboard's focus shows them too, by the styles alone. */
+  let tapped = $state(false);
+  let hiding: ReturnType<typeof setTimeout> | undefined;
+
+  function keepTapped() {
+    clearTimeout(hiding);
+    hiding = setTimeout(() => (tapped = false), TAPPED_MS);
   }
+  $effect(() => () => clearTimeout(hiding));
 
-  /** Fills the screen with the picture, or gives the screen back if it already has it. */
-  function toggleFullscreen() {
-    if (!picture) return;
-    const change = fullscreen ? document.exitFullscreen() : picture.requestFullscreen();
-    // A browser that refuses (no user gesture, or not allowed) leaves the tile as it was.
-    change.catch(() => {});
+  // On the click, once the tap is over: at rest the controls take no touch, so the tap that
+  // shows them lands on the picture and never presses one.
+  function onclick(event: MouseEvent) {
+    if (!noHover.current || place === "strip" || !(event.target instanceof Element)) return;
+    if (controls?.contains(event.target)) keepTapped();
+    else if (!event.target.closest("button")) {
+      tapped = !tapped;
+      keepTapped();
+    }
+  }
+  // For a mouse alone: two quick taps show the controls and hide them, or show them and press one.
+  function ondblclick() {
+    if (!noHover.current) fullscreen.toggle();
+  }
+  // While one is held, as the volume is while it is dragged, the count waits.
+  function onpointerdown() {
+    clearTimeout(hiding);
+  }
+  function onpointerup() {
+    if (tapped) keepTapped();
   }
 </script>
 
-<svelte:document {onfullscreenchange} />
+<svelte:document {onpointerup} onpointercancel={onpointerup} />
 
 <figure class={["tile grid min-w-0 gap-1.5", place, arrives && "arrive-grow"]} style:--aspect={aspect} data-tile={tile}>
-  <div
-    bind:this={picture}
-    class="picture picture-edge bg-letterbox relative isolate overflow-hidden rounded-lg"
-    style:aspect-ratio={aspect}
-    role="presentation"
-    ondblclick={toggleFullscreen}
-  >
-    {@render children?.()}
-    {#if place === "strip" && onfocus}
-      <!-- The whole picture focuses this share; the controls sit above it. Its focus sits on the
-           picture, whatever it shows, so it is two-toned: the grey outline 2px inside the
-           frame over a 2px letterbox band inside that, one of the two clear of any picture;
-           forced colours drop the band, and there the outline takes the system's Highlight. -->
-      <button
-        type="button"
-        class="hover:bg-fg/6 absolute inset-0 z-1 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
-        aria-label={textOf(t().room.stage.tile.focus(name, kind))}
-        onclick={(event) => onfocus(byKeyboard(event))}
-      ></button>
-    {/if}
-    <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
-         run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
-         even wrapped they outgrow its height: the quality choice and the volume go, as in the
-         strip, and Focus brings them back on a picture large enough. The pill is opaque and
-         lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
-         same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
+  <!-- Keeps the picture's place while it fills the window, so nothing under it moves. -->
+  <div style:aspect-ratio={aspect}>
     <div
-      class={[
-        "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
-        place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
-      ]}
+      {@attach fullscreen.target}
+      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen.fillsWindow && "fills-window"]}
+      style:aspect-ratio={aspect}
+      role="presentation"
+      {onclick}
+      {ondblclick}
     >
-      {#if audio}
-        <div class={{ "me-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+      {@render children?.()}
+      {#if place === "strip" && onfocus}
+        <!-- The whole picture focuses this share; the controls sit above it. Its focus sits on the
+             picture, whatever it shows, so it is two-toned: the grey outline 2px inside the
+             frame over a 2px letterbox band inside that, one of the two clear of any picture;
+             forced colours drop the band, and there the outline takes the system's Highlight. -->
+        <button
+          type="button"
+          class="hover:bg-fg/6 absolute inset-0 z-1 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
+          aria-label={textOf(t().room.stage.tile.focus(name, kind))}
+          onclick={(event) => onfocus(byKeyboard(event))}
+        ></button>
       {/if}
-      <!-- Too small to choose from in the strip: focus the share to choose. -->
-      {#if quality && place !== "strip"}
-        <div class="quality me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
-      {/if}
-      {#if place === "grid" && onfocus}
-        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
-      {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
-      {/if}
-      <IconButton
-        label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
-        {size}
-        side="bottom"
-        class="hover:bg-raised-2"
-        onclick={toggleFullscreen}
+      <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
+           run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
+           even wrapped they outgrow its height: the quality choice and the volume go, as in the
+           strip, and Focus brings them back on a picture large enough. The pill is opaque and
+           lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
+           same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
+      <div
+        bind:this={controls}
+        role="presentation"
+        {onpointerdown}
+        class={[
+          tapped && "tapped",
+          "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
+          place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
+        ]}
       >
-        {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
-      </IconButton>
-      {#if onstop}
-        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
-      {/if}
+        {#if audio}
+          <div class={["audio", place !== "strip" && "me-1"]}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+        {/if}
+        <!-- Too small to choose from in the strip: focus the share to choose. -->
+        {#if quality && place !== "strip"}
+          <div class="quality me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
+        {/if}
+        {#if place === "grid" && onfocus}
+          <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
+        {:else if place === "focused" && onunfocus}
+          <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
+        {/if}
+        {#if fullscreen.offered}
+          <IconButton
+            label={fullscreen.on ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
+            {size}
+            side="bottom"
+            class="hover:bg-raised-2"
+            onclick={fullscreen.toggle}
+          >
+            {#if fullscreen.on}<Minimize />{:else}<Maximize />{/if}
+          </IconButton>
+        {/if}
+        {#if onstop}
+          <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
+        {/if}
+      </div>
     </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
@@ -201,14 +238,14 @@
   .tile {
     width: min(
       (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-      max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--scrolling, 0) * 100cqw)
+      max(((var(--tall) - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--scrolling, 0) * 100cqw)
     );
     /* New on the stage, it grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
     animation-duration: 240ms;
   }
-  /* In the strip: a small, fixed height. */
+  /* In the strip: a small, fixed height (`--strip` in app.css). */
   .tile.strip {
-    width: calc(96px * var(--aspect));
+    width: calc(var(--strip) * var(--aspect));
   }
   /* Its controls fit themselves to the picture's width: a small picture has a shorter volume. */
   .picture {
@@ -219,33 +256,78 @@
       display: none;
     }
   }
+  /* Under a finger each is 44px (`touch-sizes`), so a picture that small holds Focus, Fullscreen
+     and Stop on its one line, and one under 17rem has no height for the choice of quality too. */
+  @media (pointer: coarse) {
+    @container (width < 15rem) {
+      .audio {
+        display: none;
+      }
+    }
+    @container (width < 17rem) {
+      .quality {
+        display: none;
+      }
+    }
+  }
   /* Fullscreen: the picture alone, filling the screen on the letterbox, with no edge. */
   .picture:fullscreen {
     aspect-ratio: auto !important;
     border-radius: 0;
   }
-  .picture:fullscreen::after {
+  .picture:fullscreen::after,
+  .fills-window::after {
     content: none;
   }
-  /* Out of the picture's way until the pointer or the keyboard is on the tile; always there
-     for a pointer that cannot hover. They fade in under the pointer, and are there at once
-     for the keyboard, so the focus ring Tab draws on one is never faint. */
+  /* The same in the window, over the browser's own styles for a popover. A pinch still zooms it,
+     and nothing scrolls under it. */
+  .fills-window {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    aspect-ratio: auto !important;
+    border-radius: 0;
+    touch-action: pinch-zoom;
+  }
+  /* Out of the picture's way until the pointer or the keyboard is on the tile, or, for a pointer
+     that cannot hover, until a tap on the picture. They fade in under the pointer, and are there
+     at once for the keyboard, so the focus ring Tab draws on one is never faint. */
   .controls {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
-  .controls:focus-within {
-    opacity: 1;
-    transition: none;
-  }
   @media (hover: hover) {
+    .controls:focus-within {
+      opacity: 1;
+      transition: none;
+    }
     .picture:hover .controls {
       opacity: 1;
     }
   }
   @media (hover: none) {
+    /* Unseen, they take no touch; a screen reader still finds them. */
     .controls {
+      pointer-events: none;
+    }
+    .controls.tapped,
+    .controls:has(:global(:focus-visible)) {
       opacity: 1;
+      pointer-events: auto;
+    }
+    /* The keyboard's focus alone, not the one a tap leaves on a button: that would keep them
+       over a picture shown fullscreen. */
+    .controls:has(:global(:focus-visible)) {
+      transition: none;
+    }
+    .strip .controls {
+      display: none;
     }
   }
 </style>

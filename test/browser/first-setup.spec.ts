@@ -49,6 +49,8 @@ test("an instance whose own setup secret is missing or short says so, and where 
 
   await expect(page.getByRole("alert")).toContainText("SETUP_SECRET is missing or shorter than 32\u00A0characters");
   await expect(page.getByRole("alert")).toContainText("Settings › Variables and Secrets");
+  // The names stay as they are when a browser translates the page.
+  await expect(page.getByRole("alert").locator("[translate=no]")).toHaveText(["SETUP_SECRET", ".secrets"]);
   await expect(fieldOf(page)).toBeVisible();
 });
 

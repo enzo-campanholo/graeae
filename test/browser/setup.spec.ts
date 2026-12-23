@@ -101,6 +101,25 @@ test("a check of the media values that gets no answer holds nobody up", async ({
   await expect(page.getByRole("heading", { name: "First room" })).toBeVisible();
 });
 
+test("a slow check of the media values holds setup up for about 3 seconds, and its late answer changes nothing", async ({ page }) => {
+  let answer = () => {};
+  const late = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/owner/media-check", async (route) => {
+    await late;
+    await route.fulfill({ json: { missing: [], refused: ["relay"] } satisfies MediaCheckAnswer });
+  });
+
+  await page.goto(`/setup#${SETUP_SECRET}`);
+
+  await expect(page.getByRole("heading", { name: "First room" })).toBeVisible({ timeout: 5_000 });
+  const answered = page.waitForResponse("**/api/owner/media-check");
+  answer();
+  await answered;
+  await page.evaluate("new Promise((done) => setTimeout(done, 200))");
+  await expect(page.getByRole("heading", { name: "First room" })).toBeVisible();
+  await expect(page).toHaveURL(/\/r\/[a-z0-9]+$/);
+});
+
 test.describe("in Brazilian Portuguese", () => {
   test.use({ locale: "pt-BR" });
 

@@ -57,6 +57,8 @@ export interface FakeMediaControl {
    * otherwise. A real browser reads it from the frames received.
    */
   received: QualityName;
+  /** Makes the `MediaStream` each share this tab watches arrives as. A share has no picture unless a journey sets this. */
+  picture?: () => unknown;
   /** Every watched share arrives at `quality` from now on, as when the media server steps a weak link down. */
   receive(quality: QualityName): void;
   /**

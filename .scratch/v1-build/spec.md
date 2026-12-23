@@ -147,11 +147,11 @@ Every share travels through Cloudflare's media server in the owner's account. A 
 ### Deploying
 
 100. As a deployer, I want to go from an empty Cloudflare account to a working instance by following the README, so that I need no help.
-101. As a deployer, I want the whole configuration to be five secrets in one local file, so that there is nothing else to get wrong.
+101. As a deployer, I want the whole configuration to be five secrets, typed into the button's form or kept in one local file for the command line, so that there is nothing else to get wrong.
 102. As a deployer, I want a deploy with a missing secret to fail and name it, and setup to name one Cloudflare refuses, so that I am not left with a half-working instance.
 103. As a deployer, I want to open my new instance's address, paste my setup secret and have that browser become the owner's first device with the first room created, so that setup is one visit.
 104. As a deployer, I want graeae to run on the free `workers.dev` hostname with a custom hostname as an option, so that I need no domain.
-105. As a deployer, I want to update with `git pull` to a tagged release and one deploy command, with migrations applied automatically, so that updating never loses my members.
+105. As a deployer, I want to update to the newest release with one edit on github.com, or on the command line by checking out its tag and running one deploy command, with migrations applied automatically, so that updating never loses my members.
 106. As a deployer, I want the README to say that the expected cost is $0, that Cloudflare requires a card, what happens past 1,000 GB and that there is no support, so that I decide with the facts.
 107. As the owner who lost every device or had one stolen, I want the setup secret to make a browser my device again and forget all my others, so that I can always get back in and lock a thief out.
 108. As a deployer, I want the README to tell me how to rotate each secret and how to delete an instance, so that I can clean up.
@@ -203,7 +203,7 @@ Four deep modules carry the design. Each is described by what it does, not where
 - On a fresh instance, using it makes that browser the owner's first device and creates the first room.
 - Using it again later makes that browser an owner device and forgets all the owner's other devices.
 - An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely. Spaces around the secret are ignored, in the one deployed and the one sent.
-- Once a browser is the owner's, the setup page names any other secret that is missing, as a backstop to the deploy check, and any pair (the media server's or the relay's) that Cloudflare refuses, with where to fix each and "Check again". The instance asks the media server and the relay once each. Only a refusal counts: a timeout or a failure on Cloudflare's side holds nobody up. The check leaves no record, no track and no usage.
+- Once a browser is the owner's, the setup page names any other secret that is missing, as a backstop to the deploy check, and any pair (the media server's or the relay's) that Cloudflare refuses, with where to fix each and "Check again". The instance asks the media server and the relay once each. Only a refusal counts: a timeout or a failure on Cloudflare's side holds nobody up, and setup goes on after about 3 seconds with no answer. The check leaves no record, no track and no usage.
 
 ### Rooms and access
 
@@ -353,7 +353,7 @@ One routine serves every case:
 - **Notes to a sharer** appear on or beside their own share, are shown only to them, and are driven by measurement: video only; software encoded; capturing at 48 fps on a 144 Hz monitor ("Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps."); upload cannot carry 1080p (switched off with the step-down; ticket 30).
 - **The first-time notice** before the picker is shown once per device. On Chromium it gives the audio tip; on Firefox it gives the Firefox line instead. It carries no borderless-mode tip.
 - **Click counts to hold:** 1 to watch a member, 1 to share a webcam, 3 to share a screen (4 the first time on a device).
-- No phone layout is designed.
+- **On a phone.** ~~No phone layout is designed.~~ Desktop is what the room is designed for first. Under 40rem the stage goes above the bar and stays in view, and what a touch, or a browser that cannot capture a screen, needs is asked of the browser, never of the device's name. Changed on 2026-12-23 at the owner's request (build ticket 74); `DESIGN.md` describes it.
 
 ### Other pages
 
@@ -378,10 +378,11 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 | Windows 11, current stable Firefox | Limited | Everything, with screen audio | Webcam. Screen is video only, with no quality promise; sending a screen share on Windows has not been verified |
 | Windows 11, current stable Zen | Limited | Everything, with screen audio | Webcam. Screen sharing is video only and may send no picture; use Chromium to share a screen |
 | Linux, current stable Chromium | Limited | Everything, with screen audio | A tab with its audio; a window or whole screen as video only; a webcam. No quality promise |
+| Phones | Best effort | Whatever the browser can do | The webcam; the screen only where the browser can capture one |
 | Everything else | Best effort | | |
 
 - Vivaldi and macOS are best effort and untested, by the owner's decision. Build ticket 65 verified Brave, Zen watching and Zen webcam; Zen screen capture started but sent no picture. The Linux row was checked Linux to Linux in Chromium 157 (build ticket 32), and steps 3 and 5 of the Linux pass against Windows passed in build ticket 65.
-- "Everything else" covers macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, Safari, and every phone browser.
+- "Everything else" covers macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, and tablets. Phones have their own row since build ticket 74: laid out for them, and tested in an emulated one only.
 - The app never checks the operating system and never blocks a browser. Extra audio a picker offers on Linux or a best-effort platform is passed through, not promised, when it is a tab's or one application's; any other is dropped.
 - A gap is shown only when it matters and only to the member affected. No banner on arrival, no badge for viewers.
 - **4 simultaneous screens at 1080p60 is the promise**, kept on the owner's judgement and unproven: the decode load of 3 or 4 game shares was never measured.
@@ -497,7 +498,7 @@ A failure outside the named gaps is fixed or added to the platform table as a ga
 - Recording.
 - Notifications when someone goes live.
 - Remote control of a shared screen.
-- Sharing from a phone, and any phone layout.
+- ~~Sharing from a phone, and any phone layout.~~ In since 2026-12-23 at the owner's request (build ticket 74), for the room alone and at best effort. A phone layout for the owner page and "You" stays out; both fit at 320px.
 - Public sign-up. Members are let in by the owner.
 - A desktop helper, a virtual audio device, and with them desktop audio minus Discord.
 - A direct browser-to-browser mode, and a self-hosted media server. The media layer seam leaves room for the second.

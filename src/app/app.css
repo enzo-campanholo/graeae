@@ -201,6 +201,7 @@
   --control-sm: 32px; /* an icon button, a small button, a list's heading */
   --control-xs: 28px; /* the smallest buttons: Watch's shortcuts, a share icon in a row */
   --control-lg: 44px; /* the invite's Join, a rail button */
+  --note: 32px; /* "Reconnecting…" over the stage: as tall as a small button, and not pressed, so no taller for a finger */
   --icon: 18px;
   --icon-sm: 16px;
   --icon-xs: 14px;
@@ -213,6 +214,7 @@
   --bar: 316px; /* the room's bar */
   --rail: 64px; /* the folded bar */
   --caption: 2rem; /* under a share's picture (32px at 16px root): its line and the gap above it */
+  --strip: 96px; /* a picture in the strip under a focused share; less under 40rem, below */
   --plain: 720px; /* the plain pages' column */
   --owner: 1000px; /* the owner page's content */
   --owner-side: 360px; /* an owner section's side column, which holds its inspector */
@@ -220,6 +222,11 @@
   --owner-panel-h: 880px;
   --owner-nav: 240px; /* the owner page's navigation, in its panel */
   --you-panel: 640px; /* "You"'s panel */
+}
+@media (width < 40rem) {
+  :root {
+    --strip: 64px; /* the stage has at most 60% of the window's height, and the focused share most of that */
+  }
 }
 
 /* The names shadcn-svelte's components read, mapped onto the theme. */
@@ -280,6 +287,7 @@
   --spacing-control-sm: var(--control-sm);
   --spacing-control-xs: var(--control-xs);
   --spacing-control-lg: var(--control-lg);
+  --spacing-note: var(--note);
   --spacing-icon: var(--icon);
   --spacing-icon-sm: var(--icon-sm);
   --spacing-icon-xs: var(--icon-xs);
@@ -349,6 +357,37 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   /* An icon that swaps for another in place (`CopyIcon.svelte`): a spring's settle, without the spring. */
   --ease-swap: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * The room under a finger (`pointer: coarse`): what is pressed is 44px across or more. Set on the
+ * room alone, over the scale's sizes, so every control in it takes them; the owner page and
+ * "You" keep the scale's.
+ */
+@utility touch-sizes {
+  @media (pointer: coarse) {
+    --row: 44px;
+    --control: 44px;
+    --control-sm: 44px;
+    --control-xs: 44px;
+  }
+}
+/*
+ * An icon button's pill drawn 4px inside its 44px, so the watched share icons of rows with no gap
+ * between them stay apart: `not-forced-colors:pointer-coarse:touch-pill`, as forced colours would
+ * draw the border.
+ */
+@utility touch-pill {
+  border: 4px solid transparent;
+  border-radius: calc(var(--radius-md) + 4px);
+  background-clip: padding-box;
+  position: relative;
+  /* A touch on the corners that rounding takes off still lands on it. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
 }
 
 /*

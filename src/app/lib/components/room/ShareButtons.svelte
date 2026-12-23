@@ -1,6 +1,7 @@
 <script lang="ts">
   // The two ways to start sharing, side by side at the foot of the bar, or stacked as
-  // icons in the rail. Share screen is the one filled button in the room. Each reads
+  // icons in the rail. Share screen is the one filled button in the room; where the browser
+  // cannot capture a screen it is not there, and Share webcam is filled in its place. Each reads
   // "Starting…" once pressed, off while it starts (`aria-disabled`, so it keeps the focus
   // and its tooltip as it turns off). Once this tab sends a share of its kind, the bar's
   // button leaves, its share in the foot saying what is live, and the keyboard's focus on it
@@ -22,6 +23,7 @@
 
   let {
     compact = false,
+    capturesScreens,
     screenLive = false,
     screenStarting = false,
     webcamLive = false,
@@ -31,6 +33,8 @@
     onwebcam,
   }: {
     compact?: boolean;
+    /** This browser can capture a screen. */
+    capturesScreens: boolean;
     screenLive?: boolean;
     /** Pressed, and not live yet: the picker may be open. */
     screenStarting?: boolean;
@@ -43,7 +47,7 @@
     onwebcam?: () => void;
   } = $props();
 
-  const labels = $derived(shareLabels({ screenLive, screenStarting, webcamLive, webcamStarting }));
+  const labels = $derived(shareLabels({ capturesScreens, screenLive, screenStarting, webcamLive, webcamStarting }));
   // An icon alone says which share is starting.
   const screenLabel = $derived(screenStarting ? t().room.shareButtons.startingScreen : labels.screen);
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
@@ -101,24 +105,26 @@
 
 {#if compact}
   <div class="grid gap-1.5">
-    <IconButton
-      id="share-screen"
-      label={screenLabel}
-      key={keyed ? "S" : undefined}
-      variant={screenLive ? "ghost" : "default"}
-      size="icon"
-      side="right"
-      quiet={asking}
-      disabled={screenLive || screenStarting}
-      class={screenLive ? LIVE : undefined}
-      onclick={onscreen}
-    >
-      <Monitor />
-    </IconButton>
+    {#if capturesScreens}
+      <IconButton
+        id="share-screen"
+        label={screenLabel}
+        key={keyed ? "S" : undefined}
+        variant={screenLive ? "ghost" : "default"}
+        size="icon"
+        side="right"
+        quiet={asking}
+        disabled={screenLive || screenStarting}
+        class={screenLive ? LIVE : undefined}
+        onclick={onscreen}
+      >
+        <Monitor />
+      </IconButton>
+    {/if}
     <IconButton
       id="share-webcam"
       label={webcamLabel}
-      variant={webcamLive ? "ghost" : "secondary"}
+      variant={webcamLive ? "ghost" : capturesScreens ? "secondary" : "default"}
       size="icon"
       side="right"
       quiet={asking}
@@ -129,13 +135,13 @@
       <Video />
     </IconButton>
   </div>
-{:else if !screenLive || !webcamLive}
+{:else if (capturesScreens && !screenLive) || !webcamLive}
   <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows
        in longer locales. A live kind's button leaves: its share, just above in the foot, says
        what is live. Its key is in its tooltip, as the rail's is, so its label sits as "Share
        webcam"'s does. -->
   <div class="flex flex-wrap gap-1.5">
-    {#if !screenLive}
+    {#if capturesScreens && !screenLive}
       <Tooltip.Root bind:open={() => screenTip, (value) => (screenTip = value && !asking)} disabled={asking}>
         <Tooltip.Trigger id="share-screen">
           {#snippet child({ props })}
@@ -156,7 +162,7 @@
     {#if !webcamLive}
       <Button
         id="share-webcam"
-        variant="secondary"
+        variant={capturesScreens ? "secondary" : "default"}
         class="flex-1"
         aria-disabled={webcamStarting ? "true" : undefined}
         onclick={() => !webcamStarting && onwebcam?.()}

@@ -1,8 +1,8 @@
 // Widths the room, "You" and the owner page once broke at (ticket 09 of the UI pass): nothing
 // scrolls the page sideways, nothing is pushed past its edge, and a tile's controls stay
 // inside its picture. 640x400 and 683x384 are 1280x800 and 1366x768 at 200% zoom; 320 is a
-// 1280px window at 400% (WCAG 1.4.10), where the bar and the owner's navigation go above
-// what they squeezed. The room and "You" are the samples (`?sample`), which ask the
+// 1280px window at 400% (WCAG 1.4.10), where the stage goes above the bar and the owner's
+// navigation above its section (a phone's own journeys are in phone.spec.ts). The room and "You" are the samples (`?sample`), which ask the
 // instance nothing; the owner page is the owner's, on the instance the journeys share, as
 // are the screen notice on an empty stage and the keyboard's walk through a grid that
 // scrolls, whose members Oto, Uli, Bel and Nil no other journey uses.
@@ -52,6 +52,21 @@ interface Focused {
   clear: boolean;
   scrolled: number;
 }
+/** The focused control: which of its middle and corners something else covers, or the window cuts off. Null for none. */
+const UNCOVERED = `(() => {
+  const control = document.activeElement;
+  if (!control || control === document.body) return null;
+  const r = control.getBoundingClientRect();
+  const points = { middle: [r.x + r.width / 2, r.y + r.height / 2], start: [r.x + 3, r.y + 3], end: [r.right - 3, r.bottom - 3] };
+  return {
+    name: control.getAttribute("aria-label") ?? control.textContent.trim(),
+    inBar: !!control.closest("aside"),
+    hidden: Object.entries(points).filter(([, [x, y]]) => {
+      const top = document.elementFromPoint(x, y);
+      return !top || !(control.contains(top) || top.contains(control));
+    }).map(([name]) => name),
+  };
+})()`;
 /** Boxes that scroll sideways where nothing should: every element but the focused share's strip. */
 const SIDEWAYS_BOXES = `[...document.querySelectorAll('body *')]
   .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX) && !el.classList.contains('scroll-fade-inline') && el.scrollWidth > el.clientWidth + 1)
@@ -126,21 +141,63 @@ test.describe("the room", () => {
     expect(await page.evaluate<string[]>("errors")).toEqual([]);
   });
 
-  test("at 320, the bar goes above the stage, and the rail stays beside it", async ({ page }) => {
+  test("at 320, the stage goes above the bar, which is never folded there, and the focus never lands under it", async ({ page }) => {
+    await page.addInitScript({ content: "localStorage.setItem('graeae:rail', '1')" });
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto("/r/den?sample=busy");
     const bar = page.getByRole("complementary", { name: "People" });
     const stage = page.getByRole("main", { name: "Stage" });
-    const [above, under] = [(await bar.boundingBox())!, (await stage.boundingBox())!];
+    await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Hide|Show) the bar$/ })).toHaveCount(0);
+    await page.keyboard.press("[");
+    await expect(bar.getByRole("region", { name: "Here", exact: true })).toBeVisible();
+    const [above, under] = [(await stage.boundingBox())!, (await bar.boundingBox())!];
     expect(under.y).toBeGreaterThanOrEqual(above.y + above.height);
-    await page.getByRole("button", { name: "Hide the bar" }).click();
-    const [rail, beside] = [(await bar.boundingBox())!, (await stage.boundingBox())!];
-    expect(beside.x).toBeGreaterThanOrEqual(rail.x + rail.width);
     await fits(page);
+
+    // Every control, both ways: the bar's first, as the document has it, then the stage's.
+    // Each is in the window, with nothing over its middle or its corners.
+    const everyControl = await page.evaluate<number>(
+      `[...document.querySelectorAll("a[href], button, input, [tabindex='0']")].filter((one) => one.tabIndex >= 0 && one.checkVisibility() && !one.closest("[inert]")).length`,
+    );
+    expect(everyControl).toBeGreaterThan(30);
+    for (const key of ["Tab", "Shift+Tab"]) {
+      const reached = new Set<string>();
+      for (let step = 0; step < everyControl; step++) {
+        await page.keyboard.press(key);
+        await page.evaluate(FRAMES);
+        const here = await page.evaluate<{ name: string; hidden: string[]; inBar: boolean } | null>(UNCOVERED);
+        if (!here) break;
+        expect(here.hidden, `${key} to ${here.name}`).toEqual([]);
+        if (key === "Tab" && step === 1) expect(here.inBar, "the bar comes first").toBe(true);
+        reached.add(`${step} ${here.name}`);
+      }
+      expect(reached.size, key).toBeGreaterThanOrEqual(everyControl - 1);
+    }
+    // Wide again, the rail is as it was left.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(page.getByRole("button", { name: "Show the bar" })).toBeVisible();
+  });
+
+  test("a narrow window under 30rem high, as at 400% zoom, scrolls the stage away with the page", async ({ page }) => {
+    for (const viewport of [{ width: 320, height: 256 }, { width: 342, height: 192 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/r/den?sample=one");
+      const stage = page.getByRole("main", { name: "Stage" });
+      const picture = (await stage.locator(".picture").boundingBox())!;
+      expect(picture.y).toBeGreaterThanOrEqual(0);
+      expect(picture.y + picture.height).toBeLessThanOrEqual(viewport.height);
+      await fits(page);
+      await inBar(page).getByRole("button", { name: "Share screen" }).focus();
+      await page.evaluate(FRAMES);
+      const moved = (await stage.boundingBox())!;
+      expect(moved.y + moved.height).toBeLessThanOrEqual(0);
+    }
   });
 
   test("the rail's tooltip wraps a long unbroken name and its tags inside the window", async ({ page }) => {
-    for (const viewport of [{ width: 320, height: 844 }, { width: 1366, height: 768 }]) {
+    // 640 is the narrowest window with a rail.
+    for (const viewport of [{ width: 640, height: 400 }, { width: 1366, height: 768 }]) {
       await page.setViewportSize(viewport);
       await page.goto("/r/den?sample=busy");
       // Folded once, the rail stays folded across the reload.
@@ -340,13 +397,21 @@ async function noticeInWindow(page: Page) {
   expect(box.y + box.height).toBeLessThanOrEqual(height);
 }
 
-test("the screen notice keeps within the empty stage at 640x400, and beside the rail at 320", async ({ browser, baseURL }) => {
+test("the screen notice keeps within the empty stage at 640x400 and at 320, beside the rail at 640x400, and in the bar at 320", async ({ browser, baseURL }) => {
   const owner = await ownerAt(browser, baseURL, { width: 640, height: 400 });
   await owner.getByRole("main", { name: "Stage" }).getByRole("button", { name: "Share screen" }).click();
   await noticeInWindow(owner);
+  await owner.keyboard.press("Escape");
+  await owner.getByRole("button", { name: "Hide the bar" }).click();
+  await inBar(owner).getByRole("button", { name: "Share screen" }).click();
+  await noticeInWindow(owner);
 
   const narrow = await ownerAt(browser, baseURL, { width: 320, height: 844 });
-  await narrow.getByRole("button", { name: "Hide the bar" }).click();
+  await narrow.getByRole("main", { name: "Stage" }).getByRole("button", { name: "Share screen" }).click();
+  await noticeInWindow(narrow);
+  // It takes its own room under the choices: the stage, as tall as what it holds, scrolls nothing.
+  expect(await narrow.evaluate("(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)(document.querySelector('main .empty'))")).toBe(0);
+  await narrow.keyboard.press("Escape");
   await inBar(narrow).getByRole("button", { name: "Share screen" }).click();
   await noticeInWindow(narrow);
 });
