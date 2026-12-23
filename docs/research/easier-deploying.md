@@ -1,17 +1,17 @@
 # Deploying without a terminal: Cloudflare's button, updates, and creating the media credentials
 
 Researched 2026-12-23 against Cloudflare's docs, wrangler 4.176.0 (the installed version), `cf`
-1.3.0, other projects' public issues and repos, and graeae at `35bfd06`. The owner began a trial of the
-button the same day, on the branch `deploy-button-trial`: what it has shown so far is in section 1,
-"What the trial showed". Its build had not finished when this was written.
+1.3.0, other projects' public issues and repos, and graeae at `35bfd06`. The owner tried
+the button the same day, on the branch `deploy-button-trial`, with graeae v0.1.2: "What the trial
+showed", in sections 1 and 2.
 
 ## Summary
 
 | Question | Answer |
 |---|---|
-| Can the button deploy graeae? | Yes by the docs: a public repo, Durable Objects and a form for secrets are all supported [doc]. The form accepts graeae's `deploy/` folder [measured]; whether its build deploys is [unverified] |
+| Can the button deploy graeae? | Yes by the docs: a public repo, Durable Objects and a form for secrets are all supported [doc], and it did: v0.1.2, in 1 min 32 s, under another name [measured] |
 | Can the button's copy of graeae be updated? | Not well. It is one commit with no shared history, so there is no "Sync fork" and no plain merge, and an update workflow does not reliably arrive with it [doc of other projects] |
-| Is there a way round that? | Yes: point the button at a small folder whose deploy script fetches graeae's newest release. An update is then "Retry build" in the dashboard. The script half works [measured]; the dashboard half is [unverified] |
+| Is there a way round that? | Yes: point the button at a small folder whose deploy script fetches graeae's newest release. An update is then any commit to the copy, such as an edit on github.com, or "Retry build" on a build such a commit started, but not on the first one [measured]. Both only ever redeployed the same release: an older one giving way to a newer is [unverified] |
 | Does it need a GitHub account? | Yes, or GitLab [doc] |
 | Which steps stay by hand? | The Cloudflare account, the card, turning on Realtime, and copying four media values |
 | Could the four values be made for the owner? | Yes, through Cloudflare's API, but only with a token that can manage every Realtime app and key in the account [doc] |
@@ -28,8 +28,8 @@ button the same day, on the branch `deploy-button-trial`: what it has shown so f
 - **Commands** are filled in from `package.json`'s `build` and `deploy` scripts [doc].
 - **Secrets are there before the first build.** One detailed report has the Worker created with a
   placeholder, then a "Secret Change" deployment seconds later ([developer-platform#31][31])
-  [doc]. So `deploy.mjs`, which asks the Worker for its secrets, and `secrets.required`,
-  which refuses a Worker that does not exist, should both pass [inferred].
+  [doc]. The trial agrees: `deploy.mjs`, which asks the Worker for its secrets, and
+  `secrets.required`, which refuses a Worker that does not exist, both passed [measured].
 - **The Worker's name.** Builds sets `WRANGLER_CI_OVERRIDE_NAME` to the name chosen in the form
   ([troubleshooting][trouble]) [doc]. `deploy.mjs` reads only `--name` and `wrangler.jsonc`
   (`targetName`, line 70), so without `--name` it would check the secrets of `graeae` whatever the
@@ -52,6 +52,19 @@ button the same day, on the branch `deploy-button-trial`: what it has shown so f
   its description, bold text and working links; "Build command", empty; "Deploy command",
   `npm run deploy`; "Preview command", `npx wrangler preview`; "Enable Preview builds", on; "Protect
   with Cloudflare Access", off; "Advanced settings"; and a "Deploy" button.
+- The first press failed with an expired GitHub token. The owner had linked Cloudflare to GitHub
+  before, for other projects. Uninstalling Cloudflare's app from GitHub, installing it again and
+  pressing the button again mended it. Someone linking for the first time probably would not see this
+  [inferred]. Uninstalling may disconnect other projects that build from GitHub [unverified].
+- The app was given "All repositories". "Only select repositories" was not tried [unverified].
+- The first build deployed v0.1.2 to a Worker with another name in 1 min 32 s, start to finish.
+  pnpm was there, through corepack, though the copy's `package.json` does not name it; Cloudflare ran
+  `bun install` for the copy's own, empty, dependencies.
+- That build's log prints "Missing required secrets", from the Vite build, and goes on: it looks for
+  them on the build machine, not on the Worker. Harmless, and worrying to read.
+- Setup worked on the instance, and a share started.
+
+Not seen: the list of files in the new repo, GitLab, and the fault below.
 
 **It sometimes fails without saying so.** The new repo gets only a README and the wrangler file, and
 the Worker stays on "Hello World" ([developer-platform#31][31], open, last updated 2026-08-17) [doc].
@@ -77,7 +90,7 @@ Three ways to update, compared:
 |---|---|---|
 | A fork, connected to Workers Builds by hand | "Sync fork" on GitHub | No form, so more steps the first time. Follows `main`, not releases |
 | The button on the whole repo, with an update workflow | "Run workflow" on GitHub | The workflow may not arrive; histories must be joined by a script |
-| **The button on a folder that fetches the newest release** | "Retry build" in Cloudflare | The folder's own script is never updated, so it must stay tiny |
+| **The button on a folder that fetches the newest release** | A commit to the copy, or "Retry build" on a build one started | The folder's own script is never updated, so it must stay tiny |
 
 The third was tried on this machine with v0.1.2, dummy secrets and `--dry-run`: pick the newest `v*`
 tag with `git ls-remote`, clone it at depth 1, `pnpm install --frozen-lockfile`, `pnpm run deploy
@@ -86,12 +99,19 @@ release was needed.
 
 What can start a build again:
 
-- **Retry build**, in the Worker's build history, uses the build settings of the moment
+- **Any commit** to the copy's production branch, `main`. An edit of `README.md` on github.com started
+  a build by itself, which succeeded [measured].
+- **Retry build**, in the Worker's build history, but not on the first build, the one that made the
+  repo from ours: "Cannot retry a build that was created with a seed_repo override" [measured]. On
+  the build the edit started, it succeeded [measured]. It uses the build settings of the moment
   ([troubleshooting][trouble], [configuration][config]) [doc]. Builds are kept 90 days
   ([limits][limits]) [doc], so an older instance may have none to retry [inferred].
-- **Any commit** to the copy's production branch, such as an edit made on github.com [doc].
 - **A Deploy Hook**: a URL that builds on a POST with no login, so it is itself a secret
   ([deploy hooks][hooks]) [doc]. A browser's address bar cannot send a POST.
+
+**What the trial showed** [measured]: after the edit's build and after its retry, the owner was still in
+the room. Both redeployed v0.1.2, the release already there, so an update from an older release to a
+newer one, with members, rooms and secrets kept, is [unverified] for the button.
 
 ## 3. The media values
 
@@ -107,7 +127,9 @@ What can start a build again:
   bearer token`) [measured]. The SFU's answer adds that a new app "may take up to 60 seconds" to be
   known, so a 404 right after creating one is not proof of a mistake.
 
-## 4. What a fresh instance shows today
+## 4. What a fresh instance showed at `35bfd06`
+
+Ticket 73's part 2 changed this: a fresh instance asks for the setup secret, and setup names refused values.
 
 - Every address, `/` included, says "Nothing here" until someone opens `/setup#<secret>`
   (`Setup.svelte`, `NothingHere.svelte`) [source]. Cloudflare's own link to the Worker leads there.
