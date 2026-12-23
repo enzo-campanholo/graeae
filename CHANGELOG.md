@@ -6,7 +6,9 @@ A release that needs something done by hand, beyond checking out its tag and run
 
 Changes to stored data are applied by the instance itself and need no manual step. Going back to an older release is not supported.
 
-## Unreleased
+## v0.1.3 (2026-12-23)
+
+The room on a phone, and a setup page that asks for the secret. The instance's stored data is as in v0.1.2.
 
 - `pnpm run deploy` works on Windows with pnpm set up by `corepack enable pnpm`, as the README says to. It used to stop before building, with no reason given or with a `TypeError`. A program the deploy cannot start is now named, with its error code.
 - The room has a phone layout. It is best effort, tested in an emulated phone only.
