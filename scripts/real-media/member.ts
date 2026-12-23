@@ -108,6 +108,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { chromium, firefox, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import { NO_CAPTURE, NO_FULLSCREEN, PHONE, tapUpControls } from "../../test/browser/app.ts";
 import { fakeWebcam } from "./webcam.ts";
 
 const HERE = import.meta.dirname;
@@ -156,7 +157,7 @@ const label = options.name;
 const profile = join(homedir(), ".cache", "graeae-real-media", label);
 mkdirSync(profile, { recursive: true });
 const shots = resolve(options.shots);
-let viewport = size(options.size ?? (options.phone ? "390x664" : "1920x953"));
+let viewport: { width: number; height: number } = options.size ? size(options.size) : options.phone ? PHONE.viewport : SIZES[0];
 let theme: (typeof THEMES)[number] = "dark";
 
 function size(text: string) {
@@ -227,8 +228,8 @@ async function launch(): Promise<BrowserContext> {
   const launched = await chromium.launchPersistentContext(profile, {
     headless: false,
     executablePath: process.env.GRAEAE_CHROMIUM || undefined,
+    ...(options.phone ? PHONE : {}),
     viewport,
-    ...(options.phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
     // Sound plays, so a tab's sound can be shared and a watched share's heard; the bar
     // that says a page is sharing shows, so it can be clicked.
     ignoreDefaultArgs: ["--mute-audio", "--disable-infobars"],
@@ -236,15 +237,8 @@ async function launch(): Promise<BrowserContext> {
     permissions: options.phone ? ["camera", "screen-wake-lock"] : ["camera"],
   });
   await launched.addInitScript({ path: join(HERE, "page.js") });
-  if (options.phone) {
-    await launched.addInitScript({
-      // page.js has put its own over the browser's.
-      content: `delete navigator.mediaDevices?.getDisplayMedia;
-        delete MediaDevices.prototype.getDisplayMedia;
-        delete Element.prototype.requestFullscreen;
-        Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false });`,
-    });
-  }
+  // After page.js, which puts its own `getDisplayMedia` over the browser's.
+  if (options.phone) await launched.addInitScript({ content: `${NO_CAPTURE}${NO_FULLSCREEN}` });
   if (options["fake-h264"]) {
     // Served at the instance's own address, so the page fetches it with no CORS.
     const clip = readFileSync(resolve(options["fake-h264"]));
@@ -530,9 +524,7 @@ async function hover() {
   const stage = page.getByRole("main", { name: "Stage" });
   const picture = page.locator(`[aria-label^="${share}"]`);
   if (!options.phone) return stage.locator(picture).first().hover();
-  // A finger's tap brings the controls up; a second one would send them away again.
-  const tile = stage.locator(".picture").filter({ has: picture }).first();
-  if ((await tile.locator(".controls.tapped").count()) === 0) await tile.tap({ position: { x: 20, y: 60 } });
+  await tapUpControls(stage.locator(".picture").filter({ has: picture }).first());
 }
 
 async function shot(name: string) {

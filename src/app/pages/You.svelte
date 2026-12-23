@@ -22,6 +22,7 @@
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
   import { language, LANGUAGE_CHOICES, LOCALE_NAMES, t } from "$lib/i18n/index.svelte.js";
+  import { capturesScreens } from "$lib/abilities.svelte.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { theme, THEME_VALUES } from "$lib/theme.svelte.js";
   import { deviceLabel, timeAgo, timeLeft } from "$lib/words.js";
@@ -425,7 +426,7 @@
       </div>
     </Section>
 
-    <Section title={t().you.shortcuts.title} description={t().you.shortcuts.description} describedId="shortcuts-description">
+    <Section title={t().you.shortcuts.title} description={capturesScreens ? t().you.shortcuts.description : t().you.shortcuts.descriptionNoScreen} describedId="shortcuts-description">
       <div
         class="bg-raised flex w-fit gap-0.5 rounded-md p-0.5"
         role="radiogroup"

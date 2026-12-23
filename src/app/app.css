@@ -201,6 +201,7 @@
   --control-sm: 32px; /* an icon button, a small button, a list's heading */
   --control-xs: 28px; /* the smallest buttons: Watch's shortcuts, a share icon in a row */
   --control-lg: 44px; /* the invite's Join, a rail button */
+  --note: 32px; /* "Reconnecting…" over the stage: as tall as a small button, and not pressed, so no taller for a finger */
   --icon: 18px;
   --icon-sm: 16px;
   --icon-xs: 14px;
@@ -286,6 +287,7 @@
   --spacing-control-sm: var(--control-sm);
   --spacing-control-xs: var(--control-xs);
   --spacing-control-lg: var(--control-lg);
+  --spacing-note: var(--note);
   --spacing-icon: var(--icon);
   --spacing-icon-sm: var(--icon-sm);
   --spacing-icon-xs: var(--icon-xs);

@@ -31,7 +31,7 @@
 // - `error`: every exception, caught or not, with its stack and what it was `during`
 // - `http`: every request: `method`, `route`, `status`, `ms`, the `room`, `subject` or
 //   `subjectDevice` its address names, and `refused` with why (the visitor sees only
-//   "nothing here")
+//   "nothing here", but for a setup that fails while there is no owner, which says why)
 // - `ws.open` (`name`: the member's display name), `ws.close` (`code`, `reason`, `how`:
 //   left, lost, list, closed by the instance, unknown), `ws.error`, `ws.silent` (closed when its
 //   grace period ran out), `ws.taken-back`, `ws.cut`, and `ws.in` and `ws.out` with the

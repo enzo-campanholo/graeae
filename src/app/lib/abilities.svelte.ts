@@ -18,7 +18,7 @@ export const capturesScreens = typeof (navigator.mediaDevices as MediaDevices | 
  * elements (an iPhone's), filling the window as a popover, which nothing on the page can clip.
  * Null in a browser with neither, where nothing is offered.
  */
-export const showsAlone: "screen" | "window" | null =
+export const fullscreenBy: "screen" | "window" | null =
   document.fullscreenEnabled === true && "requestFullscreen" in Element.prototype
     ? "screen"
     : "showPopover" in HTMLElement.prototype

@@ -86,7 +86,7 @@
         {shares ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
       </h2>
       <p class="text-muted-foreground text-balance">
-        {shares ? t().room.stage.empty.pickShareHint : sharing.canShareScreen ? t().room.stage.empty.startSharingHint : t().room.stage.empty.startSharingWebcamHint}
+        {shares ? t().room.stage.empty.pickShareHint : sharing.capturesScreens ? t().room.stage.empty.startSharingHint : t().room.stage.empty.startSharingWebcamHint}
       </p>
     </div>
     {#if shares}
@@ -100,7 +100,7 @@
       <div class="relative mt-3 grid w-[min(22rem,100cqw)]">
         <StageChoices>
           <div class="grid gap-1">
-            {#if sharing.canShareScreen}
+            {#if sharing.capturesScreens}
               <StageChoice
                 label={labels.screen}
                 icon={Monitor}

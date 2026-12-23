@@ -19,7 +19,8 @@
   import Minimize from "@lucide/svelte/icons/minimize";
   import { untrack, type Snippet } from "svelte";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
-  import { noHover, showsAlone } from "$lib/abilities.svelte.js";
+  import { noHover } from "$lib/abilities.svelte.js";
+  import { Fullscreen } from "$lib/fullscreen.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
@@ -95,7 +96,6 @@
     return fresh;
   });
 
-  let picture = $state<HTMLDivElement | null>(null);
   let move = $state<HTMLElement | null>(null);
 
   $effect(() => {
@@ -106,55 +106,7 @@
 
   /** A press from the keyboard (Enter or Space) clicks with no count. */
   const byKeyboard = (event: MouseEvent) => event.detail === 0;
-  let fullscreen = $state(false);
-
-  function onfullscreenchange() {
-    if (showsAlone === "screen") fullscreen = !!picture && document.fullscreenElement === picture;
-  }
-
-  /** Fills the screen with the picture, or gives the screen back if it already has it. */
-  function toggleFullscreen() {
-    if (!picture || !showsAlone) return;
-    if (showsAlone === "window") {
-      fillWindow(!fullscreen);
-      return;
-    }
-    const change = fullscreen ? document.exitFullscreen() : picture.requestFullscreen();
-    // A browser that refuses (no user gesture, or not allowed) leaves the tile as it was.
-    change.catch(() => {});
-  }
-
-  /**
-   * Fills the window with the picture as a manual popover, or puts it back. A popover is drawn
-   * over the page and measured from the window, whatever holds it (the grid's scroll, its fade
-   * and its container among them), without moving in the document, so its video plays on. It is
-   * one only while it fills the window: an element with the attribute is hidden until shown.
-   */
-  function fillWindow(fill: boolean) {
-    if (!picture) return;
-    if (fill) {
-      picture.popover = "manual";
-      picture.showPopover();
-    } else {
-      picture.hidePopover();
-      picture.popover = null;
-    }
-    fullscreen = fill;
-  }
-
-  // What the browser does for a real fullscreen: Escape leaves it, before anything else hears
-  // the key, and so does the focus going to anything it covers.
-  function onkeydowncapture(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !fullscreen || showsAlone !== "window") return;
-    event.preventDefault();
-    event.stopPropagation();
-    fillWindow(false);
-  }
-  function onfocusin(event: FocusEvent) {
-    if (!fullscreen || showsAlone !== "window" || !(event.target instanceof Node)) return;
-    // A tap on the picture itself puts the focus on the stage around it.
-    if (!picture?.contains(event.target) && !event.target.contains(picture)) fillWindow(false);
-  }
+  const fullscreen = new Fullscreen();
 
   /** How long the controls a tap brought up stay with no press on them. */
   const TAPPED_MS = 3_000;
@@ -181,7 +133,7 @@
   }
   // For a mouse alone: two quick taps show the controls and hide them, or show them and press one.
   function ondblclick() {
-    if (!noHover.current) toggleFullscreen();
+    if (!noHover.current) fullscreen.toggle();
   }
   // While one is held, as the volume is while it is dragged, the count waits.
   function onpointerdown() {
@@ -192,15 +144,14 @@
   }
 </script>
 
-<svelte:window {onkeydowncapture} />
-<svelte:document {onfullscreenchange} {onfocusin} {onpointerup} onpointercancel={onpointerup} />
+<svelte:document {onpointerup} onpointercancel={onpointerup} />
 
 <figure class={["tile grid min-w-0 gap-1.5", place, arrives && "arrive-grow"]} style:--aspect={aspect} data-tile={tile}>
   <!-- Keeps the picture's place while it fills the window, so nothing under it moves. -->
   <div style:aspect-ratio={aspect}>
     <div
-      bind:this={picture}
-      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen && showsAlone === "window" && "fills-window"]}
+      {@attach fullscreen.target}
+      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen.fillsWindow && "fills-window"]}
       style:aspect-ratio={aspect}
       role="presentation"
       {onclick}
@@ -247,15 +198,15 @@
         {:else if place === "focused" && onunfocus}
           <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
         {/if}
-        {#if showsAlone}
+        {#if fullscreen.offered}
           <IconButton
-            label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
+            label={fullscreen.on ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
             {size}
             side="bottom"
             class="hover:bg-raised-2"
-            onclick={toggleFullscreen}
+            onclick={fullscreen.toggle}
           >
-            {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
+            {#if fullscreen.on}<Minimize />{:else}<Maximize />{/if}
           </IconButton>
         {/if}
         {#if onstop}

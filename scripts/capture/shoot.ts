@@ -3,6 +3,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { SIDEWAYS, UPRIGHT } from "../../test/browser/app.ts";
 
 /** A maximised Chrome on a 1080p monitor (DESIGN.md's 1080p promise), and a small laptop. */
 export const SIZES = [
@@ -11,10 +12,7 @@ export const SIZES = [
 ] as const;
 
 /** A phone in its browser, upright and sideways. */
-export const PHONE_SIZES = [
-  { width: 390, height: 664 },
-  { width: 750, height: 342 },
-] as const;
+export const PHONE_SIZES = [UPRIGHT, SIDEWAYS] as const;
 
 export const THEMES = ["dark", "light"] as const;
 

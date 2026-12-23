@@ -7,7 +7,8 @@
   //
   // The browser is the owner's from the instance's answer on. Then the media values are
   // checked, and any that is missing or that Cloudflare refuses is named, with where to fix it.
-  import { MEDIA_VALUES, REFUSED_MARK, type MediaCheckAnswer, type MediaPart, type SetupAnswer } from "../../shared/api.ts";
+  import { MEDIA_SECRETS, REFUSED_MARK, type MediaCheckAnswer, type MediaPart, type MediaSecret, type SetupAnswer } from "../../shared/api.ts";
+  import CodeParts from "$lib/components/CodeParts.svelte";
   import Loading from "$lib/components/Loading.svelte";
   import Mark from "$lib/components/Mark.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
@@ -48,7 +49,7 @@
   let problem = $state<"empty" | "wrong" | "unusable" | "unreached" | null>(null);
   let field = $state<HTMLInputElement | null>(null);
   const wanting = $derived(problem === "empty" ? t().setup.secretEmpty : problem === "wrong" ? t().setup.secretWrong : null);
-  const failed = $derived(problem === "unusable" ? t().setup.secretUnusable : problem === "unreached" ? t().invite.unreached : null);
+  const failed = $derived(problem === "unusable" ? t().setup.secretUnusable("SETUP_SECRET", ".secrets") : problem === "unreached" ? t().invite.unreached : null);
   const said = new Announcer();
 
   // The media values, once the browser is the owner's.
@@ -100,10 +101,16 @@
     await pointOut();
   }
 
-  /** Into the room, unless the media values need the owner first. A check with no answer holds nobody up. */
-  async function goOn({ to, missing }: { to: string; missing: string[] }) {
-    const reply = await ask<MediaCheckAnswer>("/api/owner/media-check", {});
-    const found = reply.state === "answered" ? reply.data : { missing, refused: [] };
+  /** How long setup waits for the first check: Cloudflare may take 10 seconds not to answer it. "Check again" waits it out. */
+  const CHECK_MS = 3_000;
+
+  /** Into the room, unless the media values need the owner first. A check with no answer, or a slow one, holds nobody up. */
+  async function goOn({ to, missing }: { to: string; missing: MediaSecret[] }) {
+    const reply = await Promise.race([
+      ask<MediaCheckAnswer>("/api/owner/media-check", {}),
+      new Promise<null>((resolve) => setTimeout(resolve, CHECK_MS, null)),
+    ]);
+    const found = reply?.state === "answered" ? reply.data : { missing, refused: [] };
     if (isWell(found)) return navigate(to, { replace: true });
     current = { state: "media", to, found };
     // The form's button, which had the focus, went with it.
@@ -129,9 +136,9 @@
   }
 
   /** Each part with something wrong: the names to look at, and whether they are missing or refused. */
-  function wrongIn({ missing, refused }: MediaCheckAnswer): { part: MediaPart; names: readonly string[]; isRefused: boolean }[] {
-    return (Object.keys(MEDIA_VALUES) as MediaPart[]).flatMap((part) => {
-      const pair: readonly string[] = MEDIA_VALUES[part];
+  function wrongIn({ missing, refused }: MediaCheckAnswer): { part: MediaPart; names: readonly MediaSecret[]; isRefused: boolean }[] {
+    return (Object.keys(MEDIA_SECRETS) as MediaPart[]).flatMap((part) => {
+      const pair = MEDIA_SECRETS[part];
       const unset = pair.filter((name) => missing.includes(name));
       if (unset.length > 0) return { part, names: unset, isRefused: false };
       return refused.includes(part) ? { part, names: pair, isRefused: true } : [];
@@ -180,7 +187,7 @@
         </div>
         <div class="grid gap-2">
           <Button type="submit" size="lg" aria-disabled={sending ? "true" : undefined}>{t().setup.submit}</Button>
-          <Problem live="alert" class="empty:sr-only" text={failed} />
+          <Problem live="alert" class="empty:sr-only" text={failed} code />
         </div>
       </form>
     </div>
@@ -214,7 +221,7 @@
         {/each}
       </ul>
       <p class="text-muted-foreground text-pretty">
-        {#each t().setup.whereToFix(".secrets") as piece, i (i)}{#if piece.strong}<code class="text-soft font-mono text-xs" translate="no">{piece.text}</code>{:else}{piece.text}{/if}{/each}
+        <CodeParts parts={t().setup.whereToFix(".secrets")} />
       </p>
       <div class="grid w-full gap-2">
         <div class="flex flex-wrap justify-center gap-2">

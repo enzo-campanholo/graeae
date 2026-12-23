@@ -74,7 +74,7 @@ São três níveis. **Suportado**: as metas são mantidas, e qualquer falha é u
 | Windows 11, versão estável atual do Firefox | Limitado | Tudo, com áudio da tela | Webcam. A tela vai só com vídeo, sem promessa de qualidade; enviar tela pelo Firefox no Windows não foi verificado |
 | Windows 11, versão estável atual do Zen | Limitado | Tudo, com áudio da tela | Webcam. O compartilhamento de tela é só vídeo e pode ficar sem imagem; use um navegador Chromium para compartilhar a tela |
 | Linux, versão estável atual do Chromium | Limitado | Tudo, com áudio da tela | Uma aba com o áudio dela; uma janela ou tela inteira só com vídeo; uma webcam. Sem promessa de qualidade |
-| Celulares | Melhor esforço | O que o navegador conseguir | A câmera. A tela, só onde o navegador consegue capturá-la |
+| Celulares | Melhor esforço | O que o navegador conseguir | A webcam. A tela, só onde o navegador consegue capturá-la |
 | Todo o resto | Melhor esforço, não testado | O que o navegador conseguir | O que o navegador conseguir |
 
 "Todo o resto" não foi testado: macOS em qualquer navegador, Vivaldi, Edge, Opera e outros navegadores Chromium, Firefox e Zen fora do Windows, Windows 10 e tablets. A sala tem um layout para celulares, testado apenas em um navegador de computador que imita um. O graeae nunca verifica o sistema operacional e nunca bloqueia um navegador. A ressalva dos 144 Hz em [Limites](#limites) também vale para o nível Suportado.

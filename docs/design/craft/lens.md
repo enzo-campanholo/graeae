@@ -32,7 +32,7 @@ Captures: `room--sample-busy`, `room--sample-three`, `room--everything`, `room--
 
 ## The stage: grid, focus and strip
 
-Captures: `room--sample-busy`, `room--sample-three`, `room--sample-one`, `room--sample-none`, `room--sample-focus`, `room--focus`, `room--everything`.
+Captures: `room--sample-busy`, `room--sample-three`, `room--sample-one`, `room--sample-none`, `room--sample-focus`, `room--focus`, `room--everything`; on a phone, `phone--one`, `phone--seven`, `phone--seven-end`, `phone--focus`, `phone--empty`, `phone--webcam-live`, and `phone--seven-*` and `phone--empty-*` under more contrast (`contrast`), forced colours (`forced-colours`), reduced motion (`still`) and in Brazilian Portuguese (`pt-BR`).
 
 - Do the pictures lead, with captions that recede? A caption should be read only when looked for (README: Linear, calm).
 - Is the empty stage's line the one next step, said plainly, with one action? Vercel's empty cards say what will appear there and offer one thing (README: Vercel, Cursor).
@@ -40,7 +40,7 @@ Captures: `room--sample-busy`, `room--sample-three`, `room--sample-one`, `room--
 
 ## The hover controls
 
-Captures: `room--sample-hover`, `room--hover-sound`, `room--muted-caption`, `room--focus-strip-hover`.
+Captures: `room--sample-hover`, `room--hover-sound`, `room--muted-caption`, `room--focus-strip-hover`; after a tap on a phone, `phone--one-controls`, `phone--seven-controls`.
 
 - Are the pill's controls in the order of how often they are used, with the most frequent one nearest the pointer's way in? Raycast puts the default action first (README: Raycast).
 - Is every control named in a tooltip, with its key when it has one?
@@ -86,7 +86,7 @@ Captures: `owner--invites`, `owner--rooms`, `owner--usage`, `owner--usage-past-8
 
 ## The plain pages
 
-Captures: `rooms--list`, `rooms--sample`, `you--owner`, `you--sample`, `invite--fresh`, `invite--sample`, `setup--no-owner`, `setup--media-refused`, `nothing-here--stranger`.
+Captures: `rooms--list`, `rooms--sample`, `you--owner`, `you--sample`, `invite--fresh`, `invite--sample`, `setup--no-owner`, `setup--wrong-secret`, `setup--secret-unusable`, `setup--media-refused`, `setup--media-refused-and-missing`, `nothing-here--stranger`.
 
 - Is each page one small stack whose one job is plain at a glance (README: Linear, profile; Cursor)?
 - Does the list of rooms place each room with a quiet second line (who is here, what is live), as Things and Reader do?

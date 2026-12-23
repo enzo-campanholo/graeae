@@ -18,6 +18,7 @@ export const themeTokens = {
     "control-sm",
     "control-xs",
     "control-lg",
+    "note",
     "icon",
     "icon-sm",
     "icon-xs",

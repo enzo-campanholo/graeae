@@ -88,8 +88,11 @@ export const en: Messages = {
     submit: "Set up",
     secretEmpty: "Paste the setup secret.",
     secretWrong: "That’s not the setup secret. Copy it again from where you keep it.",
-    secretUnusable:
-      "No secret works yet: this instance’s SETUP_SECRET is missing or shorter than 32 characters. Set a longer one in the Cloudflare dashboard, in this Worker’s Settings › Variables and Secrets, or in .secrets and deploy again. Then try again.",
+    secretUnusable: (secret, file) =>
+      fill(
+        "No secret works yet: this instance’s {secret} is missing or shorter than 32\u00A0characters. Set a longer one in the Cloudflare dashboard, in this Worker’s Settings › Variables and Secrets, or in {file} and deploy again. Then try again.",
+        { secret, file },
+      ),
     mediaTitle: "Secrets to fix",
     mediaHeading: "This browser is yours, but sharing won’t work yet",
     parts: { "media server": "Media server", relay: "Relay" },
@@ -161,6 +164,7 @@ export const en: Messages = {
     shortcuts: {
       title: "Keyboard shortcuts",
       description: "In a room, single keys hide or show the bar, share your screen and open a surprise.",
+      descriptionNoScreen: "In a room, single keys hide or show the bar and open a surprise.",
       options: { on: "On", off: "Off" },
     },
   },

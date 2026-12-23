@@ -52,7 +52,8 @@
   </Tooltip.Root>
   <DropdownMenu.Portal>
     <!-- It grows in from 97% at its button (`arrive-pop`), and goes at once: the focus goes back
-         to the button, or on to "You", at the press. On a window too short for it (a phone, its button under the stage) it scrolls. -->
+         to the button, or on to "You", at the press. On a window too short for it (a phone, its
+         button under the stage) it scrolls. -->
     <DropdownMenu.Content
       {side}
       align="end"

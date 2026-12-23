@@ -145,6 +145,10 @@ describe("message catalogs", () => {
     expect(textOf(staysPt)).toBe("O endereço continua graeae.example/r/den");
     expect(strongOf(staysPt)).toEqual(["graeae.example/r/den"]);
 
+    expect(strongOf(en.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toEqual(["SETUP_SECRET", ".secrets"]);
+    expect(textOf(en.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("this instance’s SETUP_SECRET is missing or shorter than 32\u00A0characters.");
+    expect(strongOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toEqual(["SETUP_SECRET", ".secrets"]);
+    expect(textOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("o SETUP_SECRET desta instância está faltando ou tem menos de 32\u00A0caracteres.");
     expect(strongOf(en.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
     expect(textOf(en.setup.whereToFix(".secrets"))).toContain("put them in .secrets and deploy again instead.");
     expect(strongOf(pt.setup.whereToFix(".secrets"))).toEqual([".secrets"]);

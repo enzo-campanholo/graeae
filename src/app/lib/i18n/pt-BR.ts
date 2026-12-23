@@ -99,8 +99,11 @@ export const ptBR: Messages = {
     submit: "Configurar",
     secretEmpty: "Cole o segredo de configuração.",
     secretWrong: "Esse não é o segredo de configuração. Copie de novo de onde você guardou.",
-    secretUnusable:
-      "Nenhum segredo funciona ainda: o SETUP_SECRET desta instância está faltando ou tem menos de 32 caracteres. Defina um mais longo no painel da Cloudflare, em Settings › Variables and Secrets deste Worker, ou no .secrets e faça o deploy de novo. Depois, tente de novo.",
+    secretUnusable: (secret, file) =>
+      fill(
+        "Nenhum segredo funciona ainda: o {secret} desta instância está faltando ou tem menos de 32\u00A0caracteres. Defina um mais longo no painel da Cloudflare, em Settings › Variables and Secrets deste Worker, ou no {file} e faça o deploy de novo. Depois, tente de novo.",
+        { secret, file },
+      ),
     mediaTitle: "Segredos para corrigir",
     mediaHeading: "Este navegador é seu, mas ainda não dá para compartilhar",
     parts: { "media server": "Servidor de mídia", relay: "Retransmissor" },
@@ -172,6 +175,7 @@ export const ptBR: Messages = {
     shortcuts: {
       title: "Atalhos de teclado",
       description: "Em uma sala, teclas únicas ocultam ou mostram a barra, compartilham sua tela e abrem uma surpresa.",
+      descriptionNoScreen: "Em uma sala, teclas únicas ocultam ou mostram a barra e abrem uma surpresa.",
       options: { on: "Ativados", off: "Desativados" },
     },
   },

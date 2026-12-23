@@ -2,6 +2,7 @@
 // pictures, in the fake-media build. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
+import { NO_CAPTURE, PHONE, tapUpControls } from "../../test/browser/app.ts";
 import { PHONE_SIZES, shoot, type ShootOptions } from "./shoot.ts";
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
@@ -107,21 +108,18 @@ test("the room, with pictures", async ({ page }) => {
 // The room on a phone, upright and sideways, under a finger, in a browser that cannot capture a
 // screen, as an Android phone's cannot.
 test.describe("on a phone", () => {
-  test.use({ viewport: PHONE_SIZES[0], isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  test.use(PHONE);
 
   test("the room", async ({ page }) => {
     const phone: ShootOptions = { sizes: PHONE_SIZES };
-    await page.addInitScript({ content: "delete MediaDevices.prototype.getDisplayMedia;" });
+    await page.addInitScript({ content: NO_CAPTURE });
 
     await open(page, "/r/den", "one");
     await expect(stageOf(page).getByRole("figure")).toHaveCount(1);
     await shoot(page, "phone--one", phone);
     // Its controls, as a tap brings them up.
     const picture = stageOf(page).locator(".picture").first();
-    const controls = picture.locator(".controls");
-    const tapped = async () => {
-      if (!(await controls.evaluate((pill) => pill.classList.contains("tapped")))) await picture.tap({ position: { x: 20, y: 60 } });
-    };
+    const tapped = () => tapUpControls(picture);
     await shoot(page, "phone--one-controls", { ...phone, redo: tapped });
 
     await open(page, "/r/den", "busy");
@@ -158,18 +156,12 @@ test.describe("on a phone", () => {
       if (locale) test.use({ locale });
       test("the room", async ({ page }) => {
         const phone: ShootOptions = { sizes: PHONE_SIZES };
-        await page.addInitScript({ content: "delete MediaDevices.prototype.getDisplayMedia;" });
+        await page.addInitScript({ content: NO_CAPTURE });
         await page.emulateMedia(media);
         await open(page, "/r/den", "busy");
         const pictures = page.getByRole("main").locator(".picture");
         await expect(pictures).toHaveCount(7);
-        await shoot(page, `phone--seven-${name}`, {
-          ...phone,
-          redo: async () => {
-            const controls = pictures.first().locator(".controls");
-            if (!(await controls.evaluate((pill) => pill.classList.contains("tapped")))) await pictures.first().tap({ position: { x: 20, y: 60 } });
-          },
-        });
+        await shoot(page, `phone--seven-${name}`, { ...phone, redo: () => tapUpControls(pictures.first()) });
         await open(page, "/r/den", "quiet");
         await expect(page.getByRole("main").getByRole("button", { name: /webcam/i })).toBeVisible();
         await shoot(page, `phone--empty-${name}`, phone);

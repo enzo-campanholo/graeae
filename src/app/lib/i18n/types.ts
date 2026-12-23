@@ -61,8 +61,8 @@ export interface Messages {
     submit: string;
     secretEmpty: string;
     secretWrong: string;
-    /** The instance's own setup secret is missing or too short: where to set a longer one. */
-    secretUnusable: string;
+    /** The instance's own setup secret, `secret`, is missing or too short: where to set a longer one, the dashboard or `file`. */
+    secretUnusable: (secret: string, file: string) => Part[];
     /** The media values that are missing or that Cloudflare refuses. */
     mediaTitle: string;
     mediaHeading: string;
@@ -131,6 +131,8 @@ export interface Messages {
     shortcuts: {
       title: string;
       description: string;
+      /** Where the browser cannot capture a screen, so no key shares one. */
+      descriptionNoScreen: string;
       options: Record<"on" | "off", string>;
     };
   };

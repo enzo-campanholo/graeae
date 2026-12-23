@@ -8,7 +8,7 @@ import { t } from "./i18n/index.svelte.ts";
  */
 export interface Sharing {
   /** This browser can capture a screen; where it cannot, Share screen is offered nowhere. */
-  canShareScreen: boolean;
+  capturesScreens: boolean;
   screenLive: boolean;
   screenStarting: boolean;
   webcamLive: boolean;
@@ -24,6 +24,6 @@ export function shareLabels(sharing: Sharing) {
   return {
     screen: sharing.screenStarting ? copy.starting : sharing.screenLive ? copy.screenLive : copy.shareScreen,
     webcam: sharing.webcamStarting ? copy.starting : sharing.webcamLive ? copy.webcamLive : copy.shareWebcam,
-    keyed: sharing.canShareScreen && !sharing.screenLive && !sharing.screenStarting,
+    keyed: sharing.capturesScreens && !sharing.screenLive && !sharing.screenStarting,
   };
 }

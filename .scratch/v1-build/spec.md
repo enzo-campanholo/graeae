@@ -378,7 +378,7 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 | Windows 11, current stable Firefox | Limited | Everything, with screen audio | Webcam. Screen is video only, with no quality promise; sending a screen share on Windows has not been verified |
 | Windows 11, current stable Zen | Limited | Everything, with screen audio | Webcam. Screen sharing is video only and may send no picture; use Chromium to share a screen |
 | Linux, current stable Chromium | Limited | Everything, with screen audio | A tab with its audio; a window or whole screen as video only; a webcam. No quality promise |
-| Phones | Best effort | Whatever the browser can do | The camera; the screen only where the browser can capture one |
+| Phones | Best effort | Whatever the browser can do | The webcam; the screen only where the browser can capture one |
 | Everything else | Best effort | | |
 
 - Vivaldi and macOS are best effort and untested, by the owner's decision. Build ticket 65 verified Brave, Zen watching and Zen webcam; Zen screen capture started but sent no picture. The Linux row was checked Linux to Linux in Chromium 157 (build ticket 32), and steps 3 and 5 of the Linux pass against Windows passed in build ticket 65.

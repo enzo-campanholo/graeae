@@ -23,7 +23,7 @@
 
   let {
     compact = false,
-    canShareScreen = true,
+    capturesScreens,
     screenLive = false,
     screenStarting = false,
     webcamLive = false,
@@ -34,7 +34,7 @@
   }: {
     compact?: boolean;
     /** This browser can capture a screen. */
-    canShareScreen?: boolean;
+    capturesScreens: boolean;
     screenLive?: boolean;
     /** Pressed, and not live yet: the picker may be open. */
     screenStarting?: boolean;
@@ -47,7 +47,7 @@
     onwebcam?: () => void;
   } = $props();
 
-  const labels = $derived(shareLabels({ canShareScreen, screenLive, screenStarting, webcamLive, webcamStarting }));
+  const labels = $derived(shareLabels({ capturesScreens, screenLive, screenStarting, webcamLive, webcamStarting }));
   // An icon alone says which share is starting.
   const screenLabel = $derived(screenStarting ? t().room.shareButtons.startingScreen : labels.screen);
   const webcamLabel = $derived(webcamStarting ? t().room.shareButtons.startingWebcam : labels.webcam);
@@ -105,7 +105,7 @@
 
 {#if compact}
   <div class="grid gap-1.5">
-    {#if canShareScreen}
+    {#if capturesScreens}
       <IconButton
         id="share-screen"
         label={screenLabel}
@@ -124,7 +124,7 @@
     <IconButton
       id="share-webcam"
       label={webcamLabel}
-      variant={webcamLive ? "ghost" : canShareScreen ? "secondary" : "default"}
+      variant={webcamLive ? "ghost" : capturesScreens ? "secondary" : "default"}
       size="icon"
       side="right"
       quiet={asking}
@@ -135,13 +135,13 @@
       <Video />
     </IconButton>
   </div>
-{:else if (canShareScreen && !screenLive) || !webcamLive}
+{:else if (capturesScreens && !screenLive) || !webcamLive}
   <!-- Side by side when both fit in the bar (English), wrapping cleanly into two full-width rows
        in longer locales. A live kind's button leaves: its share, just above in the foot, says
        what is live. Its key is in its tooltip, as the rail's is, so its label sits as "Share
        webcam"'s does. -->
   <div class="flex flex-wrap gap-1.5">
-    {#if canShareScreen && !screenLive}
+    {#if capturesScreens && !screenLive}
       <Tooltip.Root bind:open={() => screenTip, (value) => (screenTip = value && !asking)} disabled={asking}>
         <Tooltip.Trigger id="share-screen">
           {#snippet child({ props })}
@@ -162,7 +162,7 @@
     {#if !webcamLive}
       <Button
         id="share-webcam"
-        variant={canShareScreen ? "secondary" : "default"}
+        variant={capturesScreens ? "secondary" : "default"}
         class="flex-1"
         aria-disabled={webcamStarting ? "true" : undefined}
         onclick={() => !webcamStarting && onwebcam?.()}

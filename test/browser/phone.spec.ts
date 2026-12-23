@@ -7,12 +7,9 @@
 
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
 
-const UPRIGHT = { width: 390, height: 664 };
-const SIDEWAYS = { width: 750, height: 342 };
 const SMALL = { width: 360, height: 560 };
-const PHONE = { viewport: UPRIGHT, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } satisfies BrowserContextOptions;
 
 /** Two frames: what a scroll or a resize sets on the next one has landed. */
 const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
@@ -150,6 +147,46 @@ test("turning the phone sideways and back keeps every picture playing, in the sa
   }
 });
 
+test("a stage that grows never hides the control the keyboard is on", async ({ browser, baseURL }) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  for (const name of ["Iracema", "Nuno", "Pilar"]) await join(name);
+  // Short enough that the page scrolls whoever else has been in the room, and still over 30rem.
+  await owner.setViewportSize({ width: 390, height: 500 });
+  const icon = (name: string) => inBar(owner).getByRole("button", { name: `Watch ${name}’s webcam` });
+  const frame = stageOf(owner).locator("..");
+  /** From the page's end, the keyboard goes back up to `name`'s icon, which stops just under the stage, and presses it. */
+  async function watchByKeyboard(name: string) {
+    const share = icon(name);
+    await owner.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    await inBar(owner).getByRole("button", { name: "Share screen" }).focus();
+    for (let press = 0; press < 40 && !(await share.evaluate(IN_PAGE.focused)); press++) await owner.keyboard.press("Shift+Tab");
+    await expect(share).toBeFocused();
+    await owner.keyboard.press("Enter");
+  }
+  const clear = async (what: string) => {
+    await owner.evaluate(FRAMES);
+    const stage = (await frame.boundingBox())!;
+    const focused = (await owner.locator(":focus").boundingBox())!;
+    expect(stage.y, `${what}: the stage is at the window's top`).toBeCloseTo(0, 0);
+    expect(focused.y, `${what}: the focus is under the stage's foot`).toBeGreaterThanOrEqual(stage.y + stage.height);
+    expect(focused.y + focused.height, `${what}: and on the screen`).toBeLessThanOrEqual(500);
+  };
+
+  // From an empty stage, scrolled away with the page, to its first picture.
+  await watchByKeyboard("Iracema");
+  await expect(stageOf(owner).getByRole("figure")).toHaveCount(1);
+  await clear("the first picture");
+  await watchByKeyboard("Nuno");
+  await expect(stageOf(owner).getByRole("figure")).toHaveCount(2);
+  // The third picture takes a second row of the grid.
+  const before = (await frame.boundingBox())!.height;
+  await watchByKeyboard("Pilar");
+  await expect(stageOf(owner).getByRole("figure")).toHaveCount(3);
+  await owner.evaluate(FRAMES);
+  expect((await frame.boundingBox())!.height).toBeGreaterThan(before + 100);
+  await clear("a second row");
+});
+
 /** Every share this tab watches arrives with a moving picture, drawn here. */
 const PICTURES = `window.graeaeFakeMedia = { picture: () => {
   const canvas = document.createElement("canvas");
@@ -177,6 +214,7 @@ const IN_PAGE = {
   /** It fills the window, with nothing over its corners or its middle. */
   onTop: inPage<boolean>(`[[2, 2], [innerWidth - 2, 2], [2, innerHeight - 2], [innerWidth - 2, innerHeight - 2], [innerWidth / 2, innerHeight / 2]]
     .every(([x, y]) => element.contains(document.elementFromPoint(x, y)))`),
+  focused: inPage<boolean>("element === document.activeElement"),
   fills: inPage<boolean>("element.getBoundingClientRect().height === innerHeight"),
 };
 
@@ -392,12 +430,6 @@ test.describe("under a touch", () => {
   });
 });
 
-/** Taken from the page before it loads, as on a phone whose browser never had it. */
-const NO_CAPTURE = "delete MediaDevices.prototype.getDisplayMedia;";
-const NO_FULLSCREEN = `
-  for (const name of ["requestFullscreen", "webkitRequestFullscreen", "webkitRequestFullScreen"]) delete Element.prototype[name];
-  for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled", "exitFullscreen"]) delete Document.prototype[name];`;
-
 test.describe("where the browser cannot capture a screen", () => {
   test.use(PHONE);
 
@@ -433,6 +465,12 @@ test.describe("where the browser cannot capture a screen", () => {
     await pt.goto("/r/den?sample=quiet");
     await expect(pt.getByText("Compartilhe sua webcam para quem estiver aqui assistir.")).toBeVisible();
     await expect(pt.getByRole("button", { name: "Compartilhar tela" })).toHaveCount(0);
+
+    // "You" says what the keys do, sharing a screen not among them.
+    await owner.goto("/you");
+    await expect(owner.getByRole("radiogroup", { name: "Keyboard shortcuts" })).toHaveAccessibleDescription("In a room, single keys hide or show the bar and open a surprise.");
+    await pt.goto("/you?sample");
+    await expect(pt.getByRole("radiogroup", { name: "Atalhos de teclado" })).toHaveAccessibleDescription("Em uma sala, teclas únicas ocultam ou mostram a barra e abrem uma surpresa.");
   });
 });
 

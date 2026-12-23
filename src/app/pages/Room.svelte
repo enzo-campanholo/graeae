@@ -160,7 +160,7 @@
     room ? room.mine.some((share) => share.kind === kind) : mine.some((share) => share.kind === kind);
   const liveElsewhere = (kind: ShareKind) => !!view && !liveHere(kind) && isLive(view.people.you.id, kind);
   const shareButtons: Sharing = $derived({
-    canShareScreen: capturesScreens,
+    capturesScreens,
     screenLive: liveHere("screen"),
     screenStarting: starting("screen"),
     webcamLive: liveHere("webcam"),
@@ -541,7 +541,7 @@
        zoom) the bar would leave the stage no room: the stage goes above it, each its own
        height, and the page scrolls. CSS alone moves it (`Stage.svelte`), so the keyboard still
        reaches the bar first. -->
-  <div class="touch-sizes flex h-dvh py-2 pe-2 max-sm:h-auto max-sm:flex-col max-sm:px-2 max-sm:pt-0" style:--covers="{covers}px">
+  <div class="touch-sizes flex h-dvh py-2 pe-2 max-sm:h-auto max-sm:flex-col max-sm:px-2 max-sm:pt-0">
     {#if folded}
       <!-- Folded, the bar takes the room's name with it: it stays the page's heading, unseen. -->
       {#if name}<h1 class="sr-only"><bdi>{name}</bdi></h1>{/if}
@@ -571,7 +571,7 @@
         {/snippet}
       </Rail>
     {:else}
-      <Bar>
+      <Bar {covers}>
         {#snippet header()}
           <BarHeader
             {name}

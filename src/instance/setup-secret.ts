@@ -2,14 +2,14 @@
 // device. It is the owner's way in on a fresh instance and the way back in after losing
 // every device.
 
-import { MEDIA_VALUES, type SetupProblem } from "../shared/api.ts";
+import { MEDIA_SECRETS, type MediaSecret, type SetupProblem } from "../shared/api.ts";
 import { hash } from "./people.ts";
 
 /** Shorter than this, the setup secret could be guessed, so setup is refused entirely. */
 export const SETUP_SECRET_MIN_LENGTH = 32;
 
 /** The secrets besides the setup secret that a working instance needs. */
-const OTHER_SECRETS = Object.values(MEDIA_VALUES).flat();
+const OTHER_SECRETS = Object.values(MEDIA_SECRETS).flat();
 
 /**
  * What keeps `offered` from setting the instance up: null when it is the setup secret,
@@ -27,7 +27,7 @@ export async function setupProblem(env: Env, offered: unknown): Promise<SetupPro
 }
 
 /** The other secrets the deploy left unset, named for someone who holds the setup secret. */
-export function missingSecrets(env: Env): string[] {
+export function missingSecrets(env: Env): MediaSecret[] {
   return OTHER_SECRETS.filter((name) => configured(env, name) === null);
 }
 

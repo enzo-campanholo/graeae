@@ -13,6 +13,7 @@
     children,
     foot,
     actions,
+    covers = 0,
   }: {
     header: Snippet;
     children?: Snippet;
@@ -20,7 +21,21 @@
     foot?: Snippet;
     /** The share buttons, and what is asked before them, which never scroll away. */
     actions?: Snippet;
+    /** How much of the window's top the stage keeps while the page scrolls under it, in pixels. */
+    covers?: number;
   } = $props();
+
+  // A stage that grows (a first picture, another row of them) would cover the control the
+  // keyboard is on: `scroll-margin-block`, below, acts only as the focus moves. So that control
+  // is scrolled clear again, once `--covers` has its new value.
+  let bar = $state<HTMLElement | null>(null);
+  let covered = 0;
+  $effect(() => {
+    const grew = covers > covered;
+    covered = covers;
+    const focused = document.activeElement;
+    if (grew && focused?.matches(":focus-visible") && bar?.contains(focused)) focused.scrollIntoView({ block: "nearest" });
+  });
 
   // The foot and the people share what the header and the share buttons leave. The people
   // keep their heading and three rows (their `min-height`); if your shares at full width
@@ -104,7 +119,7 @@
   };
 </script>
 
-<aside class="flex w-bar shrink-0 flex-col px-2 max-sm:w-auto" aria-label={t().room.bar.peopleLabel}>
+<aside bind:this={bar} class="flex w-bar shrink-0 flex-col px-2 max-sm:w-auto" style:--covers="{covers}px" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
   <!-- When there are more people than fit, they scroll under a soft fade at each edge with
        more beyond it, so a cut row reads as "more" rather than as a sliver; the padding lets
@@ -135,12 +150,12 @@
       min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
     }
   }
-  /* Under 40rem the page scrolls under the stage, which keeps `--covers` of the window's top
-     (`Stage.svelte`): what the keyboard reaches in the bar is scrolled clear of that, and of
-     either edge by its focus ring and a little more. */
+  /* Under 40rem the page scrolls under the stage, which keeps `covers` of the window's top:
+     what the keyboard reaches in the bar is scrolled clear of that, and of either edge by its
+     focus ring and a little more. */
   @media (width < 40rem) {
     aside :global(:is(a, button, input, [tabindex])) {
-      scroll-margin-block: calc(var(--covers, 0px) + 8px) 8px;
+      scroll-margin-block: calc(var(--covers) + 8px) 8px;
     }
   }
   /* Your shares sit 8px above the share buttons (or what is said by them). The space is the

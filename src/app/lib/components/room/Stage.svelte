@@ -106,10 +106,10 @@
   /**
    * Keeps `area` to the grid's size, the width a scrollbar's gutter takes, the root's font size
    * and the caption's height. Where the grid has a height it may not pass (under 40rem, its
-   * `max-height`), that is its height here, as its own is only what it holds. The size is its border box, which the gutter, coming and going
-   * with the scrolling it decides, does not change: so the columns are right in the frame the
-   * grid starts to scroll, and the observer never sees the size it set (a "ResizeObserver loop"
-   * error). The gutter is measured on a hidden box styled as the grid is when it scrolls (its
+   * `max-height`), that is its height here, as its own is only what it holds. The size is its
+   * border box, which the gutter, coming and going with the scrolling it decides, does not
+   * change: so the columns are right in the frame the grid starts to scroll, and the observer
+   * never sees the size it set (a "ResizeObserver loop" error). The gutter is measured on a hidden box styled as the grid is when it scrolls (its
    * gutter kept whether or not a scrollbar shows), at each resize, as a zoom changes it. The box
    * goes in the body, not the grid, so the scroll fade's observer of the grid's children never
    * re-observes the grid mid-delivery (which Firefox would report as that error).
@@ -146,79 +146,79 @@
   };
 </script>
 
-<!-- The skip link before the bar lands here: it takes the focus for that alone, with no ring. -->
 <div bind:this={frame} class={["frame", count > 0 && "holding"]}>
-<main
-  id="stage"
-  tabindex="-1"
-  class={[
-    "bg-stage text-fg relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none forced-colors:border",
-    look && "playing",
-    look !== "same" && look,
-  ]}
-  aria-label={t().room.stage.label}
-  style:--warning="{warning ? strips + 12 : 0}px"
->
-  <!-- Always in the page, so a screen reader hears the warning when it appears. -->
-  <div class="grid shrink-0 empty:sr-only" role="status" bind:offsetHeight={strips}>{@render warning?.()}</div>
-  <div class="relative min-h-0 flex-1 max-sm:flex-none">
-    <!-- Always in the page, so a screen reader hears the note appear; pinned to the top of
-         the shares area so it never overlaps a wrapped budget strip above it. -->
-    <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
-      {#if reconnecting}
-        <!-- Arrives settling 4px down from above, as things at the top of the stage do. -->
-        <p class="note arrive-down bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 pointer-coarse:h-8 text-xs forced-colors:border">
-          <Mark size="sm" loading />{t().room.stage.reconnecting}
-        </p>
-      {/if}
-    </div>
-    {#if count === 0}
-      <!-- Scrolls on a stage too short for it (many live shares to choose from, or the room at
-           200% zoom), starting from its top rather than cut at both ends, under a fade at each
-           edge with more beyond it; the padding keeps a focus outline at its edge whole. A
-           container, so a panel under the share buttons (FootPanel.svelte) keeps within its width.
-           While "Reconnecting…" shows, 40px above and below keep what it holds from under the
-           note, still centred where there is room. -->
-      <div
-        class={["empty @container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1", reconnecting && "py-10"]}
-        style:scroll-padding-top={reconnecting ? "2.5rem" : undefined}
-        {@attach scrollEdges}
-      >
-        {@render empty?.()}
-      </div>
-    {:else if focused}
-      <div class="flex h-full flex-col gap-3">
-        <div class={["area min-h-0 flex-1", strip && count > 1 && "over-strip"]} style:--cols={1} style:--rows={1}>
-          <div class="grid h-full place-content-center">{@render focused()}</div>
-        </div>
-        {#if strip && count > 1}
-          <!-- Overflowing, the strip scrolls under a soft fade at each end with more beyond it, as
-               the bar's people do. -->
-          <ul class="scroll-fade-inline flex shrink-0 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain px-4" aria-label={t().room.stage.otherShares} {@attach scrollEdges}>
-            {@render strip()}
-          </ul>
+  <!-- The skip link before the bar lands here: it takes the focus for that alone, with no ring. -->
+  <main
+    id="stage"
+    tabindex="-1"
+    class={[
+      "bg-stage text-fg relative flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-3 focus:outline-none forced-colors:border",
+      look && "playing",
+      look !== "same" && look,
+    ]}
+    aria-label={t().room.stage.label}
+    style:--warning="{warning ? strips + 12 : 0}px"
+  >
+    <!-- Always in the page, so a screen reader hears the warning when it appears. -->
+    <div class="grid shrink-0 empty:sr-only" role="status" bind:offsetHeight={strips}>{@render warning?.()}</div>
+    <div class="relative min-h-0 flex-1 max-sm:flex-none">
+      <!-- Always in the page, so a screen reader hears the note appear; pinned to the top of
+           the shares area so it never overlaps a wrapped budget strip above it. -->
+      <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
+        {#if reconnecting}
+          <!-- Arrives settling 4px down from above, as things at the top of the stage do. -->
+          <p class="note arrive-down bg-raised text-soft flex h-note items-center gap-2 rounded-md px-2.5 text-xs forced-colors:border">
+            <Mark size="sm" loading />{t().room.stage.reconnecting}
+          </p>
         {/if}
       </div>
-    {:else}
-      <div
-        class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain [scrollbar-gutter:stable]", fit.scroll && reconnecting && "pt-10"]}
-        style:--cols={columns}
-        style:--rows={rows}
-        style:--scrolling={fit.scroll ? 1 : 0}
-        style:scroll-padding-top={fit.scroll && reconnecting ? "2.5rem" : undefined}
-        {@attach measured}
-        {@attach scrollEdges}
-      >
-        <!-- Rows of `columns` tiles, the last one centred under the others when it is short. A grid
-             that scrolls starts from its top, so while "Reconnecting…" shows it starts 40px
-             down, its top row's controls clear of the note. -->
-        <div class="tiles mx-auto flex min-h-full flex-wrap content-center items-start justify-center gap-3">
-          {@render children?.()}
+      {#if count === 0}
+        <!-- Scrolls on a stage too short for it (many live shares to choose from, or the room at
+             200% zoom), starting from its top rather than cut at both ends, under a fade at each
+             edge with more beyond it; the padding keeps a focus outline at its edge whole. A
+             container, so a panel under the share buttons (FootPanel.svelte) keeps within its width.
+             While "Reconnecting…" shows, 40px above and below keep what it holds from under the
+             note, still centred where there is room. -->
+        <div
+          class={["empty @container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1", reconnecting && "py-10"]}
+          style:scroll-padding-top={reconnecting ? "2.5rem" : undefined}
+          {@attach scrollEdges}
+        >
+          {@render empty?.()}
         </div>
-      </div>
-    {/if}
-  </div>
-</main>
+      {:else if focused}
+        <div class="flex h-full flex-col gap-3">
+          <div class={["area min-h-0 flex-1", strip && count > 1 && "over-strip"]} style:--cols={1} style:--rows={1}>
+            <div class="grid h-full place-content-center">{@render focused()}</div>
+          </div>
+          {#if strip && count > 1}
+            <!-- Overflowing, the strip scrolls under a soft fade at each end with more beyond it, as
+                 the bar's people do. -->
+            <ul class="scroll-fade-inline flex shrink-0 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain px-4" aria-label={t().room.stage.otherShares} {@attach scrollEdges}>
+              {@render strip()}
+            </ul>
+          {/if}
+        </div>
+      {:else}
+        <div
+          class={["area h-full", fit.scroll && "scroll-fade overflow-y-auto overscroll-contain [scrollbar-gutter:stable]", fit.scroll && reconnecting && "pt-10"]}
+          style:--cols={columns}
+          style:--rows={rows}
+          style:--scrolling={fit.scroll ? 1 : 0}
+          style:scroll-padding-top={fit.scroll && reconnecting ? "2.5rem" : undefined}
+          {@attach measured}
+          {@attach scrollEdges}
+        >
+          <!-- Rows of `columns` tiles, the last one centred under the others when it is short. A grid
+               that scrolls starts from its top, so while "Reconnecting…" shows it starts 40px
+               down, its top row's controls clear of the note. -->
+          <div class="tiles mx-auto flex min-h-full flex-wrap content-center items-start justify-center gap-3">
+            {@render children?.()}
+          </div>
+        </div>
+      {/if}
+    </div>
+  </main>
 </div>
 
 <style>
@@ -255,19 +255,21 @@
       min-height: 7rem;
       overflow: visible;
     }
-    /* What the stage may take, less its padding and a warning over the pictures. The grid's
+    /* What the stage may take, less its padding, a warning over the pictures and the strip
+       under them (`--under`). The grid's
        height is what it holds, so the limit is worked out from the window's. `svh`, as a
        phone's own bars come and go while the page scrolls, and the pictures must not resize
        with them. */
     .area {
-      --tall: calc(var(--stage-most) - 24px - var(--warning, 0px));
+      --under: 0px;
+      --tall: calc(var(--stage-most) - 24px - var(--warning, 0px) - var(--under));
       container-type: inline-size;
       height: auto;
       max-height: var(--tall);
     }
-    /* Less the strip under it: a picture, its caption and the gap over it. */
+    /* The strip under it: a picture, its caption and the gap over it. */
     .area.over-strip {
-      --tall: calc(var(--stage-most) - 24px - var(--warning, 0px) - var(--strip) - var(--caption) - 12px);
+      --under: calc(var(--strip) + var(--caption) + 12px);
     }
   }
   /* Too short for the stage and the people at once: the stage may take the window, and the page
