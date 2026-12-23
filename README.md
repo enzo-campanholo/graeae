@@ -8,6 +8,8 @@
 
 # graeae
 
+[Português (Brasil)](README.pt-BR.md)
+
 A private web app where a small group of friends shares screens and webcams with each other while Discord keeps the voice and the text.
 
 One person, the **owner**, deploys an **instance** to their own Cloudflare account on the free plan and lets friends in with single-use invites. Nobody signs up or logs in: each browser that opens an invite is remembered as a device for 400 days from its last visit. Inside an instance are permanent rooms. In a room, members share a screen (with the sound of the tab or application shared, where the browser can capture it) and a webcam, and everyone else chooses what to watch. graeae never touches a microphone.
