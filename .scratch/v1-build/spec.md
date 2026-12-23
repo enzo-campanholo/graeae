@@ -397,7 +397,7 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 - On the command line the Worker is named `graeae`, and someone running two instances passes a different name. The button's form asks for one name, the Worker's and the repo's.
 - The repo's config ships with the `workers.dev` hostname only and no routes, so nobody edits a tracked file. A custom hostname is attached in the dashboard.
 - **Done by hand in the Cloudflare dashboard:** add a card and activate Realtime; create a media server application; create a relay key; optionally attach a custom hostname.
-- **Updating:** in the browser, "Retry build" on the Worker's latest build, or any commit to the copied repo; on the command line, pull the latest tagged release and deploy. Nothing updates by itself. Schema changes are numbered, forward-only migrations the instance applies itself on first start after a deploy. Going back to an older version after a migration is not supported. A changelog flags any release that needs a manual step.
+- **Updating:** in the browser, any commit to the copied repo, such as an edit on github.com, or "Retry build" on a build such a commit started (Cloudflare refuses it on the first build); on the command line, pull the latest tagged release and deploy. Nothing updates by itself. Schema changes are numbered, forward-only migrations the instance applies itself on first start after a deploy. Going back to an older version after a migration is not supported. A changelog flags any release that needs a manual step.
 - **No export and no backup.** If stored state is lost, the deployer runs setup again and re-invites everyone.
 
 ### The README

@@ -88,7 +88,7 @@ There are two ways, and both give the same instance: [in your browser](#in-your-
 You need:
 
 - a Cloudflare account with a card;
-- a [GitHub](https://github.com/signup) or GitLab account, free. Cloudflare puts a small repository in it, which holds the script that deploys graeae and none of your secrets;
+- a [GitHub](https://github.com/signup) account, free. (Cloudflare takes a GitLab account too, but graeae has not been tried with one.) Cloudflare puts a small repository in it, which holds the script that deploys graeae and none of your secrets;
 - a password manager, or another safe place for one long secret.
 
 #### 1. Get the media values
@@ -105,14 +105,16 @@ Copy the App Secret and the API Token before you leave their pages: they may not
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/main/deploy)
 
-1. Sign in to Cloudflare. If it asks, link your GitHub or GitLab account and let its app be installed there: it needs access to the repository it makes, to build from it. **If you then land on a list called "Select a repository", pick nothing: come back here and press the button again.**
+1. Sign in to Cloudflare. If it asks, link your GitHub account and install its app there: it needs access to the repository it makes, to build from it. graeae was tried with the app given **All repositories**, which lets it into every repository you have; **Only select repositories** has not been tried. **If you then land on a list called "Select a repository", pick nothing: come back here and press the button again.**
 2. The form is headed **Set up your application**. Under **Project name**, type a name for your instance, in lowercase letters and numbers. It names the Worker and the repository, and becomes part of your instance's address: `https://<name>.<your subdomain>.workers.dev`.
 3. Fill in the five secrets, and leave the rest of the form as it is. Each field says where its value comes from. For `SETUP_SECRET`, have your password manager make **64 letters and numbers, with no symbols**, and **keep it there**: it is your way back in after losing every device.
-4. Press **Deploy**, and wait for the build to finish. It fetches graeae's newest release and deploys it.
+4. Press **Deploy**, and wait for the build to finish, about a minute and a half. It fetches graeae's newest release and deploys it.
 
 **If the Worker's page says "Hello World"**, or the new repository holds only two files, Cloudflare did not copy everything, which it does not tell you. In a week of public repositories, about 6% ended this way. Delete the Worker and the repository, and press the button again.
 
-If a build fails, the last lines of its log say which step failed.
+**If it fails over an expired GitHub token**, which can happen when Cloudflare was linked to your GitHub before, open [your installed GitHub apps](https://github.com/settings/installations), uninstall Cloudflare's app, and press the button again, installing the app when it asks. If other projects of yours build from GitHub on Cloudflare, check afterwards that they still do: uninstalling the app may disconnect them.
+
+If a build fails, the last lines of its log say which step failed. To try again, start another as under [Updating](#updating): Cloudflare does not let you retry the very first one. A warning in the log about "Missing required secrets" is harmless.
 
 #### 3. Set it up
 
@@ -214,11 +216,13 @@ Nothing updates by itself. Read the release's entry in [CHANGELOG.md](CHANGELOG.
 
 **In your browser**, if you deployed with the button:
 
-1. In the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and pick your Worker.
-2. Open **Deployments**, then **View build history**.
-3. Open the latest build and press **Retry build**. It fetches the newest release and deploys it.
+1. On github.com, open the repository the button made, then its `README.md`, and press the pencil (**Edit this file**).
+2. Change anything, such as the date at "Last updated by hand".
+3. Press **Commit changes**, and commit to the `main` branch.
 
-Cloudflare keeps builds for 90 days. With none left to retry, open the repository the button made, on github.com or gitlab.com, edit any file, such as the date in its `README.md`, and commit the change. That starts a build.
+That starts a build, which fetches the newest release and deploys it, in about a minute and a half. To follow it, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in the Cloudflare dashboard, pick your Worker, then **Deployments** and **View build history**.
+
+Once an edit has started a build, there is a shortcut for the next update: open the latest build there and press **Retry build**. Cloudflare refuses it on the very first build, the one the button started, and keeps builds for 90 days. An edit always works.
 
 **On the command line:**
 
