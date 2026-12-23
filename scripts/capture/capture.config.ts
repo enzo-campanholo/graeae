@@ -2,11 +2,13 @@
 // same way each time, so a pass can compare before and after. Not a test: it checks only
 // what it needs to reach each state, and `pnpm test` never runs it. Everything runs on the
 // fakes: the fake-media build under `vite preview`, as Seam 2 runs it, on an instance that
-// starts empty. Two projects share it:
+// starts empty. Three projects share it, in this order:
 //
 // - "samples": the pages with `?sample`, whose made-up shares draw pictures, for the room
 //   as it looks with colour in it (see `src/app/sample/`). A sample asks the instance
 //   nothing, from a browser it does not know, so the journeys find it empty.
+// - "setup": the setup page, on the instance while it has no owner, then with media
+//   values to fix.
 // - "journeys": real journeys for the states the samples do not have: the owner page's
 //   sections and confirms, the sharer's notes, the hand-over, the reconnecting states
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
@@ -43,6 +45,7 @@ export default defineConfig({
   },
   projects: [
     { name: "samples", testMatch: "samples.capture.ts", use: { browserName: "chromium" } },
+    { name: "setup", testMatch: "setup.capture.ts", use: { browserName: "chromium" } },
     { name: "journeys", testMatch: "journeys.capture.ts", use: { browserName: "chromium" } },
   ],
   webServer: {

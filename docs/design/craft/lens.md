@@ -86,7 +86,7 @@ Captures: `owner--invites`, `owner--rooms`, `owner--usage`, `owner--usage-past-8
 
 ## The plain pages
 
-Captures: `rooms--list`, `rooms--sample`, `you--owner`, `you--sample`, `invite--fresh`, `invite--sample`, `setup--secrets-missing`, `nothing-here--stranger`.
+Captures: `rooms--list`, `rooms--sample`, `you--owner`, `you--sample`, `invite--fresh`, `invite--sample`, `setup--no-owner`, `setup--media-refused`, `nothing-here--stranger`.
 
 - Is each page one small stack whose one job is plain at a glance (README: Linear, profile; Cursor)?
 - Does the list of rooms place each room with a quiet second line (who is here, what is live), as Things and Reader do?

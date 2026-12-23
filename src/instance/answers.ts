@@ -4,6 +4,9 @@
 
 import { REFUSED_MARK } from "../shared/api.ts";
 
+/** Where the build puts the front end's scripts and styles. They reveal nothing. */
+export const BUILT_FILES = "/assets/";
+
 /**
  * The one answer for every refused address: the app's page, marked refused, which shows
  * "nothing here" at once. Its status, headers and body carry nothing from the request, so

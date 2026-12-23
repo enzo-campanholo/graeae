@@ -2,6 +2,7 @@
 // served as they are, and everything else goes to the instance, which decides what
 // each visitor may see.
 
+import { BUILT_FILES } from "../instance/answers.ts";
 import { INSTANCE_NAME } from "../instance/instance.ts";
 import { log } from "../instance/log.ts";
 import { routeOf } from "../shared/log.ts";
@@ -9,9 +10,6 @@ import { routeOf } from "../shared/log.ts";
 // Only handlers and Durable Object classes may be exported from here; workerd refuses
 // to start a Worker that exports anything else.
 export { Instance } from "../instance/instance.ts";
-
-// Where the build puts the front end's scripts and styles. They reveal nothing.
-const BUILT_FILES = "/assets/";
 
 // Paths the Vite dev server answers itself: source modules and its own client. They
 // exist only under `pnpm dev`; the production build has none.

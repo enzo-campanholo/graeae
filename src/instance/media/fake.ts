@@ -62,6 +62,8 @@ interface Hold {
 
 interface Fault {
   fail: boolean;
+  /** The HTTP status the failure carries, as Cloudflare's refusals do. */
+  status?: number;
   hold?: Hold;
   /** The call is done at once, and only its answer is held, as when the media server's reply is slow. */
   done?: boolean;
@@ -270,7 +272,10 @@ class FakeMediaServer implements MediaLayer {
       hold.reached = true;
       await until(() => hold.released);
     }
-    if (fault.fail) throw new Error(`The fake was told to fail ${operation}`);
+    if (fault.fail) {
+      const error = new Error(`The fake was told to fail ${operation}`);
+      throw fault.status === undefined ? error : Object.assign(error, { status: fault.status });
+    }
     return fault.done ? (result as T) : work();
   }
 
@@ -313,10 +318,12 @@ export const fakeMediaControl = {
 
   /**
    * Makes the next call of `operation` fail. With `done`, the media server does the call
-   * all the same and only reports a failure, as when its answer is lost on the way.
+   * all the same and only reports a failure, as when its answer is lost on the way. With
+   * `status`, the failure carries that HTTP status, as a refusal does; without, none, as a
+   * timeout.
    */
-  fail(operation: FakeOperation, { done = false } = {}) {
-    server.queue(operation, { fail: true, done });
+  fail(operation: FakeOperation, { done = false, status }: { done?: boolean; status?: number } = {}) {
+    server.queue(operation, { fail: true, done, status });
   },
 
   /** How many calls of `operation` a test has queued a failure or a hold for, and are still to come. */

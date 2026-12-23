@@ -81,16 +81,33 @@ export const en: Messages = {
     tryAgain: "Try again",
   },
   setup: {
-    missingTitle: "Missing secrets",
-    missingHeading: "This browser is yours, but secrets are missing",
-    missingBody: (count, file) =>
+    title: "Setup",
+    heading: "Set up graeae",
+    body: "Paste the setup secret you deployed graeae with, and this browser becomes the owner’s.",
+    secret: "Setup secret",
+    submit: "Set up",
+    secretEmpty: "Paste the setup secret.",
+    secretWrong: "That’s not the setup secret. Copy it again from where you keep it.",
+    secretUnusable:
+      "No secret works yet: this instance’s SETUP_SECRET is missing or shorter than 32 characters. Set a longer one in the Cloudflare dashboard, in this Worker’s Settings › Variables and Secrets, or in .secrets and deploy again. Then try again.",
+    mediaTitle: "Secrets to fix",
+    mediaHeading: "This browser is yours, but sharing won’t work yet",
+    parts: { "media server": "Media server", relay: "Relay" },
+    secretsLabel: "Secrets",
+    unset: (count) => (count === 1 ? "This secret isn’t set." : "These secrets aren’t set."),
+    refused: {
+      "media server": "Cloudflare refuses these. Check that both come from the same application.",
+      relay: "Cloudflare refuses these. Check that both come from the same key.",
+    },
+    takesAMinute: "If you just created the application, Cloudflare can take a minute to recognize it: wait, then check again.",
+    openPage: (page) => `Open ${page} in the dashboard`,
+    whereToFix: (file) =>
       fill(
-        count === 1
-          ? "Sharing and watching need this secret. Add it to {file} and deploy again."
-          : "Sharing and watching need these secrets. Add them to {file} and deploy again.",
+        "Fix them in the Cloudflare dashboard: open this Worker’s Settings › Variables and Secrets, change them and press Deploy. If you deploy from the command line, you can put them in {file} and deploy again instead.",
         { file },
       ),
-    missingListLabel: "Missing secrets",
+    checkAgain: "Check again",
+    stillWrong: "Checked again. Sharing still won’t work.",
     goToRooms: "Go to the rooms",
     goToRoom: "Go to the room",
   },

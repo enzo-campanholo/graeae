@@ -8,6 +8,7 @@ import type {
   InvitesAnswer,
   JoinAnswer,
   Me,
+  MediaCheckAnswer,
   MemberEntry,
   MeAnswer,
   OwnerRoomsAnswer,
@@ -25,13 +26,14 @@ import { checkRequest, requestNameOf, type Checked, type CheckedRequest, type Re
 import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/socket/list.ts";
 import { LOG_PATH } from "../shared/socket/log.ts";
 import { routeOf } from "../shared/log.ts";
-import { done, json, nothingHere, page, redirect } from "./answers.ts";
+import { BUILT_FILES, done, json, nothingHere, page, redirect } from "./answers.ts";
 import { log } from "./log.ts";
-import { mediaLayer } from "./media/index.ts";
+import { refusedParts } from "./media/check.ts";
+import { mediaLayer, type MediaLayer } from "./media/index.ts";
 import { applyMigrations, migrations, type Migration } from "./migrations.ts";
 import { FORGET_DEVICE_COOKIE, People, type Forgotten, type Member, type Visitor } from "./people.ts";
 import { Relay, RELAY_LIVES, type RelayLives } from "./relay.ts";
-import { isSetupSecret, missingSecrets } from "./setup-secret.ts";
+import { missingSecrets, setupProblem } from "./setup-secret.ts";
 import { Shares, type Covered, type Ended } from "./shares.ts";
 import { Signaling, tagsOf, type Cut, type Tab } from "./signaling.ts";
 import { Usage } from "./usage.ts";
@@ -42,13 +44,16 @@ const MAKING = "making";
 /** The name of the instance's one Durable Object. Every request reaches the same one. */
 export const INSTANCE_NAME = "instance";
 
+/** The setup page: `/setup#<secret>`, or, while there is no owner, where every page address leads. */
+const SETUP_PATH = "/setup";
+
 /** The owner page's sections, each at `/owner/<section>`. `/owner` itself opens the first. */
 const OWNER_SECTIONS = ["people", "invites", "rooms", "usage"];
 
 /** Where the instance keeps the level of the usage budget it last told the room of. */
 const BUDGET_TOLD_KEY = "usage:told";
 
-/** Why each refused answer was refused, for its line in the logs. The visitor never learns it. */
+/** Why each refused answer was refused, for its line in the logs. The visitor learns it only of a failed setup with no owner yet. */
 const refusals = new WeakMap<Response, string>();
 
 /** The instance: one Durable Object holding all of its state (ADR 0002). */
@@ -63,6 +68,7 @@ export class Instance extends DurableObject<Env> {
   private readonly shares: Shares;
   private readonly usage: Usage;
   private readonly relay: Relay;
+  private readonly media: MediaLayer;
   /**
    * The tabs with a step of a replacement of their receiving connection under way, with
    * the replacement's id, so an answer that arrives meanwhile starts no other. Which tabs
@@ -77,6 +83,7 @@ export class Instance extends DurableObject<Env> {
     this.people = new People(ctx.storage.sql);
     this.usage = new Usage(ctx.storage.sql);
     const media = mediaLayer(env);
+    this.media = media;
     // Made first, since the signaling may set the alarm as it starts; it reads the tabs only when asked.
     this.relay = new Relay(ctx.storage.kv, media, {
       connected: (tab, connection) => this.shares.hasConnection(tab, connection),
@@ -271,6 +278,14 @@ export class Instance extends DurableObject<Env> {
     const refuse = (why: string) => this.refuse(request, why);
 
     if (method === "POST" && pathname === "/api/setup") return this.setup(request, visitor);
+
+    // Until there is an owner there is nothing to refuse but the setup itself: every page
+    // address leads to the setup page, which asks for the setup secret.
+    // (A sample, made-up data in a fake-media build or `pnpm dev`, draws at its own address.)
+    const sampled = (__GRAEAE_FAKE_MEDIA__ || import.meta.env.DEV) && searchParams.has("sample");
+    if (!visitor && method === "GET" && isPageAddress(pathname) && !sampled && !this.people.hasOwner()) {
+      return pathname === SETUP_PATH ? page(this.env.ASSETS, request) : redirect(SETUP_PATH);
+    }
 
     // An invite is for a browser the instance may not know yet. Opening it, or merely
     // fetching its address as a link preview does, uses nothing up: only the press does.
@@ -938,6 +953,13 @@ export class Instance extends DurableObject<Env> {
       if (cancelled) log.info("invite.cancelled", { member: owner.id });
       return cancelled ? done() : refuse("no such invite");
     }
+    // A post, as it asks Cloudflare: nothing that fetches an address ahead of time may.
+    if (pathname === "/api/owner/media-check") {
+      if (method !== "POST") return refuse("not a post");
+      const checked = { missing: missingSecrets(this.env), refused: await refusedParts(this.media, this.env) };
+      log.info("owner.media-check", { member: owner.id, ...checked });
+      return json(checked satisfies MediaCheckAnswer);
+    }
     if (pathname === "/api/owner/usage") {
       return method === "GET" ? json(this.usage.answer() satisfies UsageAnswer) : refuse("not a get");
     }
@@ -1078,7 +1100,14 @@ export class Instance extends DurableObject<Env> {
   /** `POST /api/setup` with `{ secret }`: the setup page sends the secret here itself. */
   private async setup(request: Request, visitor: Visitor | null): Promise<Response> {
     const body = await request.json<{ secret?: unknown }>().catch(() => null);
-    if (!(await isSetupSecret(this.env, body?.secret))) return this.refuse(request, "not the setup secret");
+    const problem = await setupProblem(this.env, body?.secret);
+    if (problem) {
+      const why = problem === "wrong" ? "not the setup secret" : "no setup secret of 32 characters or more";
+      if (this.people.hasOwner()) return this.refuse(request, why);
+      const response = json({ problem } satisfies SetupAnswer);
+      refusals.set(response, why);
+      return response;
+    }
 
     // Every other device of the owner's is forgotten, and the browser's own old one.
     const { owner, cookie, forgotten } = await this.people.becomeOwner(request, visitor);
@@ -1125,6 +1154,11 @@ function tabFields(socket: WebSocket): Record<string, unknown> {
 function withCookie(response: Response, cookie: string): Response {
   response.headers.append("Set-Cookie", cookie);
   return response;
+}
+
+/** Whether a page may be at `pathname`, rather than data or a file of the build's. */
+function isPageAddress(pathname: string): boolean {
+  return !pathname.startsWith("/api/") && !pathname.startsWith(BUILT_FILES);
 }
 
 function roomPath(address: string): string {

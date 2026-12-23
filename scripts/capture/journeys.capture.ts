@@ -81,29 +81,20 @@ function sent({ fps = 60, software = false } = {}): StatsEntry[] {
 test("every state of the room and the owner page the samples lack", async ({ browser, baseURL }) => {
   test.setTimeout(480_000);
 
-  // A stranger: every address is "nothing here", a refused setup secret included.
+  const ownerContext = await newBrowser(browser, baseURL);
+  await ownerContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const owner = await ownerContext.newPage();
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const room = owner.url();
+  await shoot(owner, "room--owner-alone");
+
+  // A stranger: every address is "nothing here", now that there is an owner.
   const stranger = await (await newBrowser(browser, baseURL)).newPage();
   await stranger.goto("/somewhere-else");
   await expect(stranger.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await shoot(stranger, "nothing-here--stranger");
 
-  // Setup. This instance has every secret, so the answer gains two missing ones, as a
-  // deploy without them would say; the owner is made all the same.
-  const ownerContext = await newBrowser(browser, baseURL);
-  await ownerContext.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const owner = await ownerContext.newPage();
-  await owner.route("**/api/setup", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), missing: ["TURN_KEY_ID", "TURN_KEY_TOKEN"] } });
-  });
-  await owner.goto(`/setup#${SETUP_SECRET}`);
-  await expect(owner.getByRole("heading", { name: "This browser is yours, but secrets are missing" })).toBeVisible();
-  await shoot(owner, "setup--secrets-missing");
-  await owner.unroute("**/api/setup");
-  await owner.getByRole("link", { name: "Go to the room" }).click();
-  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const room = owner.url();
-  await shoot(owner, "room--owner-alone");
   // Pressed on the empty stage, the first screen share asks there.
   await stageOf(owner).getByRole("button", { name: "Share screen" }).click();
   const stageNotice = stageOf(owner).getByRole("dialog", { name: "Before you pick" });

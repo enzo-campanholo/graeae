@@ -65,7 +65,8 @@
 //   `usage.reset-day`, `usage.budget`; what each tab received is its `usage.received`
 //   in `ws.in`
 // - `relay.minted`, `relay.renewed`, `relay.failed`
-// - `owner.setup`, `invite.made`, `invite.used`, `invite.cancelled`, `device.remembered`,
+// - `owner.setup`, `owner.media-check` (the secrets `missing`, and the parts `refused` by
+//   Cloudflare), `invite.made`, `invite.used`, `invite.cancelled`, `device.remembered`,
 //   `device.expired`, `device.forgotten`, `member.renamed`, `member.removed`,
 //   `access.granted`, `access.revoked`, `room.made`, `room.renamed`
 // - `media-server`: every call to the media server or the relay: `op`, `connection`,

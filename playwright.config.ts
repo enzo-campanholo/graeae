@@ -31,9 +31,16 @@ export default defineConfig({
   // Journeys share one instance, so they run one at a time (each journey project's
   // `workers: 1`). A journey that gives the owner a second room changes where the root
   // address and setup take the owner, so those run last, in their own project, once every
-  // other journey has run.
+  // other journey has run. The journeys of an instance with no owner run before them all.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "people.spec.ts"], workers: 1 },
+    { name: "no owner yet", use: { browserName: "chromium" }, testMatch: "first-setup.spec.ts", workers: 1 },
+    {
+      name: "chromium",
+      use: { browserName: "chromium" },
+      testIgnore: ["first-setup.spec.ts", "rooms.spec.ts", "people.spec.ts"],
+      dependencies: ["no owner yet"],
+      workers: 1,
+    },
     {
       name: "several rooms",
       use: { browserName: "chromium" },
@@ -71,7 +78,7 @@ export default defineConfig({
   // The built app, as `pnpm test` leaves it, on an instance that starts empty each run.
   webServer: {
     command: `pnpm exec vite preview --port ${process.env.GRAEAE_SEAM_2_PORT} --strictPort`,
-    // Every address answers 404 to a browser it does not know, so readiness is the open port.
+    // No address answers plainly to a browser the instance does not know, so readiness is the open port.
     port: Number(process.env.GRAEAE_SEAM_2_PORT),
     reuseExistingServer: false,
     env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },

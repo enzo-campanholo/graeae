@@ -21,10 +21,32 @@ export interface Me {
   owner: boolean;
 }
 
-/** `POST /api/setup`: where the owner's device goes next, and the other secrets the deploy left unset. */
-export interface SetupAnswer {
-  to: string;
+/**
+ * `POST /api/setup` with `{ secret }`: where the owner's device goes next, and the other
+ * secrets the deploy left unset. While there is no owner, a setup that fails says why;
+ * after that it is refused as any address is.
+ */
+export type SetupAnswer = { to: string; missing: string[] } | { problem: SetupProblem };
+
+/** The secret sent is not the setup secret, or the instance's own is missing or too short, so none would do. */
+export type SetupProblem = "wrong" | "unusable";
+
+/** What the instance needs of Cloudflare for media, each with a pair of secrets of its own. */
+export type MediaPart = "media server" | "relay";
+
+/** The two secrets of each part, by name: which of the pair is wrong, Cloudflare does not always say. */
+export const MEDIA_VALUES = {
+  "media server": ["SFU_APP_ID", "SFU_APP_SECRET"],
+  relay: ["TURN_KEY_ID", "TURN_KEY_TOKEN"],
+} as const satisfies Record<MediaPart, readonly string[]>;
+
+/**
+ * `POST /api/owner/media-check`: the secrets left unset, and the parts whose secrets
+ * Cloudflare refuses. A part that gave no answer is not named.
+ */
+export interface MediaCheckAnswer {
   missing: string[];
+  refused: MediaPart[];
 }
 
 /** `GET /api/rooms`: the rooms the member has access to, oldest first. */
