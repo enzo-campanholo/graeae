@@ -1,6 +1,6 @@
 // Seam 2: a few journeys in a real Chromium against the whole app running locally, and
-// beside them the media client's loopback, which needs no app. Two headless browsers at
-// most and one app, so it stays light on the machine.
+// beside them the media client's loopback and the deploy folder's script, which need no app.
+// Two headless browsers at most and one app, so it stays light on the machine.
 
 import { createServer } from "node:net";
 import { defineConfig } from "@playwright/test";
@@ -14,7 +14,7 @@ const baseURL = `http://localhost:${process.env.GRAEAE_SEAM_2_PORT}`;
 export default defineConfig({
   testDir: "./test/browser",
   testMatch: "*.spec.ts",
-  // The journeys in one worker, one at a time, and the loopback in the other.
+  // The journeys in one worker, one at a time, and the rest in the other.
   workers: 2,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -65,6 +65,8 @@ export default defineConfig({
         },
       },
     },
+    // The script the "Deploy to Cloudflare" button copies, in no browser (test/deploy).
+    { name: "deploy folder", testDir: "./test/deploy", workers: 1 },
   ],
   // The built app, as `pnpm test` leaves it, on an instance that starts empty each run.
   webServer: {

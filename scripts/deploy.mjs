@@ -2,6 +2,10 @@
 // `.secrets` is uploaded with the code when present; without it the Worker keeps the
 // secrets it already has. Extra options go to wrangler, e.g. `--name` for a second instance.
 //
+// `pnpm run deploy --name <Worker>`, with no `.secrets`, is a promise to every instance made
+// with the "Deploy to Cloudflare" button: its copy of `deploy/deploy.mjs` runs exactly that
+// in the newest release, and is never updated. Every later release must keep it working.
+//
 // Before building, it checks that the target Worker (`--name`, else the name in
 // wrangler.jsonc) will end up with every secret wrangler.jsonc requires, from `.secrets`
 // or already on the Worker, and refuses otherwise. Without this, a deploy to a Worker that
