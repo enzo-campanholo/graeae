@@ -128,6 +128,7 @@
     side="right"
     pressed={share.watched}
     class={[
+      "not-forced-colors:pointer-coarse:touch-pill",
       // Watched: the eye's ink on a raised-2 pill. The glyph is 3:1 or more in luminance from a
       // faint one (WCAG 1.4.1's lightness note), so watching shows in greyscale, and the pill
       // only adds to it: no edge. More contrast brings faint up to the words and closes that

@@ -9,6 +9,13 @@ Changes to stored data are applied by the instance itself and need no manual ste
 ## Unreleased
 
 - `pnpm run deploy` works on Windows with pnpm set up by `corepack enable pnpm`, as the README says to. It used to stop before building, with no reason given or with a `TypeError`. A program the deploy cannot start is now named, with its error code.
+- The room has a phone layout. It is best effort, tested in an emulated phone only.
+  - In a window under 40rem wide the stage is at the top and stays in view while the people scroll under it. There is no folded bar there.
+  - On a touch screen a tap on a picture shows its controls, and they hide again by themselves. Everything in the room is big enough for a finger.
+  - "Share screen" is offered only where the browser can capture a screen, and the volume slider only where a page can set the volume.
+  - Fullscreen works on an iPhone by filling the window with the picture.
+  - The screen stays on while you watch or share on a touch screen.
+- A webcam held upright, as a phone's is, is sent at 720x1280. It used to go out 405 wide.
 
 No manual step.
 

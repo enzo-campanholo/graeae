@@ -198,69 +198,71 @@
 <figure class={["tile grid min-w-0 gap-1.5", place, arrives && "arrive-grow"]} style:--aspect={aspect} data-tile={tile}>
   <!-- Keeps the picture's place while it fills the window, so nothing under it moves. -->
   <div style:aspect-ratio={aspect}>
-  <div
-    bind:this={picture}
-    class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen && showsAlone === "window" && "fills-window"]}
-    style:aspect-ratio={aspect}
-    role="presentation"
-    {onclick}
-    {ondblclick}
-  >
-    {@render children?.()}
-    {#if place === "strip" && onfocus}
-      <!-- The whole picture focuses this share; the controls sit above it. Its focus sits on the
-           picture, whatever it shows, so it is two-toned: the grey outline 2px inside the
-           frame over a 2px letterbox band inside that, one of the two clear of any picture;
-           forced colours drop the band, and there the outline takes the system's Highlight. -->
-      <button
-        type="button"
-        class="hover:bg-fg/6 absolute inset-0 z-1 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
-        aria-label={textOf(t().room.stage.tile.focus(name, kind))}
-        onclick={(event) => onfocus(byKeyboard(event))}
-      ></button>
-    {/if}
-    <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
-         run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
-         even wrapped they outgrow its height: the quality choice and the volume go, as in the
-         strip, and Focus brings them back on a picture large enough. The pill is opaque and
-         lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
-         same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
     <div
-      bind:this={controls}
+      bind:this={picture}
+      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen && showsAlone === "window" && "fills-window"]}
+      style:aspect-ratio={aspect}
       role="presentation"
-      {onpointerdown}
-      class={[
-        tapped && "tapped",
-        "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
-        place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
-      ]}
+      {onclick}
+      {ondblclick}
     >
-      {#if audio}
-        <div class={["audio", place !== "strip" && "me-1"]}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+      {@render children?.()}
+      {#if place === "strip" && onfocus}
+        <!-- The whole picture focuses this share; the controls sit above it. Its focus sits on the
+             picture, whatever it shows, so it is two-toned: the grey outline 2px inside the
+             frame over a 2px letterbox band inside that, one of the two clear of any picture;
+             forced colours drop the band, and there the outline takes the system's Highlight. -->
+        <button
+          type="button"
+          class="hover:bg-fg/6 absolute inset-0 z-1 cursor-pointer rounded-lg transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:inset-ring-4 focus-visible:inset-ring-letterbox forced-colors:focus-visible:outline-[Highlight]"
+          aria-label={textOf(t().room.stage.tile.focus(name, kind))}
+          onclick={(event) => onfocus(byKeyboard(event))}
+        ></button>
       {/if}
-      <!-- Too small to choose from in the strip: focus the share to choose. -->
-      {#if quality && place !== "strip"}
-        <div class="quality me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
-      {/if}
-      {#if place === "grid" && onfocus}
-        <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
-      {:else if place === "focused" && onunfocus}
-        <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
-      {/if}
-      {#if showsAlone}<IconButton
-        label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
-        {size}
-        side="bottom"
-        class="hover:bg-raised-2"
-        onclick={toggleFullscreen}
+      <!-- On a picture too narrow for them in one line, the controls wrap from the end rather than
+           run off the picture's start. On one under 240px (two tiles side by side at 200% zoom),
+           even wrapped they outgrow its height: the quality choice and the volume go, as in the
+           strip, and Focus brings them back on a picture large enough. The pill is opaque and
+           lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
+           same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
+      <div
+        bind:this={controls}
+        role="presentation"
+        {onpointerdown}
+        class={[
+          tapped && "tapped",
+          "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
+          place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
+        ]}
       >
-        {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
-      </IconButton>{/if}
-      {#if onstop}
-        <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
-      {/if}
+        {#if audio}
+          <div class={["audio", place !== "strip" && "me-1"]}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+        {/if}
+        <!-- Too small to choose from in the strip: focus the share to choose. -->
+        {#if quality && place !== "strip"}
+          <div class="quality me-1"><QualityChoice {name} {kind} value={quality.value} onchoose={quality.onchoose} /></div>
+        {/if}
+        {#if place === "grid" && onfocus}
+          <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
+        {:else if place === "focused" && onunfocus}
+          <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
+        {/if}
+        {#if showsAlone}
+          <IconButton
+            label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
+            {size}
+            side="bottom"
+            class="hover:bg-raised-2"
+            onclick={toggleFullscreen}
+          >
+            {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
+          </IconButton>
+        {/if}
+        {#if onstop}
+          <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
+        {/if}
+      </div>
     </div>
-  </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
     <!-- On a caption too narrow for all of it, "video only" or "muted" gives way first, then

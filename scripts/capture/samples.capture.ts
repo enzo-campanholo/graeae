@@ -146,6 +146,36 @@ test.describe("on a phone", () => {
     await expect(stop).toBeVisible();
     await shoot(page, "phone--webcam-live", { ...phone, redo: () => stop.evaluate((button) => button.scrollIntoView({ block: "end" })) });
   });
+
+  // What a member's system asks for, and the longer words.
+  for (const { name, media, locale } of [
+    { name: "contrast", media: { contrast: "more" } },
+    { name: "forced-colours", media: { forcedColors: "active" } },
+    { name: "still", media: { reducedMotion: "reduce" } },
+    { name: "pt-BR", media: {}, locale: "pt-BR" },
+  ] as const) {
+    test.describe(name, () => {
+      if (locale) test.use({ locale });
+      test("the room", async ({ page }) => {
+        const phone: ShootOptions = { sizes: PHONE_SIZES };
+        await page.addInitScript({ content: "delete MediaDevices.prototype.getDisplayMedia;" });
+        await page.emulateMedia(media);
+        await open(page, "/r/den", "busy");
+        const pictures = page.getByRole("main").locator(".picture");
+        await expect(pictures).toHaveCount(7);
+        await shoot(page, `phone--seven-${name}`, {
+          ...phone,
+          redo: async () => {
+            const controls = pictures.first().locator(".controls");
+            if (!(await controls.evaluate((pill) => pill.classList.contains("tapped")))) await pictures.first().tap({ position: { x: 20, y: 60 } });
+          },
+        });
+        await open(page, "/r/den", "quiet");
+        await expect(page.getByRole("main").getByRole("button", { name: /webcam/i })).toBeVisible();
+        await shoot(page, `phone--empty-${name}`, phone);
+      });
+    });
+  }
 });
 
 test("the plain pages, with made-up data", async ({ page }) => {

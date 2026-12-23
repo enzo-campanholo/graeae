@@ -352,7 +352,7 @@ One routine serves every case:
 - **Notes to a sharer** appear on or beside their own share, are shown only to them, and are driven by measurement: video only; software encoded; capturing at 48 fps on a 144 Hz monitor ("Capturing at 48 fps. Windows limits capture on a 144 Hz monitor. Set it to 120 Hz for 60 fps."); upload cannot carry 1080p (switched off with the step-down; ticket 30).
 - **The first-time notice** before the picker is shown once per device. On Chromium it gives the audio tip; on Firefox it gives the Firefox line instead. It carries no borderless-mode tip.
 - **Click counts to hold:** 1 to watch a member, 1 to share a webcam, 3 to share a screen (4 the first time on a device).
-- No phone layout is designed.
+- **On a phone.** ~~No phone layout is designed.~~ Desktop is what the room is designed for first. Under 40rem the stage goes above the bar and stays in view, and what a touch, or a browser that cannot capture a screen, needs is asked of the browser, never of the device's name. Changed on 2026-12-23 at the owner's request (build ticket 74); `DESIGN.md` describes it.
 
 ### Other pages
 
@@ -377,10 +377,11 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 | Windows 11, current stable Firefox | Limited | Everything, with screen audio | Webcam. Screen is video only, with no quality promise; sending a screen share on Windows has not been verified |
 | Windows 11, current stable Zen | Limited | Everything, with screen audio | Webcam. Screen sharing is video only and may send no picture; use Chromium to share a screen |
 | Linux, current stable Chromium | Limited | Everything, with screen audio | A tab with its audio; a window or whole screen as video only; a webcam. No quality promise |
+| Phones | Best effort | Whatever the browser can do | The camera; the screen only where the browser can capture one |
 | Everything else | Best effort | | |
 
 - Vivaldi and macOS are best effort and untested, by the owner's decision. Build ticket 65 verified Brave, Zen watching and Zen webcam; Zen screen capture started but sent no picture. The Linux row was checked Linux to Linux in Chromium 157 (build ticket 32), and steps 3 and 5 of the Linux pass against Windows passed in build ticket 65.
-- "Everything else" covers macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, Safari, and every phone browser.
+- "Everything else" covers macOS in any browser, Vivaldi, Edge, Opera and other Chromium browsers, Firefox and Zen off Windows, Windows 10, and tablets. Phones have their own row since build ticket 74: laid out for them, and tested in an emulated one only.
 - The app never checks the operating system and never blocks a browser. Extra audio a picker offers on Linux or a best-effort platform is passed through, not promised, when it is a tab's or one application's; any other is dropped.
 - A gap is shown only when it matters and only to the member affected. No banner on arrival, no badge for viewers.
 - **4 simultaneous screens at 1080p60 is the promise**, kept on the owner's judgement and unproven: the decode load of 3 or 4 game shares was never measured.
@@ -496,7 +497,7 @@ A failure outside the named gaps is fixed or added to the platform table as a ga
 - Recording.
 - Notifications when someone goes live.
 - Remote control of a shared screen.
-- Sharing from a phone, and any phone layout.
+- ~~Sharing from a phone, and any phone layout.~~ In since 2026-12-23 at the owner's request (build ticket 74), for the room alone and at best effort. A phone layout for the owner page and "You" stays out; both fit at 320px.
 - Public sign-up. Members are let in by the owner.
 - A desktop helper, a virtual audio device, and with them desktop audio minus Discord.
 - A direct browser-to-browser mode, and a self-hosted media server. The media layer seam leaves room for the second.

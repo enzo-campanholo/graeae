@@ -18,6 +18,8 @@
 // and run with the DISPLAY and PULSE_SERVER it prints. Options:
 //   --name <label>       labels its lines; its browser profile is ~/.cache/graeae-real-media/<label>
 //   --size WxH           the page's size (default 1920x953, a maximised window on a 1080p monitor)
+//   --phone              a phone, as Chromium imitates one: 390x664 unless --size says otherwise,
+//                        touch and no hover, no screen capture and no fullscreen for elements
 //   --pick <source>      what the browser's picker chooses by itself: "Entire screen", a
 //                        window's title ("<page title> - Chromium" for a Chromium window),
 //                        or tab:<title> for a tab. The picker opens otherwise.
@@ -62,7 +64,8 @@
 //   watch|unwatch <name> screen|webcam     a share's icon in the bar
 //   follow <name>                click a name in the bar
 //   everything | webcams | nothing          the watch shortcuts
-//   focus|unfocus|fullscreen|hover <name> screen|webcam     on a stage tile
+//   focus|unfocus|fullscreen|hover <name> screen|webcam     on a stage tile (with --phone,
+//                                a tap on the picture brings its controls up first)
 //   exitfullscreen | reload | offline | online
 //   reopen                       the room in a new tab, with no click on it yet
 //   newtab                       the room in another tab, keeping this one open; the new one is driven
@@ -121,7 +124,8 @@ const { values: options } = parseArgs({
     url: { type: "string" },
     "url-file": { type: "string" },
     name: { type: "string", default: "member" },
-    size: { type: "string", default: "1920x953" },
+    size: { type: "string" },
+    phone: { type: "boolean", default: false },
     pick: { type: "string" },
     webcam: { type: "string", default: "real" },
     every: { type: "string", default: "5" },
@@ -152,7 +156,7 @@ const label = options.name;
 const profile = join(homedir(), ".cache", "graeae-real-media", label);
 mkdirSync(profile, { recursive: true });
 const shots = resolve(options.shots);
-let viewport = size(options.size);
+let viewport = size(options.size ?? (options.phone ? "390x664" : "1920x953"));
 let theme: (typeof THEMES)[number] = "dark";
 
 function size(text: string) {
@@ -224,6 +228,7 @@ async function launch(): Promise<BrowserContext> {
     headless: false,
     executablePath: process.env.GRAEAE_CHROMIUM || undefined,
     viewport,
+    ...(options.phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
     // Sound plays, so a tab's sound can be shared and a watched share's heard; the bar
     // that says a page is sharing shows, so it can be clicked.
     ignoreDefaultArgs: ["--mute-audio", "--disable-infobars"],
@@ -231,6 +236,13 @@ async function launch(): Promise<BrowserContext> {
     permissions: ["camera"],
   });
   await launched.addInitScript({ path: join(HERE, "page.js") });
+  if (options.phone) {
+    await launched.addInitScript({
+      content: `delete MediaDevices.prototype.getDisplayMedia;
+        delete Element.prototype.requestFullscreen;
+        Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false });`,
+    });
+  }
   if (options["fake-h264"]) {
     // Served at the instance's own address, so the page fetches it with no CORS.
     const clip = readFileSync(resolve(options["fake-h264"]));
@@ -366,6 +378,8 @@ async function run(line: string) {
       return page.getByRole("main", { name: "Stage" }).getByRole("button", { name, exact: true }).first().click();
     }
     case "exitfullscreen":
+      // A phone's picture fills the window instead, and Escape puts it back.
+      if (options.phone) return page.keyboard.press("Escape");
       return void (await page.evaluate("document.fullscreenElement && document.exitFullscreen()"));
     case "reload":
       await page.reload();
@@ -511,7 +525,11 @@ async function run(line: string) {
 async function hover() {
   if (!hovered) return;
   const share = `${hovered.name}’s ${hovered.kind}`;
-  await page.getByRole("main", { name: "Stage" }).locator(`[aria-label^="${share}"]`).first().hover();
+  const picture = page.getByRole("main", { name: "Stage" }).locator(`[aria-label^="${share}"]`).first();
+  if (!options.phone) return picture.hover();
+  // A finger's tap brings the controls up; a second one would send them away again.
+  const tile = page.locator(".picture").filter({ has: picture });
+  if ((await tile.locator(".controls.tapped").count()) === 0) await tile.tap({ position: { x: 20, y: 60 } });
 }
 
 async function shot(name: string) {

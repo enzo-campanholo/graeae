@@ -60,12 +60,13 @@ Na estimativa usada no projeto do graeae, 30 horas por mês com uma tela e uma w
 - A janela compartilhada de um jogo envia apenas o áudio desse jogo, mesmo com o launcher aberto ao lado. Isso foi testado uma vez, com um jogo e um launcher no Chrome no Windows.
 - A codificação por hardware em 1080p60 foi comprovada apenas em duas placas de vídeo NVIDIA recentes. O impacto do compartilhamento sobre o desempenho de um jogo não foi medido em máquinas mais fracas.
 - **Ressalva dos 144 Hz:** no Windows, quem compartilha com um monitor em 144 Hz captura a 48 fps em vez de 60, até sair a correção do Chrome. O graeae percebe e avisa quem está compartilhando. Mudar o monitor para 120 Hz dá 60 fps.
-- Não há layout para celular, compartilhamento pelo celular, chat de voz ou texto, nem gravação.
+- Nos dados móveis, uma tela compartilhada em 1080p60 pode gastar cerca de 5,4 GB por hora, tanto para quem envia quanto para quem assiste (12 Mbps).
+- Não há chat de voz ou texto, nem gravação.
 - A instância roda no plano gratuito da Cloudflare como um único Durable Object. Uma noite movimentada usa uma pequena parte das cotas diárias (cerca de 11% das linhas gravadas com dez abas abertas por oito horas). Uma segunda instância na mesma conta divide essas cotas.
 
 ## Plataformas
 
-São três níveis. **Suportado**: as metas são mantidas, e qualquer falha é um bug. **Limitado**: funciona, com limitações conhecidas que não são bugs. **Melhor esforço**: nunca bloqueado, nunca testado e sem promessa de correção.
+São três níveis. **Suportado**: as metas são mantidas, e qualquer falha é um bug. **Limitado**: funciona, com limitações conhecidas que não são bugs. **Melhor esforço**: nunca bloqueado, nunca testado no aparelho ou navegador de verdade e sem promessa de correção.
 
 | Plataforma | Nível | Assistir | Compartilhar |
 |---|---|---|---|
@@ -73,9 +74,10 @@ São três níveis. **Suportado**: as metas são mantidas, e qualquer falha é u
 | Windows 11, versão estável atual do Firefox | Limitado | Tudo, com áudio da tela | Webcam. A tela vai só com vídeo, sem promessa de qualidade; enviar tela pelo Firefox no Windows não foi verificado |
 | Windows 11, versão estável atual do Zen | Limitado | Tudo, com áudio da tela | Webcam. O compartilhamento de tela é só vídeo e pode ficar sem imagem; use um navegador Chromium para compartilhar a tela |
 | Linux, versão estável atual do Chromium | Limitado | Tudo, com áudio da tela | Uma aba com o áudio dela; uma janela ou tela inteira só com vídeo; uma webcam. Sem promessa de qualidade |
+| Celulares | Melhor esforço | O que o navegador conseguir | A câmera. A tela, só onde o navegador consegue capturá-la |
 | Todo o resto | Melhor esforço, não testado | O que o navegador conseguir | O que o navegador conseguir |
 
-"Todo o resto" não foi testado: macOS em qualquer navegador, Vivaldi, Edge, Opera e outros navegadores Chromium, Firefox e Zen fora do Windows, Windows 10, Safari e qualquer navegador de celular. O graeae nunca verifica o sistema operacional e nunca bloqueia um navegador. A ressalva dos 144 Hz em [Limites](#limites) também vale para o nível Suportado.
+"Todo o resto" não foi testado: macOS em qualquer navegador, Vivaldi, Edge, Opera e outros navegadores Chromium, Firefox e Zen fora do Windows, Windows 10 e tablets. A sala tem um layout para celulares, testado apenas em um navegador de computador que imita um. O graeae nunca verifica o sistema operacional e nunca bloqueia um navegador. A ressalva dos 144 Hz em [Limites](#limites) também vale para o nível Suportado.
 
 ## Fazer o deploy
 
