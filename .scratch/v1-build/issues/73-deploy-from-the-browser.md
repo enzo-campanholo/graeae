@@ -13,7 +13,7 @@ Blocked by: none
 | Node.js, pnpm, git, clone, install, `wrangler login` | Gone: Cloudflare's [Deploy to Cloudflare button](https://developers.cloudflare.com/workers/platform/deploy-buttons/) builds on Cloudflare's machines [doc] |
 | The secrets file, and deleting it | Gone: the button's form asks for the five values [doc] |
 | Putting `/setup#<secret>` together | Gone, with a change to the app (part 2) |
-| Updating | One press in the Cloudflare dashboard, if the button points at a folder that fetches the newest release (part 1) |
+| Updating | One small edit on github.com, if the button points at a folder that fetches the newest release (part 1) |
 | Cloudflare account, card, turning on Realtime, one media server application, one relay key | Stays. Cloudflare asks for these itself |
 | A GitHub or GitLab account | **New.** The button needs one [doc] |
 
@@ -38,7 +38,7 @@ The evidence is in [docs/research/easier-deploying.md](../../../docs/research/ea
 - **The name** comes from `WRANGLER_CI_OVERRIDE_NAME`. Without `--name`, `deploy.mjs` would look for the secrets on `graeae` whatever the Worker is called [source].
 - **Any step that fails fails the build**, with a message that says which. It prints the release it deploys. It never prints a secret.
 - **The form's text** (`cloudflare.bindings` in `package.json`) says where each value comes from, with Cloudflare's direct links to the media server and relay pages. For `SETUP_SECRET`: let a password manager make 64 letters and numbers, no symbols, and keep it there.
-- **Updating** is "Retry build" on the Worker's latest build. Builds are kept 90 days [doc], so the README also gives a way that always works: edit any file in the copy on github.com. Updates stay the owner's choice; nothing updates by itself.
+- **Updating** is an edit of any file in the copy, on github.com: the commit starts a build. "Retry build" on the Worker's latest build is the shortcut, once an edit has started one. Cloudflare refuses it on the first build [measured], and keeps builds 90 days [doc]. Updates stay the owner's choice; nothing updates by itself.
 
 ### Part 2: a fresh instance asks for the setup secret
 
@@ -94,9 +94,9 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 ## Done when
 
-- [ ] The trial's answers are in `docs/research/easier-deploying.md`, replacing what is [unverified] there.
+- [x] The trial's answers are in `docs/research/easier-deploying.md`, replacing what is [unverified] there.
 - [ ] Pressing the README's button, with no terminal, gives a working instance on the newest release, under a name other than `graeae`.
-- [ ] "Retry build" on an instance made from an older release brings it to the newest one, with its members, rooms and secrets kept. An edit on github.com does the same.
+- [ ] An edit on github.com, on an instance made from an older release, brings it to the newest one, with its members, rooms and secrets kept. "Retry build" on the build that edit started works too.
 - [x] A deploy script run with no network, with no release tag, and with a failing install each fail the build and say why.
 - [x] Opening a fresh instance's address, pasting the setup secret and pressing the button lands in the first room.
 - [x] Before there is an owner, a wrong secret and a short one each say what is wrong. After, every refused address answers exactly as today.
@@ -112,10 +112,11 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 ## Not yet known
 
-- ~~Whether the button takes a branch and folder in its address.~~ It does [measured, the owner's trial, 2026-12-23].
-- ~~Whether the form accepts a `wrangler.jsonc` with no Durable Object, when the release it deploys has one.~~ It does [measured, the same]. Whether the build then deploys is still open.
-- Whether the secrets are on the Worker before the first build. One report says so [doc], and `deploy.mjs` refuses to deploy if they are not.
-- Whether "Retry build" is still offered once every build is over 90 days old [unverified].
+- Whether a build brings an older release to a newer one with everything kept. The trial's builds all deployed v0.1.2 [unverified].
+- Whether "Retry build" is still offered once every build is over 90 days old [unverified]. An edit does not depend on it.
+- Whether the button works with Cloudflare's GitHub app given "Only select repositories" [unverified]. The trial gave it all of them.
+- Whether uninstalling that app disconnects other projects that build from GitHub [unverified].
+- Whether GitLab works as GitHub does [unverified].
 
 ## Comments
 
@@ -151,16 +152,27 @@ How it was checked, all on the fakes:
 - `test/browser/first-setup.spec.ts` holds the journeys of an instance with no owner. They run before the others, as a Playwright project of their own.
 - `pnpm capture`: the setup states are in both languages (`setup--*`), in a `setup.capture.ts` of their own. The whole run passes.
 
-What is left:
+What was left then is in the next comment, with what the trial has settled since.
 
-- **A wrong media value on a real instance** (that criterion stays unticked). The fake refuses with the statuses Cloudflare gave made-up values [measured, the research, section 3]. A right App ID with a wrong App Secret was never tried; Cloudflare documents a 401 for that on another endpoint of the same API [doc]. To check on a deployed instance: change `SFU_APP_SECRET` alone in the dashboard, open `/setup#<secret>`, and see the pair named. Then put it back.
-- **`pnpm run deploy` from a clone** was not run. Neither `scripts/deploy.mjs` nor the config changed.
-- **The rest of the trial,** the walkthrough by someone new, and deleting what the trial made.
-- **In Part 3, these rest on the trial or were never seen,** and need checking before it merges:
-  - that the build deploys, how long it takes, and that the Worker's page then links to the instance;
-  - "Retry build" and an edit on the Git host each bringing the newest release (the menu names are Cloudflare's docs');
-  - that GitLab works as GitHub does;
-  - that editing two secrets in the dashboard and pressing **Deploy** once changes both;
-  - deleting the Worker from its **Settings** page;
-  - "about half an hour", which the walkthrough replaces.
-- The form has "Enable Preview builds" on, with `npx wrangler preview`. What that does on a branch of the copy other than `main` is not known [unverified]. The README has people commit to the copy's only branch.
+**The owner's trial of the button (2026-12-23), with v0.1.2 on a Worker called `graeae-trial`.** The details are in [the research](../../../docs/research/easier-deploying.md), "What the trial showed".
+
+- **It works.** The button takes a branch and a folder, the form accepts our `wrangler.jsonc`, the secrets were on the Worker before the first build, and pnpm was on the machine. The first build took 1 min 32 s. Setup worked and a share started [measured].
+- **"Retry build" is refused on the first build**, the one that made the repo: "Cannot retry a build that was created with a seed_repo override" [measured]. An edit on github.com started a build that succeeded, and "Retry build" on that one succeeded too [measured]. So `deploy/README.md` and the READMEs now lead with the edit. A first build that fails needs the edit as well [inferred].
+- **An expired GitHub token** stopped the first press. Uninstalling Cloudflare's app from GitHub and installing it again mended it [measured].
+- **The README's own button is still to be pressed:** the trial's pointed at the branch `deploy-button-trial`, so that criterion stays unticked.
+- Nothing checks the text of `deploy/README.md`: `test/deploy` reads only the form's files (`package.json`, `.dev.vars.example`, `wrangler.jsonc`) and runs the script.
+
+What is left, in order. The owner keeps the trial instance for the first two.
+
+1. **Release Part 2, then merge Part 3** (`t3/deploy-from-browser-readme`), since the button deploys the newest release.
+2. **On the trial instance, once that release is out:**
+   1. Edit a file of its repo on github.com and commit it to `main`. Check that the build deploys the new release, and that members, rooms and secrets are kept: an older release giving way to a newer one.
+   2. In the dashboard, set a wrong `SFU_APP_SECRET`, open `/setup#<secret>`, and check that the page names `SFU_APP_ID` and `SFU_APP_SECRET`. This is a right App ID with a wrong App Secret, which was never tried; Cloudflare documents a 401 for it on another endpoint of the same API [doc]. Then put the right one back and press "Check again".
+3. **The walkthrough** by someone new to this who uses no terminal, from the README and its own button. Their time replaces "about half an hour".
+4. **Delete** the trial's Worker, repo, media server application and TURN key, and the branch `deploy-button-trial` on origin.
+
+Also open:
+
+- `pnpm run deploy` from a clone was not run for this ticket. Neither `scripts/deploy.mjs` nor the config changed.
+- In Part 3, never seen: that editing two secrets in the dashboard and pressing **Deploy** once changes both, and deleting the Worker from its **Settings** page. GitLab, too.
+- The form has "Enable Preview builds" on, with `npx wrangler preview`. What that does on a branch of the copy other than `main` is not known [unverified]. The READMEs have people commit to `main`.

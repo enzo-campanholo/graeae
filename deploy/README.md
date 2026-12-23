@@ -8,11 +8,7 @@ How to set up and look after an instance is in [graeae's README](https://github.
 
 Nothing updates by itself. Before you update, read the [changelog](https://github.com/enzo-campanholo/graeae/blob/main/CHANGELOG.md): a release that needs a step by hand says so there. You cannot go back to an older release.
 
-1. In the Cloudflare dashboard, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and select your Worker.
-2. Open **Deployments**, then **View build history**.
-3. Open the latest build and press **Retry build**.
-
-Cloudflare keeps builds for 90 days. If there is none to retry, start a new one from here, on github.com:
+Start a build from here, on github.com:
 
 1. Open this file and press the pencil (**Edit this file**).
 2. Change anything, such as the date below.
@@ -20,6 +16,12 @@ Cloudflare keeps builds for 90 days. If there is none to retry, start a new one 
 
 Last updated by hand: never
 
+The build starts by itself, fetches the newest release and deploys it, in about a minute and a half. To follow it, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in the Cloudflare dashboard, select your Worker, then **Deployments** and **View build history**.
+
+**The shortcut.** Once an edit here has started a build, you can open the latest build there and press **Retry build** instead. Cloudflare refuses that on the very first build, the one that made this repository, and keeps builds for 90 days. An edit here always works.
+
 ## When a build fails
 
-The last lines of the build's log say which step failed. Your instance keeps running the release it had.
+The last lines of the build's log say which step failed. Your instance keeps running the release it had. To try again, start a build with an edit, as above.
+
+A warning about "Missing required secrets" in the middle of the log is harmless: that step looks for secrets on the build machine, not on your Worker.
