@@ -167,7 +167,7 @@
     <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
       {#if reconnecting}
         <!-- Arrives settling 4px down from above, as things at the top of the stage do. -->
-        <p class="note arrive-down bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 text-xs forced-colors:border">
+        <p class="note arrive-down bg-raised text-soft flex h-control-sm items-center gap-2 rounded-md px-2.5 pointer-coarse:h-8 text-xs forced-colors:border">
           <Mark size="sm" loading />{t().room.stage.reconnecting}
         </p>
       {/if}

@@ -50,7 +50,7 @@
       aria-checked={checked}
       tabindex={checked ? 0 : -1}
       class={[
-        "h-control-sm rounded-sm px-2 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-offset-0",
+        "h-control-sm min-w-control-xs rounded-sm px-2 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline-offset-0",
         checked ? "bg-raised-2 text-fg inset-ring inset-ring-edge chosen-edge" : "text-muted-foreground hover:text-fg",
       ]}
       onclick={() => onchoose(option)}

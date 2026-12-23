@@ -29,7 +29,7 @@
   } = $props();
 
   const itemClass =
-    "text-soft data-highlighted:bg-raised-2 data-highlighted:text-fg flex min-h-control-sm cursor-default items-center gap-2.5 rounded-md px-2 py-1 text-sm outline-none select-none forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:outline-solid forced-colors:data-highlighted:-outline-offset-2 [&_svg]:size-icon-sm [&_svg]:shrink-0";
+    "text-soft data-highlighted:bg-raised-2 data-highlighted:text-fg flex min-h-control-sm pointer-coarse:min-h-control-lg cursor-default items-center gap-2.5 rounded-md px-2 py-1 text-sm outline-none select-none forced-colors:data-highlighted:outline-2 forced-colors:data-highlighted:outline-solid forced-colors:data-highlighted:-outline-offset-2 [&_svg]:size-icon-sm [&_svg]:shrink-0";
 </script>
 
 <DropdownMenu.Root bind:open>
@@ -52,12 +52,12 @@
   </Tooltip.Root>
   <DropdownMenu.Portal>
     <!-- It grows in from 97% at its button (`arrive-pop`), and goes at once: the focus goes back
-         to the button, or on to "You", at the press. -->
+         to the button, or on to "You", at the press. On a window too short for it (a phone, its button under the stage) it scrolls. -->
     <DropdownMenu.Content
       {side}
       align="end"
       sideOffset={6}
-      class="bg-raised text-fg shadow-lift data-[state=open]:arrive-pop z-50 grid w-56 gap-0.5 rounded-menu origin-(--bits-dropdown-menu-content-transform-origin) p-1 outline-none forced-colors:border"
+      class="bg-raised text-fg shadow-lift data-[state=open]:arrive-pop z-50 grid max-h-(--bits-dropdown-menu-content-available-height) w-56 gap-0.5 overflow-y-auto overscroll-contain rounded-menu origin-(--bits-dropdown-menu-content-transform-origin) p-1 outline-none forced-colors:border"
     >
       <div class="flex items-center gap-2.5 p-2">
         {#if name !== null}<Avatar {name} ring="var(--raised)" />{/if}

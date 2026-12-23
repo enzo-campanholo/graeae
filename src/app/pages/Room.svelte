@@ -28,10 +28,11 @@
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import Problem from "$lib/components/Problem.svelte";
-  import { narrow } from "$lib/abilities.svelte.js";
+  import { capturesScreens, narrow, noHover } from "$lib/abilities.svelte.js";
   import { Announcer } from "$lib/announce.svelte.js";
   import { Hearing } from "$lib/hearing.js";
   import { language, t } from "$lib/i18n/index.svelte.js";
+  import { keepAwake } from "$lib/keep-awake.js";
   import { isShortcut } from "$lib/keys.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
   import { roomNews, type RoomLook } from "$lib/room-news.js";
@@ -159,6 +160,7 @@
     room ? room.mine.some((share) => share.kind === kind) : mine.some((share) => share.kind === kind);
   const liveElsewhere = (kind: ShareKind) => !!view && !liveHere(kind) && isLive(view.people.you.id, kind);
   const shareButtons: Sharing = $derived({
+    canShareScreen: capturesScreens,
     screenLive: liveHere("screen"),
     screenStarting: starting("screen"),
     webcamLive: liveHere("webcam"),
@@ -184,7 +186,7 @@
   let pressedOn = $state<"bar" | "stage">("bar");
 
   function shareScreen(from: "bar" | "stage" = "bar") {
-    if (!client || shareButtons.screenLive || shareButtons.screenStarting) return;
+    if (!client || !capturesScreens || shareButtons.screenLive || shareButtons.screenStarting) return;
     pressedOn = from;
     if (liveElsewhere("screen")) {
       notice = false;
@@ -360,6 +362,13 @@
         }
       : null;
 
+  // On a phone the screen stays on while this tab watches a share or sends one. Where the
+  // pointer can hover, the monitor sleeps as it is set to.
+  const awake = $derived(noHover.current && (tiles.length > 0 || mine.length > 0));
+  $effect(() => {
+    if (awake) return keepAwake();
+  });
+
   // The names of the members watching one of your own shares, for its preview.
   const watchersOf = (share: LiveShare) =>
     (view?.watching.watchers.find((entry) => sameShare(entry.share, share))?.members ?? []).map(nameOf);
@@ -398,7 +407,7 @@
     if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
-    } else if (event.key.toLowerCase() === "s" && !event.altKey && !event.repeat && isShortcut(event)) {
+    } else if (event.key.toLowerCase() === "s" && capturesScreens && !event.altKey && !event.repeat && isShortcut(event)) {
       event.preventDefault();
       shareScreen();
     } else if (event.key === " " && !event.altKey && !event.repeat && isShortcut(event) && stageOffers && !asking && !gameOn) {
@@ -532,7 +541,7 @@
        zoom) the bar would leave the stage no room: the stage goes above it, each its own
        height, and the page scrolls. CSS alone moves it (`Stage.svelte`), so the keyboard still
        reaches the bar first. -->
-  <div class="flex h-dvh py-2 pe-2 max-sm:h-auto max-sm:flex-col max-sm:px-2 max-sm:pt-0" style:--covers="{covers}px">
+  <div class="touch-sizes flex h-dvh py-2 pe-2 max-sm:h-auto max-sm:flex-col max-sm:px-2 max-sm:pt-0" style:--covers="{covers}px">
     {#if folded}
       <!-- Folded, the bar takes the room's name with it: it stays the page's heading, unseen. -->
       {#if name}<h1 class="sr-only"><bdi>{name}</bdi></h1>{/if}

@@ -10,6 +10,12 @@ export const SIZES = [
   { width: 1366, height: 768 },
 ] as const;
 
+/** A phone in its browser, upright and sideways. */
+export const PHONE_SIZES = [
+  { width: 390, height: 664 },
+  { width: 750, height: 342 },
+] as const;
+
 export const THEMES = ["dark", "light"] as const;
 
 export const ROOT = join(import.meta.dirname, "../../.review/captures");
@@ -19,6 +25,8 @@ const DIR = join(ROOT, LABEL);
 export interface ShootOptions {
   /** Puts back a state that resizing loses, such as the pointer over a tile. */
   redo?: (page: Page) => Promise<void>;
+  /** The sizes it is taken at: a desktop's (`SIZES`) unless told otherwise. */
+  sizes?: readonly { width: number; height: number }[];
 }
 
 /**
@@ -26,9 +34,9 @@ export interface ShootOptions {
  * leaves it at the first size, dark. `name` is `<surface>--<state>`, as the contact sheet
  * groups by surface.
  */
-export async function shoot(page: Page, name: string, { redo }: ShootOptions = {}) {
+export async function shoot(page: Page, name: string, { redo, sizes = SIZES }: ShootOptions = {}) {
   mkdirSync(DIR, { recursive: true });
-  for (const size of SIZES) {
+  for (const size of sizes) {
     await page.setViewportSize(size);
     for (const theme of THEMES) {
       // index.html reads the same class before first paint; toggling it keeps the page's state.
@@ -45,7 +53,7 @@ export async function shoot(page: Page, name: string, { redo }: ShootOptions = {
       });
     }
   }
-  await page.setViewportSize(SIZES[0]);
+  await page.setViewportSize(sizes[0]!);
   await page.evaluate(`document.documentElement.classList.toggle("dark", true)`);
   if (redo) await redo(page);
 }

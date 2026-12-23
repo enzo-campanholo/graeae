@@ -1,7 +1,7 @@
 <script lang="ts">
   // The stage before you watch anything, which is how every tab opens: a heading, and under it
   // one raised panel of 40px rows (`StageChoice`). With nothing live from anyone else it offers
-  // sharing: Share screen and Share webcam, which do what the bar's do, and under the panel
+  // sharing: Share screen (where the browser can) and Share webcam, which do what the bar's do, and under the panel
   // what a press asks first (the first-time notice, or the offer to hand a share over), so it
   // opens where the click was. Under a rule, its last row opens the dino game (`StageGame`),
   // the one choice here with its key drawn in the row, as it is a game's key, not a shortcut
@@ -86,7 +86,7 @@
         {shares ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
       </h2>
       <p class="text-muted-foreground text-balance">
-        {shares ? t().room.stage.empty.pickShareHint : t().room.stage.empty.startSharingHint}
+        {shares ? t().room.stage.empty.pickShareHint : sharing.canShareScreen ? t().room.stage.empty.startSharingHint : t().room.stage.empty.startSharingWebcamHint}
       </p>
     </div>
     {#if shares}
@@ -100,15 +100,17 @@
       <div class="relative mt-3 grid w-[min(22rem,100cqw)]">
         <StageChoices>
           <div class="grid gap-1">
-            <StageChoice
-              label={labels.screen}
-              icon={Monitor}
-              key={labels.keyed && keyShortcuts.on ? "S" : undefined}
-              disabled={!labels.keyed}
-              starting={sharing.screenStarting}
-              quiet={!!panel}
-              onclick={onscreen}
-            />
+            {#if sharing.canShareScreen}
+              <StageChoice
+                label={labels.screen}
+                icon={Monitor}
+                key={labels.keyed && keyShortcuts.on ? "S" : undefined}
+                disabled={!labels.keyed}
+                starting={sharing.screenStarting}
+                quiet={!!panel}
+                onclick={onscreen}
+              />
+            {/if}
             <StageChoice
               label={labels.webcam}
               icon={Video}

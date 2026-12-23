@@ -358,6 +358,20 @@
 }
 
 /*
+ * The room under a finger (`pointer: coarse`): what is pressed is 44px across or more. Set on the
+ * room alone, over the scale's sizes, so every control in it takes them; the owner page and
+ * "You" keep the scale's.
+ */
+@utility touch-sizes {
+  @media (pointer: coarse) {
+    --row: 44px;
+    --control: 44px;
+    --control-sm: 44px;
+    --control-xs: 44px;
+  }
+}
+
+/*
  * An owner section's two columns (`owner-page`, in Owner.svelte): its name and intro over
  * what there is on the left, and on the right a side column at one place in every section,
  * so moving between them moves nothing (ticket 36). The side column starts on the name's

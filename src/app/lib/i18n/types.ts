@@ -199,6 +199,8 @@ export interface Messages {
         noOneSharing: string;
         pickShareHint: string;
         startSharingHint: string;
+        /** The same where the browser cannot capture a screen. */
+        startSharingWebcamHint: string;
         watchShareLabel: (name: string, kind: ShareKind) => string;
         watchEverything: string;
       };

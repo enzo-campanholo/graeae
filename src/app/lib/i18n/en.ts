@@ -230,6 +230,7 @@ export const en: Messages = {
         noOneSharing: "No one is sharing yet.",
         pickShareHint: "Pick a share to watch it, or watch everything.",
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
+        startSharingWebcamHint: "Share your webcam, and whoever is here can watch it.",
         watchShareLabel: (name, kind) => `Watch ${name}, ${shareWord(kind)}`,
         watchEverything: "Watch everything",
       },

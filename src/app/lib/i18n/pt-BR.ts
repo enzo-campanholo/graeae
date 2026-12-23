@@ -248,6 +248,7 @@ export const ptBR: Messages = {
         noOneSharing: "Ninguém está compartilhando ainda.",
         pickShareHint: "Escolha um compartilhamento para assistir ou assista a tudo.",
         startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
+        startSharingWebcamHint: "Compartilhe sua webcam para quem estiver aqui assistir.",
         watchShareLabel: (name, kind) => `Assistir: ${name}, ${shareWord(kind)}`,
         watchEverything: "Assistir a tudo",
       },

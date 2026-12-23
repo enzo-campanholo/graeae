@@ -4,8 +4,11 @@
   // as wide as its column allows or as tall as its row allows, whichever is less; in the
   // strip beneath a focused share it is a small, fixed height, and a click on it focuses
   // it. Its controls sit on the picture's corner and show while the pointer is on the
-  // tile or a control has the keyboard's focus. Any tile can go fullscreen, from its
-  // button or a double-click on the picture. A share that goes out at two qualities has
+  // tile or a control has the keyboard's focus. Where the pointer cannot hover, a tap on the
+  // picture shows them, and another, or about 3 seconds without a press, hides them; in the
+  // strip there are none. Any tile can go fullscreen, from its button or a double-click on the
+  // picture; where the browser has no fullscreen for elements, the same button fills the window
+  // with the picture instead, and Escape leaves as well. A share that goes out at two qualities has
   // the viewer's choice of quality among its controls, and its caption carries a small
   // "720p" mark while it arrives at the lower quality. A share with screen audio leads its
   // controls with what the viewer hears of it: mute, volume and "hear only this one".
@@ -16,6 +19,7 @@
   import Minimize from "@lucide/svelte/icons/minimize";
   import { untrack, type Snippet } from "svelte";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
+  import { noHover, showsAlone } from "$lib/abilities.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
@@ -105,27 +109,102 @@
   let fullscreen = $state(false);
 
   function onfullscreenchange() {
-    fullscreen = !!picture && document.fullscreenElement === picture;
+    if (showsAlone === "screen") fullscreen = !!picture && document.fullscreenElement === picture;
   }
 
   /** Fills the screen with the picture, or gives the screen back if it already has it. */
   function toggleFullscreen() {
-    if (!picture) return;
+    if (!picture || !showsAlone) return;
+    if (showsAlone === "window") {
+      fillWindow(!fullscreen);
+      return;
+    }
     const change = fullscreen ? document.exitFullscreen() : picture.requestFullscreen();
     // A browser that refuses (no user gesture, or not allowed) leaves the tile as it was.
     change.catch(() => {});
   }
+
+  /**
+   * Fills the window with the picture as a manual popover, or puts it back. A popover is drawn
+   * over the page and measured from the window, whatever holds it (the grid's scroll, its fade
+   * and its container among them), without moving in the document, so its video plays on. It is
+   * one only while it fills the window: an element with the attribute is hidden until shown.
+   */
+  function fillWindow(fill: boolean) {
+    if (!picture) return;
+    if (fill) {
+      picture.popover = "manual";
+      picture.showPopover();
+    } else {
+      picture.hidePopover();
+      picture.popover = null;
+    }
+    fullscreen = fill;
+  }
+
+  // What the browser does for a real fullscreen: Escape leaves it, before anything else hears
+  // the key, and so does the focus going to anything it covers.
+  function onkeydowncapture(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !fullscreen || showsAlone !== "window") return;
+    event.preventDefault();
+    event.stopPropagation();
+    fillWindow(false);
+  }
+  function onfocusin(event: FocusEvent) {
+    if (!fullscreen || showsAlone !== "window" || !(event.target instanceof Node)) return;
+    // A tap on the picture itself puts the focus on the stage around it.
+    if (!picture?.contains(event.target) && !event.target.contains(picture)) fillWindow(false);
+  }
+
+  /** How long the controls a tap brought up stay with no press on them. */
+  const TAPPED_MS = 3_000;
+  let controls = $state<HTMLDivElement | null>(null);
+  /** A tap brought up the controls. The keyboard's focus shows them too, by the styles alone. */
+  let tapped = $state(false);
+  let hiding: ReturnType<typeof setTimeout> | undefined;
+
+  function keepTapped() {
+    clearTimeout(hiding);
+    hiding = setTimeout(() => (tapped = false), TAPPED_MS);
+  }
+  $effect(() => () => clearTimeout(hiding));
+
+  // On the click, once the tap is over: at rest the controls take no touch, so the tap that
+  // shows them lands on the picture and never presses one.
+  function onclick(event: MouseEvent) {
+    if (!noHover.current || place === "strip" || !(event.target instanceof Element)) return;
+    if (controls?.contains(event.target)) keepTapped();
+    else if (!event.target.closest("button")) {
+      tapped = !tapped;
+      keepTapped();
+    }
+  }
+  // For a mouse alone: two quick taps show the controls and hide them, or show them and press one.
+  function ondblclick() {
+    if (!noHover.current) toggleFullscreen();
+  }
+  // While one is held, as the volume is while it is dragged, the count waits.
+  function onpointerdown() {
+    clearTimeout(hiding);
+  }
+  function onpointerup() {
+    if (tapped) keepTapped();
+  }
 </script>
 
-<svelte:document {onfullscreenchange} />
+<svelte:window {onkeydowncapture} />
+<svelte:document {onfullscreenchange} {onfocusin} {onpointerup} onpointercancel={onpointerup} />
 
 <figure class={["tile grid min-w-0 gap-1.5", place, arrives && "arrive-grow"]} style:--aspect={aspect} data-tile={tile}>
+  <!-- Keeps the picture's place while it fills the window, so nothing under it moves. -->
+  <div style:aspect-ratio={aspect}>
   <div
     bind:this={picture}
-    class="picture picture-edge bg-letterbox relative isolate overflow-hidden rounded-lg"
+    class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen && showsAlone === "window" && "fills-window"]}
     style:aspect-ratio={aspect}
     role="presentation"
-    ondblclick={toggleFullscreen}
+    {onclick}
+    {ondblclick}
   >
     {@render children?.()}
     {#if place === "strip" && onfocus}
@@ -147,13 +226,17 @@
          lifted, so its buttons' raised-2 under the pointer and "Hear only" while on hold the
          same step on any picture; its corners are its buttons' 6px plus its 2px padding. -->
     <div
+      bind:this={controls}
+      role="presentation"
+      {onpointerdown}
       class={[
+        tapped && "tapped",
         "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
         place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
       ]}
     >
       {#if audio}
-        <div class={{ "me-1": place !== "strip" }}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
+        <div class={["audio", place !== "strip" && "me-1"]}><ShareAudio {name} {kind} {...audio} compact={place === "strip"} /></div>
       {/if}
       <!-- Too small to choose from in the strip: focus the share to choose. -->
       {#if quality && place !== "strip"}
@@ -164,7 +247,7 @@
       {:else if place === "focused" && onunfocus}
         <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
       {/if}
-      <IconButton
+      {#if showsAlone}<IconButton
         label={fullscreen ? t().room.stage.tile.leaveFullscreen : t().room.stage.tile.fullscreen(name, kind)}
         {size}
         side="bottom"
@@ -172,11 +255,12 @@
         onclick={toggleFullscreen}
       >
         {#if fullscreen}<Minimize />{:else}<Maximize />{/if}
-      </IconButton>
+      </IconButton>{/if}
       {#if onstop}
         <IconButton label={t().room.stage.tile.stopWatching(name, kind)} {size} side="bottom" class="hover:bg-raised-2" onclick={(event) => onstop(byKeyboard(event))}><EyeOff /></IconButton>
       {/if}
     </div>
+  </div>
   </div>
   <figcaption class="flex h-[calc(var(--caption)-0.375rem)] min-w-0 items-baseline gap-1.5 px-0.5">
     <!-- On a caption too narrow for all of it, "video only" or "muted" gives way first, then
@@ -219,33 +303,78 @@
       display: none;
     }
   }
+  /* Under a finger each is 44px (`touch-sizes`), so a picture that small holds Focus, Fullscreen
+     and Stop on its one line, and one under 17rem has no height for the choice of quality too. */
+  @media (pointer: coarse) {
+    @container (width < 15rem) {
+      .audio {
+        display: none;
+      }
+    }
+    @container (width < 17rem) {
+      .quality {
+        display: none;
+      }
+    }
+  }
   /* Fullscreen: the picture alone, filling the screen on the letterbox, with no edge. */
   .picture:fullscreen {
     aspect-ratio: auto !important;
     border-radius: 0;
   }
-  .picture:fullscreen::after {
+  .picture:fullscreen::after,
+  .fills-window::after {
     content: none;
   }
-  /* Out of the picture's way until the pointer or the keyboard is on the tile; always there
-     for a pointer that cannot hover. They fade in under the pointer, and are there at once
-     for the keyboard, so the focus ring Tab draws on one is never faint. */
+  /* The same in the window, over the browser's own styles for a popover. A pinch still zooms it,
+     and nothing scrolls under it. */
+  .fills-window {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    aspect-ratio: auto !important;
+    border-radius: 0;
+    touch-action: pinch-zoom;
+  }
+  /* Out of the picture's way until the pointer or the keyboard is on the tile, or, for a pointer
+     that cannot hover, until a tap on the picture. They fade in under the pointer, and are there
+     at once for the keyboard, so the focus ring Tab draws on one is never faint. */
   .controls {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
-  .controls:focus-within {
-    opacity: 1;
-    transition: none;
-  }
   @media (hover: hover) {
+    .controls:focus-within {
+      opacity: 1;
+      transition: none;
+    }
     .picture:hover .controls {
       opacity: 1;
     }
   }
   @media (hover: none) {
+    /* Unseen, they take no touch; a screen reader still finds them. */
     .controls {
+      pointer-events: none;
+    }
+    .controls.tapped,
+    .controls:has(:global(:focus-visible)) {
       opacity: 1;
+      pointer-events: auto;
+    }
+    /* The keyboard's focus alone, not the one a tap leaves on a button: that would keep them
+       over a picture shown fullscreen. */
+    .controls:has(:global(:focus-visible)) {
+      transition: none;
+    }
+    .strip .controls {
+      display: none;
     }
   }
 </style>

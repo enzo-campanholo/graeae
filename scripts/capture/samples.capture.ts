@@ -2,7 +2,7 @@
 // pictures, in the fake-media build. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
-import { shoot } from "./shoot.ts";
+import { PHONE_SIZES, shoot, type ShootOptions } from "./shoot.ts";
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 
@@ -102,6 +102,50 @@ test("the room, with pictures", async ({ page }) => {
   await expect(showBar).toHaveAccessibleDescription(/^Show the bar/);
   await shoot(page, "room--sample-rail");
   await page.getByRole("button", { name: "Show the bar" }).click();
+});
+
+// The room on a phone, upright and sideways, under a finger, in a browser that cannot capture a
+// screen, as an Android phone's cannot.
+test.describe("on a phone", () => {
+  test.use({ viewport: PHONE_SIZES[0], isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+
+  test("the room", async ({ page }) => {
+    const phone: ShootOptions = { sizes: PHONE_SIZES };
+    await page.addInitScript({ content: "delete MediaDevices.prototype.getDisplayMedia;" });
+
+    await open(page, "/r/den", "one");
+    await expect(stageOf(page).getByRole("figure")).toHaveCount(1);
+    await shoot(page, "phone--one", phone);
+    // Its controls, as a tap brings them up.
+    const picture = stageOf(page).locator(".picture").first();
+    const controls = picture.locator(".controls");
+    const tapped = async () => {
+      if (!(await controls.evaluate((pill) => pill.classList.contains("tapped")))) await picture.tap({ position: { x: 20, y: 60 } });
+    };
+    await shoot(page, "phone--one-controls", { ...phone, redo: tapped });
+
+    await open(page, "/r/den", "busy");
+    await expect(stageOf(page).getByRole("figure")).toHaveCount(7);
+    await shoot(page, "phone--seven", phone);
+    await shoot(page, "phone--seven-controls", { ...phone, redo: tapped });
+    // The page at its end, the people gone under the stage.
+    await shoot(page, "phone--seven-end", { ...phone, redo: (page) => page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)") });
+    // One focused, over the strip.
+    await tapped();
+    await picture.getByRole("button", { name: /^Focus / }).tap();
+    await expect(stageOf(page).getByRole("list", { name: "Other shares" })).toBeVisible();
+    await shoot(page, "phone--focus", phone);
+
+    await open(page, "/r/den", "quiet");
+    await expect(stageOf(page).getByRole("button", { name: "Share webcam" })).toBeVisible();
+    await shoot(page, "phone--empty", phone);
+
+    // Your webcam live, at the bar's foot.
+    await open(page, "/r/den", "none");
+    const stop = page.getByRole("button", { name: "Stop sharing your webcam" });
+    await expect(stop).toBeVisible();
+    await shoot(page, "phone--webcam-live", { ...phone, redo: () => stop.evaluate((button) => button.scrollIntoView({ block: "end" })) });
+  });
 });
 
 test("the plain pages, with made-up data", async ({ page }) => {
