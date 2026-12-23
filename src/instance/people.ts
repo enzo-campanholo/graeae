@@ -126,6 +126,11 @@ export class People {
     return renewed;
   }
 
+  /** Whether the instance has been set up: until then it has no member, device, invite or room either. */
+  hasOwner(): boolean {
+    return this.owner() !== null;
+  }
+
   /**
    * Makes the browser behind `request` an owner device and forgets every other device
    * of the owner. On a fresh instance it first makes the owner and the first room.

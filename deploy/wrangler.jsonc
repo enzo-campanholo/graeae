@@ -1,0 +1,7 @@
+{
+  // Read by the "Deploy to Cloudflare" button, to name the Worker and set it up. What is
+  // deployed after that is configured by the graeae release deploy.mjs fetches, not here.
+  "name": "graeae",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01"
+}

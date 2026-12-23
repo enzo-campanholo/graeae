@@ -17,7 +17,11 @@ export default ts.config(
     languageOptions: { parserOptions: { parser: ts.parser, extraFileExtensions: [".svelte"] } },
   },
   {
-    files: ["*.{js,ts}", "scripts/**/*.{mjs,ts}", "test/browser/**/*.ts", "test/loopback/*.ts"],
+    files: ["*.{js,ts}", "scripts/**/*.{mjs,ts}", "test/browser/**/*.ts", "test/loopback/*.ts", "test/deploy/*.ts", "deploy/*.mjs"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ["deploy/worker.js"],
+    languageOptions: { globals: globals.serviceworker },
   },
 );

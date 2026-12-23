@@ -1,0 +1,7 @@
+# The five values the "Deploy to Cloudflare" button asks for. Never write one in this
+# repository: they are kept in Cloudflare, on the Worker.
+SETUP_SECRET=
+SFU_APP_ID=
+SFU_APP_SECRET=
+TURN_KEY_ID=
+TURN_KEY_TOKEN=

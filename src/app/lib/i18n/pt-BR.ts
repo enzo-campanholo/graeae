@@ -92,16 +92,33 @@ export const ptBR: Messages = {
     tryAgain: "Tentar de novo",
   },
   setup: {
-    missingTitle: "Segredos faltando",
-    missingHeading: "Este navegador é seu, mas faltam segredos",
-    missingBody: (count, file) =>
+    title: "Configuração",
+    heading: "Configurar o graeae",
+    body: "Cole o segredo de configuração que você usou no deploy do graeae, e este navegador passa a ser o do dono.",
+    secret: "Segredo de configuração",
+    submit: "Configurar",
+    secretEmpty: "Cole o segredo de configuração.",
+    secretWrong: "Esse não é o segredo de configuração. Copie de novo de onde você guardou.",
+    secretUnusable:
+      "Nenhum segredo funciona ainda: o SETUP_SECRET desta instância está faltando ou tem menos de 32 caracteres. Defina um mais longo no painel da Cloudflare, em Settings › Variables and Secrets deste Worker, ou no .secrets e faça o deploy de novo. Depois, tente de novo.",
+    mediaTitle: "Segredos para corrigir",
+    mediaHeading: "Este navegador é seu, mas ainda não dá para compartilhar",
+    parts: { "media server": "Servidor de mídia", relay: "Retransmissor" },
+    secretsLabel: "Segredos",
+    unset: (count) => (count === 1 ? "Este segredo não foi definido." : "Estes segredos não foram definidos."),
+    refused: {
+      "media server": "A Cloudflare recusa estes segredos. Confira se os dois são do mesmo aplicativo.",
+      relay: "A Cloudflare recusa estes segredos. Confira se os dois são da mesma chave.",
+    },
+    takesAMinute: "Se você acabou de criar o aplicativo, a Cloudflare pode levar um minuto para reconhecê-lo: espere e verifique de novo.",
+    openPage: (page) => `Abrir ${page} no painel`,
+    whereToFix: (file) =>
       fill(
-        count === 1
-          ? "Compartilhar e assistir precisam deste segredo. Adicione no {file} e faça o deploy de novo."
-          : "Compartilhar e assistir precisam destes segredos. Adicione no {file} e faça o deploy de novo.",
+        "Corrija no painel da Cloudflare: abra Settings › Variables and Secrets deste Worker, altere os segredos e clique em Deploy. Se você faz o deploy pela linha de comando, também pode colocar os segredos no {file} e fazer o deploy de novo.",
         { file },
       ),
-    missingListLabel: "Segredos faltando",
+    checkAgain: "Verificar de novo",
+    stillWrong: "Verificado de novo. Ainda não dá para compartilhar.",
     goToRooms: "Ir para as salas",
     goToRoom: "Ir para a sala",
   },

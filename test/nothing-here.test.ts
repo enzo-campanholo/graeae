@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { startInstance } from "./harness.ts";
+import { setUpOwner } from "./steps.ts";
+
+// From the moment there is an owner: before it, `test/setup.test.ts`.
+async function startOwned() {
+  const instance = await startInstance();
+  await setUpOwner(instance.browser());
+  return instance;
+}
 
 describe("nothing here", () => {
   it("answers every address, pages and API alike, with the same page", async () => {
-    const instance = await startInstance();
+    const instance = await startOwned();
 
     const answers = await Promise.all([
       instance.fetch("/"),
@@ -26,7 +34,7 @@ describe("nothing here", () => {
   });
 
   it("refuses a socket with the same page", async () => {
-    const instance = await startInstance();
+    const instance = await startOwned();
     const page = await describeAnswer(await instance.fetch("/"));
 
     const { response, socket } = await instance.openSocket("/socket");
@@ -36,7 +44,7 @@ describe("nothing here", () => {
   });
 
   it("is a page whose own scripts and styles load", async () => {
-    const instance = await startInstance();
+    const instance = await startOwned();
     const page = await (await instance.fetch("/")).text();
 
     const files = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]!);

@@ -1,6 +1,7 @@
 // Shape of every locale's message catalog. Every catalog satisfies this interface, so
 // missing keys, extra keys, or mismatched parameters fail typecheck.
 
+import type { MediaPart } from "../../../shared/api.ts";
 import type { ShareKind } from "../../../shared/socket/shares.ts";
 
 /** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
@@ -52,11 +53,31 @@ export interface Messages {
     tryAgain: string;
   };
   setup: {
-    missingTitle: string;
-    missingHeading: string;
-    /** What the missing secrets are for, and to add them to `file` and deploy again. */
-    missingBody: (count: number, file: string) => Part[];
-    missingListLabel: string;
+    /** The form of an instance with no owner yet. */
+    title: string;
+    heading: string;
+    body: string;
+    secret: string;
+    submit: string;
+    secretEmpty: string;
+    secretWrong: string;
+    /** The instance's own setup secret is missing or too short: where to set a longer one. */
+    secretUnusable: string;
+    /** The media values that are missing or that Cloudflare refuses. */
+    mediaTitle: string;
+    mediaHeading: string;
+    parts: Record<MediaPart, string>;
+    secretsLabel: string;
+    unset: (count: number) => string;
+    refused: Record<MediaPart, string>;
+    /** A new media server application may not be known to Cloudflare yet. */
+    takesAMinute: string;
+    /** A link to the dashboard's `page`, named as Cloudflare names it. */
+    openPage: (page: string) => string;
+    /** Where the owner changes a secret: the dashboard, or `file` and another deploy. */
+    whereToFix: (file: string) => Part[];
+    checkAgain: string;
+    stillWrong: string;
     goToRooms: string;
     goToRoom: string;
   };

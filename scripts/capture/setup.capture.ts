@@ -1,0 +1,56 @@
+// The setup page, on an instance with no owner yet and then as the owner's browser with
+// media values to fix, in both languages. See capture.config.ts.
+
+import { expect, test, type Page } from "@playwright/test";
+import type { MediaCheckAnswer } from "../../src/shared/api.ts";
+import { SETUP_SECRET } from "../../test/browser/app.ts";
+import { shoot } from "./shoot.ts";
+
+const LANGUAGES = [
+  { locale: "en-US", suffix: "", field: "Setup secret", submit: "Set up", again: "Check again" },
+  { locale: "pt-BR", suffix: "-pt-BR", field: "Segredo de configuração", submit: "Configurar", again: "Verificar de novo" },
+] as const;
+
+/** Has every check of the media values answer `found`: this instance runs on the fakes, which refuse nothing. */
+async function checksFind(page: Page, found: MediaCheckAnswer) {
+  await page.unroute("**/api/owner/media-check");
+  await page.route("**/api/owner/media-check", (route) => route.fulfill({ json: found }));
+}
+
+for (const { locale, suffix, field, submit } of LANGUAGES) {
+  test(`setup with no owner, ${locale}`, async ({ browser, baseURL }) => {
+    const page = await (await browser.newContext({ baseURL, locale })).newPage();
+    await page.goto("/");
+    await expect(page.getByLabel(field)).toBeVisible();
+    await shoot(page, `setup--no-owner${suffix}`);
+
+    await page.getByLabel(field).fill(`${SETUP_SECRET}x`);
+    await page.getByRole("button", { name: submit }).click();
+    await expect(page.getByLabel(field)).toHaveAttribute("aria-invalid", "true");
+    await shoot(page, `setup--wrong-secret${suffix}`);
+
+    // As an instance whose own secret is missing or short answers.
+    await page.route("**/api/setup", (route) => route.fulfill({ json: { problem: "unusable" } }));
+    await page.getByRole("button", { name: submit }).click();
+    await expect(page.getByRole("alert")).toContainText("SETUP_SECRET");
+    await shoot(page, `setup--secret-unusable${suffix}`);
+    await page.context().close();
+  });
+}
+
+for (const { locale, suffix, again } of LANGUAGES) {
+  test(`setup with media values to fix, ${locale}`, async ({ browser, baseURL }) => {
+    const page = await (await browser.newContext({ baseURL, locale })).newPage();
+    await checksFind(page, { missing: [], refused: ["media server"] });
+    await page.goto(`/setup#${SETUP_SECRET}`);
+    const button = page.getByRole("button", { name: again });
+    await expect(button).toBeVisible();
+    await shoot(page, `setup--media-refused${suffix}`);
+
+    await checksFind(page, { missing: ["TURN_KEY_ID", "TURN_KEY_TOKEN"], refused: ["media server"] });
+    await button.click();
+    await expect(page.getByRole("alert")).not.toBeEmpty();
+    await shoot(page, `setup--media-refused-and-missing${suffix}`);
+    await page.context().close();
+  });
+}

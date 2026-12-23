@@ -1,6 +1,6 @@
 // Seam 2: a few journeys in a real Chromium against the whole app running locally, and
-// beside them the media client's loopback, which needs no app. Two headless browsers at
-// most and one app, so it stays light on the machine.
+// beside them the media client's loopback and the deploy folder's script, which need no app.
+// Two headless browsers at most and one app, so it stays light on the machine.
 
 import { createServer } from "node:net";
 import { defineConfig } from "@playwright/test";
@@ -14,7 +14,7 @@ const baseURL = `http://localhost:${process.env.GRAEAE_SEAM_2_PORT}`;
 export default defineConfig({
   testDir: "./test/browser",
   testMatch: "*.spec.ts",
-  // The journeys in one worker, one at a time, and the loopback in the other.
+  // The journeys in one worker, one at a time, and the rest in the other.
   workers: 2,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -31,9 +31,16 @@ export default defineConfig({
   // Journeys share one instance, so they run one at a time (each journey project's
   // `workers: 1`). A journey that gives the owner a second room changes where the root
   // address and setup take the owner, so those run last, in their own project, once every
-  // other journey has run.
+  // other journey has run. The journeys of an instance with no owner run before them all.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["rooms.spec.ts", "people.spec.ts"], workers: 1 },
+    { name: "no owner yet", use: { browserName: "chromium" }, testMatch: "first-setup.spec.ts", workers: 1 },
+    {
+      name: "chromium",
+      use: { browserName: "chromium" },
+      testIgnore: ["first-setup.spec.ts", "rooms.spec.ts", "people.spec.ts"],
+      dependencies: ["no owner yet"],
+      workers: 1,
+    },
     {
       name: "several rooms",
       use: { browserName: "chromium" },
@@ -65,11 +72,13 @@ export default defineConfig({
         },
       },
     },
+    // The script the "Deploy to Cloudflare" button copies, in no browser (test/deploy).
+    { name: "deploy folder", testDir: "./test/deploy", workers: 1 },
   ],
   // The built app, as `pnpm test` leaves it, on an instance that starts empty each run.
   webServer: {
     command: `pnpm exec vite preview --port ${process.env.GRAEAE_SEAM_2_PORT} --strictPort`,
-    // Every address answers 404 to a browser it does not know, so readiness is the open port.
+    // No address answers plainly to a browser the instance does not know, so readiness is the open port.
     port: Number(process.env.GRAEAE_SEAM_2_PORT),
     reuseExistingServer: false,
     env: { ...SECRETS, GRAEAE_EMPTY_INSTANCE: "1" },

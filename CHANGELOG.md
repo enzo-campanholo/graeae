@@ -17,6 +17,10 @@ Changes to stored data are applied by the instance itself and need no manual ste
   - The screen stays on while you watch or share on a touch screen.
 - A webcam held upright, as a phone's is, is sent at 720x1280. It used to go out 405 wide.
 
+- A new instance asks for its setup secret. Until it has an owner, every address leads to `/setup`, with one field for the secret, so there is no address to put together by hand. A wrong secret says so, and so does an instance whose own secret is missing or too short. `/setup#<secret>` still works, and once there is an owner a refused address says "Nothing here", as before.
+- Setup checks the media server's and the relay's secrets with Cloudflare and names a pair it refuses, with where to fix it and a "Check again" button. Before, a wrong one showed only as shares that never start.
+- Spaces around a pasted setup secret are ignored.
+
 No manual step.
 
 ## v0.1.2 (2026-12-22)

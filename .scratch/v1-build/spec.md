@@ -148,8 +148,8 @@ Every share travels through Cloudflare's media server in the owner's account. A 
 
 100. As a deployer, I want to go from an empty Cloudflare account to a working instance by following the README, so that I need no help.
 101. As a deployer, I want the whole configuration to be five secrets in one local file, so that there is nothing else to get wrong.
-102. As a deployer, I want a deploy with a missing secret to fail and name it, so that I am not left with a half-working instance.
-103. As a deployer, I want to open the setup address with my setup secret and have that browser become the owner's first device with the first room created, so that setup is one visit.
+102. As a deployer, I want a deploy with a missing secret to fail and name it, and setup to name one Cloudflare refuses, so that I am not left with a half-working instance.
+103. As a deployer, I want to open my new instance's address, paste my setup secret and have that browser become the owner's first device with the first room created, so that setup is one visit.
 104. As a deployer, I want graeae to run on the free `workers.dev` hostname with a custom hostname as an option, so that I need no domain.
 105. As a deployer, I want to update with `git pull` to a tagged release and one deploy command, with migrations applied automatically, so that updating never loses my members.
 106. As a deployer, I want the README to say that the expected cost is $0, that Cloudflare requires a card, what happens past 1,000 GB and that there is no support, so that I decide with the facts.
@@ -194,15 +194,16 @@ Four deep modules carry the design. Each is described by what it does, not where
 - The owner's invite carries the display name and the rooms to grant and lasts 7 days. It can be cancelled before use. Until it is used it is visible to the owner alone.
 - A member's "Add a device" invite lasts 10 minutes. There is no approval step on the old device, no limit on devices and no QR code.
 - "Let back in" is an owner's 7-day invite for an existing member. Using it forgets all that member's previous devices and keeps their display name and access.
-- A used, expired or cancelled invite, a room that does not exist, a room the visitor has no access to and the setup address without the right secret all give the same "nothing here" page.
+- A used, expired or cancelled invite, a room that does not exist, a room the visitor has no access to and, from the moment there is an owner, the setup address without the right secret all give the same "nothing here" page.
 
 ### The setup secret
 
 - The setup address is `/setup#<secret>`. The part after `#` is never sent in the request; the page sends it to the backend itself.
+- While an instance has no owner, every page address leads to `/setup`, which asks for the setup secret in one field, and a setup that fails says why: the secret is wrong, or the instance's own is missing or too short, with where to change it. So a stranger who finds the address then learns that a graeae instance is waiting to be set up, and still needs the secret. Everything that is not a page is refused as ever.
 - On a fresh instance, using it makes that browser the owner's first device and creates the first room.
 - Using it again later makes that browser an owner device and forgets all the owner's other devices.
-- An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely.
-- A setup page shown to someone holding the setup secret names any other missing secret, as a backstop to the deploy check.
+- An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely. Spaces around the secret are ignored, in the one deployed and the one sent.
+- Once a browser is the owner's, the setup page names any other secret that is missing, as a backstop to the deploy check, and any pair (the media server's or the relay's) that Cloudflare refuses, with where to fix each and "Check again". The instance asks the media server and the relay once each. Only a refusal counts: a timeout or a failure on Cloudflare's side holds nobody up. The check leaves no record, no track and no usage.
 
 ### Rooms and access
 
@@ -430,7 +431,7 @@ Covered here:
 
 - Invites: single use, the button press as the only thing that uses one, the 7-day and 10-minute lives, cancel, "Let back in" forgetting previous devices, and the "nothing here" answer for every refused address being indistinguishable.
 - Devices: the 400-day life renewed by a visit, forgetting by member and by owner.
-- The setup secret: first use, later use forgetting the owner's other devices, refusal when missing or short.
+- The setup secret: every page address leading to setup until there is an owner, first use, later use forgetting the owner's other devices, the reason given for a wrong, missing or short one before there is an owner and "nothing here" after, and the check of the media values telling a refusal from a failure.
 - Access: per room, the owner in every room, the first room by default, owner-only actions refused to members.
 - Presence: once per member across devices, two rooms at once, clean leave, the grace period, the "reconnecting" mark's timing and placement, full state on reconnect.
 - Shares: becoming live, each way of ending, one screen and one webcam per member across the instance, hand-over within a room and into another room, a failed hand-over leaving the old share.

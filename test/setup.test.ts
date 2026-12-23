@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LiveShare, ServerMessage } from "../src/shared/socket/index.ts";
-import { SETUP_SECRET, startInstance } from "./harness.ts";
+import { SETUP_SECRET, startInstance, type TestBrowser } from "./harness.ts";
 import { openRoom, type Tab } from "./sockets.ts";
 import { addMember, answer, connectMedia, setUpOwner, shareWebcam, useSetupSecret, watch } from "./steps.ts";
 
@@ -14,7 +14,53 @@ async function until(tab: Tab, wanted: (message: ServerMessage) => boolean): Pro
   }
 }
 
+/** What the setup page asks once the browser is the owner's, and again on "Check again". */
+function checkMedia(browser: TestBrowser) {
+  return browser.fetch("/api/owner/media-check", { method: "POST" });
+}
+
 const THIRTY_ONE_CHARACTERS = "0123456789abcdef0123456789abcde";
+
+const WRONG = [`${SETUP_SECRET}x`, SETUP_SECRET.slice(0, -1), SETUP_SECRET.toUpperCase(), ""];
+
+describe("an instance with no owner yet", () => {
+  it("leads every page address to the setup page, and still refuses everything else", async () => {
+    const instance = await startInstance();
+
+    for (const address of ["/", "/r/a-room", "/you", "/owner/people", "/invite/not-a-real-invite", "/a/b/c?d=e"]) {
+      const led = await instance.fetch(address);
+      expect(led.status, address).toBe(302);
+      expect(led.headers.get("Location"), address).toBe("/setup");
+    }
+    const page = await instance.fetch("/setup");
+    expect(page.status).toBe(200);
+    const text = await page.text();
+    expect(text).toContain('<div id="app"></div>');
+    expect(text).not.toContain("data-refused");
+
+    for (const [address, init] of [
+      ["/api/rooms", {}],
+      ["/api/setup", {}],
+      ["/api/owner/media-check", { method: "POST" }],
+      ["/assets/not-a-built-file.js", {}],
+      ["/", { method: "POST" }],
+      ["/setup", { method: "POST" }],
+    ] as const) {
+      expect((await instance.fetch(address, init)).status, address).toBe(404);
+    }
+    expect((await instance.openSocket("/api/socket/a-room")).socket).toBeNull();
+  });
+
+  it("is gone once there is an owner: the setup page is refused as any other address is", async () => {
+    const instance = await startInstance();
+    await setUpOwner(instance.browser());
+    const refused = await answer(await instance.fetch("/api/rooms"));
+
+    for (const address of ["/", "/setup", "/r/a-room", "/invite/not-a-real-invite"]) {
+      expect(await answer(await instance.fetch(address)), address).toEqual(refused);
+    }
+  });
+});
 
 describe("the setup secret", () => {
   it("on first use makes this browser the owner's device, in the first room", async () => {
@@ -97,6 +143,7 @@ describe("the setup secret", () => {
 
   it("is taken only from the setup page's own request, never from an address", async () => {
     const instance = await startInstance();
+    await setUpOwner(instance.browser());
     const refused = await answer(await instance.fetch("/a-refused-address"));
 
     const browser = instance.browser();
@@ -111,22 +158,34 @@ describe("the setup secret", () => {
     expect((await browser.fetch("/")).status).toBe(404);
   });
 
-  it("refuses a wrong secret with the same page as any other refused address", async () => {
+  it("says that a wrong secret is wrong while there is no owner, and makes nobody the owner", async () => {
     const instance = await startInstance();
+
+    for (const secret of WRONG) {
+      const browser = instance.browser();
+      const tried = await useSetupSecret(browser, secret);
+      expect(tried.status, secret).toBe(200);
+      expect(await tried.json(), secret).toEqual({ problem: "wrong" });
+      expect(browser.cookies(), secret).toBe("");
+    }
+    for (const body of ["", "not json", "{}", "null", '{"secret":42}']) {
+      const tried = await instance.fetch("/api/setup", { method: "POST", body });
+      expect(await tried.json(), body).toEqual({ problem: "wrong" });
+    }
+    expect((await instance.fetch("/")).headers.get("Location")).toBe("/setup");
+  });
+
+  it("refuses a wrong secret, once there is an owner, with the same page as any other refused address", async () => {
+    const instance = await startInstance();
+    await setUpOwner(instance.browser());
     const refused = await answer(await instance.fetch("/a-refused-address"));
 
-    const wrong = [
-      `${SETUP_SECRET}x`,
-      SETUP_SECRET.slice(0, -1),
-      SETUP_SECRET.toUpperCase(),
-      "",
-    ];
-    for (const secret of wrong) {
+    for (const secret of WRONG) {
       const browser = instance.browser();
       expect(await answer(await useSetupSecret(browser, secret))).toEqual(refused);
       expect((await browser.fetch("/")).status).toBe(404);
     }
-    for (const body of ["", "not json", "{}", '{"secret":42}']) {
+    for (const body of ["", "not json", "{}", "null", '{"secret":42}']) {
       const tried = await instance.fetch("/api/setup", { method: "POST", body });
       expect(await answer(tried)).toEqual(refused);
     }
@@ -136,13 +195,26 @@ describe("the setup secret", () => {
     { setupSecret: undefined, is: "missing" },
     { setupSecret: "", is: "empty" },
     { setupSecret: THIRTY_ONE_CHARACTERS, is: "31 characters long" },
-  ])("refuses setup entirely when the instance's secret is $is", async ({ setupSecret }) => {
+    { setupSecret: `  ${THIRTY_ONE_CHARACTERS}\n`, is: "31 characters long but for the spaces around it" },
+  ])("refuses setup entirely when the instance's secret is $is, and says so", async ({ setupSecret }) => {
     const instance = await startInstance({ secrets: { SETUP_SECRET: setupSecret } });
-    const refused = await answer(await instance.fetch("/a-refused-address"));
-    const browser = instance.browser();
 
-    expect(await answer(await useSetupSecret(browser, setupSecret ?? ""))).toEqual(refused);
-    expect((await browser.fetch("/")).status).toBe(404);
+    for (const offered of [setupSecret ?? "", SETUP_SECRET]) {
+      const browser = instance.browser();
+      expect(await (await useSetupSecret(browser, offered)).json()).toEqual({ problem: "unusable" });
+      expect(browser.cookies()).toBe("");
+    }
+    expect((await instance.fetch("/")).headers.get("Location")).toBe("/setup");
+  });
+
+  it("ignores spaces around the secret, offered or deployed", async () => {
+    const instance = await startInstance({ secrets: { SETUP_SECRET: ` ${SETUP_SECRET}\n` } });
+
+    for (const offered of [SETUP_SECRET, `\t ${SETUP_SECRET} \n`]) {
+      const browser = instance.browser();
+      expect(await (await useSetupSecret(browser, offered)).json()).toMatchObject({ to: expect.stringMatching(/^\/r\//) });
+      expect(JSON.stringify(instance.logs())).not.toContain(SETUP_SECRET);
+    }
   });
 
   it("allows setup with a secret of exactly 32 characters", async () => {
@@ -161,5 +233,84 @@ describe("the setup secret", () => {
       to: expect.stringMatching(/^\/r\//),
       missing: ["SFU_APP_SECRET", "TURN_KEY_ID"],
     });
+  });
+});
+
+describe("the media values, checked once a browser is the owner's", () => {
+  it("are asked of the media server and the relay once each, and nothing is left behind", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    await setUpOwner(owner);
+    expect(instance.media.calls("connect") + instance.media.calls("relayCredential")).toBe(0);
+
+    const checked = await checkMedia(owner);
+
+    expect(checked.status).toBe(200);
+    expect(await checked.json()).toEqual({ missing: [], refused: [] });
+    expect(instance.media.calls("connect")).toBe(1);
+    // The shortest life Cloudflare gives a relay credential, and it goes to nobody.
+    expect(instance.media.credentials().map((credential) => credential.ttlSeconds)).toEqual([60]);
+
+    // Neither the usage count nor the sweep after a restart finds anything of it.
+    expect(await (await owner.fetch("/api/owner/usage")).json()).toMatchObject({ used: 0 });
+    await instance.restart();
+    await owner.fetch("/api/rooms");
+    await instance.clock.advance(24 * 60 * 60 * 1000);
+    expect(instance.media.calls("tracks") + instance.media.calls("close")).toBe(0);
+    expect(instance.media.credentials()).toHaveLength(1);
+  });
+
+  // As Cloudflare answers made-up values (docs/research/easier-deploying.md, section 3).
+  it.each([
+    { operation: "connect", status: 404, refused: ["media server"] },
+    { operation: "connect", status: 401, refused: ["media server"] },
+    { operation: "connect", status: 403, refused: ["media server"] },
+    { operation: "relayCredential", status: 404, refused: ["relay"] },
+    { operation: "relayCredential", status: 401, refused: ["relay"] },
+  ] as const)("are named when Cloudflare refuses them: $refused with a $status", async ({ operation, status, refused }) => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    const room = await setUpOwner(owner);
+    instance.media.fail(operation, { status });
+
+    expect(await (await checkMedia(owner)).json()).toEqual({ missing: [], refused });
+    // The browser is the owner's all the same, and a later check asks again.
+    expect((await owner.fetch(room)).status).toBe(200);
+    expect(await (await checkMedia(owner)).json()).toEqual({ missing: [], refused: [] });
+  });
+
+  it("are not called wrong for a timeout, or a failure on Cloudflare's side", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    await setUpOwner(owner);
+
+    for (const status of [undefined, 408, 429, 500, 503]) {
+      instance.media.fail("connect", { status });
+      instance.media.fail("relayCredential", { status });
+      expect(await (await checkMedia(owner)).json(), String(status)).toEqual({ missing: [], refused: [] });
+    }
+  });
+
+  it("are not asked about where one is missing, which is named instead", async () => {
+    const instance = await startInstance({ secrets: { SFU_APP_SECRET: undefined, TURN_KEY_ID: " " } });
+    const owner = instance.browser();
+    await setUpOwner(owner);
+
+    expect(await (await checkMedia(owner)).json()).toEqual({ missing: ["SFU_APP_SECRET", "TURN_KEY_ID"], refused: [] });
+    expect(instance.media.calls("connect") + instance.media.calls("relayCredential")).toBe(0);
+  });
+
+  it("are checked for the owner alone", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    await setUpOwner(owner);
+    const { browser: bia } = await addMember(instance, owner, "Bia");
+
+    for (const other of [bia, instance.browser()]) {
+      const refused = await answer(await other.fetch("/api/no-such-address"));
+      expect(await answer(await checkMedia(other))).toEqual(refused);
+    }
+    expect((await owner.fetch("/api/owner/media-check")).status).toBe(404);
+    expect(instance.media.calls("connect") + instance.media.calls("relayCredential")).toBe(0);
   });
 });

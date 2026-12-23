@@ -1,14 +1,15 @@
 # Deploying without a terminal: Cloudflare's button, updates, and creating the media credentials
 
 Researched 2026-12-23 against Cloudflare's docs, wrangler 4.176.0 (the installed version), `cf`
-1.3.0, other projects' public issues and repos, and graeae at `35bfd06`. Nobody pressed the button:
-that needs a person signed in to Cloudflare and GitHub.
+1.3.0, other projects' public issues and repos, and graeae at `35bfd06`. The owner began a trial of the
+button the same day, on the branch `deploy-button-trial`: what it has shown so far is in section 1,
+"What the trial showed". Its build had not finished when this was written.
 
 ## Summary
 
 | Question | Answer |
 |---|---|
-| Can the button deploy graeae? | Yes by the docs: a public repo, Durable Objects and a form for secrets are all supported [doc]. Not tried on graeae [unverified] |
+| Can the button deploy graeae? | Yes by the docs: a public repo, Durable Objects and a form for secrets are all supported [doc]. The form accepts graeae's `deploy/` folder [measured]; whether its build deploys is [unverified] |
 | Can the button's copy of graeae be updated? | Not well. It is one commit with no shared history, so there is no "Sync fork" and no plain merge, and an update workflow does not reliably arrive with it [doc of other projects] |
 | Is there a way round that? | Yes: point the button at a small folder whose deploy script fetches graeae's newest release. An update is then "Retry build" in the dashboard. The script half works [measured]; the dashboard half is [unverified] |
 | Does it need a GitHub account? | Yes, or GitLab [doc] |
@@ -37,6 +38,20 @@ that needs a person signed in to Cloudflare and GitHub.
   and takes pnpm's version from `packageManager` ([image][image], [limits][limits]) [doc].
 - **The build token** can edit the account's Workers, KV and R2, and the routes of its zones
   ([configuration][config]) [doc]. `wrangler login` on the command line grants more.
+
+**What the trial showed** (2026-12-23, the owner's screenshots and account) [measured]:
+
+- The button takes a branch and a folder in its address (`…/tree/<branch>/deploy`), and the form
+  accepts a `wrangler.jsonc` with no Durable Object.
+- With no GitHub account linked yet, it first asks to link one, then lands on Cloudflare's general
+  "Select a repository" list, not on the form. Picking nothing and opening the button's address again
+  shows the form.
+- The form is headed "Set up your application". It has "Git account"; "Create private Git repository",
+  ticked in the screenshot (whether by default is not known); one "Project name", with no separate name
+  for the Worker or the repo, and a lowercase letter or number at each end; the five fields, each with
+  its description, bold text and working links; "Build command", empty; "Deploy command",
+  `npm run deploy`; "Preview command", `npx wrangler preview`; "Enable Preview builds", on; "Protect
+  with Cloudflare Access", off; "Advanced settings"; and a "Deploy" button.
 
 **It sometimes fails without saying so.** The new repo gets only a README and the wrangler file, and
 the Worker stays on "Hello World" ([developer-platform#31][31], open, last updated 2026-08-17) [doc].

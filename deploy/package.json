@@ -1,0 +1,30 @@
+{
+  "name": "graeae-instance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deploys the newest release of graeae to your own Cloudflare account.",
+  "license": "0BSD",
+  "type": "module",
+  "scripts": {
+    "deploy": "node deploy.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_SECRET": {
+        "description": "Makes a browser the owner's. Let your password manager make **64 letters and numbers, with no symbols**, and keep it there: it is also your way back in if you lose every device."
+      },
+      "SFU_APP_ID": {
+        "description": "Open [Realtime › Serverless SFU](https://dash.cloudflare.com/?to=/:account/realtime/sfu), create an application, and copy its **App ID**."
+      },
+      "SFU_APP_SECRET": {
+        "description": "The **App Secret** of that same [Serverless SFU](https://dash.cloudflare.com/?to=/:account/realtime/sfu) application. Copy it when you create the application: it may not be shown again."
+      },
+      "TURN_KEY_ID": {
+        "description": "Open [Realtime › TURN](https://dash.cloudflare.com/?to=/:account/realtime/turn), create a TURN key, and copy its **Turn Token ID** (the key's ID)."
+      },
+      "TURN_KEY_TOKEN": {
+        "description": "The **API Token** (the secret) of that same [TURN](https://dash.cloudflare.com/?to=/:account/realtime/turn) key. Copy it when you create the key: it is shown only then."
+      }
+    }
+  }
+}

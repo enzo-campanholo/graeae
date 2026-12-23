@@ -145,12 +145,12 @@ describe("message catalogs", () => {
     expect(textOf(staysPt)).toBe("O endereço continua graeae.example/r/den");
     expect(strongOf(staysPt)).toEqual(["graeae.example/r/den"]);
 
-    const one = en.setup.missingBody(1, ".secrets");
-    expect(textOf(one)).toBe("Sharing and watching need this secret. Add it to .secrets and deploy again.");
-    expect(strongOf(one)).toEqual([".secrets"]);
-    expect(textOf(en.setup.missingBody(2, ".secrets"))).toBe("Sharing and watching need these secrets. Add them to .secrets and deploy again.");
-    expect(textOf(pt.setup.missingBody(1, ".secrets"))).toBe("Compartilhar e assistir precisam deste segredo. Adicione no .secrets e faça o deploy de novo.");
-    expect(strongOf(pt.setup.missingBody(2, ".secrets"))).toEqual([".secrets"]);
+    expect(strongOf(en.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
+    expect(textOf(en.setup.whereToFix(".secrets"))).toContain("put them in .secrets and deploy again instead.");
+    expect(strongOf(pt.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
+    expect(textOf(pt.setup.whereToFix(".secrets"))).toContain("colocar os segredos no .secrets e fazer o deploy de novo.");
+    expect([en.setup.unset(1), en.setup.unset(2)]).toEqual(["This secret isn’t set.", "These secrets aren’t set."]);
+    expect([pt.setup.unset(1), pt.setup.unset(2)]).toEqual(["Este segredo não foi definido.", "Estes segredos não foram definidos."]);
     expect(textOf(fill("Leave {toString} alone, fill {file}.", { file: ".secrets" }))).toBe("Leave {toString} alone, fill .secrets.");
 
     const adds = en.owner.usage.raise.adds("$50.00");
