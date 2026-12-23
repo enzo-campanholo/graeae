@@ -118,10 +118,10 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 2. **Merge Part 3** into `main`. Done after that release, on the same day. Its line in `CHANGELOG.md` is under "Unreleased".
 3. **Update the trial instance.** Done: v0.1.2 to v0.1.3, 2026-12-23. The last comment has what it showed.
 4. **Give it a wrong media value.** Done, the same day.
-5. **The walkthrough.** Someone new to this, who uses no terminal, deploys from the README and its own button alone, under a name other than `graeae`. Write down where they stopped or asked, and how long it took. That time replaces "about half an hour" in both READMEs.
+5. **The walkthrough.** Someone new to this, who uses no terminal, starts from the README, with no help beyond it and the guide it links to (`INSTALL.md`), and deploys with its button under a name other than `graeae`. Write down where they stopped or asked, and how long it took. That time replaces "about half an hour" in both READMEs and both guides.
 6. **Delete the trial.** Done, 2026-12-23: the owner deleted its Worker, repo, media server application and TURN key, and an agent the branch `deploy-button-trial`.
 
-Send what step 5 showed to an agent, which updates the criteria, the research and the READMEs.
+Send what step 5 showed to an agent, which updates the criteria, the research, the READMEs and the guides.
 
 None of what follows holds the ticket open:
 
@@ -195,3 +195,5 @@ Also open:
 - **A wrong App Secret is named.** With the right App ID, setup named `SFU_APP_ID` and `SFU_APP_SECRET`. With the right value back, "Check again" went into the room and a share started [measured]. That a timeout is not reported as a wrong value rests on the tests.
 - **The dashboard's word is "Rotate",** and the box it gives is empty. The owner was stuck on "edit", so both READMEs now say "Rotate". The setup page still says "change the secrets": that is in the app, so it would reach people with the next release.
 - The trial is deleted. What is left is the walkthrough (step 5).
+
+**The install steps left the README (2026-12-23),** at the owner's request, so that people read it. `INSTALL.md` and `INSTALL.pt-BR.md` now have the browser and command line steps, updating, and looking after an instance, moved with their wording unchanged. The READMEs keep the button with a three-step summary and a link to the guide. Where this ticket says the README has those steps, read the guide.

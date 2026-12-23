@@ -1,6 +1,6 @@
 # Changelog
 
-Each release is a git tag, newest first. To update, follow [Updating](README.md#updating) in the README.
+Each release is a git tag, newest first. To update, follow [Updating](INSTALL.md#updating) in the install guide.
 
 A release that needs something done by hand, beyond checking out its tag and running `pnpm run deploy`, starts its entry with a **Manual step** line saying exactly what to do and when. Read every entry between your release and the new one: a manual step in a release you skip still applies.
 
@@ -8,7 +8,8 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 ## Unreleased
 
-- graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#in-your-browser), and updated by editing a file on github.com. The command line works as before.
+- graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#deploying), and updated by editing a file on github.com. The command line works as before.
+- The full steps to deploy, update and look after an instance moved from the README to [INSTALL.md](INSTALL.md).
 
 No manual step.
 

@@ -401,9 +401,9 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 - **Updating:** in the browser, any commit to the copied repo, such as an edit on github.com, or "Retry build" on a build such a commit started (Cloudflare refuses it on the first build); on the command line, pull the latest tagged release and deploy. Nothing updates by itself. Schema changes are numbered, forward-only migrations the instance applies itself on first start after a deploy. Going back to an older version after a migration is not supported. A changelog flags any release that needs a manual step.
 - **No export and no backup.** If stored state is lost, the deployer runs setup again and re-invites everyone.
 
-### The README
+### The README and the install guide
 
-It is part of the deliverable and must contain:
+Both are part of the deliverable, in both languages. The README is for someone deciding whether to use graeae: it has the cost, the platforms, the licence, and a short version of the browser steps with the button. `INSTALL.md` has every step to deploy, update and look after an instance. Between them they must contain:
 
 - The steps from an empty Cloudflare account to a working instance, first in the browser: the dashboard work, the button and what it asks for, what to do when it fails quietly, setup, set the reset day to match the Cloudflare billing date, create invites; then on the command line: clone and install, the secrets file with the command that generates a setup secret, deploy.
 - Cost: expected $0; Cloudflare requires a card on file; the media server and the relay share 1,000 GB a month, then $0.05 per GB billed automatically; the usage budget defaults to 1,000 GB, matching the included allowance; the usage budget bounds watched media, not the whole bill, so keep Cloudflare's billing alert on.
