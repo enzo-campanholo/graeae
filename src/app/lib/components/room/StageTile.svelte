@@ -201,14 +201,14 @@
   .tile {
     width: min(
       (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-      max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--scrolling, 0) * 100cqw)
+      max(((var(--tall) - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * var(--aspect), var(--scrolling, 0) * 100cqw)
     );
     /* New on the stage, it grows in from 98.5% (`arrive-grow`), over a little longer than a panel, as it can be as big as the stage. */
     animation-duration: 240ms;
   }
-  /* In the strip: a small, fixed height. */
+  /* In the strip: a small, fixed height (`--strip` in app.css). */
   .tile.strip {
-    width: calc(96px * var(--aspect));
+    width: calc(var(--strip) * var(--aspect));
   }
   /* Its controls fit themselves to the picture's width: a small picture has a shorter volume. */
   .picture {

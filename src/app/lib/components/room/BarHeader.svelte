@@ -31,13 +31,16 @@
     gear?: boolean;
     /** The You menu is open. */
     menuOpen?: boolean;
-    oncollapse: (event: MouseEvent) => void;
+    /** Fold the bar into the rail; none under 40rem, where there is no rail. */
+    oncollapse?: (event: MouseEvent) => void;
   } = $props();
 </script>
 
 <header>
   <div class="flex h-header items-center gap-1">
-    <IconButton id="bar-hide" label={t().room.bar.hide} key={keyShortcuts.on ? "[" : undefined} onclick={oncollapse}><PanelLeftClose /></IconButton>
+    {#if oncollapse}
+      <IconButton id="bar-hide" label={t().room.bar.hide} key={keyShortcuts.on ? "[" : undefined} onclick={oncollapse}><PanelLeftClose /></IconButton>
+    {/if}
     {#if home}
       <IconButton label={t().common.rooms} href="/"><House /></IconButton>
     {/if}

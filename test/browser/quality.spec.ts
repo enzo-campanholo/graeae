@@ -178,13 +178,15 @@ test("with the bar folded, Stop watching from the keyboard hands the focus to a 
   // Folded, on a stage small enough that the tiles drop the quality choice (under 240px), as
   // at 200% zoom. There is no row to go back to, and the choice is still in the page.
   await owner.getByRole("button", { name: "Hide the bar" }).click();
-  await owner.setViewportSize({ width: 480, height: 320 });
+  await owner.setViewportSize({ width: 640, height: 320 });
   await expect(quality).toBeHidden();
   const hidden = stage.getByRole("radiogroup", { name: "Quality of Kai’s screen", includeHidden: true });
   await expect(hidden).toHaveCount(1);
 
-  // Two tiles left, both still under 240px: Kai's choice is still hidden. Lou's Stop is pressed
-  // as a screen reader presses it, with no click and the focus left where it was, off the stage.
+  // On a window short enough that the two tiles left are still under 240px, Kai's choice is
+  // still hidden. Lou's Stop is pressed as a screen reader presses it, with no click and the
+  // focus left where it was, off the stage.
+  await owner.setViewportSize({ width: 640, height: 200 });
   await expect(stage.locator(":focus")).toHaveCount(0);
   await stage.getByRole("button", { name: "Stop watching Lou’s webcam" }).dispatchEvent("click");
   await expect(stage.getByRole("img", { name: "Lou’s webcam, with no picture" })).toHaveCount(0);

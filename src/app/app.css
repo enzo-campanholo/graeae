@@ -213,6 +213,7 @@
   --bar: 316px; /* the room's bar */
   --rail: 64px; /* the folded bar */
   --caption: 2rem; /* under a share's picture (32px at 16px root): its line and the gap above it */
+  --strip: 96px; /* a picture in the strip under a focused share; less under 40rem, below */
   --plain: 720px; /* the plain pages' column */
   --owner: 1000px; /* the owner page's content */
   --owner-side: 360px; /* an owner section's side column, which holds its inspector */
@@ -220,6 +221,11 @@
   --owner-panel-h: 880px;
   --owner-nav: 240px; /* the owner page's navigation, in its panel */
   --you-panel: 640px; /* "You"'s panel */
+}
+@media (width < 40rem) {
+  :root {
+    --strip: 64px; /* the stage has at most 60% of the window's height, and the focused share most of that */
+  }
 }
 
 /* The names shadcn-svelte's components read, mapped onto the theme. */

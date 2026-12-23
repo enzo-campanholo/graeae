@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { narrow } from "$lib/abilities.svelte.js";
   import { scrollEdges } from "$lib/scroll-edges.js";
 
   let {
@@ -27,6 +28,7 @@
   // `data-compact` and each share steps down to a row (OwnShare). The first share's notes
   // scroll before the people give way; on a window so short that not even that share's row
   // fits beside the people's floor, the people give way, down to nothing, so Stop stays in view.
+  // Under 40rem the bar takes its own height and the page scrolls, so nothing gives way.
   const fit: Attachment<HTMLElement> = (scroller) => {
     const inner = scroller.firstElementChild as HTMLElement;
     const people = scroller.previousElementSibling as HTMLElement;
@@ -34,7 +36,7 @@
 
     const size = () => {
       const first = inner.firstElementChild as HTMLElement | null;
-      if (!first) {
+      if (!first || narrow.current) {
         inner.removeAttribute("data-compact");
         people.style.removeProperty("--people-min");
         scroller.style.minHeight = "";
@@ -102,19 +104,19 @@
   };
 </script>
 
-<aside class="flex w-bar shrink-0 flex-col px-2" aria-label={t().room.bar.peopleLabel}>
+<aside class="flex w-bar shrink-0 flex-col px-2 max-sm:w-auto" aria-label={t().room.bar.peopleLabel}>
   {@render header()}
   <!-- When there are more people than fit, they scroll under a soft fade at each edge with
        more beyond it, so a cut row reads as "more" rather than as a sliver; the padding lets
        the last row scroll clear, and the people reach into the bar's side padding as the foot
        does, so a row's focus ring is whole. -->
-  <div class="people scroll-fade -mx-2 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-4" {@attach scrollEdges}>
+  <div class="people scroll-fade -mx-2 flex-1 overflow-y-auto overscroll-contain px-2 pt-3 pb-4 max-sm:flex-none max-sm:overflow-visible" {@attach scrollEdges}>
     {@render children?.()}
   </div>
   {#if foot}
     <!-- The foot reaches into the bar's side padding, so Stop's focus ring is not cut by
          its scroll edge; it fades only at an edge it can scroll past. -->
-    <div class="foot scroll-fade -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2" {@attach fit} {@attach scrollEdges}>
+    <div class="foot scroll-fade -mx-2 mt-2 min-h-0 overflow-y-auto overscroll-contain px-2 max-sm:overflow-visible" {@attach fit} {@attach scrollEdges}>
       <div class="grid grid-cols-1 gap-2">{@render foot()}</div>
     </div>
   {/if}
@@ -128,8 +130,18 @@
      rows, even with fewer people, unless the bar is so short that the share needs the room
      (`--people-min`, set by `fit`). With no share the floor is gone, so on a short window
      the people scroll and what is asked by the share buttons stays in view. */
-  aside:has(> .foot > .grid > :global(*)) > .people {
-    min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
+  @media (width >= 40rem) {
+    aside:has(> .foot > .grid > :global(*)) > .people {
+      min-height: var(--people-min, calc(var(--control-sm) + 3 * var(--row) + 1.75rem));
+    }
+  }
+  /* Under 40rem the page scrolls under the stage, which keeps `--covers` of the window's top
+     (`Stage.svelte`): what the keyboard reaches in the bar is scrolled clear of that, and of
+     either edge by its focus ring and a little more. */
+  @media (width < 40rem) {
+    aside :global(:is(a, button, input, [tabindex])) {
+      scroll-margin-block: calc(var(--covers, 0px) + 8px) 8px;
+    }
   }
   /* Your shares sit 8px above the share buttons (or what is said by them). The space is the
      buttons' row's, not the foot's, so `fit` counts it with them and the foot never scrolls

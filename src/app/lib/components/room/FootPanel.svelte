@@ -84,6 +84,8 @@
     // or less where the window (under 380px) or the empty stage (at 200% zoom) is narrower.
     place === "rail" && "floating absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 w-[calc(var(--bar)-1rem)] max-w-[calc(100vw-var(--rail)-1rem)]",
     place === "stage" && "floating absolute top-[calc(100%+12px)] left-1/2 z-20 w-[calc(var(--bar)-1rem)] max-w-[calc(100cqw-0.5rem)] -translate-x-1/2",
+    // Under 40rem the stage is as tall as its choices, so there it takes its own room under them.
+    place === "stage" && "max-sm:static max-sm:mx-auto max-sm:mt-3 max-sm:translate-x-0",
   ]}
   {onkeydown}
 >

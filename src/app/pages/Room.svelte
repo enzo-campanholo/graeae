@@ -28,6 +28,7 @@
   import Loading from "$lib/components/Loading.svelte";
   import PageTitle from "$lib/components/PageTitle.svelte";
   import Problem from "$lib/components/Problem.svelte";
+  import { narrow } from "$lib/abilities.svelte.js";
   import { Announcer } from "$lib/announce.svelte.js";
   import { Hearing } from "$lib/hearing.js";
   import { language, t } from "$lib/i18n/index.svelte.js";
@@ -363,9 +364,14 @@
   const watchersOf = (share: LiveShare) =>
     (view?.watching.watchers.find((entry) => sameShare(entry.share, share))?.members ?? []).map(nameOf);
 
-  // Whether the bar is folded into the rail is kept on this device.
+  // Whether the bar is folded into the rail is kept on this device. Under 40rem there is no
+  // rail, whose names show only in tooltips, which a touch never opens, and which would take
+  // its width from the pictures: the choice kept waits for a wider window.
   const FOLDED_KEY = "graeae:rail";
-  let folded = $state(readStored(FOLDED_KEY) === "1");
+  let foldedChoice = $state(readStored(FOLDED_KEY) === "1");
+  const folded = $derived(foldedChoice && !narrow.current);
+  /** How much of the window's top the stage keeps while the page scrolls under it. */
+  let covers = $state(0);
 
   // The toggle pressed goes as the other side comes. Pressed from the keyboard, the focus goes
   // to the toggle that took its place; so it does after "[" when the focus was on the toggle,
@@ -373,7 +379,7 @@
   // would open and stay under no pointer).
   async function fold(value: boolean, by: "keyboard" | "key" | "pointer") {
     const before = document.activeElement;
-    folded = value;
+    foldedChoice = value;
     // The bar's You menu goes with it, and does not open again at the rail's.
     menuOpen = false;
     writeStored(FOLDED_KEY, value ? "1" : "0");
@@ -389,7 +395,7 @@
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
     if (!shown() || !keyShortcuts.on) return;
-    if (event.key === "[" && isShortcut(event)) {
+    if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
     } else if (event.key.toLowerCase() === "s" && !event.altKey && !event.repeat && isShortcut(event)) {
@@ -522,15 +528,11 @@
       document.getElementById("stage")?.focus();
     }}>{t().room.stage.skipTo}</a
   >
-  <!-- Under 40rem (Tailwind's `sm`: the room at 400% zoom, or a narrow window) the bar would
-       leave the stage no room: it goes above the stage instead, each as tall as the window,
-       and the page scrolls from one to the other. The rail stays beside the stage. -->
-  <div
-    class={[
-      "flex h-dvh py-2 pe-2",
-      !folded && "max-sm:h-auto max-sm:flex-col max-sm:gap-2 max-sm:ps-2 max-sm:*:h-[calc(100dvh-1rem)] max-sm:*:w-auto max-sm:*:flex-none",
-    ]}
-  >
+  <!-- Under 40rem (Tailwind's `sm`: a phone held upright, a narrow window, or the room at 400%
+       zoom) the bar would leave the stage no room: the stage goes above it, each its own
+       height, and the page scrolls. CSS alone moves it (`Stage.svelte`), so the keyboard still
+       reaches the bar first. -->
+  <div class="flex h-dvh py-2 pe-2 max-sm:h-auto max-sm:flex-col max-sm:px-2 max-sm:pt-0" style:--covers="{covers}px">
     {#if folded}
       <!-- Folded, the bar takes the room's name with it: it stays the page's heading, unseen. -->
       {#if name}<h1 class="sr-only"><bdi>{name}</bdi></h1>{/if}
@@ -568,7 +570,7 @@
             home={room?.home ?? (view ? view.people.you.rooms > 1 : false)}
             gear={owner}
             bind:menuOpen
-            oncollapse={(event) => fold(true, event.detail === 0 ? "keyboard" : "pointer")}
+            oncollapse={narrow.current ? undefined : (event) => fold(true, event.detail === 0 ? "keyboard" : "pointer")}
           />
         {/snippet}
 
@@ -666,6 +668,7 @@
       {strip}
       warning={budget === "80%" || budget === "95%" ? budgetWarning : undefined}
       reconnecting={client?.reconnecting ?? false}
+      bind:covers
       look={!gameOn ? undefined : !night ? "same" : theme.dark ? "light" : "dark"}
     >
       {#each tiles as tile (tile.key)}

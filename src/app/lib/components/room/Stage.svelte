@@ -11,6 +11,13 @@
   //
   // While the room's connection is lost the stage keeps playing what it shows, and after
   // about 3 seconds a small "Reconnecting…" sits at its top, over the pictures.
+  //
+  // Under 40rem it is above the bar, though it stays after it in the document: only CSS moves
+  // it, so a phone turned from one layout to the other keeps every picture playing. There it is
+  // as tall as what it holds. With pictures on it, it stays at the window's top while the people
+  // scroll under it, and takes 60% of the window's height at most, past which its grid scrolls
+  // inside; a window under 30rem high has no room for both, so there it scrolls away with the
+  // page and may take the whole window. Empty, it is as tall as its choices and scrolls away.
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -26,6 +33,7 @@
     warning,
     reconnecting = false,
     look,
+    covers = $bindable(0),
   }: {
     count: number;
     /** The grid's tiles. */
@@ -44,7 +52,25 @@
      * for the game's night. The ground goes from one to the other as the game's own does.
      */
     look?: "same" | "light" | "dark";
+    /** How much of the window's top it keeps while the page scrolls under it, in pixels: 0 where it does not. */
+    covers?: number;
   } = $props();
+
+  let frame = $state<HTMLElement | null>(null);
+  let strips = $state(0);
+  $effect(() => {
+    const element = frame;
+    if (!element) return;
+    // Sticky only where the styles below say so; not a box of its own from 40rem up.
+    const read = () => (covers = getComputedStyle(element).position === "sticky" ? element.offsetHeight : 0);
+    const sizes = new ResizeObserver(read);
+    sizes.observe(element);
+    window.addEventListener("resize", read);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  });
 
   // The table's columns, unless they would make a tile narrower than its controls need: then as
   // many as leave each tile that wide (the stage zoomed to 200%, or narrow beside the bar).
@@ -79,7 +105,8 @@
 
   /**
    * Keeps `area` to the grid's size, the width a scrollbar's gutter takes, the root's font size
-   * and the caption's height. The size is its border box, which the gutter, coming and going
+   * and the caption's height. Where the grid has a height it may not pass (under 40rem, its
+   * `max-height`), that is its height here, as its own is only what it holds. The size is its border box, which the gutter, coming and going
    * with the scrolling it decides, does not change: so the columns are right in the frame the
    * grid starts to scroll, and the observer never sees the size it set (a "ResizeObserver loop"
    * error). The gutter is measured on a hidden box styled as the grid is when it scrolls (its
@@ -98,7 +125,7 @@
       probe.remove();
       area = {
         width: element.offsetWidth,
-        height: element.offsetHeight,
+        height: parseFloat(getComputedStyle(element).maxHeight) || element.offsetHeight,
         gutter,
         min: MIN_TILE_REM * rem,
         caption: parseFloat(caption) * (caption.endsWith("rem") ? rem : 1),
@@ -107,11 +134,20 @@
     read();
     const sizes = new ResizeObserver(read);
     sizes.observe(element, { box: "border-box" });
-    return () => sizes.disconnect();
+    // A height it may not pass can change while its own does not: with the window's, or with
+    // the warning's above it.
+    const warnings = element.closest("main")?.firstElementChild;
+    if (warnings) sizes.observe(warnings);
+    window.addEventListener("resize", read);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("resize", read);
+    };
   };
 </script>
 
 <!-- The skip link before the bar lands here: it takes the focus for that alone, with no ring. -->
+<div bind:this={frame} class={["frame", count > 0 && "holding"]}>
 <main
   id="stage"
   tabindex="-1"
@@ -121,10 +157,11 @@
     look !== "same" && look,
   ]}
   aria-label={t().room.stage.label}
+  style:--warning="{warning ? strips + 12 : 0}px"
 >
   <!-- Always in the page, so a screen reader hears the warning when it appears. -->
-  <div class="grid shrink-0 empty:sr-only" role="status">{@render warning?.()}</div>
-  <div class="relative min-h-0 flex-1">
+  <div class="grid shrink-0 empty:sr-only" role="status" bind:offsetHeight={strips}>{@render warning?.()}</div>
+  <div class="relative min-h-0 flex-1 max-sm:flex-none">
     <!-- Always in the page, so a screen reader hears the note appear; pinned to the top of
          the shares area so it never overlaps a wrapped budget strip above it. -->
     <div class="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center" role="status">
@@ -143,7 +180,7 @@
            While "Reconnecting…" shows, 40px above and below keep what it holds from under the
            note, still centred where there is room. -->
       <div
-        class={["@container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1", reconnecting && "py-10"]}
+        class={["empty @container scroll-fade grid h-full place-items-center-safe overflow-y-auto overscroll-contain p-1", reconnecting && "py-10"]}
         style:scroll-padding-top={reconnecting ? "2.5rem" : undefined}
         {@attach scrollEdges}
       >
@@ -151,7 +188,7 @@
       </div>
     {:else if focused}
       <div class="flex h-full flex-col gap-3">
-        <div class="area min-h-0 flex-1" style:--cols={1} style:--rows={1}>
+        <div class={["area min-h-0 flex-1", strip && count > 1 && "over-strip"]} style:--cols={1} style:--rows={1}>
           <div class="grid h-full place-content-center">{@render focused()}</div>
         </div>
         {#if strip && count > 1}
@@ -182,13 +219,66 @@
     {/if}
   </div>
 </main>
+</div>
 
 <style>
   .playing {
     transition: background-color var(--night);
   }
+  /* From 40rem up it is no box of its own: the stage is the room's. */
+  .frame {
+    display: contents;
+  }
+  /* `--tall` is the height its pictures may take, which their width is worked out from too
+     (StageTile.svelte): all of the grid's. */
   .area {
+    --tall: 100cqh;
     container-type: size;
+  }
+  @media (width < 40rem) {
+    /* The ground reaches 8px round the stage, so what scrolls under it goes behind that. */
+    .frame {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      order: -1;
+      margin-inline: -8px;
+      padding: 8px;
+      background: var(--ground);
+      --stage-most: 60svh;
+    }
+    .frame.holding {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .empty {
+      min-height: 7rem;
+      overflow: visible;
+    }
+    /* What the stage may take, less its padding and a warning over the pictures. The grid's
+       height is what it holds, so the limit is worked out from the window's. `svh`, as a
+       phone's own bars come and go while the page scrolls, and the pictures must not resize
+       with them. */
+    .area {
+      --tall: calc(var(--stage-most) - 24px - var(--warning, 0px));
+      container-type: inline-size;
+      height: auto;
+      max-height: var(--tall);
+    }
+    /* Less the strip under it: a picture, its caption and the gap over it. */
+    .area.over-strip {
+      --tall: calc(var(--stage-most) - 24px - var(--warning, 0px) - var(--strip) - var(--caption) - 12px);
+    }
+  }
+  /* Too short for the stage and the people at once: the stage may take the window, and the page
+     scrolls it away. */
+  @media (width < 40rem) and (height < 30rem) {
+    .frame {
+      --stage-most: calc(100svh - 16px);
+    }
+    .frame.holding {
+      position: static;
+    }
   }
   /* As wide as `--cols` tiles and their gaps, so each row holds the table's number of
      tiles even when they are limited by height and more would fit. A tile's width is
@@ -199,7 +289,7 @@
       var(--cols) *
         min(
           (100cqw - (var(--cols) - 1) * 12px) / var(--cols),
-          max(((100cqh - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9, var(--scrolling, 0) * 100cqw)
+          max(((var(--tall) - (var(--rows) - 1) * 12px) / var(--rows) - var(--caption)) * 16 / 9, var(--scrolling, 0) * 100cqw)
         ) +
         (var(--cols) - 1) * 12px + 1px
     );

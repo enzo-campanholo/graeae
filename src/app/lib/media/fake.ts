@@ -10,7 +10,7 @@
 // A Seam 2 journey steers it through `window.graeaeFakeMedia` (`FakeMediaControl`): the
 // browser family, whether a Chromium screen share goes out at two qualities, what the
 // browser's picker returns, the browser ending a screen share by itself, the quality the
-// shares it watches arrive at, the statistics of the shares it
+// shares it watches arrive at, the picture they arrive with, the statistics of the shares it
 // sends, which go through the same rule as the real client's, each connection's health,
 // and the bytes its receiving connection has received for the usage count, and how often
 // the tab reports them. It is in a build for Seam 2 only.
@@ -232,7 +232,7 @@ export class FakeMediaClient implements MediaClient {
     this.pulled.add(video);
     if (audio !== undefined) this.pulled.add(audio);
     const sections = Math.max(...[...this.pulled].map(Number)) + 1;
-    return { answer: this.standIn("a stand-in answer", sections), stream: null, pulled: { video } };
+    return { answer: this.standIn("a stand-in answer", sections), stream: (control().picture?.() as MediaStream | undefined) ?? null, pulled: { video } };
   }
 
   received(video: string, heard: (quality: QualityName | null) => void): () => void {
