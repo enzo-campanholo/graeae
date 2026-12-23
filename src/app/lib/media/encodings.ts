@@ -4,6 +4,7 @@
 // quality it arrives at. Pure, so the real media client stays thin and these are tested.
 
 import type { Codec, EncodingPlan, QualityName } from "../../../shared/encoding.ts";
+import type { ShareKind } from "../../../shared/socket/index.ts";
 
 /** A codec as `RTCRtpSender.getCapabilities` lists it, cut down to what the order reads. */
 export interface CodecCapability {
@@ -112,17 +113,27 @@ export interface SendEncoding {
 }
 
 /**
- * The encodings a capture `captureHeight` lines high is sent with, one per quality of the
- * plan, each scaled down to its height and never up. A capture whose size the browser
- * does not say is taken to be the size asked for.
+ * How many lines of a capture count against a quality's height: a screen share's height, and a
+ * webcam's shorter side, so a phone held upright sends its 720x1280 whole, as it sends
+ * 1280x720 held sideways. The scale is set as a share starts, so this also keeps it right
+ * once the phone is turned.
  */
-export function sendEncodings(plan: EncodingPlan, captureHeight: number | undefined): SendEncoding[] {
-  const height = captureHeight ?? plan.capture.height;
+export function limitedLines(kind: ShareKind, { width, height }: { width?: number; height?: number }): number | undefined {
+  return kind === "webcam" && width !== undefined && height !== undefined ? Math.min(width, height) : height;
+}
+
+/**
+ * The encodings a capture of `captureLines` lines (`limitedLines`) is sent with, one per
+ * quality of the plan, each scaled down to its height and never up. A capture whose size the
+ * browser does not say is taken to be the size asked for.
+ */
+export function sendEncodings(plan: EncodingPlan, captureLines: number | undefined): SendEncoding[] {
+  const lines = captureLines ?? plan.capture.height;
   return plan.qualities.map((quality) => ({
     ...(quality.rid === undefined ? {} : { rid: quality.rid }),
     maxBitrate: quality.maxBitrate,
     maxFramerate: quality.maxFramerate,
-    scaleResolutionDownBy: Math.max(1, height / quality.height),
+    scaleResolutionDownBy: Math.max(1, lines / quality.height),
   }));
 }
 

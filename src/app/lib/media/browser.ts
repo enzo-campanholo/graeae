@@ -20,7 +20,7 @@ import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
 import { browserFamily, isScreenAudio, pickDisplay, stereoOpus, type BrowserFamily, type DisplayDevices } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
-import { codecPreferences, hardwareQuery, lists, receivedQuality, sendEncodings } from "./encodings.ts";
+import { codecPreferences, hardwareQuery, limitedLines, lists, receivedQuality, sendEncodings } from "./encodings.ts";
 import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
 import { type ReceiverTotals, totalsOf, SOUND_EVERY_MS, soundAfterPicture, soundDelay, watchDelay } from "./watch-delay.ts";
@@ -68,8 +68,8 @@ export class BrowserMediaClient implements MediaClient {
   private spare: RTCRtpTransceiver | null = null;
   /** The transceivers sending each capture, so stopping one stops its sending. */
   private readonly sending = new Map<Capture, RTCRtpTransceiver[]>();
-  /** The last offer's capture, its video transceiver, plan and capture height, followed once it is accepted. */
-  private offered: { capture: Capture; transceiver: RTCRtpTransceiver; plan: EncodingPlan; height?: number } | null =
+  /** The last offer's capture, its video transceiver, plan and capture lines (`limitedLines`), followed once it is accepted. */
+  private offered: { capture: Capture; transceiver: RTCRtpTransceiver; plan: EncodingPlan; lines?: number } | null =
     null;
   /** How to stop reading each live share's statistics. */
   private readonly following = new Map<Capture, () => void>();
@@ -303,15 +303,15 @@ export class BrowserMediaClient implements MediaClient {
     if (!video) throw new Error("The capture has no picture to send");
     const plan = this.plan(capture.kind);
     // One encoding per quality, each scaled down to its height: a larger monitor to 1080p.
-    const height = video.getSettings().height;
-    const encodings = sendEncodings(plan, height);
+    const lines = limitedLines(capture.kind, video.getSettings());
+    const encodings = sendEncodings(plan, lines);
     const videoSender = connection.addTransceiver(video, { direction: "sendonly", streams, sendEncodings: encodings });
     // Before the offer, which carries the codecs offered.
     await preferCodecs(videoSender, plan);
     // A screen share's sound goes with its picture, as one unit.
     const audioSender = audio ? connection.addTransceiver(audio, { direction: "sendonly", streams }) : null;
     this.sending.set(capture, audioSender ? [videoSender, audioSender] : [videoSender]);
-    this.offered = { capture, transceiver: videoSender, plan, ...(height === undefined ? {} : { height }) };
+    this.offered = { capture, transceiver: videoSender, plan, ...(lines === undefined ? {} : { lines }) };
     const offer = await connection.createOffer();
     await connection.setLocalDescription({ type: "offer", sdp: stereoOpus(offer.sdp ?? "") });
     if (!videoSender.mid || !connection.localDescription) throw new Error("The offer gave the capture no mid");
@@ -328,7 +328,7 @@ export class BrowserMediaClient implements MediaClient {
     await this.peer("sending").setRemoteDescription({ type: "answer", sdp: stereoOpus(answer) });
     const offered = this.offered;
     this.offered = null;
-    if (offered) this.follow(offered.capture, offered.transceiver.sender, offered.plan, offered.height);
+    if (offered) this.follow(offered.capture, offered.transceiver.sender, offered.plan, offered.lines);
   }
 
   notes(capture: Capture, heard: (notes: SharerNotes) => void): () => void {
@@ -342,9 +342,9 @@ export class BrowserMediaClient implements MediaClient {
    * behind their game. A step down or up changes the live share's encodings, with no new
    * negotiation.
    */
-  private follow(capture: Capture, sender: RTCRtpSender, plan: EncodingPlan, height: number | undefined) {
+  private follow(capture: Capture, sender: RTCRtpSender, plan: EncodingPlan, lines: number | undefined) {
     this.following.get(capture)?.();
-    const read = follow(plan, height, performance.now(), {
+    const read = follow(plan, lines, performance.now(), {
       apply: (encodings, degradation) => {
         const parameters = sender.getParameters() as RTCRtpSendParameters & {
           degradationPreference?: Degradation;
