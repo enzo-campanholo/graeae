@@ -143,7 +143,7 @@ if (missing.length > 0) {
 if (missing.length > 0) {
   console.error(
     `The Worker ${target} would have no value for ${missing.join(", ")}, so nothing was deployed.\n` +
-      `A first deploy takes them from ${SECRETS_FILE} (README, "Deploying"). To deploy another\n` +
+      `A first deploy takes them from ${SECRETS_FILE} (INSTALL.md, "On the command line"). To deploy another\n` +
       "instance, give its name: this repo's test instance is `pnpm run deploy --name graeae-test`.",
   );
   process.exit(1);

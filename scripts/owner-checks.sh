@@ -537,7 +537,7 @@ sleep 1
 # ── 1. Getting back in ────────────────────────────────────────────────────
 
 if pending back-in; then
-  check_stage back-in "Getting back in as graeae-test's owner (README, Looking after an instance)"
+  check_stage back-in "Getting back in as graeae-test's owner (INSTALL.md, Looking after an instance)"
   say "On Windows, in Chrome, open this address (copy it from here; it holds your setup secret,"
   say "so paste it nowhere else):"
   printf '\n'
