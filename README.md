@@ -10,13 +10,27 @@
 
 [Português (Brasil)](README.pt-BR.md)
 
-A private web app where a small group of friends shares screens and webcams with each other while Discord keeps the voice and the text.
+A private, self-hosted web app for a small group of friends to share screens and webcams alongside Discord.
 
-One person, the **owner**, deploys an **instance** to their own Cloudflare account on the free plan and lets friends in with single-use invites. Nobody signs up or logs in: each browser that opens an invite is remembered as a device for 400 days from its last visit. Inside an instance are permanent rooms. In a room, members share a screen (with the sound of the tab or application shared, where the browser can capture it) and a webcam, and everyone else chooses what to watch. graeae never touches a microphone.
+I built graeae to get around Discord's screen-sharing ban in Brazil. Even if sharing returns behind account verification, graeae lets friends share screens and webcams without handing over documents or a face scan.
 
-Every share goes through Cloudflare's media server in the owner's account. graeae counts what members watch and stops all watching when the month's usage budget runs out, so the expected cost is $0.
+graeae is meant to run beside Discord, not replace it. Discord keeps the voice and text chat; graeae never touches a microphone. It is free software under the [0BSD licence](LICENSE), easy to deploy to your own Cloudflare account, and shares screens at higher quality than Discord.
 
-**Before you start, read [Cost](#cost), [Limits](#limits) and [No support](#licence-and-no-support).** graeae is 0BSD software with no warranty and no promise of support.
+![A graeae room with two shared screens and a webcam on the stage, and the room's members on the left](assets/screenshots/room.png)
+
+![Focusing one shared screen while the other watched shares sit in a strip below it](assets/screenshots/room-focus.png)
+
+## What it does
+
+- **Higher quality than Discord.** Screen shares run at 1080p60 in hardware H.264 up to 12 Mbps, with the shared tab or application's sound. Webcams run at 720p30.
+- **Watch more than one share at once.** Several friends can share screens and webcams at the same time. Each member picks which shares to watch, sets each share's volume on its own, or focuses one share while the rest sit in a strip below it.
+- **No accounts, no logins, nothing to install.** Friends open a single-use invite link in their browser and are remembered as a device for 400 days from their last visit. Chat link previews do not use up the invite.
+- **Permanent rooms.** Rooms stay open with fixed addresses and keep working when the owner is not around.
+- **Private and self-hosted.** One person, the **owner**, deploys an **instance** to their own Cloudflare account in about half an hour, with five secrets and no server to maintain. Every share goes through Cloudflare's media server in that account. Strangers who open any address see only "Nothing here".
+- **Expected cost: $0.** It runs on Cloudflare's free Workers plan plus 1,000 GB a month of included media traffic. graeae counts what members watch and stops all watching when the monthly usage budget runs out.
+- **English and Brazilian Portuguese**, plus dark and light themes.
+
+---
 
 - [Cost](#cost)
 - [Limits](#limits)

@@ -10,13 +10,27 @@
 
 [English](README.md)
 
-Um aplicativo web privado em que um grupo pequeno de amigos compartilha telas e webcams entre si, enquanto a voz e o texto ficam no Discord.
+Um aplicativo web privado e auto-hospedado para um grupo pequeno de amigos compartilhar telas e webcams junto com o Discord.
 
-Uma pessoa, o **dono**, faz o deploy de uma **instância** na própria conta gratuita da Cloudflare e libera a entrada dos amigos com convites de uso único. Ninguém cria conta nem faz login: cada navegador que abre um convite é reconhecido como um dispositivo por 400 dias a partir da última visita. A instância tem salas permanentes. Em uma sala, cada membro pode compartilhar uma tela (com o som da aba ou do aplicativo compartilhado, quando o navegador consegue capturar) e uma webcam. Os outros escolhem o que querem assistir. O graeae nunca usa o microfone.
+Criei o graeae para contornar o bloqueio de compartilhamento de tela do Discord no Brasil. Mesmo que o recurso volte exigindo verificação de conta, o graeae permite que amigos compartilhem telas e webcams sem enviar documentos nem fazer reconhecimento facial.
 
-Todo compartilhamento passa pelo servidor de mídia da Cloudflare na conta do dono. O graeae conta o que os membros assistem. Quando o orçamento de uso do mês acaba, ninguém consegue mais assistir. Por isso, o custo esperado é US$ 0.
+O graeae foi feito para ser usado ao lado do Discord, não para substituí-lo. A voz e o texto continuam no Discord; o graeae nunca usa o microfone. Ele é software livre sob a [licença 0BSD](LICENSE), fácil de hospedar na sua própria conta da Cloudflare e compartilha telas com qualidade maior que a do Discord.
 
-**Antes de começar, leia [Custo](#custo), [Limites](#limites) e [Sem suporte](#licença-sem-suporte).** O graeae é um software sob a licença 0BSD, sem garantia e sem promessa de suporte.
+![Uma sala do graeae com duas telas compartilhadas e uma webcam no palco, e a lista de membros na barra à esquerda](assets/screenshots/room-pt-BR.png)
+
+![Uma tela compartilhada em foco enquanto os outros compartilhamentos assistidos ficam em uma faixa abaixo](assets/screenshots/room-focus-pt-BR.png)
+
+## O que o graeae faz
+
+- **Qualidade maior que a do Discord.** Telas vão em 1080p60 com codificação H.264 por hardware em até 12 Mbps, com o som da aba ou do aplicativo compartilhado. Webcams vão em 720p30.
+- **Assista a vários compartilhamentos ao mesmo tempo.** Vários amigos podem compartilhar tela e webcam juntos. Cada membro escolhe o que assistir, ajusta o volume de cada tela em separado ou foca um compartilhamento enquanto os outros ficam em uma faixa abaixo.
+- **Sem conta, sem login e sem instalar nada.** Os amigos abrem um link de convite de uso único no navegador e ficam reconhecidos como um dispositivo por 400 dias a partir da última visita. Prévias de links em chats não consomem o convite.
+- **Salas permanentes.** As salas ficam sempre abertas, com endereços fixos, e continuam funcionando mesmo quando o dono não está lá.
+- **Privado e auto-hospedado.** Uma pessoa, o **dono**, faz o deploy de uma **instância** na própria conta da Cloudflare em cerca de meia hora, com cinco segredos e sem nenhum servidor para manter. Todo compartilhamento passa pelo servidor de mídia da Cloudflare nessa conta. Quem não foi convidado vê apenas "Nada por aqui" em qualquer endereço.
+- **Custo esperado: US$ 0.** Roda no plano gratuito do Cloudflare Workers e inclui 1.000 GB por mês de tráfego de mídia. O graeae conta o que os membros assistem. Quando o orçamento de uso do mês acaba, ninguém consegue mais assistir.
+- **Português do Brasil e inglês**, com tema escuro e claro.
+
+---
 
 - [Custo](#custo)
 - [Limites](#limites)
