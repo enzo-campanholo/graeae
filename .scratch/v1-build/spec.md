@@ -203,7 +203,7 @@ Four deep modules carry the design. Each is described by what it does, not where
 - On a fresh instance, using it makes that browser the owner's first device and creates the first room.
 - Using it again later makes that browser an owner device and forgets all the owner's other devices.
 - An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely. Spaces around the secret are ignored, in the one deployed and the one sent.
-- Once a browser is the owner's, the setup page names any other secret that is missing, as a backstop to the deploy check, and any pair (the media server's or the relay's) that Cloudflare refuses, with where to fix each and "Check again". The instance asks the media server and the relay once each. Only a refusal counts: a timeout or a failure on Cloudflare's side holds nobody up. The check leaves no record, no track and no usage.
+- Once a browser is the owner's, the setup page names any other secret that is missing, as a backstop to the deploy check, and any pair (the media server's or the relay's) that Cloudflare refuses, with where to fix each and "Check again". The instance asks the media server and the relay once each. Only a refusal counts: a timeout or a failure on Cloudflare's side holds nobody up, and setup goes on after about 3 seconds with no answer. The check leaves no record, no track and no usage.
 
 ### Rooms and access
 

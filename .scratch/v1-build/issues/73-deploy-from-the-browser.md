@@ -1,6 +1,6 @@
 # 73: Deploying, setting up and updating an instance needs a terminal
 
-Status: ready-for-agent
+Status: ready-for-human
 
 Blocked by: none
 
@@ -112,7 +112,27 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 ## Not yet known
 
-- Whether a build brings an older release to a newer one with everything kept. The trial's builds all deployed v0.1.2 [unverified].
+**What holds this ticket open needs the owner, and one person who has not seen this.** In order:
+
+1. **Release Part 2.** Merge `v1-phone-and-deploy` into `main`, and tag the release as the ones before it were.
+2. **Merge Part 3** (`t3/deploy-from-browser-readme`) into `main` once that release is out, since the button deploys the newest release. Its line in `CHANGELOG.md` goes under the release after the one that ships the setup page: that one is tagged without it.
+3. **Update the trial instance,** `graeae-trial`, which is still on v0.1.2:
+   1. Before, write down its members and rooms, from the owner page.
+   2. On github.com, open the trial's repo, open `README.md`, press the pencil, change a word, and press "Commit changes", to `main`.
+   3. In the Cloudflare dashboard, open the Worker `graeae-trial`, then its builds. Wait for the new build to succeed. Its log names the release it deploys: it must be the new one.
+   4. Open the instance. You must still be its owner, with the same members and rooms, and a share must start: that shows the secrets are kept.
+   5. Press "Retry build" on that build. It must succeed too.
+4. **Give it a wrong media value:**
+   1. In the dashboard, open `graeae-trial`, then Settings › Variables and Secrets. Change the last character of `SFU_APP_SECRET` and press Deploy. Keep the right value at hand.
+   2. Open `/setup#<the setup secret>` on the instance. The page must name `SFU_APP_ID` and `SFU_APP_SECRET`. This is a right App ID with a wrong App Secret, which was never tried; Cloudflare documents a 401 for it on another endpoint of the same API [doc].
+   3. Put the right value back, press Deploy, then "Check again" on the page. It must go into the room.
+5. **The walkthrough.** Someone new to this, who uses no terminal, deploys from the README and its own button alone, under a name other than `graeae`. Write down where they stopped or asked, and how long it took. That time replaces "about half an hour" in both READMEs.
+6. **Delete** the trial's Worker, its repo, its media server application and its TURN key, and the branch `deploy-button-trial` on origin.
+
+Send what steps 3 to 5 showed to an agent, which updates the criteria, the research and the READMEs.
+
+None of what follows holds the ticket open:
+
 - Whether "Retry build" is still offered once every build is over 90 days old [unverified]. An edit does not depend on it.
 - Whether the button works with Cloudflare's GitHub app given "Only select repositories" [unverified]. The trial gave it all of them.
 - Whether uninstalling that app disconnects other projects that build from GitHub [unverified].
@@ -162,17 +182,10 @@ What was left then is in the next comment, with what the trial has settled since
 - **The README's own button is still to be pressed:** the trial's pointed at the branch `deploy-button-trial`, so that criterion stays unticked.
 - Nothing checks the text of `deploy/README.md`: `test/deploy` reads only the form's files (`package.json`, `.dev.vars.example`, `wrangler.jsonc`) and runs the script.
 
-What is left, in order. The owner keeps the trial instance for the first two.
-
-1. **Release Part 2, then merge Part 3** (`t3/deploy-from-browser-readme`), since the button deploys the newest release.
-2. **On the trial instance, once that release is out:**
-   1. Edit a file of its repo on github.com and commit it to `main`. Check that the build deploys the new release, and that members, rooms and secrets are kept: an older release giving way to a newer one.
-   2. In the dashboard, set a wrong `SFU_APP_SECRET`, open `/setup#<secret>`, and check that the page names `SFU_APP_ID` and `SFU_APP_SECRET`. This is a right App ID with a wrong App Secret, which was never tried; Cloudflare documents a 401 for it on another endpoint of the same API [doc]. Then put the right one back and press "Check again".
-3. **The walkthrough** by someone new to this who uses no terminal, from the README and its own button. Their time replaces "about half an hour".
-4. **Delete** the trial's Worker, repo, media server application and TURN key, and the branch `deploy-button-trial` on origin.
+What is left, in order, is under "Not yet known".
 
 Also open:
 
-- `pnpm run deploy` from a clone was not run for this ticket. Neither `scripts/deploy.mjs` nor the config changed.
+- `pnpm run deploy` from a clone was not run for this ticket. What it changed in `scripts/deploy.mjs` is the promise in its header (`b1cb0d64`), and nothing in the config. [Ticket 72](72-deploy-fails-on-windows.md) changed how the script starts programs, and its deploy to `graeae-test` from a clone (version `40b4df7e-a80c-4cc1-8b03-f8b1c84f00fa`) is the check that it works as before.
 - In Part 3, never seen: that editing two secrets in the dashboard and pressing **Deploy** once changes both, and deleting the Worker from its **Settings** page. GitLab, too.
 - The form has "Enable Preview builds" on, with `npx wrangler preview`. What that does on a branch of the copy other than `main` is not known [unverified]. The READMEs have people commit to `main`.

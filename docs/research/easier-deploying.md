@@ -13,7 +13,7 @@ showed", in sections 1 and 2.
 | Can the button's copy of graeae be updated? | Not well. It is one commit with no shared history, so there is no "Sync fork" and no plain merge, and an update workflow does not reliably arrive with it [doc of other projects] |
 | Is there a way round that? | Yes: point the button at a small folder whose deploy script fetches graeae's newest release. An update is then any commit to the copy, such as an edit on github.com, or "Retry build" on a build such a commit started, but not on the first one [measured]. Both only ever redeployed the same release: an older one giving way to a newer is [unverified] |
 | Does it need a GitHub account? | Yes, or GitLab [doc] |
-| Which steps stay by hand? | The Cloudflare account, the card, turning on Realtime, and copying four media values |
+| Which steps stay by hand? | The Cloudflare account, the card, turning on Realtime, and copying four media values [inferred], from the rows above and section 3 |
 | Could the four values be made for the owner? | Yes, through Cloudflare's API, but only with a token that can manage every Realtime app and key in the account [doc] |
 
 ## 1. What the button does
@@ -37,7 +37,8 @@ showed", in sections 1 and 2.
 - **The build machine** has Node 24.22.1, 8 GB, 20 minutes a build and 3,000 free minutes a month,
   and takes pnpm's version from `packageManager` ([image][image], [limits][limits]) [doc].
 - **The build token** can edit the account's Workers, KV and R2, and the routes of its zones
-  ([configuration][config]) [doc]. `wrangler login` on the command line grants more.
+  ([configuration][config]) [doc]. `wrangler login` on the command line grants more:
+  D1, Pages, Queues and billing among them (`DefaultScopes`, wrangler 4.176.0) [source].
 
 **What the trial showed** (2026-12-23, the owner's screenshots and account) [measured]:
 
@@ -88,9 +89,9 @@ Three ways to update, compared:
 
 | Way | One update is | Against it |
 |---|---|---|
-| A fork, connected to Workers Builds by hand | "Sync fork" on GitHub | No form, so more steps the first time. Follows `main`, not releases |
-| The button on the whole repo, with an update workflow | "Run workflow" on GitHub | The workflow may not arrive; histories must be joined by a script |
-| **The button on a folder that fetches the newest release** | A commit to the copy, or "Retry build" on a build one started | The folder's own script is never updated, so it must stay tiny |
+| A fork, connected to Workers Builds by hand | "Sync fork" on GitHub | No form, so more steps the first time. Follows `main`, not releases [inferred] |
+| The button on the whole repo, with an update workflow | "Run workflow" on GitHub | The workflow may not arrive [doc]; histories must be joined by a script [inferred] |
+| **The button on a folder that fetches the newest release** | A commit to the copy, or "Retry build" on a build one started | The folder's own script is never updated, so it must stay tiny [inferred] |
 
 The third was tried on this machine with v0.1.2, dummy secrets and `--dry-run`: pick the newest `v*`
 tag with `git ls-remote`, clone it at depth 1, `pnpm install --frozen-lockfile`, `pnpm run deploy
@@ -107,7 +108,7 @@ What can start a build again:
   ([troubleshooting][trouble], [configuration][config]) [doc]. Builds are kept 90 days
   ([limits][limits]) [doc], so an older instance may have none to retry [inferred].
 - **A Deploy Hook**: a URL that builds on a POST with no login, so it is itself a secret
-  ([deploy hooks][hooks]) [doc]. A browser's address bar cannot send a POST.
+  ([deploy hooks][hooks]) [doc]. A browser's address bar cannot send a POST [inferred].
 
 **What the trial showed** [measured]: after the edit's build and after its retry, the owner was still in
 the room. Both redeployed v0.1.2, the release already there, so an update from an older release to a
@@ -132,11 +133,11 @@ newer one, with members, rooms and secrets kept, is [unverified] for the button.
 Ticket 73's part 2 changed this: a fresh instance asks for the setup secret, and setup names refused values.
 
 - Every address, `/` included, says "Nothing here" until someone opens `/setup#<secret>`
-  (`Setup.svelte`, `NothingHere.svelte`) [source]. Cloudflare's own link to the Worker leads there.
+  (`Setup.svelte`, `NothingHere.svelte`) [source]. Cloudflare's own link to the Worker leads there [inferred].
 - A mistyped setup secret, and one under 32 characters, say "Nothing here" too
   (`setup-secret.ts`) [source].
 - `/setup#…` is decoded with `decodeURIComponent`, so a secret holding a `%` can arrive changed or
-  be refused [source]. Password managers put symbols in by default.
+  be refused [source]. Password managers put symbols in by default [unverified].
 - A missing media secret is named at setup; a wrong one is not, and shows only as shares that do not
   start [source].
 
