@@ -233,12 +233,14 @@ async function launch(): Promise<BrowserContext> {
     // that says a page is sharing shows, so it can be clicked.
     ignoreDefaultArgs: ["--mute-audio", "--disable-infobars"],
     args: [...args, ...(options["chromium-arg"] ?? [])],
-    permissions: ["camera"],
+    permissions: options.phone ? ["camera", "screen-wake-lock"] : ["camera"],
   });
   await launched.addInitScript({ path: join(HERE, "page.js") });
   if (options.phone) {
     await launched.addInitScript({
-      content: `delete MediaDevices.prototype.getDisplayMedia;
+      // page.js has put its own over the browser's.
+      content: `delete navigator.mediaDevices?.getDisplayMedia;
+        delete MediaDevices.prototype.getDisplayMedia;
         delete Element.prototype.requestFullscreen;
         Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false });`,
     });
@@ -525,10 +527,11 @@ async function run(line: string) {
 async function hover() {
   if (!hovered) return;
   const share = `${hovered.name}’s ${hovered.kind}`;
-  const picture = page.getByRole("main", { name: "Stage" }).locator(`[aria-label^="${share}"]`).first();
-  if (!options.phone) return picture.hover();
+  const stage = page.getByRole("main", { name: "Stage" });
+  const picture = page.locator(`[aria-label^="${share}"]`);
+  if (!options.phone) return stage.locator(picture).first().hover();
   // A finger's tap brings the controls up; a second one would send them away again.
-  const tile = page.locator(".picture").filter({ has: picture });
+  const tile = stage.locator(".picture").filter({ has: picture }).first();
   if ((await tile.locator(".controls.tapped").count()) === 0) await tile.tap({ position: { x: 20, y: 60 } });
 }
 
