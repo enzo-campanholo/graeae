@@ -158,3 +158,21 @@ The other session's edits to both READMEs were uncommitted when this was written
 - "Click for sound" also tries on the click, as a touch's `pointerdown` does not let sound in.
 
 **Left.** What "Not yet known" lists, for the next evening a friend joins from a phone. Both members invited for the check are removed.
+
+**The review's fixes (2026-12-23),** on `t3/fix-v1-phone-deploy-review-findings`, `02fa1f59` and `0161d2aa`.
+
+- **The focus could end up under the stage.** `scroll-margin-block` acts only as the focus moves, so a stage that grew afterwards (a first picture, another row) covered the icon just pressed [measured]. `Bar.svelte` now scrolls the keyboard's focus clear again when the stage grows. The new journey in `phone.spec.ts` failed first, by 25px.
+- **"You" said a key shares your screen** where the browser cannot capture one. Its line there leaves that out, in both languages.
+- **The changelog names the Safari:** fullscreen on an iPhone needs popovers, so Safari 17 ([compatibility data](https://github.com/mdn/browser-compat-data)) [doc]. An older one has no button for it.
+- **Tidied, with no change to what it does:** fullscreen is a module of its own (`fullscreen.svelte.ts`), and what imitates a phone is in `test/browser/app.ts`, for the journeys, the captures and `pnpm real-media --phone`. "Reconnecting…" takes its height from the scale (`--note`).
+- **Left as built:** a tile's controls fade 3 seconds after a tap, though the button tapped keeps the focus.
+
+How it was checked [measured]:
+
+- Typecheck and lint pass. `pnpm test` passes on `02fa1f59`: 623 in Vitest, 175 in the browser, 2 of them new. `pnpm perf` passes, with no loading flash.
+- `pnpm capture` against the set taken after this ticket: 344 of 376 shots are the same pixel for pixel, all 64 of the phone's among them. 8 are the setup page's own change (ticket 73). The rest are the invite codes and room addresses (8), the dino game's frames (4), and 12 with 2 to 38 pixels off, by at most 30 of 255, which is drawing noise or the time of day [inferred].
+- **On `graeae-test`,** version `0403d59b-879d-4b99-8af0-c6278a1042e2` (`0161d2aa`), two members in Chromium on the real media server, one with `--phone`:
+  - The phone's 720x1280 camera reached the desktop at 720x1280 and 30 fps, with 0 frames dropped and 0 freezes.
+  - The phone watched a 1282x624 screen share at 30 fps with 0 frames dropped and 0 freezes. Its picture was 351x197, 20px from the top.
+  - Filling the window and leaving, and turning to 750x342 and back, kept the same video playing. "Share screen" was not on the page, and the controls were hidden at rest and shown by a tap.
+  - Both members are removed.

@@ -189,3 +189,10 @@ Also open:
 - `pnpm run deploy` from a clone was not run for this ticket. What it changed in `scripts/deploy.mjs` is the promise in its header (`b1cb0d64`), and nothing in the config. [Ticket 72](72-deploy-fails-on-windows.md) changed how the script starts programs, and its deploy to `graeae-test` from a clone (version `40b4df7e-a80c-4cc1-8b03-f8b1c84f00fa`) is the check that it works as before.
 - In Part 3, never seen: that editing two secrets in the dashboard and pressing **Deploy** once changes both, and deleting the Worker from its **Settings** page. GitLab, too.
 - The form has "Enable Preview builds" on, with `npx wrangler preview`. What that does on a branch of the copy other than `main` is not known [unverified]. The READMEs have people commit to `main`.
+
+**The review's fixes (2026-12-23),** on `t3/fix-v1-phone-deploy-review-findings`, `02fa1f59` and `0161d2aa`. Deployed to `graeae-test` as version `0403d59b-879d-4b99-8af0-c6278a1042e2`, with [ticket 74's](74-the-room-on-a-phone.md), whose comment has the test counts.
+
+- **A silent Cloudflare held setup up for as long as 10 seconds**, the instance's own limit on each call [source]. Setup now goes on into the room after 3 seconds, and an answer that comes later changes nothing. "Check again" still waits for the whole answer. The new journey in `setup.spec.ts` failed first.
+- The page sets `SETUP_SECRET` and `.secrets` in mono, and a browser's translation leaves them alone.
+- This ticket is `ready-for-human`: what is left is under "Not yet known", with the steps.
+- **Part 3's changelog line goes into the release after the one that ships the setup page.** Until then it stays on `t3/deploy-from-browser-readme`, which now has this branch merged in.
