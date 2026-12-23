@@ -6,6 +6,12 @@ A release that needs something done by hand, beyond checking out its tag and run
 
 Changes to stored data are applied by the instance itself and need no manual step. Going back to an older release is not supported.
 
+## Unreleased
+
+- `pnpm run deploy` works on Windows with pnpm set up by `corepack enable pnpm`, as the README says to. It used to stop before building, with no reason given or with a `TypeError`. A program the deploy cannot start is now named, with its error code.
+
+No manual step.
+
 ## v0.1.2 (2026-12-22)
 
 A game for the empty stage. Only the pages change: the instance and its stored data are as in v0.1.1.

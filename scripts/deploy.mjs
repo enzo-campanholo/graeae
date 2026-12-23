@@ -18,6 +18,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { packageBin } from "./package-bin.mjs";
 
 const SECRETS_FILE = ".secrets";
 const CONFIG_FILE = "wrangler.jsonc";
@@ -25,9 +26,20 @@ const BUILT_PAGE = "dist/client/index.html";
 const WAIT_EVERY_MS = 5_000;
 const WAIT_AT_MOST_MS = 6 * 60_000;
 
+/**
+ * Ends the deploy, saying what could not be run and why.
+ * @param {string} command @param {string[]} args @param {NodeJS.ErrnoException} error
+ * @returns {never}
+ */
+function failToRun(command, args, error) {
+  console.error(`Could not run ${[command, ...args].join(" ")}: ${error.code ?? error.message}`);
+  process.exit(1);
+}
+
 /** @param {string} command @param {string[]} args */
 function run(command, args) {
-  const { status } = spawnSync(command, args, { stdio: "inherit" });
+  const { status, error } = spawnSync(command, args, { stdio: "inherit" });
+  if (error) failToRun(command, args, error);
   if (status !== 0) process.exit(status ?? 1);
 }
 
@@ -39,6 +51,7 @@ function run(command, args) {
 function runEchoed(command, args) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { stdio: ["inherit", "pipe", "inherit"] });
+    child.on("error", (error) => failToRun(command, args, error));
     let output = "";
     child.stdout.on("data", (chunk) => {
       process.stdout.write(chunk);
@@ -90,11 +103,9 @@ function requiredSecrets() {
 
 /** The secrets already on the Worker; none when the Worker does not exist. @param {string} name */
 function secretsOnWorker(name) {
-  const { status, stdout, stderr } = spawnSync(
-    "pnpm",
-    ["exec", "wrangler", "secret", "list", "--name", name, "--format", "json"],
-    { encoding: "utf8" },
-  );
+  const args = [packageBin("wrangler"), "secret", "list", "--name", name, "--format", "json"];
+  const { status, stdout, stderr, error } = spawnSync(process.execPath, args, { encoding: "utf8" });
+  if (error) failToRun(process.execPath, args, error);
   if (status !== 0) {
     if (`${stdout}${stderr}`.includes("not found")) return [];
     process.stderr.write(stdout + stderr);
@@ -140,8 +151,8 @@ if (missing.length > 0) {
 
 // Always the production build: the real media server and media client, never the fakes
 // the tests build with (`--mode fake-media`), even if `dist/` holds a test build.
-run("pnpm", ["exec", "vite", "build", "--mode", "production"]);
-const deployed = await runEchoed("pnpm", ["exec", "wrangler", "deploy", ...secrets, ...wranglerArgs]);
+run(process.execPath, [packageBin("vite"), "build", "--mode", "production"]);
+const deployed = await runEchoed(process.execPath, [packageBin("wrangler"), "deploy", ...secrets, ...wranglerArgs]);
 
 if (!wait) {
   console.log("Open pages keep the old release until no room is busy, up to 5 minutes.");

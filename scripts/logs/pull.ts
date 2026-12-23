@@ -14,6 +14,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { packageBin } from "../package-bin.mjs";
 
 /** One event as Workers Logs gives it; graeae's own line is `source`. */
 interface LogEvent {
@@ -125,7 +126,7 @@ async function checkToken() {
 }
 
 function wranglerAccount() {
-  const who: { accounts?: { id: string }[] } = JSON.parse(execFileSync("pnpm", ["exec", "wrangler", "whoami", "--json"], { encoding: "utf8" }));
+  const who: { accounts?: { id: string }[] } = JSON.parse(execFileSync(process.execPath, [packageBin("wrangler"), "whoami", "--json"], { encoding: "utf8" }));
   const ids = (who.accounts ?? []).map((one) => one.id);
   if (ids.length !== 1) fail(`the wrangler login has ${ids.length} accounts: set CLOUDFLARE_ACCOUNT_ID`);
   return ids[0];
