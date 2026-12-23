@@ -1,0 +1,124 @@
+# 73: Deploying, setting up and updating an instance needs a terminal
+
+Status: ready-for-agent
+
+Blocked by: none
+
+**What was seen (2026-12-23, `35bfd06`):** the README's "Deploying" asks for Node.js, pnpm, git, a clone, a secrets file, a login and a deploy from the terminal, and an address put together by hand. "Updating" asks for four more commands each time. The README puts the first deploy at about half an hour. Someone who has never used a terminal is likely to stop at the first of these [inferred].
+
+**What can go, and what cannot:**
+
+| Step | From the browser |
+|---|---|
+| Node.js, pnpm, git, clone, install, `wrangler login` | Gone: Cloudflare's [Deploy to Cloudflare button](https://developers.cloudflare.com/workers/platform/deploy-buttons/) builds on Cloudflare's machines [doc] |
+| The secrets file, and deleting it | Gone: the button's form asks for the five values [doc] |
+| Putting `/setup#<secret>` together | Gone, with a change to the app (part 2) |
+| Updating | One press in the Cloudflare dashboard, if the button points at a folder that fetches the newest release (part 1) |
+| Cloudflare account, card, turning on Realtime, one media server application, one relay key | Stays. Cloudflare asks for these itself |
+| A GitHub or GitLab account | **New.** The button needs one [doc] |
+
+The evidence is in [docs/research/easier-deploying.md](../../../docs/research/easier-deploying.md). v1 left the button out but allowed for it ([deploy story](../../v1/issues/19-deploy-story.md), [spec](../spec.md)).
+
+**Why the button cannot simply point at this repo:** it makes a one-commit copy that is not a fork. There is no "Sync fork", and other projects found their update workflow missing from the copy. One removed its button over this [doc].
+
+## Agent Brief
+
+**Category:** enhancement
+**Summary:** Someone with only a browser can deploy graeae, become its owner and update it later. The command line stays, unchanged, as the second way.
+
+### Part 1: the button and its folder
+
+- **A new folder, `deploy/`**, is what the button copies. It holds a `package.json`, a `wrangler.jsonc` naming the Worker, a placeholder Worker for its `main`, `.dev.vars.example` with the five secrets blank, a short README, and one deploy script.
+- **The deploy script** does four things:
+  1. Finds graeae's newest release tag (`vN.N.N` only, in version order) from the public repo.
+  2. Clones that tag at depth 1.
+  3. Runs `pnpm install --frozen-lockfile` in it.
+  4. Runs that release's own `pnpm run deploy --name <the Worker's name>`.
+- **It does no more than that.** A copy never gets a newer script, so everything that may change belongs in the release's `scripts/deploy.mjs`. `pnpm run deploy --name` becomes a promise to every copy: say so in both files.
+- **The name** comes from `WRANGLER_CI_OVERRIDE_NAME`. Without `--name`, `deploy.mjs` would look for the secrets on `graeae` whatever the Worker is called [source].
+- **Any step that fails fails the build**, with a message that says which. It prints the release it deploys. It never prints a secret.
+- **The form's text** (`cloudflare.bindings` in `package.json`) says where each value comes from, with Cloudflare's direct links to the media server and relay pages. For `SETUP_SECRET`: let a password manager make 64 letters and numbers, no symbols, and keep it there.
+- **Updating** is "Retry build" on the Worker's latest build. Builds are kept 90 days [doc], so the README also gives a way that always works: edit any file in the copy on github.com. Updates stay the owner's choice; nothing updates by itself.
+
+### Part 2: a fresh instance asks for the setup secret
+
+**While an instance has no owner:**
+- Every page address leads to `/setup`, which has one field, "Setup secret", and a button. Cloudflare's own link to the Worker then lands in the right place.
+- A wrong secret says so and keeps the field. An instance whose own secret is missing or under 32 characters says that, and where to change it. Setup is still refused.
+- Spaces around a pasted secret are ignored, on both sides.
+
+**Once it has an owner,** nothing changes: `/setup` without the right secret is "Nothing here", the same as any refused address, and `/setup#<secret>` still works as the way back in.
+
+**On either path, setup checks the media values.** Today a missing one is named, but a wrong one shows only as shares that never start.
+- Setup asks the media server and the relay once each, and names the pair Cloudflare refuses.
+- Only a refusal counts. A timeout or a failure on Cloudflare's side does not hold setup up.
+- Cloudflare says a new application can take 60 seconds to be known [measured], so the page says that and offers "Check again".
+- The browser becomes the owner's device whatever the check finds.
+- The check leaves nothing behind that the sweep or the usage count would see.
+- The words for a missing or wrong value say where to fix it in the dashboard, not only in `.secrets`.
+
+All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
+
+### Part 3: the README, in both languages
+
+- "Deploying" opens with "In your browser": what you need, the dashboard steps, the button, setup, the reset day, inviting. "On the command line" follows, with what is there now.
+- "Updating", rotating a secret and deleting an instance each get their browser steps.
+- **Say what to do when the button fails quietly.** In roughly 6% of public runs the new repo gets only two files and the Worker says "Hello World" [measured]. Delete both and press the button again.
+- State plainly what the button asks for: a GitHub or GitLab account, and access for Cloudflare's app to the repo it makes.
+
+### What this must not give up
+
+- **No secret in a build log, an address sent to a server, or the copied repo.** The setup secret is never generated or printed by the build.
+- **No default setup secret.** An instance deployed with the example values untouched refuses setup.
+- **No service of ours in the path**, and no wider Cloudflare access kept by the instance.
+- **Releases only.** `main` is never deployed to anyone.
+- **ADR 0003 stands:** only the instance talks to the media server.
+
+**This changes the spec in one place, which the owner agreed to on 2026-12-23.** "The setup address without the right secret" gives "Nothing here" (`spec.md`, "People, devices and invites"). That now holds from the moment there is an owner. Before then, a stranger who finds the address learns that a graeae instance is waiting to be set up, and still needs the secret. Update the spec, and the tests in `test/setup.test.ts` that check refusals on an instance with no owner.
+
+**Not these ways:**
+- **The button on the whole repo, with an update workflow:** the workflow may not reach the copy [doc].
+- **A fork connected by hand:** more steps the first time, and "Sync fork" follows `main`, not releases.
+- **One Cloudflare token instead of four media values:** it saves some copying, but the token can manage every Realtime application and key in the account, and the results would have to live in the instance's stored data. Reconsider if the trial shows people stop at that step.
+- **A hosted setup page or a sign-in with Cloudflare run by graeae:** that is a service, which `PRODUCT.md` rules out.
+- **A setup wizard on the command line:** it still starts with a terminal.
+
+## Order of work
+
+**Try the button first**: everything else rests on it, and only a person signed in can press it.
+
+1. Build `deploy/` on a branch with no slash in its name, and push it.
+2. Ask the owner, who has agreed to do this once (2026-12-23), in one message with each step written out, to press the button on `https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/<branch>/deploy`. They name the Worker something other than `graeae`, and use a new media server application and relay key. Ask for screenshots of the form and the build log, and a list of files in the new repo.
+3. In the same message, ask them to press "Retry build", then to edit a file on github.com, and say whether each one deployed.
+4. If the button cannot do this, stop. Write down what happened and set this ticket to `needs-triage`. Part 2 is worth having either way.
+
+## Done when
+
+- [ ] The trial's answers are in `docs/research/easier-deploying.md`, replacing what is [unverified] there.
+- [ ] Pressing the README's button, with no terminal, gives a working instance on the newest release, under a name other than `graeae`.
+- [ ] "Retry build" on an instance made from an older release brings it to the newest one, with its members, rooms and secrets kept. An edit on github.com does the same.
+- [ ] A deploy script run with no network, with no release tag, and with a failing install each fail the build and say why.
+- [ ] Opening a fresh instance's address, pasting the setup secret and pressing the button lands in the first room.
+- [ ] Before there is an owner, a wrong secret and a short one each say what is wrong. After, every refused address answers exactly as today.
+- [ ] A wrong media value is named at setup. A timeout is not reported as a wrong value.
+- [ ] `/setup#<secret>` works as before, on a fresh instance and as the way back in.
+- [ ] Seam 1 tests cover the instance's answers and Seam 2 the page, in both languages. The new states are in `pnpm capture`.
+- [ ] Someone who did not work on this, and does not use a terminal, deploys from the README alone. Record where they stopped or asked, and how long it took; that time replaces "about half an hour".
+- [ ] Both READMEs, the spec and `CHANGELOG.md` say the same thing. The button goes into the READMEs only after a release has part 2, since it deploys the newest release.
+- [ ] `pnpm run deploy` from a clone works as before. Typecheck, lint and `pnpm test` pass.
+- [ ] The trial's Workers, repos, media server applications and relay keys are deleted.
+
+**Out of scope:** telling the owner that a newer release is out (worth its own ticket: nothing does today), an "Update" button inside graeae, setting the reset day automatically, moving an existing command-line instance to the button, and a custom hostname. [Ticket 72](72-deploy-fails-on-windows.md) mends the command line on Windows, and neither waits for the other.
+
+## Not yet known
+
+- Whether the button takes a branch and folder in its address. TabLodge [reports](https://github.com/bberka/TabLodge/issues/393) that it does [doc]; the docs mention only the folder.
+- Whether the form accepts a `wrangler.jsonc` with no Durable Object, when the release it deploys has one [unverified].
+- Whether the secrets are on the Worker before the first build. One report says so [doc], and `deploy.mjs` refuses to deploy if they are not.
+- Whether "Retry build" is still offered once every build is over 90 days old [unverified].
+
+## Comments
+
+> *This was generated by AI during triage.*
+
+The deploy script's four steps were tried on Linux against v0.1.2, with dummy secrets, another Worker name and `--dry-run`. It built and bound all five secrets, with no change to the release [measured]. Nothing was deployed, and nobody has pressed the button.
