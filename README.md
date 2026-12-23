@@ -202,7 +202,7 @@ The instance keeps 3 days of logs (7 from 1 December 2026), for debugging, in yo
 
 Open the address the deploy printed and [set it up](#3-set-it-up). You can also paste the secret into the address, as `https://graeae.<your subdomain>.workers.dev/setup#<your setup secret>`: the part after `#` never leaves your browser in an address.
 
-If the page names a secret that is missing or refused, change it in the dashboard or put it in a new `.secrets` (see [Rotating a secret](#rotating-a-secret)) and deploy again.
+If the page names a secret that is missing or refused, change it in the dashboard, or put it in a new `.secrets` and deploy again: [Rotating a secret](#rotating-a-secret) has the steps for both.
 
 Then [set the reset day](#4-set-the-reset-day) and [invite people](#5-invite-people).
 
@@ -251,7 +251,7 @@ If you have lost the setup secret as well, set a new one (below) and use that.
 
 ### Rotating a secret
 
-**In your browser:** in the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), pick your Worker, then **Settings › Variables and Secrets**. Edit the secrets you are changing and press **Deploy**. Never write a secret in the repository the button made.
+**In your browser:** in the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), pick your Worker, then **Settings › Variables and Secrets**. For each secret you are changing, press **Rotate** and paste the new value: Cloudflare never shows the old one. Then press **Deploy**. Never write a secret in the repository the button made.
 
 **On the command line**, write a `.secrets` that holds only the lines you are changing, deploy, and delete the file again:
 

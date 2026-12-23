@@ -111,8 +111,13 @@ What can start a build again:
   ([deploy hooks][hooks]) [doc]. A browser's address bar cannot send a POST [inferred].
 
 **What the trial showed** [measured]: after the edit's build and after its retry, the owner was still in
-the room. Both redeployed v0.1.2, the release already there, so an update from an older release to a
-newer one, with members, rooms and secrets kept, is [unverified] for the button.
+the room. Both redeployed v0.1.2, the release already there.
+
+After v0.1.3 came out, another edit took the instance from v0.1.2 to it. The new pages were served a
+little over a minute after the commit. The owner was still signed in, the room was there and a share
+started, so the secrets were kept too; "Retry build" on that build succeeded [measured]. The instance
+held only the owner and the first room, and the release had no migration, so an update with other
+members, more rooms or a migration was not tried on a button-made instance [unverified].
 
 ## 3. The media values
 
@@ -127,6 +132,11 @@ newer one, with members, rooms and secrets kept, is [unverified] for the button.
   (`appId … does not exist`), and from TURN a 404 (`cannot find specified key`) or a 401 (`invalid
   bearer token`) [measured]. The SFU's answer adds that a new app "may take up to 60 seconds" to be
   known, so a 404 right after creating one is not proof of a mistake.
+- **A right App ID with a wrong App Secret is refused too.** On the trial, with v0.1.3, setup named
+  `SFU_APP_ID` and `SFU_APP_SECRET`; with the right value back, "Check again" went into the room and
+  a share started [measured]. Which status Cloudflare gave was not looked at.
+- **The dashboard never shows a saved secret.** Under Settings › Variables and Secrets, "Rotate" on a
+  secret gives an empty box for the new value [measured]. "Edit the secret" was not enough to find it.
 
 ## 4. What a fresh instance showed at `35bfd06`
 

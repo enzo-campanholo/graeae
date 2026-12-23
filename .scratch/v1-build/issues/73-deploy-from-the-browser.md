@@ -96,17 +96,17 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 - [x] The trial's answers are in `docs/research/easier-deploying.md`, replacing what is [unverified] there.
 - [ ] Pressing the README's button, with no terminal, gives a working instance on the newest release, under a name other than `graeae`.
-- [ ] An edit on github.com, on an instance made from an older release, brings it to the newest one, with its members, rooms and secrets kept. "Retry build" on the build that edit started works too.
+- [x] An edit on github.com, on an instance made from an older release, brings it to the newest one, with its members, rooms and secrets kept. "Retry build" on the build that edit started works too.
 - [x] A deploy script run with no network, with no release tag, and with a failing install each fail the build and say why.
 - [x] Opening a fresh instance's address, pasting the setup secret and pressing the button lands in the first room.
 - [x] Before there is an owner, a wrong secret and a short one each say what is wrong. After, every refused address answers exactly as today.
-- [ ] A wrong media value is named at setup. A timeout is not reported as a wrong value.
+- [x] A wrong media value is named at setup. A timeout is not reported as a wrong value.
 - [x] `/setup#<secret>` works as before, on a fresh instance and as the way back in.
 - [x] Seam 1 tests cover the instance's answers and Seam 2 the page, in both languages. The new states are in `pnpm capture`.
 - [ ] Someone who did not work on this, and does not use a terminal, deploys from the README alone. Record where they stopped or asked, and how long it took; that time replaces "about half an hour".
 - [x] Both READMEs, the spec and `CHANGELOG.md` say the same thing. The button goes into the READMEs only after a release has part 2, since it deploys the newest release.
 - [x] `pnpm run deploy` from a clone works as before. Typecheck, lint and `pnpm test` pass.
-- [ ] The trial's Workers, repos, media server applications and relay keys are deleted.
+- [x] The trial's Workers, repos, media server applications and relay keys are deleted.
 
 **Out of scope:** telling the owner that a newer release is out (worth its own ticket: nothing does today), an "Update" button inside graeae, setting the reset day automatically, moving an existing command-line instance to the button, and a custom hostname. [Ticket 72](72-deploy-fails-on-windows.md) mends the command line on Windows, and neither waits for the other.
 
@@ -116,20 +116,12 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 1. **Release Part 2.** Done: v0.1.3, 2026-12-23.
 2. **Merge Part 3** into `main`. Done after that release, on the same day. Its line in `CHANGELOG.md` is under "Unreleased".
-3. **Update the trial instance,** `graeae-trial`, which is still on v0.1.2:
-   1. Before, write down its members and rooms, from the owner page.
-   2. On github.com, open the trial's repo, open `README.md`, press the pencil, change a word, and press "Commit changes", to `main`.
-   3. In the Cloudflare dashboard, open the Worker `graeae-trial`, then its builds. Wait for the new build to succeed. Its log names the release it deploys: it must be the new one.
-   4. Open the instance. You must still be its owner, with the same members and rooms, and a share must start: that shows the secrets are kept.
-   5. Press "Retry build" on that build. It must succeed too.
-4. **Give it a wrong media value:**
-   1. In the dashboard, open `graeae-trial`, then Settings › Variables and Secrets. Change the last character of `SFU_APP_SECRET` and press Deploy. Keep the right value at hand.
-   2. Open `/setup#<the setup secret>` on the instance. The page must name `SFU_APP_ID` and `SFU_APP_SECRET`. This is a right App ID with a wrong App Secret, which was never tried; Cloudflare documents a 401 for it on another endpoint of the same API [doc].
-   3. Put the right value back, press Deploy, then "Check again" on the page. It must go into the room.
+3. **Update the trial instance.** Done: v0.1.2 to v0.1.3, 2026-12-23. The last comment has what it showed.
+4. **Give it a wrong media value.** Done, the same day.
 5. **The walkthrough.** Someone new to this, who uses no terminal, deploys from the README and its own button alone, under a name other than `graeae`. Write down where they stopped or asked, and how long it took. That time replaces "about half an hour" in both READMEs.
-6. **Delete** the trial's Worker, its repo, its media server application and its TURN key, and the branch `deploy-button-trial` on origin.
+6. **Delete the trial.** Done, 2026-12-23: the owner deleted its Worker, repo, media server application and TURN key, and an agent the branch `deploy-button-trial`.
 
-Send what steps 3 to 5 showed to an agent, which updates the criteria, the research and the READMEs.
+Send what step 5 showed to an agent, which updates the criteria, the research and the READMEs.
 
 None of what follows holds the ticket open:
 
@@ -196,3 +188,10 @@ Also open:
 - The page sets `SETUP_SECRET` and `.secrets` in mono, and a browser's translation leaves them alone.
 - This ticket is `ready-for-human`: what is left is under "Not yet known", with the steps.
 - **Part 3's changelog line goes into the release after the one that ships the setup page.** Until then it stays on `t3/deploy-from-browser-readme`, which now has this branch merged in.
+
+**The trial's update and wrong value (2026-12-23),** both done by the owner on `graeae-trial`. The details are in [the research](../../../docs/research/easier-deploying.md), sections 2 and 3.
+
+- **The update works.** An edit on github.com took it from v0.1.2 to v0.1.3. The owner was still signed in, the room was there and a share started. "Retry build" on that build succeeded [measured]. The instance held only the owner and the first room, and v0.1.3 has no migration, so other members and more rooms were not part of the check.
+- **A wrong App Secret is named.** With the right App ID, setup named `SFU_APP_ID` and `SFU_APP_SECRET`. With the right value back, "Check again" went into the room and a share started [measured]. That a timeout is not reported as a wrong value rests on the tests.
+- **The dashboard's word is "Rotate",** and the box it gives is empty. The owner was stuck on "edit", so both READMEs now say "Rotate". The setup page still says "change the secrets": that is in the app, so it would reach people with the next release.
+- The trial is deleted. What is left is the walkthrough (step 5).

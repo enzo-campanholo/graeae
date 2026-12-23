@@ -202,7 +202,7 @@ A instância guarda 3 dias de logs (7 dias a partir de 1º de dezembro de 2026) 
 
 Abra o endereço que o deploy mostrou e [configure a instância](#3-configurar). Você também pode colar o segredo no endereço, como `https://graeae.<seu subdomínio>.workers.dev/setup#<seu segredo de configuração>`: a parte depois de `#` nunca é enviada pelo navegador em um endereço.
 
-Se a página mostrar um segredo que falta ou que foi recusado, altere no painel ou coloque em um novo `.secrets` (veja [Trocar um segredo](#trocar-um-segredo)) e faça o deploy de novo.
+Se a página mostrar um segredo que falta ou que foi recusado, altere no painel, ou coloque em um novo `.secrets` e faça o deploy de novo: [Trocar um segredo](#trocar-um-segredo) tem os passos dos dois jeitos.
 
 Depois, [defina o dia da virada](#4-definir-o-dia-da-virada) e [convide pessoas](#5-convidar-pessoas).
 
@@ -251,7 +251,7 @@ Se você também perdeu o segredo de configuração, crie um novo (veja abaixo) 
 
 ### Trocar um segredo
 
-**Pelo navegador:** no painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), escolha o seu Worker e vá em **Settings › Variables and Secrets**. Edite os segredos que você vai trocar e clique em **Deploy**. Nunca escreva um segredo no repositório que o botão criou.
+**Pelo navegador:** no painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), escolha o seu Worker e vá em **Settings › Variables and Secrets**. Em cada segredo que você vai trocar, clique em **Rotate** e cole o novo valor: a Cloudflare nunca mostra o antigo. Depois, clique em **Deploy**. Nunca escreva um segredo no repositório que o botão criou.
 
 **Pela linha de comando**, crie um `.secrets` com apenas as linhas que você vai mudar, faça o deploy e apague o arquivo de novo:
 
