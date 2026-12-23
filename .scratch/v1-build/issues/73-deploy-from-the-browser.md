@@ -104,8 +104,8 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 - [x] `/setup#<secret>` works as before, on a fresh instance and as the way back in.
 - [x] Seam 1 tests cover the instance's answers and Seam 2 the page, in both languages. The new states are in `pnpm capture`.
 - [ ] Someone who did not work on this, and does not use a terminal, deploys from the README alone. Record where they stopped or asked, and how long it took; that time replaces "about half an hour".
-- [ ] Both READMEs, the spec and `CHANGELOG.md` say the same thing. The button goes into the READMEs only after a release has part 2, since it deploys the newest release.
-- [ ] `pnpm run deploy` from a clone works as before. Typecheck, lint and `pnpm test` pass.
+- [x] Both READMEs, the spec and `CHANGELOG.md` say the same thing. The button goes into the READMEs only after a release has part 2, since it deploys the newest release.
+- [x] `pnpm run deploy` from a clone works as before. Typecheck, lint and `pnpm test` pass.
 - [ ] The trial's Workers, repos, media server applications and relay keys are deleted.
 
 **Out of scope:** telling the owner that a newer release is out (worth its own ticket: nothing does today), an "Update" button inside graeae, setting the reset day automatically, moving an existing command-line instance to the button, and a custom hostname. [Ticket 72](72-deploy-fails-on-windows.md) mends the command line on Windows, and neither waits for the other.
@@ -114,8 +114,8 @@ All new words go in both catalogs (ADR 0006), and the page follows `DESIGN.md`.
 
 **What holds this ticket open needs the owner, and one person who has not seen this.** In order:
 
-1. **Release Part 2.** Merge `v1-phone-and-deploy` into `main`, and tag the release as the ones before it were.
-2. **Merge Part 3** (`t3/deploy-from-browser-readme`) into `main` once that release is out, since the button deploys the newest release. Its line in `CHANGELOG.md` goes under the release after the one that ships the setup page: that one is tagged without it.
+1. **Release Part 2.** Done: v0.1.3, 2026-12-23.
+2. **Merge Part 3** into `main`. Done after that release, on the same day. Its line in `CHANGELOG.md` is under "Unreleased".
 3. **Update the trial instance,** `graeae-trial`, which is still on v0.1.2:
    1. Before, write down its members and rooms, from the owner page.
    2. On github.com, open the trial's repo, open `README.md`, press the pencil, change a word, and press "Commit changes", to `main`.
