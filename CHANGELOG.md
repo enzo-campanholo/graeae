@@ -10,6 +10,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 - `pnpm run deploy` works on Windows with pnpm set up by `corepack enable pnpm`, as the README says to. It used to stop before building, with no reason given or with a `TypeError`. A program the deploy cannot start is now named, with its error code.
 
+- graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#in-your-browser), and updated with "Retry build" in Cloudflare's dashboard. The command line works as before.
 - A new instance asks for its setup secret. Until it has an owner, every address leads to `/setup`, with one field for the secret, so there is no address to put together by hand. A wrong secret says so, and so does an instance whose own secret is missing or too short. `/setup#<secret>` still works, and once there is an owner a refused address says "Nothing here", as before.
 - Setup checks the media server's and the relay's secrets with Cloudflare and names a pair it refuses, with where to fix it and a "Check again" button. Before, a wrong one showed only as shares that never start.
 - Spaces around a pasted setup secret are ignored.

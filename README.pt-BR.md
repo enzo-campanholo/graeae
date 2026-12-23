@@ -81,17 +81,62 @@ São três níveis. **Suportado**: as metas são mantidas, e qualquer falha é u
 
 De uma conta nova da Cloudflare até uma instância funcionando leva cerca de meia hora. Tudo o que você escolhe depois (salas, convites, orçamento de uso e dia da virada) fica no próprio aplicativo. A única configuração são cinco segredos.
 
-Você precisa de [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) 12 (`corepack enable pnpm` ativa o pnpm a partir do Node.js), [git](https://git-scm.com) e uma conta da Cloudflare com cartão cadastrado.
+Há dois jeitos, e os dois criam a mesma instância: [pelo navegador](#pelo-navegador), sem instalar nada, ou [pela linha de comando](#pela-linha-de-comando).
 
-### 1. No painel da Cloudflare
+### Pelo navegador
 
-Crie uma conta em [dash.cloudflare.com](https://dash.cloudflare.com) se ainda não tiver uma.
+Você precisa de:
+
+- uma conta da Cloudflare com cartão cadastrado;
+- uma conta gratuita no [GitHub](https://github.com/signup) ou no GitLab. A Cloudflare cria nela um repositório pequeno, com o script que faz o deploy do graeae e nenhum dos seus segredos;
+- um gerenciador de senhas, ou outro lugar seguro para um segredo longo.
+
+#### 1. Pegar os valores de mídia
+
+Crie uma conta em [dash.cloudflare.com](https://dash.cloudflare.com) se ainda não tiver uma. Deixe à mão os quatro valores que você copiar aqui, para o próximo passo.
 
 1. **Cadastre um cartão e ative o Realtime.** Abra **Realtime** no painel. A Cloudflare pede um cartão antes de liberar o Realtime.
-2. **Crie um aplicativo de servidor de mídia.** Vá em **Realtime › Serverless SFU** e crie um aplicativo. Guarde o **App ID** e o **App Secret** para o arquivo de segredos.
-3. **Crie uma chave do retransmissor.** Em **Realtime**, abra **TURN** e crie uma chave TURN. Guarde o **Turn Token ID** e o **API Token** para o arquivo de segredos.
+2. **Crie um aplicativo de servidor de mídia.** Vá em [**Realtime › Serverless SFU**](https://dash.cloudflare.com/?to=/:account/realtime/sfu) e crie um aplicativo. Copie o **App ID** e o **App Secret**.
+3. **Crie uma chave do retransmissor.** Vá em [**Realtime › TURN**](https://dash.cloudflare.com/?to=/:account/realtime/turn) e crie uma chave TURN. Copie o **Turn Token ID** e o **API Token**.
 
-### 2. Clonar e instalar
+Copie o App Secret e o API Token antes de sair das páginas deles: talvez não apareçam de novo.
+
+#### 2. Clicar no botão
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/main/deploy)
+
+1. Entre na Cloudflare. Se ela pedir, conecte sua conta do GitHub ou do GitLab e deixe instalar o aplicativo dela lá: ele precisa de acesso ao repositório que cria, para fazer o build a partir dele. **Se depois disso aparecer uma lista chamada "Select a repository", não escolha nada: volte aqui e clique no botão de novo.**
+2. O formulário (em inglês) tem o título **Set up your application**. Em **Project name**, digite um nome para a instância, com letras minúsculas e números. Ele dá nome ao Worker e ao repositório e faz parte do endereço da instância: `https://<nome>.<seu subdomínio>.workers.dev`.
+3. Preencha os cinco segredos e deixe o resto do formulário como está. Cada campo diz de onde vem o valor. Para o `SETUP_SECRET`, peça ao seu gerenciador de senhas **64 letras e números, sem símbolos**, e **guarde o segredo lá**: ele é o jeito de voltar a entrar se você perder todos os dispositivos.
+4. Clique em **Deploy** e espere o build terminar. Ele busca a versão mais recente do graeae e faz o deploy dela.
+
+**Se a página do Worker disser "Hello World"**, ou o repositório novo tiver só dois arquivos, a Cloudflare não copiou tudo, e ela não avisa. Em uma semana de repositórios públicos, cerca de 6% terminaram assim. Exclua o Worker e o repositório e clique no botão de novo.
+
+Se um build falhar, as últimas linhas do log dizem qual passo falhou.
+
+#### 3. Configurar
+
+Abra o endereço da instância, que está na página do Worker. Ele pede o segredo de configuração: cole e clique em **Configurar**. Esse navegador vira o primeiro dispositivo do dono, a primeira sala é criada e você entra direto nela. Faça isso logo: até lá, quem achar o endereço vê que há uma instância do graeae esperando para ser configurada, mas não entra sem o segredo.
+
+Se a Cloudflare recusar um valor de mídia, ou se faltar algum, a página mostra qual é e onde corrigir. Um aplicativo de servidor de mídia recém-criado pode levar um minuto para funcionar: espere e clique em **Verificar de novo**.
+
+#### 4. Definir o dia da virada
+
+Abra o ícone de engrenagem na barra da sala e vá em **Uso**. Defina o **Dia da virada** para o dia em que começa o período de cobrança da sua conta da Cloudflare (no painel, **Manage Account › Billing › Billable Usage** mostra o período atual). Assim, o orçamento de uso acompanha o mesmo mês da fatura. Aumente o orçamento de uso aqui também se quiser pagar por mais de 1.000 GB.
+
+#### 5. Convidar pessoas
+
+Na página do dono, em **Convites**: digite o nome de exibição, marque as salas e clique em **Criar e copiar link**. Envie o link para a pessoa, no Discord por exemplo. O convite funciona uma vez e vale por 7 dias. Ele só é gasto quando a pessoa clica no botão da página, então a prévia de links de um aplicativo de chat não consome o convite.
+
+### Pela linha de comando
+
+Você precisa de [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) 12 (`corepack enable pnpm` ativa o pnpm a partir do Node.js), [git](https://git-scm.com) e uma conta da Cloudflare com cartão cadastrado.
+
+#### 1. No painel da Cloudflare
+
+[Pegue os valores de mídia](#1-pegar-os-valores-de-mídia), como pelo navegador, e guarde para o arquivo de segredos.
+
+#### 2. Clonar e instalar
 
 Use a versão mais recente, que é a tag mais nova. A entrada dela no [CHANGELOG.md](CHANGELOG.md) informa se há algum passo manual.
 
@@ -102,7 +147,7 @@ git checkout "$(git describe --tags --abbrev=0 origin/HEAD)"
 pnpm install --frozen-lockfile
 ```
 
-### 3. Preencher o arquivo de segredos
+#### 3. Preencher o arquivo de segredos
 
 ```sh
 cp .secrets.example .secrets
@@ -126,7 +171,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 **Guarde uma cópia do segredo de configuração no seu gerenciador de senhas.** Ele é o jeito de o dono voltar a entrar se perder todos os dispositivos, e você vai apagar esse arquivo logo depois do deploy.
 
-### 4. Fazer o deploy
+#### 4. Fazer o deploy
 
 ```sh
 pnpm exec wrangler login
@@ -149,27 +194,33 @@ Para rodar uma segunda instância na mesma conta da Cloudflare, passe um nome pr
 
 A instância guarda 3 dias de logs (7 dias a partir de 1º de dezembro de 2026) no Workers Logs da sua conta da Cloudflare, para depuração. Esses logs registram o que cada página e a instância fizeram, com os nomes de exibição dos membros, mas nunca um segredo, um endereço IP ou qualquer conteúdo compartilhado.
 
-### 5. Abrir o endereço de configuração
+#### 5. Configurar a instância
 
-Abra `https://graeae.<seu subdomínio>.workers.dev/setup#<seu segredo de configuração>` no navegador que você vai usar. Esse navegador vira o primeiro dispositivo do dono, a primeira sala é criada e você entra direto nela. A parte depois de `#` nunca é enviada pelo navegador ao servidor.
+Abra o endereço que o deploy mostrou e [configure a instância](#3-configurar). Você também pode colar o segredo no endereço, como `https://graeae.<seu subdomínio>.workers.dev/setup#<seu segredo de configuração>`: a parte depois de `#` nunca é enviada pelo navegador em um endereço.
 
-Se a página disser que faltam segredos, o servidor de mídia ou o retransmissor não foi configurado: coloque os segredos que faltam em um novo `.secrets` (veja [Trocar um segredo](#trocar-um-segredo)) e faça o deploy de novo. Se todo compartilhamento falhar com "Seu compartilhamento de webcam não começou. Tente de novo.", algum valor do servidor de mídia ou do retransmissor provavelmente está errado. Confira no painel da Cloudflare e faça o deploy dos valores corretos do mesmo jeito.
+Se a página mostrar um segredo que falta ou que foi recusado, altere no painel ou coloque em um novo `.secrets` (veja [Trocar um segredo](#trocar-um-segredo)) e faça o deploy de novo.
 
-### 6. Definir o dia da virada
-
-Abra o ícone de engrenagem na barra da sala e vá em **Uso**. Defina o **Dia da virada** para o dia em que começa o período de cobrança da sua conta da Cloudflare (no painel, **Manage Account › Billing › Billable Usage** mostra o período atual). Assim, o orçamento de uso acompanha o mesmo mês da fatura. Aumente o orçamento de uso aqui também se quiser pagar por mais de 1.000 GB.
-
-### 7. Convidar pessoas
-
-Na página do dono, em **Convites**: digite o nome de exibição, marque as salas e clique em **Criar e copiar link**. Envie o link para a pessoa, no Discord por exemplo. O convite funciona uma vez e vale por 7 dias. Ele só é gasto quando a pessoa clica no botão da página, então a prévia de links de um aplicativo de chat não consome o convite.
+Depois, [defina o dia da virada](#4-definir-o-dia-da-virada) e [convide pessoas](#5-convidar-pessoas).
 
 ### Opcional: domínio próprio
 
-O graeae funciona no endereço `workers.dev`; você não precisa de um domínio. Para adicionar um domínio próprio, ele precisa estar na Cloudflare. No painel, vá em **Workers & Pages**, escolha o Worker `graeae`, depois **Settings › Domains & Routes › Add › Custom Domain**, digite o endereço (domínio ou subdomínio) e clique em **Add Custom Domain**. A Cloudflare cria o registro DNS automaticamente. Não coloque esse endereço em `wrangler.jsonc`: a configuração do repositório não define rotas para evitar editar um arquivo rastreado pelo git. Os deploys seguintes mantêm o domínio configurado.
+O graeae funciona no endereço `workers.dev`; você não precisa de um domínio. Para adicionar um domínio próprio, ele precisa estar na Cloudflare. No painel, vá em **Workers & Pages**, escolha o seu Worker, depois **Settings › Domains & Routes › Add › Custom Domain**, digite o endereço (domínio ou subdomínio) e clique em **Add Custom Domain**. A Cloudflare cria o registro DNS automaticamente. Não coloque esse endereço em `wrangler.jsonc`: a configuração do repositório não define rotas para evitar editar um arquivo rastreado pelo git. Os deploys seguintes mantêm o domínio configurado.
 
 O endereço `workers.dev` continua funcionando em paralelo. O navegador é reconhecido por endereço, então um dispositivo reconhecido em um endereço não é reconhecido no outro. Configure o domínio próprio antes de convidar alguém. Se já houver pessoas na instância, abra o endereço de configuração no novo domínio, acesse a página do dono por lá, vá em **Pessoas**, escolha cada membro, clique em **Deixar entrar de novo** e envie o novo link.
 
 ## Atualizar
+
+Nada se atualiza sozinho. Leia primeiro a entrada da versão no [CHANGELOG.md](CHANGELOG.md): quando uma atualização exige algum passo manual, isso aparece lá. Membros, salas e segredos são mantidos dos dois jeitos.
+
+**Pelo navegador**, se você fez o deploy com o botão:
+
+1. No painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) e escolha o seu Worker.
+2. Abra **Deployments** e depois **View build history**.
+3. Abra o build mais recente e clique em **Retry build**. Ele busca a versão mais recente e faz o deploy dela.
+
+A Cloudflare guarda os builds por 90 dias. Se não houver nenhum para repetir, abra o repositório que o botão criou, no github.com ou gitlab.com, edite qualquer arquivo, como a data no `README.md` dele, e faça o commit. Isso inicia um build.
+
+**Pela linha de comando:**
 
 ```sh
 git fetch --tags
@@ -178,9 +229,9 @@ pnpm install --frozen-lockfile
 pnpm run deploy
 ```
 
-Leia primeiro a entrada da versão no [CHANGELOG.md](CHANGELOG.md): quando uma atualização exige algum passo manual, isso aparece lá. Você não precisa de um arquivo `.secrets`; o Worker mantém os segredos salvos. Para uma segunda instância, adicione `--name <outro nome>` ao comando de deploy.
+Você não precisa de um arquivo `.secrets`; o Worker mantém os segredos salvos. Para uma segunda instância, adicione `--name <outro nome>` ao comando de deploy.
 
-Você pode fazer o deploy mesmo com pessoas assistindo. A Cloudflare adia a nova versão por até 5 minutos enquanto uma sala estiver em uso, então páginas já abertas podem continuar na versão antiga até lá. Quando a troca acontece, as páginas abertas reconectam em menos de um segundo, e tudo o que está sendo compartilhado e assistido continua.
+Você pode atualizar mesmo com pessoas assistindo. A Cloudflare adia a nova versão por até 5 minutos enquanto uma sala estiver em uso, então páginas já abertas podem continuar na versão antiga até lá. Quando a troca acontece, as páginas abertas reconectam em menos de um segundo, e tudo o que está sendo compartilhado e assistido continua.
 
 As mudanças nos dados armazenados são aplicadas pela própria instância na primeira vez que ela inicia após o deploy. Membros, dispositivos, salas e configurações são mantidos. **Voltar para uma versão anterior não é suportado** depois que uma versão mais nova já rodou: as alterações nos dados só avançam, e uma versão antiga não foi feita para ler dados alterados por uma mais nova.
 
@@ -188,13 +239,15 @@ As mudanças nos dados armazenados são aplicadas pela própria instância na pr
 
 ### Voltar a entrar como dono
 
-Se você perder todos os dispositivos ou algum for roubado, abra `/setup#<seu segredo de configuração>` em qualquer navegador. Esse navegador vira um dispositivo do dono e todos os outros dispositivos do dono são esquecidos, então quem pegou o aparelho também perde o acesso. Os dispositivos dos outros membros não são afetados.
+Se você perder todos os dispositivos ou algum for roubado, abra `/setup#<seu segredo de configuração>` no endereço da instância, em qualquer navegador. (Depois que há um dono, só `/setup` mostra "Nada por aqui".) Esse navegador vira um dispositivo do dono e todos os outros dispositivos do dono são esquecidos, então quem pegou o aparelho também perde o acesso. Os dispositivos dos outros membros não são afetados.
 
 Se você também perdeu o segredo de configuração, crie um novo (veja abaixo) e use esse.
 
 ### Trocar um segredo
 
-Para trocar segredos, crie um `.secrets` com apenas as linhas que você vai mudar, faça o deploy e apague o arquivo de novo:
+**Pelo navegador:** no painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), escolha o seu Worker e vá em **Settings › Variables and Secrets**. Edite os segredos que você vai trocar e clique em **Deploy**. Nunca escreva um segredo no repositório que o botão criou.
+
+**Pela linha de comando**, crie um `.secrets` com apenas as linhas que você vai mudar, faça o deploy e apague o arquivo de novo:
 
 ```sh
 cp .secrets.example .secrets   # depois apague todas as linhas que você não vai mudar
@@ -204,7 +257,7 @@ rm .secrets
 
 Os segredos que ficam de fora do arquivo mantêm os valores no Worker. Para uma segunda instância, adicione `--name <outro nome>` ao deploy.
 
-- **`SETUP_SECRET`**: gere um novo com o comando do [passo 3](#3-preencher-o-arquivo-de-segredos). O antigo para de funcionar na hora. Os dispositivos do dono continuam reconhecidos.
+- **`SETUP_SECRET`**: crie um novo no seu gerenciador de senhas (64 letras e números, sem símbolos) ou com o comando do [passo 3](#3-preencher-o-arquivo-de-segredos). O antigo para de funcionar na hora. Os dispositivos do dono continuam reconhecidos.
 - **`SFU_APP_ID` e `SFU_APP_SECRET`**: crie um novo aplicativo de servidor de mídia em **Realtime › Serverless SFU**, faça o deploy dos dois valores juntos e depois exclua o aplicativo antigo. Faça isso quando ninguém estiver com uma sala aberta: tudo o que estiver sendo compartilhado e assistido no aplicativo antigo termina quando ele é excluído.
 - **`TURN_KEY_ID` e `TURN_KEY_TOKEN`**: crie uma nova chave TURN em **Realtime › TURN**, faça o deploy dos dois valores juntos e depois exclua a chave antiga. As abas abertas recebem uma credencial da nova chave na próxima renovação, em até 11 horas, ou antes se reconectarem.
 
@@ -214,15 +267,21 @@ O graeae não consegue ver o tráfego do retransmissor, e o navegador de um memb
 
 ### Excluir uma instância
 
+**Pelo navegador:** no painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), escolha o seu Worker, vá em **Settings** e exclua por lá. Depois, exclua o repositório que o botão criou.
+
+**Pela linha de comando:**
+
 ```sh
 pnpm exec wrangler delete
 ```
 
-Isso exclui o Worker `graeae` (adicione `--name <outro nome>` para uma segunda instância). Segundo a Cloudflare, o comando exclui o Worker e todos os recursos ligados a ele: o endereço da instância e o Durable Object que guarda os membros, dispositivos, salas e dados de uso. Também remove o domínio próprio, se você tiver adicionado um, junto com o registro DNS. O comando pode avisar que não conseguiu verificar aplicativos Container; o graeae não usa nenhum, então ignore o aviso. Depois, exclua o aplicativo de servidor de mídia e a chave TURN no painel da Cloudflare.
+O comando exclui o Worker `graeae` (adicione `--name <outro nome>` para uma segunda instância). Segundo a Cloudflare, ele exclui o Worker e todos os recursos ligados a ele: o endereço da instância e o Durable Object que guarda os membros, dispositivos, salas e dados de uso. Também remove o domínio próprio, se você tiver adicionado um, junto com o registro DNS. O comando pode avisar que não conseguiu verificar aplicativos Container; o graeae não usa nenhum, então ignore o aviso.
+
+Nos dois casos, exclua depois o aplicativo de servidor de mídia e a chave TURN no painel da Cloudflare.
 
 ### Sem backup
 
-Não existe exportação nem backup. Se os dados da instância forem perdidos, abra o endereço de configuração de novo: isso cria um novo dono e uma nova primeira sala. Depois, recrie as outras salas e convide todo mundo de novo. Os endereços das salas mudam, então envie os novos links.
+Não existe exportação nem backup. Se os dados da instância forem perdidos, abra o endereço da instância e configure de novo: isso cria um novo dono e uma nova primeira sala. Depois, recrie as outras salas e convide todo mundo de novo. Os endereços das salas mudam, então envie os novos links.
 
 ## Licença (sem suporte)
 

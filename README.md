@@ -81,17 +81,62 @@ Three levels. **Supported**: the targets hold, and a failure is a bug. **Limited
 
 From an empty Cloudflare account to a working instance takes about half an hour. Everything you choose later (rooms, invites, the usage budget, the reset day) is set in the app; the only configuration is five secrets.
 
-You need [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) 12 (`corepack enable pnpm` sets it up from Node.js), [git](https://git-scm.com), and a Cloudflare account with a card.
+There are two ways, and both give the same instance: [in your browser](#in-your-browser), with nothing to install, or [on the command line](#on-the-command-line).
 
-### 1. In the Cloudflare dashboard
+### In your browser
 
-Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) if you have no account.
+You need:
+
+- a Cloudflare account with a card;
+- a [GitHub](https://github.com/signup) or GitLab account, free. Cloudflare puts a small repository in it, which holds the script that deploys graeae and none of your secrets;
+- a password manager, or another safe place for one long secret.
+
+#### 1. Get the media values
+
+Sign up at [dash.cloudflare.com](https://dash.cloudflare.com) if you have no account. Keep the four values you copy here at hand for the next step.
 
 1. **Add a card and turn on Realtime.** Open **Realtime** in the dashboard. Cloudflare asks for a card before Realtime can be used.
-2. **Create a media server application.** Go to **Realtime › Serverless SFU** and create an application. Keep its **App ID** and **App Secret** for the secrets file.
-3. **Create a relay key.** In **Realtime**, open TURN and create a TURN key. Keep its **Turn Token ID** and **API Token** for the secrets file.
+2. **Create a media server application.** Go to [**Realtime › Serverless SFU**](https://dash.cloudflare.com/?to=/:account/realtime/sfu) and create an application. Copy its **App ID** and **App Secret**.
+3. **Create a relay key.** Go to [**Realtime › TURN**](https://dash.cloudflare.com/?to=/:account/realtime/turn) and create a TURN key. Copy its **Turn Token ID** and **API Token**.
 
-### 2. Clone and install
+Copy the App Secret and the API Token before you leave their pages: they may not be shown again.
+
+#### 2. Press the button
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/main/deploy)
+
+1. Sign in to Cloudflare. If it asks, link your GitHub or GitLab account and let its app be installed there: it needs access to the repository it makes, to build from it. **If you then land on a list called "Select a repository", pick nothing: come back here and press the button again.**
+2. The form is headed **Set up your application**. Under **Project name**, type a name for your instance, in lowercase letters and numbers. It names the Worker and the repository, and becomes part of your instance's address: `https://<name>.<your subdomain>.workers.dev`.
+3. Fill in the five secrets, and leave the rest of the form as it is. Each field says where its value comes from. For `SETUP_SECRET`, have your password manager make **64 letters and numbers, with no symbols**, and **keep it there**: it is your way back in after losing every device.
+4. Press **Deploy**, and wait for the build to finish. It fetches graeae's newest release and deploys it.
+
+**If the Worker's page says "Hello World"**, or the new repository holds only two files, Cloudflare did not copy everything, which it does not tell you. In a week of public repositories, about 6% ended this way. Delete the Worker and the repository, and press the button again.
+
+If a build fails, the last lines of its log say which step failed.
+
+#### 3. Set it up
+
+Open your instance's address, from the Worker's page. It asks for the setup secret: paste it and press **Set up**. That browser becomes the owner's first device, the first room is made, and you land in it. Do this right away: until you do, anyone who finds the address can see that a graeae instance is waiting to be set up, though not get in without the secret.
+
+If Cloudflare refuses a media value, or one is missing, the page names it and says where to fix it. A media server application you have just created can take a minute to work: wait, then press **Check again**.
+
+#### 4. Set the reset day
+
+Open the gear in the room's bar, then **Usage**. Set **Reset day** to the day your Cloudflare billing period starts (in the dashboard, Manage Account › Billing › Billable Usage shows the current billing period). The usage budget then runs over the same month as the bill. Raise the usage budget here too if you choose to pay for more than 1,000 GB.
+
+#### 5. Invite people
+
+On the owner page, under **Invites**: type a display name, tick the rooms, and press **Create and copy link**. Paste the link to that person, in Discord for example. An invite works once, for 7 days; it is only used up when they press the button on its page, so a chat app's link preview cannot spend it.
+
+### On the command line
+
+You need [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) 12 (`corepack enable pnpm` sets it up from Node.js), [git](https://git-scm.com), and a Cloudflare account with a card.
+
+#### 1. In the Cloudflare dashboard
+
+[Get the media values](#1-get-the-media-values), as in the browser, and keep them for the secrets file.
+
+#### 2. Clone and install
 
 Check out the newest release, which is the newest tag. Its entry in [CHANGELOG.md](CHANGELOG.md) says whether it needs anything by hand.
 
@@ -102,7 +147,7 @@ git checkout "$(git describe --tags --abbrev=0 origin/HEAD)"
 pnpm install --frozen-lockfile
 ```
 
-### 3. Fill in the secrets file
+#### 3. Fill in the secrets file
 
 ```sh
 cp .secrets.example .secrets
@@ -126,7 +171,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 **Keep a copy of the setup secret in your password manager.** It is the owner's way back in after losing every device, and you are about to delete the file that holds it.
 
-### 4. Deploy
+#### 4. Deploy
 
 ```sh
 pnpm exec wrangler login
@@ -149,27 +194,33 @@ To run a second instance on the same Cloudflare account, give it its own name ev
 
 The instance keeps 3 days of logs (7 from 1 December 2026), for debugging, in your Cloudflare account's Workers Logs: what each page and the instance did, with members' display names but never a secret, an IP address or anything shared.
 
-### 5. Open the setup address
+#### 5. Set it up
 
-Open `https://graeae.<your subdomain>.workers.dev/setup#<your setup secret>` in the browser you will use. That browser becomes the owner's first device, the first room is made, and you land in it. The part after `#` never leaves your browser in an address.
+Open the address the deploy printed and [set it up](#3-set-it-up). You can also paste the secret into the address, as `https://graeae.<your subdomain>.workers.dev/setup#<your setup secret>`: the part after `#` never leaves your browser in an address.
 
-If the page says secrets are missing, the media server or relay is not set up: put the missing ones in a new `.secrets` (see [Rotating a secret](#rotating-a-secret)) and deploy again. If every share fails with "Your webcam share didn't start. Try again.", a media server or relay value is probably wrong. Check them in the dashboard and deploy the right ones the same way.
+If the page names a secret that is missing or refused, change it in the dashboard or put it in a new `.secrets` (see [Rotating a secret](#rotating-a-secret)) and deploy again.
 
-### 6. Set the reset day
-
-Open the gear in the room's bar, then **Usage**. Set **Reset day** to the day your Cloudflare billing period starts (in the dashboard, Manage Account › Billing › Billable Usage shows the current billing period). The usage budget then runs over the same month as the bill. Raise the usage budget here too if you choose to pay for more than 1,000 GB.
-
-### 7. Invite people
-
-On the owner page, under **Invites**: type a display name, tick the rooms, and press **Create and copy link**. Paste the link to that person, in Discord for example. An invite works once, for 7 days; it is only used up when they press the button on its page, so a chat app's link preview cannot spend it.
+Then [set the reset day](#4-set-the-reset-day) and [invite people](#5-invite-people).
 
 ### Optional: a custom hostname
 
-graeae runs on its `workers.dev` address; you need no domain. To add your own hostname, your domain must be on Cloudflare. In the dashboard, go to **Workers & Pages**, pick the `graeae` Worker, then **Settings › Domains & Routes › Add › Custom Domain**, type the hostname, and select **Add Custom Domain**. Cloudflare makes its DNS record. Do not add it to `wrangler.jsonc`: the repo's config names no routes, so nobody edits a tracked file. Later deploys leave the hostname in place.
+graeae runs on its `workers.dev` address; you need no domain. To add your own hostname, your domain must be on Cloudflare. In the dashboard, go to **Workers & Pages**, pick your Worker, then **Settings › Domains & Routes › Add › Custom Domain**, type the hostname, and select **Add Custom Domain**. Cloudflare makes its DNS record. Do not add it to `wrangler.jsonc`: the repo's config names no routes, so nobody edits a tracked file. Later deploys leave the hostname in place.
 
 The `workers.dev` address keeps working beside it. Browsers are remembered per address, so a device remembered on one address is a stranger on the other. Add the hostname before you invite anyone. If people are already in, open the setup address on the new hostname, then let each member back in from the owner page there (**People**, pick the member, **Let back in**) and send them the new link.
 
 ## Updating
+
+Nothing updates by itself. Read the release's entry in [CHANGELOG.md](CHANGELOG.md) first: a release that needs a step by hand says so there. Members, rooms and secrets are kept either way.
+
+**In your browser**, if you deployed with the button:
+
+1. In the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and pick your Worker.
+2. Open **Deployments**, then **View build history**.
+3. Open the latest build and press **Retry build**. It fetches the newest release and deploys it.
+
+Cloudflare keeps builds for 90 days. With none left to retry, open the repository the button made, on github.com or gitlab.com, edit any file, such as the date in its `README.md`, and commit the change. That starts a build.
+
+**On the command line:**
 
 ```sh
 git fetch --tags
@@ -178,9 +229,9 @@ pnpm install --frozen-lockfile
 pnpm run deploy
 ```
 
-Read the release's entry in [CHANGELOG.md](CHANGELOG.md) first: a release that needs a step by hand says so there. You need no secrets file; the Worker keeps its secrets. For a second instance, add `--name <other name>` to the deploy.
+You need no secrets file; the Worker keeps its secrets. For a second instance, add `--name <other name>` to the deploy.
 
-You can deploy while people are watching. Cloudflare holds the new release back for up to 5 minutes while a room is busy, so pages already open can keep showing the old one until then. When the switch comes, open pages reconnect in under a second, and what people share and watch carries on.
+You can update while people are watching. Cloudflare holds the new release back for up to 5 minutes while a room is busy, so pages already open can keep showing the old one until then. When the switch comes, open pages reconnect in under a second, and what people share and watch carries on.
 
 Changes to stored data are applied by the instance itself, the first time it starts after the deploy. Members, devices, rooms and settings are kept. **Going back to an older release is not supported** once a newer one has run: changes to stored data only go forward, and an older release is not made to read data a newer one has changed.
 
@@ -188,13 +239,15 @@ Changes to stored data are applied by the instance itself, the first time it sta
 
 ### Getting back in as the owner
 
-If you lose every device, or one is stolen, open `/setup#<your setup secret>` in any browser. That browser becomes an owner device and every other owner device is forgotten, so a thief is locked out too. Members' devices are not touched.
+If you lose every device, or one is stolen, open `/setup#<your setup secret>` on your instance's address, in any browser. (Once there is an owner, `/setup` alone says "Nothing here".) That browser becomes an owner device and every other owner device is forgotten, so a thief is locked out too. Members' devices are not touched.
 
 If you have lost the setup secret as well, set a new one (below) and use that.
 
 ### Rotating a secret
 
-To replace secrets, write a `.secrets` that holds only the lines you are changing, deploy, and delete the file again:
+**In your browser:** in the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), pick your Worker, then **Settings › Variables and Secrets**. Edit the secrets you are changing and press **Deploy**. Never write a secret in the repository the button made.
+
+**On the command line**, write a `.secrets` that holds only the lines you are changing, deploy, and delete the file again:
 
 ```sh
 cp .secrets.example .secrets   # then delete every line you are not changing
@@ -204,7 +257,7 @@ rm .secrets
 
 Secrets left out of the file keep their values on the Worker. For a second instance, add `--name <other name>` to the deploy.
 
-- **`SETUP_SECRET`**: generate a new one with the command under [step 3](#3-fill-in-the-secrets-file). The old one stops working at once. Owner devices stay remembered.
+- **`SETUP_SECRET`**: make a new one with your password manager (64 letters and numbers, no symbols), or with the command under [step 3](#3-fill-in-the-secrets-file). The old one stops working at once. Owner devices stay remembered.
 - **`SFU_APP_ID` and `SFU_APP_SECRET`**: create a new media server application under Realtime › Serverless SFU, deploy both of its values together, then delete the old application. Do this when nobody has a room open: shares and watching on the old application end when it goes.
 - **`TURN_KEY_ID` and `TURN_KEY_TOKEN`**: create a new TURN key under Realtime, TURN, deploy both of its values together, then delete the old key. Open tabs get a credential from the new key at their next renewal, within 11 hours, or sooner if they reconnect.
 
@@ -214,15 +267,21 @@ graeae cannot see relay traffic, and a removed member's browser may hold a relay
 
 ### Deleting an instance
 
+**In your browser:** in the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages), pick your Worker, then **Settings**, and delete it from there. Then delete the repository the button made.
+
+**On the command line:**
+
 ```sh
 pnpm exec wrangler delete
 ```
 
-This deletes the `graeae` Worker (add `--name <other name>` for a second instance). Cloudflare describes it as deleting the Worker and all its associated resources: the instance's address, and the Durable Object that holds its members, devices, rooms and usage. It also removes a custom hostname, if you added one, and its DNS record. It may warn that it could not check for Container applications; graeae deploys none, so ignore it. Then, in the dashboard, delete the media server application and the TURN key.
+The command deletes the `graeae` Worker (add `--name <other name>` for a second instance). Cloudflare describes it as deleting the Worker and all its associated resources: the instance's address, and the Durable Object that holds its members, devices, rooms and usage. It also removes a custom hostname, if you added one, and its DNS record. It may warn that it could not check for Container applications; graeae deploys none, so ignore it.
+
+Either way, then delete the media server application and the TURN key in the dashboard.
 
 ### No backup
 
-There is no export and no backup. If an instance's stored data is lost, open the setup address again: it makes a fresh owner and first room. Then recreate the other rooms and invite everyone again. Room addresses change, so share the new links.
+There is no export and no backup. If an instance's stored data is lost, open its address and set it up again: that makes a fresh owner and first room. Then recreate the other rooms and invite everyone again. Room addresses change, so share the new links.
 
 ## Licence and no support
 

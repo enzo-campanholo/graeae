@@ -390,26 +390,26 @@ Three levels. Supported: the targets hold and a failure is a bug. Limited: it wo
 
 ### Deploying
 
-- **One documented path**, on the command line with pnpm: clone, install, log in to Cloudflare, fill in the secrets file, run the deploy script.
+- **Two documented paths**, giving the same instance. In the browser: the "Deploy to Cloudflare" button copies `deploy/` into a repo of the deployer's own, whose script fetches the newest release and runs that release's own deploy; its form takes the five secrets. It needs a GitHub or GitLab account. On the command line with pnpm: clone, install, log in to Cloudflare, fill in the secrets file, run the deploy script.
+- The button deploys releases only, never `main`, and no service of graeae's is in its path. No build generates or prints a secret, and the copied repo holds none.
 - **Five secrets, all required, no defaults, and no other settings:** `SETUP_SECRET`; `SFU_APP_ID` and `SFU_APP_SECRET` for the media server application; `TURN_KEY_ID` and `TURN_KEY_TOKEN` for the relay key. Everything else the owner can change is set in the app and stored in the instance.
-- The deployer copies an example secrets file to a git-ignored one and fills it in; the deploy script uploads the secrets with the code. The config declares all five as required, so a deploy with one missing fails and names it. Later deploys keep the secrets already on the Worker.
-- The Worker is named `graeae`. Someone running two instances passes a different name.
+- On the command line, the deployer copies an example secrets file to a git-ignored one and fills it in; the deploy script uploads the secrets with the code. The config declares all five as required, so a deploy with one missing fails and names it. Later deploys keep the secrets already on the Worker.
+- On the command line the Worker is named `graeae`, and someone running two instances passes a different name. The button's form asks for one name, the Worker's and the repo's.
 - The repo's config ships with the `workers.dev` hostname only and no routes, so nobody edits a tracked file. A custom hostname is attached in the dashboard.
 - **Done by hand in the Cloudflare dashboard:** add a card and activate Realtime; create a media server application; create a relay key; optionally attach a custom hostname.
-- **Updating:** pull the latest tagged release and deploy. Schema changes are numbered, forward-only migrations the instance applies itself on first start after a deploy. Going back to an older version after a migration is not supported. A changelog flags any release that needs a manual step.
+- **Updating:** in the browser, "Retry build" on the Worker's latest build, or any commit to the copied repo; on the command line, pull the latest tagged release and deploy. Nothing updates by itself. Schema changes are numbered, forward-only migrations the instance applies itself on first start after a deploy. Going back to an older version after a migration is not supported. A changelog flags any release that needs a manual step.
 - **No export and no backup.** If stored state is lost, the deployer runs setup again and re-invites everyone.
-- A "Deploy to Cloudflare" button is not built, and nothing in v1 may rule it out.
 
 ### The README
 
 It is part of the deliverable and must contain:
 
-- The steps from an empty Cloudflare account to a working instance: the dashboard work, clone and install, the secrets file with the command that generates a setup secret, deploy, open the setup address, set the reset day to match the Cloudflare billing date, create invites.
+- The steps from an empty Cloudflare account to a working instance, first in the browser: the dashboard work, the button and what it asks for, what to do when it fails quietly, setup, set the reset day to match the Cloudflare billing date, create invites; then on the command line: clone and install, the secrets file with the command that generates a setup secret, deploy.
 - Cost: expected $0; Cloudflare requires a card on file; the media server and the relay share 1,000 GB a month, then $0.05 per GB billed automatically; the usage budget defaults to 1,000 GB, matching the included allowance; the usage budget bounds watched media, not the whole bill, so keep Cloudflare's billing alert on.
 - That the usage count is unverified, until the comparison under Verification passes.
 - A recommendation to delete the local secrets file after the first deploy.
 - The platform table, naming the best-effort platforms as untested.
-- Rotating each secret, recovering the owner with the setup secret, and deleting an instance.
+- Updating, rotating each secret and deleting an instance, each in the browser and on the command line, and recovering the owner with the setup secret.
 - One emergency stop for relay abuse: replace the relay key in the dashboard and redeploy, stated as unverified to end credentials already issued.
 - No backup, and what to do after loss.
 - 0BSD, no warranty, no support promise; issues and pull requests are open but may go unanswered.
@@ -505,7 +505,7 @@ A failure outside the named gaps is fixed or added to the platform table as a ga
 - A second owner, co-admins, guests, avatars and profiles.
 - Per-room or per-member usage quotas, and a per-member usage breakdown.
 - Reading Cloudflare's own usage figure. Noted as a later addition behind the media layer seam.
-- A "Deploy to Cloudflare" button and an interactive setup script.
+- An interactive setup script on the command line.
 - Export, backup, and going back to an older version after a migration.
 - Windows 10, Edge and the other best-effort platforms as anything more than "never blocked".
 - Search or ordering in the list of rooms.
