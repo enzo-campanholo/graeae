@@ -73,7 +73,7 @@ Stop and Share. If none is simple, stop, write down why, and close this as `wont
 - **A closed picker says nothing.** A pick that fails is said in a note on the unit, where the press was, and the share goes on with the old source.
 - **The old source closed while the picker is open** does not end the share at once: closing the film before picking the next one is an easy slip. The share waits up to 20 s for the pick, then ends. Closing the picker ends it straight away.
 - **The screen notice** comes before the picker if it has not been read, as when sharing. If the share has ended by the time you continue, the pick starts a new one.
-- **No button in the folded rail**, which has room only for Stop and the sound switch.
+- **No button in the folded rail**, which only says what is live. Stop, the sound switch and the camera button are not there either.
 - **The icon** is two arrows, as lucide's `replace` could not be read at this size.
 - **Stepped down** at 1366 wide, the name takes two lines beside three buttons. The unit is no taller for it.
 
