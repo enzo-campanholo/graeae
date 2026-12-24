@@ -27,6 +27,8 @@ export class StandInMediaServer {
   private readonly receiving = new RTCPeerConnection({ bundlePolicy: "max-bundle" });
   /** The mids of the receiving connection's sections a watch is on, so a closed one is reused and a live one is not. */
   private readonly pulling = new Set<string>();
+  /** What plays each sound `hears` was asked of. */
+  private readonly players = new Map<string, HTMLAudioElement>();
 
   /** Answers a tab's offer on its sending connection: a share, or a restart. */
   async answer(offer: string): Promise<string> {
@@ -100,7 +102,35 @@ export class StandInMediaServer {
     return 0;
   }
 
+  /**
+   * What arrives over `ms` of the sound on `mid` of the tab's sending connection: how many
+   * packets, and its mean square level (0 to 1). Played from the first call on: Chromium reads
+   * the level of a sound only while something plays it, and otherwise its buffer keeps seconds
+   * of what came meanwhile, to be heard first.
+   */
+  async hears(mid: string, ms = 600): Promise<{ packets: number; level: number }> {
+    const { receiver } = this.sending.getTransceivers().find((one) => one.mid === mid)!;
+    if (!this.players.has(mid)) {
+      const player = document.createElement("audio");
+      this.players.set(mid, player);
+      player.srcObject = new MediaStream([receiver.track]);
+      await player.play();
+    }
+    const read = async () => {
+      for (const report of (await receiver.getStats()).values()) if (report.type === "inbound-rtp") return report as RTCInboundRtpStreamStats;
+      return undefined;
+    };
+    // What its buffer still holds of the sound before, up to 400 ms of it.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const then = await read();
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    const now = await read();
+    const since = (field: "packetsReceived" | "totalAudioEnergy" | "totalSamplesDuration") => (now?.[field] ?? 0) - (then?.[field] ?? 0);
+    return { packets: since("packetsReceived"), level: since("totalAudioEnergy") / (since("totalSamplesDuration") || 1) };
+  }
+
   close() {
+    for (const player of this.players.values()) player.srcObject = null;
     this.sending.close();
     this.receiving.close();
   }

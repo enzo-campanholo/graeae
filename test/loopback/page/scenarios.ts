@@ -20,6 +20,10 @@ import type {
   StatsReplacedSeen,
   WatchesSeen,
   RunSeen,
+  ScreenChange,
+  ScreenCornersSeen,
+  ScreenGoneSeen,
+  ScreenSeen,
   ShareSeen,
   SoundPlayed,
   SteeredSeen,
@@ -49,7 +53,7 @@ function moving(width: number, height: number): MediaStream {
 /** A moving 720p picture, as a webcam share's capture. */
 function capture(): Capture {
   const stream = moving(1280, 720);
-  return { kind: "webcam", stream, audio: false, camera: null, ended: new Promise(() => undefined) };
+  return { kind: "webcam", stream, audio: null, camera: null, ended: new Promise(() => undefined) };
 }
 
 /** A steady tone, as a screen share's screen audio. */
@@ -627,4 +631,265 @@ export async function cameraScales(): Promise<CameraScalesSeen> {
   client.close();
   for (const server of servers) server.close();
   return { scales, arrived };
+}
+
+/** What the member picks: a moving picture of `size`, with a tone that Chromium would label `sound`. */
+function source(size: readonly [number, number], sound?: string): MediaStream {
+  const stream = moving(...size);
+  if (sound !== undefined) {
+    const track = tone();
+    Object.defineProperty(track, "label", { value: sound });
+    stream.addTrack(track);
+  }
+  return stream;
+}
+
+const TAB = "Tab audio";
+const states = (stream: MediaStream | MediaStreamTrack[]) => (Array.isArray(stream) ? stream : stream.getTracks()).map((track) => track.readyState);
+const gone = (tracks: MediaStream | MediaStreamTrack[]) => states(tracks).every((state) => state === "ended");
+
+/** The next picks of the browser's picker, in turn; null is the member closing it. */
+function picker(...picks: (MediaStream | null | DOMException | Promise<MediaStream | null>)[]) {
+  navigator.mediaDevices.getDisplayMedia = async () => {
+    const pick = await picks.shift();
+    if (pick instanceof MediaStream) return pick;
+    throw pick ?? new DOMException("Permission denied", "NotAllowedError");
+  };
+}
+
+/** The browser ends `stream`'s capture by itself. */
+function endedByBrowser(stream: MediaStream | MediaStreamTrack[]) {
+  for (const track of Array.isArray(stream) ? stream : stream.getTracks()) {
+    track.stop();
+    track.dispatchEvent(new Event("ended"));
+  }
+}
+
+/** A screen share of `first`, live. */
+async function liveScreen(first: MediaStream, options: { statsEvery?: number; pictureless?: number } = {}) {
+  const client = new BrowserMediaClient(options);
+  const server = new StandInMediaServer();
+  client.connect("sending", [], () => undefined);
+  picker(first);
+  const shared = (await client.captureScreen())!;
+  const offer = await client.offer(shared);
+  await client.accept(await server.answer(offer.sdp));
+  if (offer.audio) await server.hears(offer.audio, 0); // Plays it from here on.
+  if (!(await server.decodes(offer.video))) throw new Error("the share never arrived");
+  const connection = sendingOf(client);
+  const negotiations: string[] = [];
+  for (const event of ["negotiationneeded", "signalingstatechange"]) connection.addEventListener(event, () => negotiations.push(event));
+  const close = () => {
+    client.stop(shared);
+    client.close();
+    server.close();
+  };
+  return { client, server, shared, offer, connection, negotiations, close };
+}
+
+/** Whether the picture on `mid` goes on arriving. */
+async function goesOn(server: StandInMediaServer, mid: string): Promise<boolean> {
+  const before = await server.framesDecoded(mid);
+  await pause(400);
+  return (await server.framesDecoded(mid)) > before + 3;
+}
+
+/** A screen share with sound, taken to each kind of source, then to none. */
+export async function screenChanged(): Promise<ScreenSeen> {
+  const taken = statsLines();
+  // Chromium names its encoder, which a note goes by, only to a page that captures something of its own.
+  const camera = await navigator.mediaDevices.getUserMedia({ video: true });
+  const { client, server, shared, offer, connection, negotiations, close } = await liveScreen(source([1280, 720], TAB), { statsEvery: STATS_TICK_MS });
+  const [picture, sound] = connection.getSenders() as [RTCRtpSender, RTCRtpSender];
+  let notes = 0;
+  await new Promise<void>((resolve) => client.notes(shared, ({ software }) => (software ? resolve() : undefined)));
+  client.notes(shared, () => notes++);
+  notes = 0; // Told once as it begins to listen.
+
+  let before: MediaStreamTrack[] = [];
+  let live = true;
+  for (const sender of [picture, sound]) {
+    const replace = sender.replaceTrack.bind(sender);
+    sender.replaceTrack = (track) => {
+      live &&= before.every(({ readyState }) => readyState === "live");
+      return replace(track);
+    };
+  }
+  async function change(to: MediaStream): Promise<ScreenChange> {
+    before = shared.stream!.getTracks();
+    live = true;
+    const picked = to.getAudioTracks();
+    picker(to);
+    const changed = await client.changeScreen(shared);
+    const { packets, level } = await server.hears(offer.audio!);
+    const parameters = picture.getParameters() as RTCRtpSendParameters & { degradationPreference?: string };
+    return {
+      changed,
+      audio: shared.audio,
+      packets: packets > 0,
+      heard: level > 0.01,
+      goesOn: await goesOn(server, offer.video),
+      scale: Math.round(parameters.encodings[0]!.scaleResolutionDownBy! * 100) / 100,
+      hint: picture.track!.contentHint,
+      degradation: parameters.degradationPreference,
+      liveUntilThen: live,
+      released: gone(before),
+      unsentReleased: gone(picked.filter((track) => track !== sound.track)),
+    };
+  }
+  const changes: ScreenSeen["changes"] = {};
+  changes.window = await change(source([2560, 1440], "Application Audio"));
+  changes.screen = await change(source([1920, 1080]));
+  changes.system = await change(source([1280, 720], "System Audio"));
+  changes.tab = await change(source([1280, 720], TAB));
+  client.setAudio(shared, false);
+  changes.off = await change(source([1280, 720], TAB));
+  client.setAudio(shared, true);
+  const again = await server.hears(offer.audio!);
+  changes.onAgain = { ...changes.off, audio: shared.audio, heard: again.level > 0.01 };
+  await taken();
+  await pause(STATS_TICK_MS * 2);
+  const lines = (await taken()).filter(({ direction }) => direction === "out");
+
+  const now = shared.stream!.getTracks();
+  const same = () => shared.stream!.getTracks().every((track, i) => track === now[i]) && !gone(now) && picture.track === now.find(({ kind }) => kind === "video");
+  picker(null);
+  const closed = { changed: await client.changeScreen(shared), same: same() };
+  picker(new DOMException("Permission denied by system", "NotAllowedError"));
+  const error = await client.changeScreen(shared).then(
+    () => "",
+    (error: unknown) => (error as Error).message,
+  );
+  const refused = { error, same: same() };
+
+  let over = false;
+  void shared.ended.then(() => (over = true));
+  endedByBrowser(before);
+  await pause(0);
+  const ended = { before: over, now: false };
+  endedByBrowser(now);
+  await pause(0);
+  ended.now = over;
+  close();
+  for (const track of camera.getTracks()) track.stop();
+  return {
+    changes,
+    negotiations,
+    closed,
+    refused,
+    notes,
+    statsFollow: lines.length > 0 && lines.some(({ sized }) => sized === true) && lines.every(({ bitrate }) => (bitrate ?? 0) > 0),
+    ended,
+  };
+}
+
+/** A share that started without sound; one changed while the tab has no sending connection; one whose new sound is refused. */
+export async function screenCorners(): Promise<ScreenCornersSeen> {
+  const quiet = await liveScreen(source([1280, 720]));
+  const withSound = source([1280, 720], TAB);
+  const [unsent] = withSound.getAudioTracks();
+  picker(withSound);
+  await quiet.client.changeScreen(quiet.shared);
+  await pause(50);
+  const silentStart = {
+    audio: quiet.shared.audio,
+    senders: quiet.connection.getSenders().length,
+    released: gone([unsent!]),
+    negotiations: quiet.negotiations,
+  };
+  quiet.close();
+
+  const run = await liveScreen(source([1280, 720], TAB));
+  run.client.reset("sending");
+  picker(source([2560, 1440], TAB));
+  await run.client.changeScreen(run.shared);
+  run.client.connect("sending", [], () => undefined);
+  const again = await run.client.offer(run.shared);
+  const other = new StandInMediaServer();
+  await run.client.accept(await other.answer(again.sdp));
+  const arrived = await other.decodes(again.video);
+  const [picture, sound] = sendingOf(run.client).getSenders() as [RTCRtpSender, RTCRtpSender];
+  const between = {
+    arrived,
+    heard: (await other.hears(again.audio!)).level > 0.01,
+    scale: Math.round(picture.getParameters().encodings[0]!.scaleResolutionDownBy! * 100) / 100,
+  };
+
+  const before = run.shared.stream!.getTracks();
+  const replace = sound.replaceTrack.bind(sound);
+  let refuse = true;
+  sound.replaceTrack = async (track) => {
+    if (!refuse) return replace(track);
+    refuse = false;
+    throw new DOMException("no", "InvalidModificationError");
+  };
+  const to = source([1280, 720], TAB);
+  const picked = to.getTracks();
+  picker(to);
+  const error = await run.client.changeScreen(run.shared).then(
+    () => "",
+    (error: unknown) => (error as Error).name,
+  );
+  await pause(50);
+  const halfway = { error, same: before.includes(picture.track!) && before.includes(sound.track!) && !states(before).includes("ended"), released: gone(picked) };
+  run.close();
+  other.close();
+  return { silentStart, between, halfway };
+}
+
+/** The window shared closes while the member picks another; so does a share that is stopped then. */
+export async function screenGone(): Promise<ScreenGoneSeen> {
+  const run = async () => {
+    const live = await liveScreen(source([1280, 720], TAB), { pictureless: 300 });
+    let over = false;
+    void live.shared.ended.then(() => (over = true));
+    let pick!: (stream: MediaStream | null) => void;
+    picker(new Promise((resolve) => (pick = resolve)));
+    const to = source([800, 600], TAB);
+    const picked = to.getTracks();
+    const changing = live.client.changeScreen(live.shared);
+    await pause(50);
+    return { ...live, over: () => over, pick, to, picked, changing };
+  };
+
+  const one = await run();
+  const preview = document.createElement("video");
+  preview.muted = true;
+  preview.autoplay = true;
+  preview.srcObject = one.shared.stream;
+  await preview.play();
+  endedByBrowser(one.shared.stream!);
+  await pause(100);
+  one.pick(one.to);
+  await one.changing;
+  void preview.play(); // As SharePreview does once the change is over.
+  const arrives = await goesOn(one.server, one.offer.video);
+  const inTime = { over: one.over(), arrives, preview: `${preview.videoWidth}x${preview.videoHeight}`, playing: !preview.paused && !preview.ended };
+  one.close();
+
+  const two = await run();
+  endedByBrowser(two.shared.stream!);
+  await pause(50);
+  const closed = { before: two.over(), after: false };
+  two.pick(null);
+  await two.changing;
+  await pause(0);
+  closed.after = two.over();
+  two.close();
+
+  const three = await run();
+  endedByBrowser(three.shared.stream!);
+  await pause(400);
+  const over = three.over();
+  three.client.stop(three.shared); // As the room client does of a capture that ended.
+  three.pick(three.to);
+  const late = { over, changed: await three.changing, released: gone(three.picked) };
+  three.close();
+
+  const four = await run();
+  four.client.stop(four.shared);
+  four.pick(four.to);
+  const stopped = { changed: await four.changing, released: gone(four.picked) };
+  four.close();
+  return { inTime, closed, late, stopped };
 }

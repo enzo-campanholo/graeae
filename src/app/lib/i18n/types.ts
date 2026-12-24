@@ -206,11 +206,17 @@ export interface Messages {
         /** The other camera did not start, and the share goes on. */
         failed: (why: Blocked | null) => string;
       };
+      /** The browser's picker again, for the live screen share. */
+      change: string;
+      /** The picker was refused, and the share goes on as it was. */
+      changeFailed: (why: Blocked | null) => string;
       note48Dismiss: string;
       note48: string;
       noteUploadDismiss: string;
       noteUpload: (quality: "720p" | "720p30") => string;
       noteVideoOnly: string;
+      /** What it was changed to has sound, which a share that started without any cannot send. */
+      noteUnsent: string;
       noteSoftware: string;
     };
     screenNotice: {

@@ -10,17 +10,29 @@
   import type { LiveCamera } from "$lib/media/index.js";
   import type { ShareKind } from "$lib/share.js";
 
-  let { kind, stream, camera = null }: { kind: ShareKind; stream: MediaStream | null; camera?: LiveCamera | null } = $props();
+  let {
+    kind,
+    stream,
+    camera = null,
+    switching = false,
+  }: {
+    kind: ShareKind;
+    stream: MediaStream | null;
+    camera?: LiveCamera | null;
+    /** The share is going to another source: another camera, or another pick of the screen. */
+    switching?: boolean;
+  } = $props();
 
   let video = $state<HTMLVideoElement | null>(null);
 
   $effect(() => {
     if (video) video.srcObject = stream;
   });
-  // On a phone that lets one camera go before it opens the other, the stream ran out for a
-  // moment, which may have stopped what plays it.
+  // On a phone that lets one camera go before it opens the other, or once the window shared was
+  // closed with the picker open, the stream ran out for a moment, which may have stopped what
+  // plays it.
   $effect(() => {
-    if (camera) void video?.play().catch(() => undefined);
+    if (!switching) void video?.play().catch(() => undefined);
   });
 </script>
 

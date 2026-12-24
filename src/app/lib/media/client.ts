@@ -19,7 +19,7 @@
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import type { EncodingPlan, QualityName } from "../../../shared/encoding.ts";
 import type { Camera, CameraWanted, LiveCamera } from "./camera.ts";
-import type { BrowserFamily } from "./capture.ts";
+import type { BrowserFamily, ScreenSound } from "./capture.ts";
 import type { TransportTotals } from "./transport.ts";
 import type { SharerNotes } from "./sending.ts";
 
@@ -32,14 +32,14 @@ export interface Capture {
   kind: ShareKind;
   /** What the sharer's own preview shows; null when there is no picture to show. */
   stream: MediaStream | null;
-  /** Whether it carries sound: a screen share's screen audio. Always false for a webcam. */
-  audio: boolean;
+  /** A screen share's screen audio now, after any change of what it shares. Always null for a webcam. */
+  readonly audio: ScreenSound;
   /** The camera a webcam is on now, after any switch. Null once that is gone, and for a screen. */
   readonly camera: LiveCamera | null;
   /**
    * Settles when the capture ends by itself: the browser's own "stop sharing" bar, the
    * shared tab or window closing, or the camera it is on then going away. Never when graeae
-   * stops it, nor for a camera it has been switched from.
+   * stops it, nor for a camera or a screen it has been taken from.
    */
   ended: Promise<void>;
 }
@@ -99,6 +99,14 @@ export interface MediaClient {
    * Throws if the browser cannot capture at all.
    */
   captureScreen(): Promise<Capture | null>;
+  /**
+   * Opens the browser's picker again for the live screen share `capture`, and sends what the
+   * member picks in place of what it sends now: nothing is offered again, its notes go on, and
+   * the source before it is let go of once the new one is sent. Its sound follows (`audio`).
+   * False when nothing changed: the picker was closed, or the share stopped meanwhile. Throws if
+   * the browser refuses; the share then goes on as it was.
+   */
+  changeScreen(capture: Capture): Promise<boolean>;
   /**
    * Makes the tab's `connection` for one purpose, offering the relay in `iceServers`.
    * Called the first time the tab shares (the sending connection) or watches (the

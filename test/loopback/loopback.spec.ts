@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { SOUND_AFTER_MS, SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { CameraScalesSeen, CameraSeen, StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
+import type { CameraScalesSeen, CameraSeen, ScreenCornersSeen, ScreenGoneSeen, ScreenSeen, StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -224,4 +224,58 @@ test("a webcam share is scaled for the camera it is on, and one switched between
   const seen = await scenario<CameraScalesSeen>(page, "cameraScales()");
 
   expect(seen).toEqual({ scales: [1, 1.5, 2, 1], arrived: true });
+});
+
+// Changing what a live screen share shows (road-to-1.0 ticket 13), on the camera's path: the
+// picker's new pick takes the place of the one before on the senders there are.
+
+test("a screen share goes to whatever is picked next with no negotiation, its sound, settings, stats, notes and ending following", async ({ page }) => {
+  const seen = await scenario<ScreenSeen>(page, "screenChanged()");
+
+  const as = (audio: string | null, heard: boolean, scale = 1) => ({
+    changed: true,
+    audio,
+    packets: true,
+    heard,
+    goesOn: true,
+    scale,
+    hint: "motion",
+    degradation: "maintain-resolution",
+    liveUntilThen: true,
+    released: true,
+    unsentReleased: true,
+  });
+  expect(seen.changes).toEqual({
+    window: as("on", true, 1.33),
+    // Silence, but packets: the media server drops a track that gets none.
+    screen: as(null, false),
+    // The whole system's sound is never sent.
+    system: as(null, false),
+    tab: as("on", true),
+    off: as("off", false),
+    onAgain: as("on", true),
+  });
+  expect(seen.negotiations).toEqual([]);
+  expect(seen.closed).toEqual({ changed: false, same: true });
+  expect(seen.refused).toEqual({ error: "Permission denied by system", same: true });
+  expect(seen.notes).toBe(0);
+  expect(seen.statsFollow).toBe(true);
+  expect(seen.ended).toEqual({ before: false, now: true });
+});
+
+test("a screen share that started without sound sends none later, one changed between two connections goes out whole, and a refused track changes nothing", async ({ page }) => {
+  const seen = await scenario<ScreenCornersSeen>(page, "screenCorners()");
+
+  expect(seen.silentStart).toEqual({ audio: "unsent", senders: 1, released: true, negotiations: [] });
+  expect(seen.between).toEqual({ arrived: true, heard: true, scale: 1.33 });
+  expect(seen.halfway).toEqual({ error: "InvalidModificationError", same: true, released: true });
+});
+
+test("a screen share whose window closes with the picker open goes on with a pick in time, and ends without one", async ({ page }) => {
+  const seen = await scenario<ScreenGoneSeen>(page, "screenGone()");
+
+  expect(seen.inTime).toEqual({ over: false, arrives: true, preview: "800x600", playing: true });
+  expect(seen.closed).toEqual({ before: false, after: true });
+  expect(seen.late).toEqual({ over: true, changed: false, released: true });
+  expect(seen.stopped).toEqual({ changed: false, released: true });
 });

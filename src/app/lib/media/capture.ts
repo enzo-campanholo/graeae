@@ -141,6 +141,24 @@ export function isScreenAudio(label: string): boolean {
   return SCREEN_AUDIO_LABELS.has(label);
 }
 
+/**
+ * A screen share's screen audio, as its sharer is told of it: on, or turned off by them. Null
+ * when what is shared has none; "unsent" when it has some that the share cannot send.
+ */
+export type ScreenSound = "on" | "off" | "unsent" | null;
+
+/**
+ * The screen audio of a share whose source has some or not (`found`). A share `carries` sound
+ * if it started with some, whatever it has been changed to since: a source without any then
+ * sends silence. One that started without cannot send any later, since that would take a new
+ * negotiation and a new track on the media server. Turned `off`, it stays so on every source.
+ */
+export function screenSound({ carries, found, off }: { carries: boolean; found: boolean; off: boolean }): ScreenSound {
+  if (!found) return null;
+  if (!carries) return "unsent";
+  return off ? "off" : "on";
+}
+
 /** The family of the browser that sent `userAgent`. */
 export function browserFamily(userAgent: string): BrowserFamily {
   return /\bFirefox\//.test(userAgent) ? "firefox" : "chromium";

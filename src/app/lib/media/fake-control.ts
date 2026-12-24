@@ -40,6 +40,8 @@ export interface FakeMediaControl {
   stepDown: boolean;
   /** What the picker returns next. A tab with its sound, unless a journey says otherwise. */
   picker: FakePick;
+  /** Waited for before the picker returns, as while the member has it open. It returns at once unless a journey sets this. */
+  picking?: () => Promise<void>;
   /** The error the next webcam captures fail with. Null while the camera works. */
   camera: FakeError | null;
   /** The device's cameras, the first being the browser's own pick. One plain webcam, unless a journey says otherwise. */
@@ -56,9 +58,14 @@ export interface FakeMediaControl {
   preview?: () => unknown;
   /** Every request made of the picker, oldest first. */
   asked: ScreenCaptureRequest[];
+  /** What the live screen share is on: a tab, a window or a whole screen. Null when there is none. */
+  surface: "tab" | "window" | "screen" | null;
   /** Whether the live screen share's audio is on; null when no screen share sends any. */
   screenAudio: boolean | null;
-  /** The browser ends the screen capture by itself: its "stop sharing" bar, or the shared tab closing. */
+  /**
+   * The browser ends the capture of what the live screen share is on by itself: its "stop sharing"
+   * bar, or the shared tab closing. Read before the share changed, it is the source before's.
+   */
   endScreen(): void;
   /** `connection` falters, as when the browser loses its path to the media server. */
   falter(connection: MediaPurpose): void;
