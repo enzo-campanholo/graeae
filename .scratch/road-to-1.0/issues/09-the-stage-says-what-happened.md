@@ -1,7 +1,7 @@
 # 09: The stage says what happened to a share
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 08
 
 Findings 4 and 6 of [A member's evening](../../../docs/research/a-members-evening.md). When the last share someone watches ends, the stage says "No one is sharing yet."; when a watch fails it says nothing.
@@ -18,7 +18,7 @@ Findings 4 and 6 of [A member's evening](../../../docs/research/a-members-evenin
       real watch takes (the logs and v1-build tickets say), is named there too, with what to do.
 - [x] A member who follows someone reads what they read today.
 - [x] With both your own shares live, the stage no longer asks you to share.
-- [ ] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
+- [x] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
 - [x] `DESIGN.md` says what is now true, both catalogs have the words, and `CHANGELOG.md` has a line in a member's words.
 
 ## Comments

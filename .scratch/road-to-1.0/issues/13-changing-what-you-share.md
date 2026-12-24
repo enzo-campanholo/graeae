@@ -1,7 +1,7 @@
 # 13: Changing what you share without ending it
 
 Type: task
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 12
 
 [A member's evening](../../../docs/research/a-members-evening.md), "What a friend would miss", 1. At a watch party the next film is in another window. Today that is Stop, Share and the picker, and everyone drops out of fullscreen, focus and mute.
@@ -27,7 +27,7 @@ Stop and Share. If none is simple, stop, write down why, and close this as `wont
 - [x] The statistics, notes, content hint, degradation, size steps and the browser's own "Stop sharing" bar
       follow the new track.
 - [x] Checked with `pnpm real-media` on Cloudflare, by the orchestrator.
-- [ ] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
+- [x] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
 - [x] `DESIGN.md` says what is now true, both catalogs have the words, and `CHANGELOG.md` has a line in a member's words.
 
 ## Answer

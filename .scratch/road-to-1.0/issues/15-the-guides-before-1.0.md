@@ -1,7 +1,7 @@
 # 15: The guides, before a newcomer walks through them
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 14
 
 The words in findings 1 to 6 of [The first impression](../../../docs/research/the-first-impression.md). Docs only.

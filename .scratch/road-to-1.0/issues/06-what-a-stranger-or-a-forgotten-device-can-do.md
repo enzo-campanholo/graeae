@@ -1,7 +1,7 @@
 # 06: A forgotten device's link, and a stranger's large request
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: 05
 
 Findings 2 and 5 of [What can still break](../../../docs/research/what-can-still-break.md), which has
@@ -22,7 +22,7 @@ the scenes, the causes with their lines, and the failing tests for finding 2.
 - [x] A request body over a small limit is refused before it is read whole, on every route that reads
       one, with or without a `Content-Length`. The limit clears the largest body the app itself sends,
       the log lines included, with room to spare.
-- [ ] Tests for both, seen to fail without the fix. `pnpm test`, `pnpm typecheck`, `pnpm lint` pass.
+- [x] Tests for both, seen to fail without the fix. `pnpm test`, `pnpm typecheck`, `pnpm lint` pass.
 - [x] `CHANGELOG.md` has a line for each, and INSTALL's "Getting back in as the owner" is still true.
 
 ## Comments

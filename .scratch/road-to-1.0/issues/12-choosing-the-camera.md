@@ -1,7 +1,7 @@
 # 12: Choosing the camera
 
 Type: task
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 08
 
 [Ticket 74](../../v1-build/issues/74-the-room-on-a-phone.md) named the back camera "the first thing to add
@@ -23,7 +23,7 @@ live, and no microphone, ever.
 - [x] The preview mirrors a front camera and not a back one, if it mirrors today.
 - [x] Unplugging the chosen camera ends the share as it does today.
 - [x] Checked with `pnpm real-media` on Cloudflare, by the orchestrator.
-- [ ] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
+- [x] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
 - [x] `DESIGN.md` says what is now true, both catalogs have the words, and `CHANGELOG.md` has a line in a member's words.
 
 ## Comments

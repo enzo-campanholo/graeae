@@ -1,7 +1,7 @@
 # 07: The controls leave the picture
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 Finding 1 of [A member's evening](../../../docs/research/a-members-evening.md): a film in fullscreen keeps its pill of controls and its pointer for as long as it plays.
@@ -17,7 +17,7 @@ Finding 1 of [A member's evening](../../../docs/research/a-members-evening.md): 
       The keyboard's focus still does.
 - [x] Touch behaves as before.
 - [x] While a picture is fullscreen, no key opens something behind it (`S`, `[`). Escape still works. (This line also named an `F` key, which graeae never had: the orchestrator's mistake.)
-- [ ] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
+- [x] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
 - [x] `DESIGN.md` says what is now true, both catalogs have the words, and `CHANGELOG.md` has a line in a member's words.
 
 ## Comments

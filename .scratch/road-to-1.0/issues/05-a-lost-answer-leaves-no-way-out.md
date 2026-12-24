@@ -1,7 +1,7 @@
 # 05: An answer lost as the network drops leaves only a reload
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 Findings 1, 3 and 4 of [What can still break](../../../docs/research/what-can-still-break.md), which
