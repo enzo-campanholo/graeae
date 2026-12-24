@@ -66,6 +66,8 @@
 //                                the picker, given `--pick`, takes the new one. With no kind, only the press.
 //                                The content shared before stays open, and closes with `closebefore`
 //   closebefore                  closes the content shared before the last `change`
+//   picksound off|on             off: what the picker takes from now on has no sound track, as a window with no
+//                                sound has none. A tab has one even when it plays nothing. Until a reload
 //   stopbar                      the browser's own "Stop sharing" bar, clicked as a person
 //                                would (needs xdotool: XDO=<path>)
 //   audio on|off                 your screen share's audio switch
@@ -456,6 +458,9 @@ async function run(line: string) {
       }
       return bar.getByRole("button", { name: "Change what you share" }).click();
     }
+    case "picksound":
+      await page.evaluate(`window.__realMedia.soundless = ${rest[0] === "off"}`);
+      return;
     case "closebefore":
       await contentBefore?.close();
       contentBefore = null;

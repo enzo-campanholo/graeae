@@ -46,6 +46,13 @@ for (const method of ["getDisplayMedia", "getUserMedia"]) {
   if (!original) continue;
   devices[method] = async (...args) => {
     const stream = await original(...args);
+    // `picksound off`: a tab always has a sound track, so a source without one is made by dropping it.
+    if (method === "getDisplayMedia" && kept.soundless) {
+      for (const track of stream.getAudioTracks()) {
+        track.stop();
+        stream.removeTrack(track);
+      }
+    }
     for (const track of stream.getTracks()) {
       const { width, height, frameRate, displaySurface } = track.getSettings();
       kept.captures.push({ method, track });
