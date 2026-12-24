@@ -778,8 +778,9 @@ export class RoomClient {
    * starting now is not that one: the instance refuses it, or has not heard of it yet.
    *
    * With no other share here, the sending connection goes too. The page never had the answer
-   * to its offer, so no browser ever joined it, and the media server drops such a session
-   * within seconds (`docs/media-server.md`): the next share would be refused on it.
+   * to its offer, so no browser ever joined it. The media server drops a receiving session
+   * nobody joins within seconds; whether a sending one goes the same way has not been seen
+   * (`docs/media-server.md`), so the next share does not rely on it.
    */
   private endUnknown(sending: readonly ShareKind[]) {
     const unknown = sending.filter((kind) => !this.mine.some((own) => own.kind === kind && own.state !== "starting"));
