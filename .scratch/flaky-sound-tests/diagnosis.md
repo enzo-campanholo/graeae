@@ -5,6 +5,10 @@ The tests are the three in `test/loopback/loopback.spec.ts` that call `expectSte
 `src/` or `test/` was changed. Each claim is **proved** (measured here, or read in code), **inferred**
 or **unknown**.
 
+**The recommendation is done**, in [ticket 01](issues/01-steered-sound-tests-that-fail-on-a-busy-machine.md).
+The report speaks of the tests as they were at `23288481`, but for corrections marked "Corrected". The
+product's weakness is [ticket 02](issues/02-late-frames-move-the-sound.md).
+
 ## Answer
 
 **The tests fail when the machine is busy, because the picture's statistic goes wrong then, and the
@@ -117,8 +121,13 @@ This is not only a test's problem. Late frames are what the 250 ms delay is for.
 Windows, the 250 ms pass had 46 episodes of frames over 100 ms late in 300 s
 (`docs/evidence/windows-2026-11-29.md`), one every 6.5 s. Each should bend the reading the same way
 [inferred; the research says so too]. The cause there is the sharer's encoder, not a busy watcher.
-How much a game really moves the sound is **unknown**: no recording has both. In the model it stays within
-21 to 44 ms after the picture however late the frames are, because of the bound 50 ms under the picture.
+How much a game really moves the sound is **unknown**: no recording has both.
+
+**Corrected:** this said that in the model the sound stays 21 to 44 ms after the picture however late the
+frames are. At 250, 26 ms after is the least, 9 sooner than the aim, but only while the buffer comes
+down to its target, and so stops up to 27 ms over it. A buffer that fills from below stops at the target.
+Then, with every second late, the sound is about 1 to 3 ms after the picture, 32 to 34 sooner than its
+aim: at 400, where it climbs from 250, and at 250 after a gap in the sound. No recording has a gap.
 
 **Not explained:** whether a member's own machine reaches the load made here. Eight processes on eight
 cores, with both ends of the call in one page, is harsher than a watcher alone [inferred].
@@ -168,12 +177,13 @@ would still pass.
    leaves 250 at some point in the 20 s, and every target is from 200 to 400. At 250 the bounds alone
    cannot move the sound, so leaving 250 needs a real reading. It can stop at the first move, which came by
    second 4 in all 7 loaded runs at 250, the steadied ones among them. Drop the ceiling, the ±10 and the gap check.
-3. **Add a closed-loop test** to `test/watch-delay.test.ts` from `model.ts`, which puts the real
+3. **Add a closed-loop test** to `test/watch-delay.test.ts` from the model (now `test/steered-watch.ts`), which puts the real
    `soundAfterPicture` and `soundDelay` around a model of the buffer. Use fixed sequences, not random
    ones, at pictures of 100, 250 and 400 and every phase from 0 to 9:
    - with a steady picture (within 3 ms), the last five are within 10 of 35, and the target never passes
      the higher of 250 and the picture;
-   - with late frames, the sound is never more than 15 ms sooner than its aim.
+   - with late frames, the sound is never more than 15 ms sooner than its aim. **Corrected:** this does not
+     hold for a picture at 400 whose every second is late, so the test leaves that case out.
 4. **Correct what the docs say of the loopback** in `docs/research/av-sync-watched-share.md`, section 8.
    It says the loopback checks that the sound settles within 10 ms.
 
@@ -230,8 +240,9 @@ them. The queue for the browser lock was long, and two sets of batches were lost
 
 ## Files
 
-- `record.ts`: records runs; its header has the cases and settings. `table.ts` and `summary.ts` print them.
+- `record.ts`: records runs; its header has the cases and settings. It drives the loopback as it was, so run it
+  in a checkout of `0379bcd1` with this folder copied in. `table.ts` and `summary.ts` print them.
 - `shown.ts`: the picture's reading against when its frames arrived and were shown.
-- `model.ts`: the buffer model, ready to become the Vitest test.
+- `model.ts`: 2,000 starts of the buffer model, which is now `test/steered-watch.ts`.
 - `candidate.ts`: looser test checks, tried on saved runs.
 - `under-load.sh`: runs a command with processes spinning. `runs.log`: the runs, a line each.

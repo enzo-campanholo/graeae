@@ -1,3 +1,6 @@
+// Drives the loopback as it was at 0379bcd1, before ticket 01 cut its steered scenario short: run it
+// in a checkout of that commit with this folder copied in.
+//
 // Records the loopback's steered-sound scenarios from outside, with nothing in src/ or
 // test/ changed: the same page, server, Chromium flags and tracing as `loopback.spec.ts`
 // under `playwright.config.ts`, plus a script that runs before the page and notes every
