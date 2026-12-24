@@ -429,6 +429,8 @@ export class Shares {
     const existing = this.connectionOf(tab.id, purpose);
     if (existing && this.inFlight.has(existing.id)) return "already";
     if (existing && !(purpose === "sending" ? this.leaveSending(tab.id) : this.forgetIfEmpty(existing.id))) return "carrying";
+    // One before it may have been let go of while it faltered: the new one has not.
+    if (purpose === "sending") this.recovered(tab.id);
     const made = await this.makeConnection(tab, purpose, "current", mint);
     return made === "stale" ? "already" : made && made.iceServers;
   }
@@ -439,13 +441,16 @@ export class Shares {
    * ending are on it, until their closes go through. A tab never waits for those: the media
    * server may say nothing to one for as long as it is asked, as on a session no browser ever
    * joined (`docs/media-server.md`). False, and nothing changed, while the connection is
-   * being made, or carries a share that is live or starting.
+   * being made, or carries a share that is starting, or is live and not being closed, as a
+   * hand-over closes the one it replaces.
    */
   leaveSending(tabId: string): boolean {
     const sending = this.connectionOf(tabId, "sending");
     if (!sending || this.forgetIfEmpty(sending.id)) return true;
     const on = this.records("WHERE connection_id = ?", sending.id);
-    if (this.inFlight.has(sending.id) || on.some((share) => (share.live ? !share.ending : this.inFlight.has(share.id)))) return false;
+    if (this.inFlight.has(sending.id) || on.some((share) => (share.live ? !share.ending && !this.closingShares.has(share.id) : this.inFlight.has(share.id)))) {
+      return false;
+    }
     this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", sending.id);
     log.info("media.left-behind", { tab: tabId, connection: sending.id, shares: on.map((share) => share.id) });
     return true;
@@ -1659,16 +1664,20 @@ export class Shares {
    * the same forced close as an ordinary stop. What the tab watches is left as it is, on
    * its own connection. A sending connection left carrying nothing is forgotten, since it
    * failed, or left behind while a close on it has yet to go through: the tab makes a new one
-   * the next time it shares. Returns the tabs whose sending connection went so.
+   * the next time it shares. `dropped` hears each tab whose sending connection went so, before
+   * the first close returns: by then the tab may have made another, which is not this one.
    */
-  async faltered(): Promise<string[]> {
-    const dropped: string[] = [];
-    for (const tab of this.falterings.takeDue()) {
-      log.warn("falter.due", { tab });
-      await this.end(this.records("WHERE tab_id = ? AND live_at IS NOT NULL", tab), null);
-      if (this.hasConnection(tab, "sending") && this.leaveSending(tab)) dropped.push(tab);
-    }
-    return dropped;
+  async faltered(dropped: (tabId: string) => void): Promise<void> {
+    await Promise.all(
+      this.falterings.takeDue().map(async (tab) => {
+        log.warn("falter.due", { tab });
+        const sending = this.connectionOf(tab, "sending");
+        if (!sending) return;
+        const ended = this.end(this.records("WHERE connection_id = ? AND live_at IS NOT NULL", sending.id), null);
+        if (this.leaveSending(tab)) dropped(tab);
+        await ended;
+      }),
+    );
   }
 
   /** When the shares of a tab whose sending connection falters are next due to end, or null when none are. */

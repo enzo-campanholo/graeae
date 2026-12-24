@@ -862,10 +862,10 @@ export class Instance extends DurableObject<Env> {
     // for none of those, or the next tab's cut-off would wait for it.
     this.inBackground(this.shares.retry((tab) => this.signaling.holds(tab)));
     await Promise.all(this.signaling.alarm().map((tab) => this.left(tab)));
-    for (const tab of await this.shares.faltered()) {
+    await this.shares.faltered((tab) => {
       log.info("media.dropped", { tab, connection: "sending", why: "faltered" });
       this.signaling.toTab(tab, { type: "media", change: { type: "dropped", connection: "sending" } });
-    }
+    });
     await this.relay.renew((tab, connection, iceServers) =>
       this.signaling.toTab(tab, { type: "media", change: { type: "renewed", connection, iceServers } }),
     );

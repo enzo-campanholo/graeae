@@ -15,6 +15,7 @@ import {
   FAKE_VIDEO_MID,
   setUpOwner,
   shareWebcam,
+  startScreen,
   startWebcam,
   stopWatching,
   watch,
@@ -408,6 +409,62 @@ describe("media that falters while the signaling connection is fine", () => {
 
     expect(ownerTab.queued()).toEqual([]);
     expect((await openRoom(owner, room)).state.shares.live).toEqual([webcam]);
+  });
+
+  it("drops the connection as its shares end, however long the closes take, and leaves alone the one the tab makes next", async () => {
+    const { instance, biaTab, ownerTab } = await biaSharing();
+    biaTab.send({ type: "media", request: { type: "faltering" } });
+    await pass(instance, 25 * SECOND, [biaTab, ownerTab]);
+    const close = instance.media.hold("close");
+    const passing = pass(instance, 5 * SECOND, [biaTab, ownerTab]);
+    await close.reached;
+
+    await vi.waitFor(() => expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } }));
+    while (biaTab.queued().length > 0) await biaTab.next();
+    await shareWebcam(biaTab);
+    close.release();
+    await passing;
+
+    await vi.waitFor(() => expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([0, 0, 1]));
+    await biaTab.heartbeat();
+    expect(biaTab.queued().filter((message) => message.type === "media")).toEqual([]);
+  });
+
+  it("counts no 30 seconds against the connection made after one that faltered was let go of", async () => {
+    const { instance, owner, room, bia, ownerTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    phone.send({ type: "media", request: { type: "faltering" } });
+    await phone.heartbeat();
+    // Its only share is refused, so the connection goes, and with it what faltered.
+    instance.media.fail("publish");
+    startScreen(phone, { audio: null, video: "1" });
+    expect(await phone.next()).toEqual({ type: "media", change: { type: "refused", kind: "screen" } });
+    expect(await phone.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    await connectMedia(phone, "sending");
+    startScreen(phone, { audio: null, video: "1" });
+    expect(await phone.next()).toMatchObject({ type: "media", change: { type: "published", kind: "screen" } });
+
+    await pass(instance, 35 * SECOND, [phone, ownerTab]);
+    expect(phone.queued().filter((message) => message.type === "media")).toEqual([]);
+    expect((await openRoom(owner, room)).state.shares.live).toHaveLength(1);
+  });
+
+  it("can be left while a hand-over closes the share on it, and the tab makes another at once", async () => {
+    const { instance, room, bia, biaTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    const close = instance.media.hold("close");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await close.reached;
+
+    biaTab.send({ type: "media", request: { type: "reconnect" } });
+    await vi.waitFor(() => expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } }));
+    while (biaTab.queued().length > 0) await biaTab.next();
+    expect((await connectMedia(biaTab, "sending")).length).toBeGreaterThan(0);
+    close.release();
   });
 });
 
