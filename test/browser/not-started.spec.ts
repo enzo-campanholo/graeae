@@ -119,6 +119,15 @@ test("beside the folded rail a failed share is said, stays through a fold withou
   await page.waitForTimeout(300);
   expect(await heard(refusedLine)).toBe(1);
 
+  // The tooltips open beside the rail too, and none lies over it: not the pressed button's, under the pointer.
+  for (const name of ["Share screen", "Share webcam", "You"]) {
+    await inBar(page).getByRole("button", { name, exact: true }).hover();
+    const tip = page.locator('[data-slot="tooltip-content"]');
+    await expect(tip).toHaveText(new RegExp(`^${name}`));
+    const [over, under] = [(await tip.boundingBox())!, (await inBar(page).locator("div:has(> button[aria-label=Dismiss])").boundingBox())!];
+    expect(over.y >= under.y + under.height || over.y + over.height <= under.y, `${name}’s tooltip lies over the note`).toBe(true);
+  }
+
   // Closed from the keyboard, the focus goes to the button that shares again.
   await inBar(page).getByRole("button", { name: "Dismiss" }).focus();
   await page.keyboard.press("Enter");

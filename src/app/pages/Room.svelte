@@ -634,11 +634,15 @@
         onfollow={(id) => client?.follow(id)}
       >
         {#snippet beside()}
-          {#if !newsOnStage}{@render shareNews("rail")}{/if}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
         {/snippet}
-        {#snippet foot()}
+        {#snippet news()}
+          {#if !newsOnStage && !askInBar}{@render shareNews("rail")}{/if}
+        {/snippet}
+        {#snippet buttons()}
           <ShareButtons compact {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
+        {/snippet}
+        {#snippet foot()}
           <div class="mt-3"><YouMenu name={me} {owner} side="right" large bind:open={menuOpen} /></div>
         {/snippet}
       </Rail>
