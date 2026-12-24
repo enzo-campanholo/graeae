@@ -89,7 +89,7 @@ test("a name watches everything that member shares, and keeps following them unt
   // A name replaces the stage with everything that member shares.
   await here.getByRole("button", { name: "Watch Sol’s webcam" }).click();
   await expect(sols).toBeVisible();
-  const ruiName = here.getByRole("button", { name: "Rui", exact: true });
+  const ruiName = here.getByRole("button", { name: "Follow Rui", exact: true });
   await ruiName.click();
   await expect(ruis).toBeVisible();
   await expect(sols).toHaveCount(0);
@@ -108,7 +108,7 @@ test("a name watches everything that member shares, and keeps following them unt
   await expect(ruis).toBeVisible();
 
   // Another name ends it: Rui's next share stays off the stage.
-  const solName = here.getByRole("button", { name: "Sol", exact: true });
+  const solName = here.getByRole("button", { name: "Follow Sol", exact: true });
   await solName.click();
   await expect(sols).toBeVisible();
   await expect(ruis).toHaveCount(0);
@@ -158,7 +158,7 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   const toms = stage.getByRole("img", { name: "Tom’s webcam, with no picture" });
   const tomsScreen = stage.getByRole("img", { name: "Tom’s screen, with no picture" });
   const ugos = stage.getByRole("img", { name: "Ugo’s webcam, with no picture" });
-  const ugoName = here.getByRole("button", { name: "Ugo", exact: true });
+  const ugoName = here.getByRole("button", { name: "Follow Ugo", exact: true });
 
   // The shortcuts sit in the "Here" heading. The one whose pick the stage holds is lit,
   // and none is while the stage holds something else.
@@ -241,7 +241,7 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   await expect(ugos).toHaveCount(0);
   await expect(followTom).toHaveAttribute("aria-pressed", "true");
   await owner.getByRole("button", { name: "Show the bar" }).click();
-  await expect(here.getByRole("button", { name: "Tom", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(here.getByRole("button", { name: "Follow Tom", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("watched shares fill an even grid, one can be focused over a strip of the rest, and any can go fullscreen", async ({

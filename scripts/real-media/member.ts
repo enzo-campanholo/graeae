@@ -356,7 +356,7 @@ async function run(line: string) {
     case "unwatch":
       return here.getByRole("button", { name: `${command === "watch" ? "Watch" : "Stop watching"} ${rest[0]}’s ${kind(1)}` }).click();
     case "follow":
-      return here.getByRole("button", { name: new RegExp(`^${escape(rest[0] ?? "")}`) }).first().click();
+      return here.getByRole("button", { name: new RegExp(`^Follow ${escape(rest[0] ?? "")}`) }).first().click();
     case "everything":
     case "webcams":
     case "nothing":

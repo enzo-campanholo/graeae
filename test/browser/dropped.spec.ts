@@ -113,7 +113,7 @@ async function ownerAndRouted(browser: Browser, baseURL: string | undefined, nam
   await member.goto(`/invite/${code}`);
   await member.getByRole("button", { name: `Join as ${name}` }).click();
   await expect(member).toHaveURL(room);
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: `Follow ${name}` })).toBeVisible();
   return { owner, member, network };
 }
 
@@ -160,7 +160,7 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   const ownerHere = owner.getByRole("region", { name: "Here" });
   const ownerStage = owner.getByRole("main", { name: "Stage" });
   const inesStage = ines.getByRole("main", { name: "Stage" });
-  await expect(ownerHere.getByRole("button", { name: "Ines" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Ines" })).toBeVisible();
 
   // Ines watches the owner's webcam, and shares a webcam and a screen; the owner watches Ines's webcam.
   await inBar(owner).getByRole("button", { name: "Share webcam" }).click();
@@ -211,7 +211,7 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   }
 
   // The grace period runs out: Ines leaves, and her shares end.
-  await expect(ownerHere.getByRole("button", { name: /^Ines/ })).toHaveCount(0, { timeout: 30_000 });
+  await expect(ownerHere.getByRole("button", { name: /^Follow Ines/ })).toHaveCount(0, { timeout: 30_000 });
   await expect(inesPicture).toHaveCount(0);
 
   // Ines's network is back. Her stage is as it was, and her shares start again with no picker.

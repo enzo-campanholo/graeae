@@ -9,7 +9,8 @@
 
 <script lang="ts">
   // One member in the bar. A present member's name follows them (watches everything they
-  // share, now and later); each icon watches or stops watching one live share. An icon
+  // share, now and later) and is named so, "Follow Bia", as on the rail, less its "sharing",
+  // which the icons beside it say; each icon watches or stops watching one live share. An icon
   // lights with the eye while you watch that share, from the click on: the picture may
   // take a moment to arrive. Watching never rests on the eye's hue alone: a watched glyph is
   // far lighter (dark) or darker (light) than a faint one, and sits on a raised-2 pill.
@@ -19,7 +20,7 @@
   // as a reconnecting avatar breathes; the icon itself stays whole.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import Avatar from "../Avatar.svelte";
   import ClippedTip from "../ClippedTip.svelte";
@@ -104,6 +105,7 @@
           {...props}
           type="button"
           class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-start focus-visible:outline-offset-0"
+          aria-label={textOf(t().room.bar.follow(name, { sharing: false, reconnecting }))}
           aria-pressed={followed}
           onclick={onfollow}
         >

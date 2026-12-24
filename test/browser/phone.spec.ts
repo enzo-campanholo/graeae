@@ -74,7 +74,7 @@ test.describe("held upright", () => {
       expect(picture.height).toBeCloseTo((picture.width * 9) / 16, 0);
       const stage = (await stageOf(page).boundingBox())!;
       expect(stage.height, "the stage is as tall as what it holds").toBeCloseTo(12 + picture.height + 32 + 12, 0);
-      const first = (await here(page).getByRole("button", { name: "Bia", exact: true }).boundingBox())!;
+      const first = (await here(page).getByRole("button", { name: "Follow Bia" }).boundingBox())!;
       expect(first.y).toBeGreaterThan(stage.y + stage.height);
       expect(first.y + first.height).toBeLessThanOrEqual(viewport.height);
       expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);

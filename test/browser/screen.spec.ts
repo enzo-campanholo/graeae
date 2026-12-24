@@ -105,7 +105,7 @@ test("a screen share goes straight to the picker after a notice shown once, carr
 
   // A name watches the screen and the webcam together. A share with sound says nothing of it.
   await inBar(mia).getByRole("button", { name: "Share webcam" }).click();
-  await here.getByRole("button", { name: "Mia", exact: true }).click();
+  await here.getByRole("button", { name: "Follow Mia" }).click();
   await expect(stage.getByRole("img", { name: "Mia’s screen, with no picture" })).toBeVisible();
   await expect(stage.getByRole("img", { name: "Mia’s webcam, with no picture" })).toBeVisible();
   await expect(stage.getByText("video only")).toHaveCount(0);

@@ -42,8 +42,8 @@ test("two members see each other arrive, leave and come back in the bar", async 
   await expect(edu).toHaveURL(room);
   const eduHere = edu.getByRole("region", { name: "Here" });
   await expect(eduHere.getByRole("link", { name: /Edu/ })).toContainText("you");
-  await expect(eduHere.getByRole("button", { name: "Owner" })).toBeVisible();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(eduHere.getByRole("button", { name: "Follow Owner" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
   // Edu arriving is said to the owner's screen reader.
   await expect(owner.getByRole("status").filter({ hasText: "Edu is here" })).toHaveCount(1);
   await expect(ownerAway.getByText("Edu", { exact: true })).toHaveCount(0);
@@ -52,26 +52,26 @@ test("two members see each other arrive, leave and come back in the bar", async 
   const second = await eduContext.newPage();
   await second.goto(room);
   await expect(second.getByRole("region", { name: "Here" }).getByRole("link", { name: /Edu/ })).toBeVisible();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toHaveCount(1);
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toHaveCount(1);
   await second.close();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
 
   // Closing the last tab moves Edu to "Not here" at once; coming back moves them up again.
   await edu.close();
   await expect(ownerAway.getByText("Edu", { exact: true })).toBeVisible();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toHaveCount(0);
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toHaveCount(0);
   const back = await eduContext.newPage();
   await back.goto(room);
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
 
   // Edu's own name opens "You" over the room, so Edu stays here.
   await back.getByRole("link", { name: /Edu/ }).click();
   await expect(back).toHaveURL(/\/you$/);
   await expect(back.getByRole("dialog", { name: "You" })).toBeVisible();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
   await back.keyboard.press("Escape");
   await expect(back).toHaveURL(room);
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
 
   // Navigating away within the app is a clean leave too: here, the browser's history
   // moving the page to an address with nothing there and back, since every link Edu has
@@ -80,7 +80,7 @@ test("two members see each other arrive, leave and come back in the bar", async 
   await expect(back.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await expect(ownerAway.getByText("Edu", { exact: true })).toBeVisible();
   await back.goBack();
-  await expect(ownerHere.getByRole("button", { name: "Edu" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Edu" })).toBeVisible();
 
   // The folded bar keeps the present members as initials.
   await foldBar(owner);

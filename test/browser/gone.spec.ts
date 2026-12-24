@@ -84,7 +84,7 @@ function roomOf(page: Page) {
     stage,
     heading: (name: string) => stage.getByRole("heading", { name, exact: true }),
     watch: (name: string) => page.getByRole("region", { name: "Here" }).getByRole("button", { name: `Watch ${name}’s webcam` }),
-    follow: (name: string) => page.getByRole("region", { name: "Here" }).getByRole("button", { name, exact: true }),
+    follow: (name: string) => page.getByRole("region", { name: "Here" }).getByRole("button", { name: `Follow ${name}` }),
     picture: (name: string) => stage.getByRole("img", { name: `${name}’s webcam, with no picture` }),
     said: (text: string) => page.getByRole("status").filter({ hasText: text }),
   };
