@@ -2,11 +2,20 @@
 
 Type: task
 Status: ready-for-agent
-Blocked by: 01, 02
+Blocked by: none (01 and 02 are resolved)
 
-Branch: `feat/dino-leaderboard-stage`, from `feat/dino-leaderboard` with 01 merged in. Read
+Branch: `feat/dino-leaderboard-stage`, from `feat/dino-leaderboard`, which has 01. Read
 `../spec.md` first, then ticket 02's answer, which says which variant to build and what to change
 in it. The prototype is a picture to build from, not code to copy.
+
+**Build variant C** as the prototype `prototype/dino-leaderboard` has it (`git show`, or its pictures
+in the main checkout's `.review/captures/dino-leaderboard-prototypes/C--*.png`), with the changes the pick in 02 takes.
+
+- When not all the lines fit: the top ones, then yours with its real place, set apart by a gap.
+- `RoomClient.runEnded(score)` and `view.leaderboard` are described in 01's handoff. A run held while the
+  connection is lost is not on the board yet: the board shows only what the instance has said.
+- `test/browser/leaderboard.spec.ts` hands runs to the room client because nothing reported them.
+  Now the game does: go through the game there where that is possible, and drop `__room` if nothing needs it.
 
 ## Done when
 
