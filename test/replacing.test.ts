@@ -413,7 +413,7 @@ describe("a hand-over during a replacement of the watcher's receiving connection
     expect(state.watching.stage).toEqual([share]);
   });
 
-  it("takes the share off the watcher's stage when the replacement that was to pull it is let go of and no other can be made", async () => {
+  it("keeps the share on the watcher's stage for the next replacement when the one that was to pull it is given up and no other can be made", async () => {
     const { instance, owner, room, ownerTab, phone, share } = await watchingBiaOnTwoDevices();
     ownerTab.send({ type: "media", request: { type: "replace" } });
     await until(ownerTab, isMedia("connected"));
@@ -426,11 +426,16 @@ describe("a hand-over during a replacement of the watcher's receiving connection
     instance.media.fail("connect");
     ownerTab.send({ type: "media", request: { type: "replace" } });
     const heard = await until(ownerTab, isMedia("unavailable"));
+    expect(heard).not.toContainEqual({ type: "watching", change: { type: "unwatched", share } });
 
-    expect(heard).toContainEqual({ type: "watching", change: { type: "unwatched", share } });
+    // It asks once more, as it does until one is made.
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    const steps = await answerUntilDone(ownerTab);
+    expect(steps.filter(isMedia("pulled"))).toMatchObject([{ change: { share } }]);
+    expect(steps.at(-1)).toEqual({ type: "media", change: { type: "replaced" } });
     await ownerTab.drop();
     const { state } = await openRoom(owner, room, { tab: ownerTab.id });
-    expect(state.watching.stage).toEqual([]);
+    expect(state.watching.stage).toEqual([share]);
   });
 });
 

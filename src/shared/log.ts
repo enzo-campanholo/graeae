@@ -101,10 +101,10 @@
 //   again; `made` whether it still had one), `watch.failed`, `watch.left`, `watch.moved`,
 //   `quality.chosen`
 // - `media.connected`, `media.unavailable` (with the instance's `reason`, when it gave
-//   one), `media.unanswered` (`why`: the last offer will have no answer, so the
-//   connection is replaced), `media.health`, `media.dropped`, `media.rejoined`, `media.rebuild`,
+//   one), `media.unanswered` (`why`: the last offer will have no answer, or
+//   a replacement was cut short, so the connection is replaced), `media.health`, `media.dropped`, `media.rejoined`, `media.rebuild`,
 //   `media.reconnect`, `media.reconnect-failed`, `media.renew`, `media.replace` (`why`:
-//   failed, unanswered, renewed, again or blocked), `media.replaced`, `media.replace-failed`, each
+//   failed, unanswered, renewed or blocked), `media.replaced`, `media.replace-failed`, each
 //   with its `connection`;
 //   `pc.*` lines too
 // - `stats`: every 15 seconds while sharing or watching, one line per live share's or

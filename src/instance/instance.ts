@@ -663,7 +663,7 @@ export class Instance extends DurableObject<Env> {
     this.stepping.set(tab.id, replacement);
     let step: Awaited<ReturnType<Shares["replaceNext"]>>;
     try {
-      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.isOpen(tab.id));
+      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.isOpen(tab.id), () => this.signaling.holds(tab.id));
     } finally {
       // Not a step of a later replacement's, which may have begun meanwhile.
       if (this.stepping.get(tab.id) === replacement) this.stepping.delete(tab.id);

@@ -106,7 +106,7 @@ interface Side {
   made: boolean;
   /** How it is doing, as the media client last said. */
   health: MediaHealth;
-  /** Whether the receiving connection's last offer will have no answer, so a share on the stage has no picture (`unanswered`). */
+  /** Whether the receiving connection's last offer will have no answer, or its replacement was cut short, so a share on the stage has no picture (`unanswered`). */
   unanswered: boolean;
   /** Whether the tab is bringing back a connection it cannot use as it is (`recover`). */
   recovering: boolean;
@@ -757,8 +757,9 @@ export class RoomClient {
           this.rewatch = [...this.rewatch, share];
           this.send({ type: "watching", request: { type: "unwatch", share } });
         }
-        // A replacement the lost socket cut short starts again.
-        if (this.replaceAgain) void this.replace("again");
+        // A replacement the lost socket cut short starts again, until one is made: this tab
+        // may be on the new connection already, with pictures still on the old one.
+        if (this.replaceAgain) this.unanswered("its replacement was cut short");
         // The last offer, or its answer, was lost with the socket. One this tab is about to
         // answer after all is answered in the turn before the replacement's, which is then not made.
         if (media.unanswered) this.unanswered("lost with the socket");
@@ -998,15 +999,17 @@ export class RoomClient {
 
   /**
    * The last offer to the receiving connection will have no answer, for `why`: a share on
-   * the stage has no picture, and the media server takes no other pull there. The
-   * connection is replaced (`recover`), which pulls every share on the stage again.
+   * the stage has no picture, and the media server takes no other pull there. Or its
+   * replacement was cut short. The connection is replaced (`recover`), which pulls every
+   * share on the stage again.
    */
   private unanswered(why: string) {
     const side = this.sides.receiving;
     if (!side.made) return;
     tabLog.warn("media.unanswered", { connection: "receiving", why });
     side.unanswered = true;
-    void this.recover("receiving");
+    if (side.recovering) side.wake?.();
+    else void this.recover("receiving");
   }
 
   /** The receiving connection `side` waits for no answer any more: a wait to replace it for that (`recover`) is over. */
@@ -1098,7 +1101,7 @@ export class RoomClient {
         this.letGoOfReceiving(side);
         return false;
       }
-      // The instance kept the old connection: its watches stay on it, as do the reports.
+      // The instance has the tab on the connection it was on: its watches stay on it, as do the reports.
       this.usage.start();
       return false;
     }
@@ -1288,11 +1291,11 @@ function startRequest(kind: ShareKind, offer: Offer, media: MediaClient, handOve
 
 /**
  * Why the tab replaces its receiving connection, as its `media.replace` line says: the
- * browser gave up on it, its last offer will have no answer, its relay credential was
- * renewed while on the relay, a lost socket cut the last replacement short, or a watch found
- * it blocked.
+ * browser gave up on it, its last offer will have no answer or a lost socket cut its last
+ * replacement short (`media.unanswered` says which), its relay credential was renewed while
+ * on the relay, or a watch found it blocked.
  */
-type ReplaceWhy = "failed" | "unanswered" | "renewed" | "again" | "blocked";
+type ReplaceWhy = "failed" | "unanswered" | "renewed" | "blocked";
 
 /** A share's key: its member and its kind. */
 function keyOf(share: LiveShare): string {

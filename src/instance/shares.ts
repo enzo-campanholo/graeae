@@ -23,6 +23,13 @@
 // connection until its offer is answered, and is closed once it is. Until the tab leaves or asks again, every replacement ends `replaced`, `dropped` or
 // `unavailable`: the tab is never left waiting for its next step.
 //
+// A tab moves to a replacement as it hears of it, and never back. So one whose steps were
+// cut short (a socket was lost, or an answer failed) is still the connection the tab is on
+// when it asks for another: it is kept, blocked, until that one is made, and for as long as
+// none can be. The instance and the tab so always mean the same connection by "the
+// receiving one", and a watch or a hand-over meanwhile puts nothing on the one before it,
+// which the tab has left.
+//
 // Outside a replacement, a pull can return with an offer that never reaches the tab: its
 // share ended, or the tab's socket closed, while the media server made it, or the
 // instance stopped then. Its pull is closed, but the media server takes no other pull into
@@ -452,8 +459,9 @@ export class Shares {
       if (this.sql.exec("UPDATE media_connection SET media_id = ? WHERE id = ?", mediaId, id).rowsWritten === 0) return "stale";
       return { id, iceServers: await minted };
     } catch {
+      const stale = role === "replacement" && this.connectionById(id)?.role === "replaced";
       this.sql.exec("DELETE FROM media_connection WHERE id = ?", id);
-      return null;
+      return stale ? "stale" : null;
     } finally {
       this.inFlight.delete(id);
     }
@@ -462,8 +470,10 @@ export class Shares {
   /**
    * Starts replacing `tab`'s receiving connection: a new connection is made beside it,
    * with a relay credential `mint` mints, and the tab's watches are then pulled onto it one
-   * by one (`replaceNext`). A replacement already under way for the tab is let go of, and
-   * whatever was pulled onto it closed: the tab has let go of that connection to ask again.
+   * by one (`replaceNext`). A replacement already under way for the tab takes no more steps,
+   * and is let go of, with whatever was pulled onto it closed, once this one is made. Until
+   * then it is the connection the tab is on, blocked, as it still is if this one fails: the
+   * tab then asks again.
    * Its id and credential; null when the media server or the relay failed; "nothing to
    * replace" when the tab has no receiving connection on record, which asks the media
    * server nothing; "stale" when another replacement took its place meanwhile.
@@ -474,17 +484,30 @@ export class Shares {
   ): Promise<{ id: string; iceServers: IceServer[] } | "stale" | "nothing to replace" | null> {
     const current = this.connectionOf(tab.id, "receiving");
     if (!current) return "nothing to replace";
-    await this.abandonReplacement(tab.id);
+    const unfinished = this.replacementUnderWay(tab.id);
+    if (unfinished) this.setBlocked(unfinished.id);
+    // One still being made, which the tab never heard of, is not to be: `stale` once it is.
+    this.sql.exec(
+      "UPDATE media_connection SET role = 'replaced' WHERE tab_id = ? AND role = 'replacement' AND id <> ?",
+      tab.id,
+      unfinished?.id ?? "",
+    );
     // Told apart from the replacement of a connection that failed or is on the relay.
     log.info("media.replacing", { ...tagsOf(tab), ...(this.isBlocked(current.id) || this.awaitsAnswer(current.id) ? { blocked: true } : {}) });
     const made = await this.makeConnection(tab, "receiving", "replacement", mint);
-    if (made && made !== "stale" && this.connectionById(made.id)?.role !== "replacement") {
+    // Another was asked for meanwhile, which found this one being made or just made.
+    const stale = (id: string) => this.connectionById(id)?.role !== "replacement" || this.isBlocked(id);
+    if (made && made !== "stale" && !stale(made.id)) {
+      if (unfinished) await this.abandonReplacement(tab.id, unfinished.id);
+      if (!stale(made.id)) return made;
+    }
+    if (made && made !== "stale") {
       this.forgetIfEmpty(made.id);
       return "stale";
     }
-    if (made === null) {
+    if (made === null && !unfinished) {
       // The tab keeps its old connection, and no replacement will pull what a hand-over
-      // put on its stage for the one let go of: those shares leave the stage.
+      // put on its stage meanwhile for this one: those shares leave the stage.
       const current = this.connectionOf(tab.id, "receiving");
       const unpulled = current ? this.watches("WHERE connection_id = ?", current.id).filter(isUnpulled) : [];
       for (const watch of unpulled) await this.closeWatch(watch);
@@ -492,16 +515,15 @@ export class Shares {
     return made;
   }
 
-  /** Lets go of `tabId`'s replacement receiving connection, if it has one, closing what was pulled onto it. */
-  private async abandonReplacement(tabId: string) {
-    const replacement = this.replacementOf(tabId);
-    if (!replacement) return;
-    log.warn("media.replacement-abandoned", { tab: tabId, connection: replacement.id });
-    const watches = this.watches("WHERE connection_id = ?", replacement.id);
+  /** Lets go of `tabId`'s replacement receiving connection `id`, closing what was pulled onto it. */
+  private async abandonReplacement(tabId: string, id: string) {
+    log.warn("media.replacement-abandoned", { tab: tabId, connection: id });
+    const watches = this.watches("WHERE connection_id = ?", id);
     // Off the record first, so nothing more goes onto it while its pulls close.
-    this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", replacement.id);
+    this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", id);
+    this.unblock(id);
     for (const watch of watches) await this.closeWatch(watch);
-    this.forgetIfEmpty(replacement.id);
+    this.forgetIfEmpty(id);
   }
 
   /**
@@ -527,22 +549,24 @@ export class Shares {
    * "stale" only when the tab left, or asked for another replacement in this one's place,
    * which is then the one it waits for: a tab never waits for a replacement that ends
    * "stale". `stillOpen` says whether the tab is still there once the media server has
-   * answered.
+   * answered, and `holds` whether it is, or is in its grace period and may be back: then
+   * the replacement is kept, as the connection the tab is on.
    */
   async replaceNext(
     tab: Tab,
     replacementId: string,
     stillOpen: () => boolean,
+    holds: () => boolean,
   ): Promise<{ share: LiveShare; offer: string; video: string; audio: string | null } | "done" | "stale"> {
     const passedOver = new Set<string>();
     for (;;) {
-      const replacement = this.replacementOf(tab.id);
-      if (replacement?.id !== replacementId || typeof replacement.media_id !== "string") return "stale";
+      const mediaId = this.connectionById(replacementId)?.media_id;
+      if (this.replacing(tab.id) !== replacementId || typeof mediaId !== "string") return "stale";
       if (!stillOpen()) {
-        // The tab's socket closed while the media server was making it: the tab left, or
-        // is in its grace period and asks again on its next socket. Its leaving could not
+        // The tab's socket closed while the media server was making it: the tab is in its
+        // grace period and asks again on its next socket, or it left. Its leaving could not
         // forget a connection still being made. With nothing on it, it needs no close.
-        this.forgetIfEmpty(replacementId);
+        if (!holds()) this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // The tab has answered the last step: a pull of a share that went meanwhile is closed now.
@@ -583,7 +607,7 @@ export class Shares {
       this.inFlight.add(record.id);
       let pulled: Pulled | null;
       try {
-        pulled = await this.pull(record, replacement.media_id, sharerMediaId, watched);
+        pulled = await this.pull(record, mediaId, sharerMediaId, watched);
       } finally {
         this.inFlight.delete(record.id);
       }
@@ -593,9 +617,9 @@ export class Shares {
         else this.leave(next);
         continue;
       }
-      if (!stillOpen() || this.replacementOf(tab.id)?.id !== replacementId) {
+      if (!stillOpen() || this.replacing(tab.id) !== replacementId) {
         await this.closeWatch(record);
-        if (!stillOpen()) this.forgetIfEmpty(replacementId);
+        if (!holds()) this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // A share that went while its pull was made is still the tab's step: the media server
@@ -816,7 +840,8 @@ export class Shares {
     if (watched.tab === tab.id) return refused("the tab sends it");
     const sharerMediaId = this.connectionById(watched.connection)?.media_id;
     if (typeof sharerMediaId !== "string") return refused("the sharer has no sending connection");
-    if (this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id).length > 0) return null;
+    // One carried onto a replacement cut short is not on the stage by that alone: its watch may have been stopped since.
+    if (this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id).some((watch) => !this.carried(watch))) return null;
     if (this.isBlocked(connection.id) || this.awaitsAnswer(connection.id)) {
       const why = this.isBlocked(connection.id) ? "the receiving connection is blocked" : "the receiving connection's last offer was never answered";
       log.warn("watch.refused", { ...tagsOf(tab), share, why, blocked: true });
@@ -1675,15 +1700,21 @@ export class Shares {
    * the browser answers the offer, and closing the pull does not change that
    * (`docs/media-server.md`). If it is the tab's current receiving connection, it is
    * blocked, for `why`, until it is replaced or forgotten: the tab's next watch has it
-   * replaced first (`watch`). A replacement, or a replaced connection, takes no pull
-   * again, so it is never blocked. Written before the close, as every record is.
+   * replaced first (`watch`). A replacement's steps end with such a pull, and the tab asks
+   * for another (`replace`), so it is not blocked here; a replaced connection takes no pull
+   * again. Written before the close, as every record is.
    */
   private block(watch: WatchRecord, why: string) {
     const connection = this.connectionById(watch.connection);
     if (connection?.role !== "current" || connection.purpose !== "receiving") return;
-    const blocked = this.kv.get<string[]>(BLOCKED_KEY) ?? [];
-    if (!blocked.includes(connection.id)) this.kv.put(BLOCKED_KEY, [...blocked, connection.id]);
+    this.setBlocked(connection.id);
     log.warn("media.blocked", { ...watchFields(watch), connection: connection.media_id, why });
+  }
+
+  /** The connection `id` takes no pull until it is replaced or forgotten: blocked, or a replacement given up for another (`replace`). */
+  private setBlocked(id: string) {
+    const blocked = this.kv.get<string[]>(BLOCKED_KEY) ?? [];
+    if (!blocked.includes(id)) this.kv.put(BLOCKED_KEY, [...blocked, id]);
   }
 
   /**
@@ -1729,7 +1760,7 @@ export class Shares {
     else this.kv.delete(BLOCKED_KEY);
   }
 
-  /** Whether the connection `id` is blocked (`block`). */
+  /** Whether the connection `id` is blocked (`setBlocked`). */
   private isBlocked(id: string): boolean {
     return (this.kv.get<string[]>(BLOCKED_KEY) ?? []).includes(id);
   }
@@ -1739,7 +1770,7 @@ export class Shares {
     return this.connectionsOf(tabId).find((row) => row.purpose === purpose && row.role === "current");
   }
 
-  /** `tabId`'s replacement receiving connection, while one is being made or carried over to. */
+  /** A replacement receiving connection of `tabId`'s, while one is being made or carried over to. */
   private replacementOf(tabId: string): ConnectionRow | undefined {
     return this.connectionsOf(tabId).find((row) => row.role === "replacement");
   }
@@ -1751,11 +1782,11 @@ export class Shares {
 
   /**
    * `tabId`'s replacement receiving connection once the media server has made it: from
-   * then until it is done, every offer the tab gets is one of its steps.
+   * then until it is done, every offer the tab gets is one of its steps. While another is
+   * made in its place (`replace`), it is still the one: the oldest.
    */
   private replacementUnderWay(tabId: string): ConnectionRow | undefined {
-    const replacement = this.replacementOf(tabId);
-    return replacement && typeof replacement.media_id === "string" ? replacement : undefined;
+    return this.connectionsOf(tabId).find((row) => row.role === "replacement" && typeof row.media_id === "string");
   }
 
   /**
@@ -1773,15 +1804,16 @@ export class Shares {
     );
   }
 
-  /** The replacement receiving connection of `tabId`'s whose steps are under way, by id, or null when there is none. */
+  /** The replacement receiving connection of `tabId`'s whose steps are under way, by id, or null when there is none, or only one cut short. */
   replacing(tabId: string): string | null {
-    return this.replacementUnderWay(tabId)?.id ?? null;
+    const id = this.replacementUnderWay(tabId)?.id;
+    return id === undefined || this.isBlocked(id) ? null : id;
   }
 
-  /** Every connection `tabId` has on record, in any role. */
+  /** Every connection `tabId` has on record, in any role, oldest first. */
   private connectionsOf(tabId: string): ConnectionRow[] {
     return this.sql
-      .exec<ConnectionRow>("SELECT id, tab_id, purpose, role, media_id FROM media_connection WHERE tab_id = ?", tabId)
+      .exec<ConnectionRow>("SELECT id, tab_id, purpose, role, media_id FROM media_connection WHERE tab_id = ? ORDER BY rowid", tabId)
       .toArray();
   }
 

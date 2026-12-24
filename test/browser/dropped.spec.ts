@@ -6,7 +6,7 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 // Media through dropped connections. A member's socket is routed through the test, which
 // can hold its opening or stop passing anything either way, as on a dropped network. The
 // media on both sides is fake. Members Kim, Kit, Ines, Juno, Nara, Rhea, Tove, Wren,
-// Zaira, Zelda, Zenon, Zilda, Zita, Zora and Zuri are this file's alone.
+// Zadie, Zaira, Zelda, Zenon, Zilda, Zita, Zola, Zora and Zuri are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -46,6 +46,9 @@ type OnItsWay = { from: "instance" | "page"; type: string };
  * the next socket the page opens. The next `failedAnswers` answers to a pull are said to have
  * failed, and the page hears of no step of a replacement after one until it asks for another,
  * as when the media server fails them (the instance's side is in test/blocked.test.ts).
+ * The next `failedReplacements` replacements the page asks for are said not to have been made,
+ * and never reach the instance. `dropped` holds the word that a connection was let go of
+ * until it resolves. `asked` is what the page has asked for in the media area, by type.
  * With `lateWatch`, the network goes dead at the page's next watch, which the instance acts on
  * only once the page is back: as when the media server is making the pull all the while.
  */
@@ -56,6 +59,9 @@ async function routed(page: Page) {
     opening: Promise.resolve(),
     cutAt: null as OnItsWay | null,
     failedAnswers: 0,
+    failedReplacements: 0,
+    dropped: Promise.resolve(),
+    asked: [] as (string | undefined)[],
     lateWatch: false,
     cut: new Promise<void>((resolve) => (wasCut = resolve)),
   };
@@ -79,7 +85,19 @@ async function routed(page: Page) {
         dead = true;
         wasCut();
       }
-      if (from === "page" && request?.type === "replace") stopped = false;
+      if (from === "page" && type === "media") network.asked.push(request?.type);
+      if (from === "page" && request?.type === "replace") {
+        stopped = false;
+        if (network.failedReplacements > 0) {
+          network.failedReplacements--;
+          socket.send(JSON.stringify({ type: "media", change: { type: "unavailable", connection: "receiving", reason: "failed" } }));
+          return false;
+        }
+      }
+      if (from === "instance" && change?.type === "dropped") {
+        void network.dropped.then(() => socket.send(message));
+        return false;
+      }
       if (from === "instance" && change?.type === "answered" && network.failedAnswers > 0) {
         network.failedAnswers--;
         stopped = true;
@@ -566,5 +584,24 @@ test("a watch whose answer the media server failed replaces its connection, and 
   expect(await made()).toEqual({ receiving: 3, replacements: 2 });
 
   await zaira.close();
+  await owner.close();
+});
+
+test("a replacement cut short by the network is asked for again until one is made", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zola, network, pictures, made } = await watchingTheWebcam(browser, baseURL, "Zola");
+
+  // Zola's page is on the new connection by then, and never hears that it is done.
+  network.cutAt = { from: "instance", type: "replaced" };
+  await zola.evaluate(() => (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia.fail("receiving"));
+  await network.cut;
+  network.failedReplacements = 1;
+
+  await expect.poll(made, { timeout: 20_000 }).toEqual({ receiving: 3, replacements: 2 });
+  await expect(pictures.webcam).toBeVisible();
+  await zola.waitForTimeout(3_000);
+  expect(await made()).toEqual({ receiving: 3, replacements: 2 });
+
+  await zola.close();
   await owner.close();
 });
