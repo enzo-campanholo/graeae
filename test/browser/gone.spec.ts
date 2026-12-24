@@ -90,6 +90,17 @@ function roomOf(page: Page) {
   };
 }
 
+/** Everything `page`'s status regions come to say from now on, in order. */
+async function heard(page: Page): Promise<() => Promise<string>> {
+  await page.evaluate(`window.__heard = []; new MutationObserver((changes) => {
+    for (const { target } of changes) {
+      const region = (target.nodeType === 1 ? target : target.parentElement)?.closest("p[role=status]");
+      if (region?.textContent.trim()) window.__heard.push(region.textContent.trim());
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true }); undefined`);
+  return () => page.evaluate<string>("window.__heard.join(' | ')");
+}
+
 const NOTHING = "You’re not watching anything yet.";
 
 test("a share that ends as you watch it is named, until your next choice or a share comes back", async ({ browser, baseURL }) => {
@@ -102,6 +113,7 @@ test("a share that ends as you watch it is named, until your next choice or a sh
   // Stopped, with Raul's still live: the stage offers hers.
   await watch("Queli").click();
   await expect(picture("Queli")).toBeVisible();
+  const words = await heard(owner);
   await queli.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
   await expect(ended).toBeVisible();
   await expect(said("Queli’s webcam share ended.")).toHaveCount(1);
@@ -111,6 +123,9 @@ test("a share that ends as you watch it is named, until your next choice or a sh
   await shareWebcam(queli.page);
   await expect(watch("Queli")).toBeVisible();
   await expect(ended).toBeVisible();
+  // What changes in the room meanwhile does not say it again.
+  await expect.poll(words).toContain("Queli’s webcam is live");
+  expect((await words()).split("Queli’s webcam share ended.")).toHaveLength(2);
   await watch("Queli").click();
   await expect(picture("Queli")).toBeVisible();
   await owner.getByRole("button", { name: "Stop watching Queli’s webcam" }).first().click();

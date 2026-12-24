@@ -516,10 +516,13 @@
       ? { ...client.gone, kind: client.gone.share.kind, name: client.gone.share.member === view?.people.you.id ? null : client.gone.name }
       : null,
   );
+  // Said once: `gone` is made anew at every change in the room, the client's only when a share goes.
   $effect(() => {
-    if (!gone) return;
-    const { shareEnded, didNotOpen } = untrack(() => t().room.stage.empty);
-    said.say(textOf((gone.why === "ended" ? shareEnded : didNotOpen)(gone.name, gone.kind)));
+    if (!client?.gone) return;
+    untrack(() => {
+      const { shareEnded, didNotOpen } = t().room.stage.empty;
+      if (gone) said.say(textOf((gone.why === "ended" ? shareEnded : didNotOpen)(gone.name, gone.kind)));
+    });
   });
   // The stage has nothing to show or to say, so the dino game may be on it.
   const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");

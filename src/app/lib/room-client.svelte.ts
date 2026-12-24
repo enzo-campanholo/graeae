@@ -204,6 +204,9 @@ export class RoomClient {
    * share on its way there: the empty stage names it.
    */
   gone = $state.raw<Gone | null>(null);
+  /** Everyone's name as the tab last had it: a member removed leaves the room's list before their shares end. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
+  private readonly names = new Map<string, string>();
   /** Qualities this tab has chosen for shares it watches, until the instance answers. */
   choosing = $state.raw<{ share: LiveShare; quality: QualityChoice }[]>([]);
 
@@ -674,17 +677,26 @@ export class RoomClient {
     this.opened(share);
     const { view } = this;
     if (!view || view.usage.budget === "used up" || !view.shares.live.some((live) => sameShare(live, share))) return;
-    this.gone = { share, name: nameIn(view, share), why: "unopened" };
+    this.gone = { share, name: this.nameOf(share), why: "unopened" };
   }
 
-  /** Names in `gone` what `message` took off the stage as the viewer had it, `staged` in `before`. */
-  private leftStage(before: RoomView, staged: readonly LiveShare[], message: ServerMessage) {
+  /** The name of `share`'s sharer. */
+  private nameOf(share: LiveShare): string {
+    return this.names.get(share.member) ?? "";
+  }
+
+  /** Names in `gone` what `message` took off the stage, which held `staged` before it. */
+  private leftStage(staged: readonly LiveShare[], message: ServerMessage) {
     const view = this.view!;
     const isLive = (share: LiveShare) => view.shares.live.some((live) => sameShare(live, share));
     // One that did not open and has ended since is no longer there to try again.
     const missed = this.gone?.why === "unopened" ? [this.gone.share] : [];
     const ended = [...staged, ...missed].filter((share) => !isLive(share)).at(-1);
-    if (ended) this.gone = { share: ended, name: nameIn(before, ended) || this.gone?.name || "", why: "ended" };
+    if (ended) {
+      // Its end and its leaving the stage are two messages: named at the first.
+      const named = this.gone?.why === "ended" && sameShare(this.gone.share, ended);
+      if (!named) this.gone = { share: ended, name: this.nameOf(ended), why: "ended" };
+    }
     // Let go of by the instance, as when it could not be carried to a new connection.
     else if (message.type === "watching" && message.change.type === "unwatched") {
       const { share } = message.change;
@@ -767,7 +779,8 @@ export class RoomClient {
     const before = this.view;
     const { staged } = this;
     this.view = applyMessage(this.view, message);
-    if (before) this.leftStage(before, staged, message);
+    for (const person of this.view?.people.members ?? []) this.names.set(person.id, person.name);
+    if (before) this.leftStage(staged, message);
     if (message.type === "state" && before) this.rejoined(before, message.media);
     if (message.type === "state") {
       this.synced = true;
@@ -1391,11 +1404,6 @@ function startRequest(kind: ShareKind, offer: Offer, media: MediaClient, handOve
  * it blocked.
  */
 type ReplaceWhy = "failed" | "unanswered" | "renewed" | "again" | "blocked";
-
-/** The name of `share`'s sharer in `view`. */
-function nameIn(view: RoomView, share: LiveShare): string {
-  return view.people.members.find((person) => person.id === share.member)?.name ?? "";
-}
 
 /** A share's key: its member and its kind. */
 function keyOf(share: LiveShare): string {
