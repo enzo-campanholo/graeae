@@ -251,6 +251,45 @@ describe("a receiving connection left with an offer nobody will answer", () => {
     await bothOnANewConnection(setup, back);
   });
 
+  it("is replaced on a watch that comes before any sweep of the pull the instance stopped in", async () => {
+    const setup = await watchingBiasScreen();
+    const { instance, owner, room, ownerTab, biasWebcam, biasScreen } = setup;
+    const pull = instance.media.hold("pull", { done: true });
+    startWatching(ownerTab, biasWebcam);
+    await pull.reached;
+    const sweep = instance.media.hold("tracks");
+    await instance.restart();
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+
+    expect(await watchPastTheBlock(back, biasWebcam)).toEqual([biasScreen]);
+    sweep.release();
+    // Nothing is left on the old connection, the pull the instance never heard of among it.
+    await bothOnANewConnection(setup, back);
+  });
+
+  it("is let go of on such a watch when it carries nothing else, and the tab makes a new one", async () => {
+    const { instance, owner, room, ownerTab, laptop, biasWebcam, biasScreen } = await watchingBiasScreen();
+    stopWatching(ownerTab, biasScreen);
+    await until(ownerTab, (message) => message.type === "watching");
+    await settle(laptop);
+    const pull = instance.media.hold("pull", { done: true });
+    startWatching(ownerTab, biasScreen);
+    await pull.reached;
+    const sweep = instance.media.hold("tracks");
+    await instance.restart();
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+
+    startWatching(back, biasWebcam);
+    expect(await back.next()).toEqual({ type: "media", change: { type: "pull-refused", share: biasWebcam, blocked: true } });
+    back.send({ type: "media", request: { type: "replace" } });
+    expect((await answerUntilDone(back)).at(-1)).toEqual({ type: "media", change: { type: "dropped", connection: "receiving" } });
+    await connectMedia(back, "receiving");
+    await watch(back, biasWebcam);
+    sweep.release();
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 0, 1]));
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
   it("touches nothing until the next watch", async () => {
     const { instance, ownerTab, laptop } = await blockedByAnEndedShare();
     const screensPull = names(instance)[1];

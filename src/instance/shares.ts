@@ -745,6 +745,8 @@ export class Shares {
       // returns, and closes itself. One of a share being closed is left to that close: a
       // hand-over begun as this one ended then moves it onto the replacement, and an end
       // closes it.
+      // One the instance stopped in the middle of names no track to close: the sweep finds it.
+      if (this.halfMade(old.id)) await this.sweep(() => true, [old.id]);
       const leftToClose = (watch: WatchRecord) => this.closingShares.has(watch.shareId) || this.handingOver.has(watch.shareId);
       for (const watch of this.watches("WHERE connection_id = ?", old.id)) {
         if (!this.inFlight.has(watch.id) && !leftToClose(watch)) await this.closeWatch(watch);
@@ -864,8 +866,9 @@ export class Shares {
   /**
    * Watches `share` from `tab`, pulling its tracks to the tab's receiving connection. Refused
    * unless the tab's receiving connection is made, the share is live in the tab's room and not
-   * ending, and the tab is not the one sending it. Null when the tab already watches it,
-   * or is starting to. `stillOpen` says whether the tab is still there once the media
+   * ending, and the tab is neither the one sending it nor watching it already. Null, and no
+   * answer of its own, while a pull of it the tab asked for is under way, whose answer is
+   * this one's too. `stillOpen` says whether the tab is still there once the media
    * server has answered.
    *
    * Refused as `blocked`, asking the media server nothing, while the tab's receiving
@@ -896,10 +899,12 @@ export class Shares {
     if (watched.tab === tab.id) return refused("the tab sends it");
     const sharerMediaId = this.connectionById(watched.connection)?.media_id;
     if (typeof sharerMediaId !== "string") return refused("the sharer has no sending connection");
-    // One carried onto a replacement cut short is not on the stage by that alone: its watch may have been stopped since.
-    if (this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id).some((watch) => !this.carried(watch))) return null;
-    if (this.isBlocked(connection.id) || this.awaitsAnswer(connection.id)) {
-      const why = this.isBlocked(connection.id) ? "the receiving connection is blocked" : "the receiving connection's last offer was never answered";
+    // One carried onto a replacement cut short, or left half-made by a restart, is not on the stage by that alone.
+    const same = this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id);
+    if (same.some((watch) => this.inFlight.has(watch.id))) return null;
+    if (same.some((watch) => watch.watching)) return refused("on the tab's stage already");
+    const why = this.takesNoPull(connection.id);
+    if (why) {
       log.warn("watch.refused", { ...tagsOf(tab), share, why, blocked: true });
       return { watching: false, blocked: true };
     }
@@ -1823,6 +1828,20 @@ export class Shares {
    */
   private awaitsAnswer(id: string): boolean {
     return this.offers()[id] !== undefined && !this.movedTo.has(id);
+  }
+
+  /** Why a pull onto the receiving connection `id` would be refused, or null when it would not. */
+  private takesNoPull(id: string): string | null {
+    if (this.isBlocked(id)) return "the receiving connection is blocked";
+    if (this.awaitsAnswer(id)) return "the receiving connection's last offer was never answered";
+    // The instance stopped in the middle of a pull, whose offer may wait for an answer: the sweep has yet to look.
+    return this.halfMade(id) ? "the instance stopped in the middle of a pull onto the receiving connection" : null;
+  }
+
+  /** Whether the instance stopped in the middle of a pull onto the connection `id`, which the media server may have made. */
+  private halfMade(id: string): boolean {
+    const unreturned = this.watches("WHERE connection_id = ? AND watching_at IS NULL AND video_mid IS NULL", id);
+    return unreturned.some((watch) => !this.inFlight.has(watch.id));
   }
 
   /** The connection `id` is replaced or forgotten: blocked no more, and no answer is waited for. */

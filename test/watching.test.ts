@@ -354,12 +354,18 @@ describe("a watch request", () => {
     startWatching(ownerTab, biasWebcam);
     await pull.reached;
     startWatching(ownerTab, biasWebcam);
+    await ownerTab.heartbeat();
     pull.release();
 
     expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "pulled" } });
     expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "watched", share: biasWebcam } });
     await settle(ownerTab);
     expect(ownerTab.received().filter((message) => message.type === "media" && message.change.type !== "answered")).toHaveLength(2);
+    expect(instance.media.connections()[1]).toHaveLength(1);
+
+    // Asked again once it is on the stage, it is refused, never left without an answer.
+    startWatching(ownerTab, biasWebcam);
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: biasWebcam } });
     expect(instance.media.connections()[1]).toHaveLength(1);
   });
 
