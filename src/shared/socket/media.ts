@@ -51,8 +51,8 @@ export interface IceServer {
 export type MediaPurpose = "sending" | "receiving";
 
 /**
- * Why a media connection is unavailable. "failed": the media server or the relay failed,
- * and asking again may succeed. "nothing to replace": the instance holds no receiving
+ * Why a media connection is unavailable. "failed": the media server or the relay failed, or
+ * a close on the tab's old one has, and asking again may succeed. "nothing to replace": the instance holds no receiving
  * connection of the tab's to replace. "not allowed": the tab's device or access no longer
  * holds. Asking again never helps with either of the last two.
  */
@@ -82,9 +82,11 @@ export interface MediaState {
 
 export type MediaRequest =
   /**
-   * Make this tab's `connection`. A tab that has one, or is having one made, gets no
-   * answer; except a tab whose socket was lost before the answer reached it, which gets a
-   * new one if the old one carries nothing yet.
+   * Make this tab's `connection`, which the tab asks for only when it has none. One the
+   * instance still holds for it is one whose `connected` a lost socket never brought, or one
+   * the tab has let go of: carrying nothing, it is replaced by a new one; still carrying
+   * something, whose close failed and is tried again, the tab hears `unavailable`. While one
+   * is being made, its answer is this request's too.
    */
   | { type: "connect"; connection: MediaPurpose }
   /**

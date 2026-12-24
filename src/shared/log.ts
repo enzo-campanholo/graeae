@@ -42,7 +42,8 @@
 // - `presence.arrived`, `presence.left`, `presence.reconnecting`,
 //   `presence.reconnected`, `tab.silent`, `tab.heard` (a tab's own shares' mark)
 // - `media.connected`, `media.unavailable` (`why`: the media server or the relay
-//   failed, nothing to replace, or not allowed), `media.answered`, `media.restarted`,
+//   failed, the one on record still carries something, nothing to replace, or not
+//   allowed), `media.answered`, `media.restarted`,
 //   `media.reconnect`, `media.dropped` (`why`: a share, watch or hand-over's move did not
 //   go live, a replacement carried nothing, a watch found it blocked carrying nothing,
 //   asked, or faltered), each with the `connection` it is about (sending or receiving);

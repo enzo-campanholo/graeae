@@ -145,6 +145,25 @@ describe("a failed forced close", () => {
   });
 });
 
+describe("a sending connection the tab reconnects whose close fails", () => {
+  it("is refused to the tab while the close still fails, and made anew once a try has gone through", async () => {
+    const { instance, biaTab } = await ownerWatchingBia();
+    instance.media.fail("close");
+    biaTab.send({ type: "media", request: { type: "reconnect" } });
+    await biaTab.heartbeat();
+    expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    while (biaTab.queued().length > 0) await biaTab.next();
+
+    // Its webcam's track is still open there: the page hears so, and can say "Try again".
+    biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
+    expect(await biaTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "sending", reason: "failed" } });
+
+    await instance.clock.advance(SECOND);
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toEqual([]));
+    await shareWebcam(biaTab);
+  });
+});
+
 describe("a removal whose closes fail", () => {
   it("shows as done at once on the owner's page, whatever the media server is doing", async () => {
     const { instance, owner, biaId } = await ownerWatchingBia();

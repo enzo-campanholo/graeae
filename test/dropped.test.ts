@@ -223,6 +223,51 @@ describe("a tab's media connection across a reconnect", () => {
     const iceServers = await connectMedia(again, "receiving");
     expect(iceServers.length).toBeGreaterThan(0);
   });
+
+  it("is made anew when its `connected` was lost in a socket the instance still held open", async () => {
+    const { instance, room, bia } = await biaSharing();
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const { tab: laptopTab } = await openRoom(laptop, room);
+    // The network died just before: the page never sees this answer, and the instance hears nothing.
+    await connectMedia(laptopTab, "sending");
+
+    const { tab: again } = await openRoom(laptop, room, { tab: laptopTab.id });
+
+    expect(await connectMedia(again, "sending")).toEqual(instance.media.credentials().at(-1)!.iceServers);
+  });
+
+  it("goes to the tab's new socket, made once, when the tab asks again while it is being made", async () => {
+    const { instance, room, bia } = await biaSharing();
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const { tab: laptopTab } = await openRoom(laptop, room);
+    const connects = instance.media.calls("connect");
+    const made = instance.media.hold("connect");
+    laptopTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    await made.reached;
+
+    const { tab: again } = await openRoom(laptop, room, { tab: laptopTab.id });
+    again.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    await again.heartbeat();
+    made.release();
+
+    expect(await again.next()).toMatchObject({ type: "media", change: { type: "connected", connection: "receiving" } });
+    await again.heartbeat();
+    expect(again.queued().filter((message) => message.type === "media")).toEqual([]);
+    expect(instance.media.calls("connect")).toBe(connects + 1);
+  });
+
+  it("is refused while the old one still carries something, which is left as it is", async () => {
+    const { instance, owner, room, webcam, ownerTab, biaTab } = await biaSharing();
+    const open = instance.media.connections();
+
+    biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
+    expect(await biaTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "sending", reason: "failed" } });
+    ownerTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "receiving", reason: "failed" } });
+
+    expect(instance.media.connections()).toEqual(open);
+    expect((await openRoom(owner, room, { tab: ownerTab.id })).state).toMatchObject({ shares: { live: [webcam] }, watching: { stage: [webcam] } });
+  });
 });
 
 describe("media that falters while the signaling connection is fine", () => {
@@ -255,16 +300,17 @@ describe("media that falters while the signaling connection is fine", () => {
   });
 
   it("leaves what the tab watches alone, and keeps its media connection for it", async () => {
-    const { instance, webcam, ownerTab, biaTab } = await biaSharing();
+    const { instance, owner, room, webcam, ownerTab, biaTab } = await biaSharing();
     ownerTab.send(faltering);
     await pass(instance, 35 * SECOND, [ownerTab, biaTab]);
 
     // The owner shares nothing, so nothing ends, and the owner still watches Bia's webcam.
     expect(ownerTab.queued()).toEqual([]);
     expect(biaTab.queued()).toEqual([]);
-    ownerTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
-    stopWatching(ownerTab, webcam);
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: webcam } });
+    const { tab: again } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(again.received()[0]).toMatchObject({ media: { connected: ["receiving"] } });
+    stopWatching(again, webcam);
+    expect(await again.next()).toEqual({ type: "watching", change: { type: "unwatched", share: webcam } });
   });
 
   it("leaves the share alone when the browser recovers in time", async () => {

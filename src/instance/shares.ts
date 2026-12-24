@@ -126,9 +126,6 @@ interface WatchRecord {
   quality: QualityChoice;
 }
 
-/** The media connections, by id, made after their tab's socket was lost, so the tab never heard of them. */
-const UNANSWERED_KEY = "shares:unanswered";
-
 /** The receiving connections, by id, left with an offer nobody will answer (`block`). */
 const BLOCKED_KEY = "shares:blocked";
 
@@ -389,29 +386,18 @@ export class Shares {
   }
 
   /**
-   * The answer that handed `tabId` its `purpose` connection never reached it: its socket
-   * was lost on the way. When it asks again, it gets a new connection (`connect`).
-   */
-  unanswered(tabId: string, purpose: MediaPurpose) {
-    const id = this.connectionOf(tabId, purpose)?.id;
-    const ids = this.kv.get<string[]>(UNANSWERED_KEY) ?? [];
-    if (id !== undefined && !ids.includes(id)) this.kv.put(UNANSWERED_KEY, [...ids, id]);
-  }
-
-  /**
    * Makes `tab`'s `purpose` connection and, at the same time, has `mint` mint the relay
-   * credential for it. A tab that never heard the answer that handed it that connection
-   * (`unanswered`) gets a new one in its place, if the old one carries nothing yet: a
-   * connection with no tracks needs no close. "already" when the tab is making one or has
-   * one; null when the media server or the relay fails.
+   * credential for it. A tab asks only when it has none, so one on record that carries
+   * nothing is one the tab never heard of, its answer lost with a socket, or has let go of:
+   * it is forgotten, and needs no close, having no tracks. "carrying" while the one on
+   * record still carries something, as after a close that failed, which is tried again.
+   * "already" while one is being made, whose answer goes to the tab, whatever socket it is
+   * on by then; null when the media server or the relay fails.
    */
-  async connect(tab: Tab, purpose: MediaPurpose, mint: () => Promise<IceServer[]>): Promise<IceServer[] | "already" | null> {
+  async connect(tab: Tab, purpose: MediaPurpose, mint: () => Promise<IceServer[]>): Promise<IceServer[] | "already" | "carrying" | null> {
     const existing = this.connectionOf(tab.id, purpose);
-    if (existing) {
-      const unanswered = this.kv.get<string[]>(UNANSWERED_KEY) ?? [];
-      if (this.inFlight.has(existing.id) || !unanswered.includes(existing.id)) return "already";
-      if (!this.forgetIfEmpty(existing.id)) return "already";
-    }
+    if (existing && this.inFlight.has(existing.id)) return "already";
+    if (existing && !this.forgetIfEmpty(existing.id)) return "carrying";
     const made = await this.makeConnection(tab, purpose, "current", mint);
     return made === "stale" ? "already" : made && made.iceServers;
   }
@@ -1628,20 +1614,8 @@ export class Shares {
         id,
         id,
       ).rowsWritten > 0;
-    if (forgotten) {
-      this.dropId(UNANSWERED_KEY, id);
-      this.unblock(id);
-    }
+    if (forgotten) this.unblock(id);
     return forgotten;
-  }
-
-  /** Takes `id` off the list of connection ids kept at `key`. */
-  private dropId(key: string, id: string) {
-    const ids = this.kv.get<string[]>(key) ?? [];
-    if (!ids.includes(id)) return;
-    const left = ids.filter((other) => other !== id);
-    if (left.length > 0) this.kv.put(key, left);
-    else this.kv.delete(key);
   }
 
   /**
@@ -1663,7 +1637,11 @@ export class Shares {
 
   /** The connection `id` is blocked no more: replaced, or forgotten. */
   private unblock(id: string) {
-    this.dropId(BLOCKED_KEY, id);
+    const blocked = this.kv.get<string[]>(BLOCKED_KEY) ?? [];
+    if (!blocked.includes(id)) return;
+    const left = blocked.filter((other) => other !== id);
+    if (left.length > 0) this.kv.put(BLOCKED_KEY, left);
+    else this.kv.delete(BLOCKED_KEY);
   }
 
   /** Whether the connection `id` is blocked (`block`). */

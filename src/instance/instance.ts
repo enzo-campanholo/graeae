@@ -540,26 +540,23 @@ export class Instance extends DurableObject<Env> {
         log.warn("media.unavailable", { ...tagsOf(tab), connection, why: whyUnavailable("not allowed") });
         return;
       }
-      const iceServers = await this.shares.connect(tab, connection, () => this.relay.mint());
-      if (iceServers === "already") {
+      const made = await this.shares.connect(tab, connection, () => this.relay.mint());
+      if (made === "already") {
         log.info("media.connected", { ...tagsOf(tab), connection, already: true });
         return;
       }
-      if (iceServers) {
-        log.info("media.connected", { ...tagsOf(tab), connection });
-        // Usage counts what the receiving connection receives, and nothing the sending one does.
-        if (connection === "receiving") this.usage.newTotal(tab.id);
-        this.relay.minted(tab.id, connection);
-        this.schedule();
-      } else log.warn("media.unavailable", { ...tagsOf(tab), connection, why: whyUnavailable("failed") });
-      // The socket was lost while the connection was being made: the tab may ask again.
-      if (iceServers && !this.signaling.isOpen(tab.id)) this.shares.unanswered(tab.id, connection);
-      this.signaling.toTab(
-        tab.id,
-        iceServers
-          ? { type: "media", change: { type: "connected", connection, iceServers } }
-          : { type: "media", change: { type: "unavailable", connection, reason: "failed" } },
-      );
+      if (made === "carrying" || made === null) {
+        const why = made === null ? whyUnavailable("failed") : "the one on record still carries something";
+        log.warn("media.unavailable", { ...tagsOf(tab), connection, why });
+        this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection, reason: "failed" } });
+        return;
+      }
+      log.info("media.connected", { ...tagsOf(tab), connection });
+      // Usage counts what the receiving connection receives, and nothing the sending one does.
+      if (connection === "receiving") this.usage.newTotal(tab.id);
+      this.relay.minted(tab.id, connection);
+      this.schedule();
+      this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection, iceServers: made } });
     },
     "watching.watch": async (tab, { share }, allowed) => {
       // Refused while the usage budget is used up, including a pull that was under way when it ran out.
@@ -711,8 +708,8 @@ export class Instance extends DurableObject<Env> {
       await this.shares.cutOff({ sendingFrom: tab.id });
     } finally {
       this.checkBudget();
-      // A close that failed keeps the connection on record, and is tried again. Until the
-      // tab leaves, its next `connect` then gets no answer, as for any tab that has one.
+      // A close that failed keeps the connection on record, and is tried again. Until it has
+      // gone through, the tab's next `connect` is answered `unavailable`.
       log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
       this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     }
