@@ -141,6 +141,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await shoot(owner, "room--dino-share-live", { sizes: [...SIZES, { width: 1024, height: 700 }, UPRIGHT, SIDEWAYS] });
   await owner.setViewportSize(SIZES[0]);
   await owner.keyboard.press("Escape");
+  await owner.mouse.move(0, 0);
 
   // Four members: Bia and Caio share screens with sound, Bia and Duda webcams.
   await shareWebcam(bia);
