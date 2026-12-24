@@ -1,7 +1,7 @@
 # 02: A member's evening, start to end
 
 Type: research
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 ## Question
@@ -22,3 +22,19 @@ note already written down:
 - [Ticket 74](../../v1-build/issues/74-the-room-on-a-phone.md): a button to switch to the back camera.
 
 Findings: `docs/research/a-members-evening.md`.
+
+## Answer
+
+[A member's evening](../../../docs/research/a-members-evening.md): six findings, each seen in the running
+app on the fakes.
+
+- **Before 1.0, all S:** controls that never leave a fullscreen picture; one "Try again" for every camera
+  failure; a folded bar that hides a failed share; "No one is sharing yet." when the share you watched
+  ends; a used invite that strands the member it let in.
+- **After:** a watch that fails without a word (S).
+- **Old notes:** leave the rail's sign, a time on "reconnecting", more keys, kept data and asking ahead.
+  After 1.0: Esc from focus, the bar and the date once the usage budget is used up, the bar's button names,
+  `/owner`'s waterfall, and the back camera.
+- **What a friend would miss, all after:** changing what you share (M), choosing the camera (M), a share
+  that floats over a game (M).
+- **To run again:** `pnpm perf` at 60ms flashed on a busy machine, where ticket 33 had it clean.
