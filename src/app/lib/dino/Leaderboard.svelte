@@ -33,7 +33,7 @@
   const digits = $derived(Math.max(1, ...lines.map((line) => String(line.place).length)));
 </script>
 
-<section class={form} aria-labelledby={heading}>
+<section class={[form, form === "pairs" && lines.length > 2 && "wide"]} aria-labelledby={heading}>
   <h2 id={heading} class={["text-xs font-normal", form === "pairs" && "sr-only"]}>{t().room.stage.dino.leaderboard}</h2>
   <!-- With no markers a list is none to some screen readers (Safari's), unless it says so. -->
   <ol
@@ -74,7 +74,9 @@
   .beside {
     width: 15rem;
   }
-  .pairs {
+  /* Two rows of pairs, on a phone held sideways, take the game's width there: at the keys' a long
+     name left your own a letter. One row goes under the shares' panel, and is as wide. */
+  .wide {
     width: min(26rem, 100cqw);
   }
   h2 {

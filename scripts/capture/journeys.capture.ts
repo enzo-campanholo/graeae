@@ -131,7 +131,7 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   await bia.keyboard.press("Space");
   await endRun(bia, 4820);
   await bia.keyboard.press("Escape");
-  await owner.keyboard.press("Space");
+  await stageOf(owner).getByRole("button", { name: "Surprise me" }).click();
   await owner.waitForFunction("globalThis.__dino?.activated");
   await owner.evaluate("globalThis.__dino.checkForCollision = () => null");
   await shareScreen(bia);
