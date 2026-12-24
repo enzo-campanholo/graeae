@@ -277,3 +277,34 @@ test("“Watch everything” gives each share its time from its own turn", async
   expect(await words()).not.toMatch(DIDNT_OPEN);
 });
 });
+
+test("a share on its way as the connection is lost is back with it, and is never said not to have opened", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const { owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, stage } = roomOf(owner);
+  await join("Dora");
+  const words = await heard(owner);
+
+  // Its socket alone, with the offer: the next one is there at once.
+  line.loses = { message: "pulled", and: "its socket" };
+  await watch("Dora").click();
+  await expect.poll(() => line.loses).toBe(null);
+  await expect(picture("Dora")).toBeVisible({ timeout: 15_000 });
+  expect(await words()).not.toMatch(DIDNT_OPEN);
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(0);
+
+  // The network, for longer than a share has to open.
+  const shows = (stream: boolean) =>
+    owner.evaluate(`graeaeFakeMedia.picture = ${stream ? "() => new MediaStream()" : "undefined"}; undefined`);
+  await shows(true);
+  line.loses = { message: "answer", and: "the network" };
+  await watch("Dora").click();
+  await expect(owner.getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  await owner.waitForTimeout(13_000);
+  await expect(stage.getByRole("figure")).toHaveCount(1);
+  await shows(false);
+  line.cut = false;
+  await expect(picture("Dora")).toBeVisible({ timeout: 20_000 });
+  expect(await words()).not.toMatch(DIDNT_OPEN);
+});

@@ -246,6 +246,8 @@ export class RoomClient {
   /** The shares on their way to the stage, by key, each with the end of its time to bring a picture (`expect`). */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
   private readonly expected = new Map<string, () => void>();
+  /** Shares whose watch the lost socket cut short: the room's state on the next one says whether each is on the stage. */
+  private missed: LiveShare[] = [];
   /** The qualities a stage rebuilt after the grace period was watched at: each is chosen again once its share is watched. */
   private restoring: { share: LiveShare; quality: QualityChoice }[] = [];
   /** How to stop listening for the quality each watched share arrives at, by its key. Nothing renders from it. */
@@ -499,7 +501,7 @@ export class RoomClient {
    * shows at once (`wants`).
    */
   toggle(share: LiveShare) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     if (this.wants(share)) this.drop(share);
     else void this.watch(share);
@@ -510,7 +512,7 @@ export class RoomClient {
    * the member already watched alone changes nothing.
    */
   follow(member: string) {
-    this.gone = null;
+    this.chosen();
     this.following = member;
     this.only((share) => share.member === member);
   }
@@ -520,7 +522,7 @@ export class RoomClient {
    * nothing. The stage becomes exactly that, and the tab follows nobody.
    */
   pick(what: Shortcut) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     this.only(this.chooses(what));
   }
@@ -642,11 +644,13 @@ export class RoomClient {
       const unwanted = this.unwanted.some((candidate) => sameShare(candidate, share));
       this.asking = this.asking.filter((asked) => !sameShare(asked, share));
       if (!this.pictures.some((picture) => sameShare(picture.share, share))) this.timings.clear(keyOf(share));
-      if (!lost || !unwanted) {
+      const away = lost && !this.synced;
+      if (!away || !unwanted) {
         this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
         if (unwanted) this.drop(share);
       }
-      if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
+      if (away && !unwanted) this.missed = [...this.missed, share];
+      else if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
     }
   }
 
@@ -675,6 +679,12 @@ export class RoomClient {
       this.unopened(share);
     }, OPENS_WITHIN_MS);
     this.expected.set(keyOf(share), () => clearTimeout(timer));
+  }
+
+  /** The viewer has chosen again: what became of the last choice is said no more. */
+  private chosen() {
+    this.gone = null;
+    this.missed = [];
   }
 
   /** `share` has its picture, or the media client has none to give it: it is waited for no more. */
@@ -722,7 +732,7 @@ export class RoomClient {
    * It leaves the stage once the instance has closed its pull.
    */
   unwatch(share: LiveShare) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     this.drop(share);
   }
@@ -795,6 +805,7 @@ export class RoomClient {
     if (message.type === "state" && before) this.rejoined(before, message.media);
     if (message.type === "state") {
       this.synced = true;
+      for (const share of this.missed.splice(0)) if (!this.wants(share)) this.unopened(share);
       this.tab = message.tab;
     }
     if (message.type === "shares" && message.change.type === "ended") this.ended(message.change.share);
