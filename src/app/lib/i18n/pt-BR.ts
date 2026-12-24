@@ -98,12 +98,13 @@ export const ptBR: Messages = {
     heading: "Configurar o graeae",
     body: "Cole o segredo de configuração que você usou no deploy do graeae, e este navegador passa a ser o do dono.",
     secret: "Segredo de configuração",
+    nameHint: "O nome que todo mundo vê nas suas salas. Se ficar vazio, vai ser “Owner”.",
     submit: "Configurar",
     secretEmpty: "Cole o segredo de configuração.",
     secretWrong: "Esse não é o segredo de configuração. Copie de novo de onde você guardou.",
     secretUnusable: (secret, file) =>
       fill(
-        "Nenhum segredo funciona ainda: o {secret} desta instância está faltando ou tem menos de 32\u00A0caracteres. Defina um mais longo no painel da Cloudflare, em Settings › Variables and Secrets deste Worker, ou no {file} e faça o deploy de novo. Depois, tente de novo.",
+        "Nenhum segredo funciona ainda: o {secret} desta instância está faltando ou tem menos de 32\u00A0caracteres. No painel da Cloudflare, abra Settings › Variables and Secrets deste Worker, clique em Rotate (ou adicione o segredo), cole um mais longo e clique em Deploy. Ou coloque no {file} e faça o deploy de novo. Depois, tente de novo.",
         { secret, file },
       ),
     mediaTitle: "Segredos para corrigir",
@@ -119,7 +120,7 @@ export const ptBR: Messages = {
     openPage: (page) => `Abrir ${page} no painel`,
     whereToFix: (file) =>
       fill(
-        "Corrija no painel da Cloudflare: abra Settings › Variables and Secrets deste Worker, altere os segredos e clique em Deploy. Se você faz o deploy pela linha de comando, também pode colocar os segredos no {file} e fazer o deploy de novo.",
+        "Corrija no painel da Cloudflare: abra Settings › Variables and Secrets deste Worker, clique em Rotate em cada um (ou adicione), cole o valor certo e clique em Deploy. Se você faz o deploy pela linha de comando, também pode colocar os segredos no {file} e fazer o deploy de novo.",
         { file },
       ),
     checkAgain: "Verificar de novo",
@@ -323,6 +324,7 @@ export const ptBR: Messages = {
   },
   owner: {
     navLabel: "Página do dono",
+    releasesLabel: (release) => `${release}, versões do graeae no GitHub`,
     loadFailed: "Não foi possível carregar esta seção. Recarregue a página para tentar de novo.",
     sections: {
       people: {

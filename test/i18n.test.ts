@@ -149,6 +149,11 @@ describe("message catalogs", () => {
     expect(textOf(en.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("this instance’s SETUP_SECRET is missing or shorter than 32\u00A0characters.");
     expect(strongOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toEqual(["SETUP_SECRET", ".secrets"]);
     expect(textOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("o SETUP_SECRET desta instância está faltando ou tem menos de 32\u00A0caracteres.");
+    // The word on the dashboard's own button, which no language translates.
+    for (const { setup } of [en, pt]) {
+      expect(textOf(setup.secretUnusable("SETUP_SECRET", ".secrets"))).toMatch(/\bRotate\b/);
+      expect(textOf(setup.whereToFix(".secrets"))).toMatch(/\bRotate\b/);
+    }
     expect(strongOf(en.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
     expect(textOf(en.setup.whereToFix(".secrets"))).toContain("put them in .secrets and deploy again instead.");
     expect(strongOf(pt.setup.whereToFix(".secrets"))).toEqual([".secrets"]);

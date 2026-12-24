@@ -5,9 +5,10 @@
 
 <script lang="ts">
   // The owner page, in its panel over the page it was opened from: four sections in a
-  // navigation on the left, with the usage meter always in view at its foot, and the
-  // chosen section in the inset panel beside it, the close button at its top right. The
-  // meter and the Usage section read the same figures, kept fresh while the page is open.
+  // navigation on the left, with the usage meter always in view at its foot, over the release
+  // the instance runs, and the chosen section in the inset panel beside it, the close button
+  // at its top right. The meter and the Usage section read the same figures, kept fresh while
+  // the page is open.
   import Gauge from "@lucide/svelte/icons/gauge";
   import Link from "@lucide/svelte/icons/link";
   import Users from "@lucide/svelte/icons/users";
@@ -28,6 +29,7 @@
   import { t } from "$lib/i18n/index.svelte.js";
   import { OwnerUsage } from "$lib/owner-usage.svelte.js";
   import type { MeAnswer } from "../../shared/api.ts";
+  import { RELEASE, RELEASES } from "$lib/release.js";
   import NothingHere from "./NothingHere.svelte";
   import Invites from "./owner/Invites.svelte";
   import People from "./owner/People.svelte";
@@ -89,7 +91,8 @@
   <!-- Under 40rem (Tailwind's `sm`: 400% zoom, or a narrow window) the navigation would leave
        the section no room: it goes above the section, and the panel scrolls as a whole. -->
   <div class="flex h-full py-2 pe-2 max-sm:relative max-sm:flex-col max-sm:gap-2 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:ps-2">
-    <aside class="flex w-owner-nav shrink-0 flex-col px-2 max-sm:w-auto">
+    <!-- On a window too short for all of it (a phone held sideways) it scrolls on its own. -->
+    <aside class="flex w-owner-nav shrink-0 flex-col overflow-y-auto overscroll-contain px-2 max-sm:w-auto max-sm:overflow-visible">
       <!-- As the room's bar: a row for tools, then the page's name under it at the headline
            step. No house: closing goes back to the page under it. Not a heading: each
            section's own name is the page's heading. -->
@@ -114,7 +117,7 @@
       </nav>
       <a
         href="/owner/usage"
-        class="hover:bg-raised mt-auto mb-1 rounded-md p-2 transition-colors duration-150 focus-visible:outline-offset-0"
+        class="hover:bg-raised mt-auto rounded-md p-2 transition-colors duration-150 focus-visible:outline-offset-0"
       >
         {#if meter}
           <UsageMeter used={meter.used} budget={meter.budget} />
@@ -125,6 +128,16 @@
           </div>
         {/if}
       </a>
+      {#if RELEASE !== null}
+        <a
+          class="text-dim hover:text-fg mb-1 w-fit max-w-full rounded-md px-2 py-1 text-xs break-all underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-offset-0"
+          href={RELEASES}
+          target="_blank"
+          rel="noreferrer"
+          translate="no"
+          aria-label={t().owner.releasesLabel(RELEASE)}>{RELEASE}</a
+        >
+      {/if}
     </aside>
 
     <!-- The close button sits 8px in from the top right, inside the content's 40px side

@@ -1101,9 +1101,9 @@ export class Instance extends DurableObject<Env> {
     };
   }
 
-  /** `POST /api/setup` with `{ secret }`: the setup page sends the secret here itself. */
+  /** `POST /api/setup` with `{ secret, name? }`: the setup page sends the secret here itself. */
   private async setup(request: Request, visitor: Visitor | null): Promise<Response> {
-    const body = await readJson<{ secret?: unknown }>(request);
+    const body = await readJson<{ secret?: unknown; name?: unknown }>(request);
     const problem = await setupProblem(this.env, body?.secret);
     if (problem) {
       const why = problem === "wrong" ? "not the setup secret" : "no setup secret of 32 characters or more";
@@ -1114,7 +1114,7 @@ export class Instance extends DurableObject<Env> {
     }
 
     // Every other device of the owner's is forgotten, and the browser's own old one.
-    const { owner, cookie, forgotten } = await this.people.becomeOwner(request, visitor);
+    const { owner, cookie, forgotten } = await this.people.becomeOwner(request, visitor, body?.name);
     log.info("owner.setup", { member: owner.id, forgotten: forgotten.length, missing: missingSecrets(this.env) });
     this.devicesForgotten(forgotten);
     return withCookie(

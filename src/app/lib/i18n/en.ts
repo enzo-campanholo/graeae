@@ -87,12 +87,13 @@ export const en: Messages = {
     heading: "Set up graeae",
     body: "Paste the setup secret you deployed graeae with, and this browser becomes the owner’s.",
     secret: "Setup secret",
+    nameHint: "The name everyone in your rooms sees. Left empty, it’s “Owner”.",
     submit: "Set up",
     secretEmpty: "Paste the setup secret.",
     secretWrong: "That’s not the setup secret. Copy it again from where you keep it.",
     secretUnusable: (secret, file) =>
       fill(
-        "No secret works yet: this instance’s {secret} is missing or shorter than 32\u00A0characters. Set a longer one in the Cloudflare dashboard, in this Worker’s Settings › Variables and Secrets, or in {file} and deploy again. Then try again.",
+        "No secret works yet: this instance’s {secret} is missing or shorter than 32\u00A0characters. In the Cloudflare dashboard, open this Worker’s Settings › Variables and Secrets, press Rotate (or add it), paste a longer one and press Deploy. Or put it in {file} and deploy again. Then try again.",
         { secret, file },
       ),
     mediaTitle: "Secrets to fix",
@@ -108,7 +109,7 @@ export const en: Messages = {
     openPage: (page) => `Open ${page} in the dashboard`,
     whereToFix: (file) =>
       fill(
-        "Fix them in the Cloudflare dashboard: open this Worker’s Settings › Variables and Secrets, change them and press Deploy. If you deploy from the command line, you can put them in {file} and deploy again instead.",
+        "Fix them in the Cloudflare dashboard: open this Worker’s Settings › Variables and Secrets, press Rotate on each (or add it), paste the right value and press Deploy. If you deploy from the command line, you can put them in {file} and deploy again instead.",
         { file },
       ),
     checkAgain: "Check again",
@@ -305,6 +306,7 @@ export const en: Messages = {
   },
   owner: {
     navLabel: "Owner page",
+    releasesLabel: (release) => `${release}, graeae’s releases on GitHub`,
     loadFailed: "Couldn’t load this section. Reload the page to try again.",
     sections: {
       people: {

@@ -22,8 +22,9 @@ export interface Me {
 }
 
 /**
- * `POST /api/setup` with `{ secret }`: where the owner's device goes next, and the other
- * secrets the deploy left unset. While there is no owner, a setup that fails says why;
+ * `POST /api/setup` with `{ secret, name? }`: where the owner's device goes next, and the
+ * other secrets the deploy left unset. `name` is the owner's display name, taken only as the
+ * owner is made. While there is no owner, a setup that fails says why;
  * after that it is refused as any address is.
  */
 export type SetupAnswer = { to: string; missing: MediaSecret[] } | { problem: SetupProblem };

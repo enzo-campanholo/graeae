@@ -22,6 +22,7 @@ export const DISPLAY_NAME_MAX = 40;
 const DEVICE_COOKIE = "__Host-device";
 
 const FIRST_ROOM_NAME = "First room";
+/** The owner's name until they say another, at setup or on the "You" page. The setup page says it too. */
 const OWNER_DISPLAY_NAME = "Owner";
 
 export interface Member {
@@ -133,19 +134,22 @@ export class People {
 
   /**
    * Makes the browser behind `request` an owner device and forgets every other device
-   * of the owner. On a fresh instance it first makes the owner and the first room.
+   * of the owner. On a fresh instance it first makes the owner and the first room: the
+   * owner is called `name`, or "Owner" where that is no display name. After that `name`
+   * is ignored, so getting back in renames nobody.
    * Returns the owner, the cookie that remembers the new device, and the devices it
    * forgot, whose tabs the caller cuts off.
    */
   async becomeOwner(
     request: Request,
     current: Visitor | null,
+    name: unknown,
   ): Promise<{ owner: Member; cookie: string; forgotten: Forgotten[] }> {
     const remember = await this.newDevice(request, current);
 
     let owner = this.owner();
     if (!owner) {
-      owner = { id: crypto.randomUUID(), name: OWNER_DISPLAY_NAME, owner: true };
+      owner = { id: crypto.randomUUID(), name: toDisplayName(name) ?? OWNER_DISPLAY_NAME, owner: true };
       this.sql.exec(
         "INSERT INTO member (id, display_name, is_owner, created_at) VALUES (?, ?, 1, ?)",
         owner.id,

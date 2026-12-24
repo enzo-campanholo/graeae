@@ -61,6 +61,8 @@ export interface Messages {
     heading: string;
     body: string;
     secret: string;
+    /** Under the owner's "Display name", which may be left empty. */
+    nameHint: string;
     submit: string;
     secretEmpty: string;
     secretWrong: string;
@@ -278,6 +280,8 @@ export interface Messages {
   };
   owner: {
     navLabel: string;
+    /** For a screen reader, the link that shows the release the instance runs: that, and where it goes. */
+    releasesLabel: (release: string) => string;
     /** In place of a section whose data did not load. */
     loadFailed: string;
     sections: {

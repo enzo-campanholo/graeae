@@ -20,6 +20,11 @@ function checkMedia(browser: TestBrowser) {
   return browser.fetch("/api/owner/media-check", { method: "POST" });
 }
 
+/** What the setup page's form sends, with what is in its "Display name" field. */
+function setUpNamed(browser: TestBrowser, name: unknown) {
+  return browser.fetch("/api/setup", { method: "POST", body: JSON.stringify({ secret: SETUP_SECRET, name }) });
+}
+
 const THIRTY_ONE_CHARACTERS = "0123456789abcdef0123456789abcde";
 
 const WRONG = [`${SETUP_SECRET}x`, SETUP_SECRET.slice(0, -1), SETUP_SECRET.toUpperCase(), ""];
@@ -85,6 +90,37 @@ describe("the setup secret", () => {
       rooms: [{ address: room, name: "First room" }],
       me: { name: "Owner", owner: true },
     });
+  });
+
+  it("on first use gives the owner the display name sent with it, trimmed, with the rules an invite's has", async () => {
+    for (const [name, shown] of [
+      ["  Nora  ", "Nora"],
+      ["🦕".repeat(40), "🦕".repeat(40)],
+      // Left out, left empty, or no display name at all.
+      [undefined, "Owner"],
+      ["", "Owner"],
+      ["   ", "Owner"],
+      ["x".repeat(41), "Owner"],
+      [42, "Owner"],
+    ]) {
+      const instance = await startInstance();
+      const browser = instance.browser();
+
+      expect((await setUpNamed(browser, name)).status).toBe(200);
+
+      expect(await (await browser.fetch("/api/rooms")).json(), String(name)).toMatchObject({ me: { name: shown, owner: true } });
+    }
+  });
+
+  it("used again never renames the owner, whatever name is sent with it", async () => {
+    const instance = await startInstance();
+    await setUpNamed(instance.browser(), "Nora");
+
+    for (const name of [undefined, "", "Someone else"]) {
+      const back = instance.browser();
+      expect((await setUpNamed(back, name)).status).toBe(200);
+      expect(await (await back.fetch("/api/me")).json()).toMatchObject({ name: "Nora", owner: true });
+    }
   });
 
   it("used again makes this browser an owner device and forgets every other", async () => {

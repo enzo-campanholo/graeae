@@ -18,6 +18,9 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - Forgetting a device also ends the "Add a device" links its member has not used yet. So does letting them back in, and so does the setup secret for the owner's. Before, a link kept from a lost or stolen browser could sign it back in for up to 10 minutes. A link made afterwards works.
 - A request far larger than any the app sends is refused without being read. Before, a stranger could make the instance hold all of one in memory, which might have restarted the room for everyone.
 - "Nothing here" links to graeae. If you open the invite you joined with, one press takes you to your room, and you don't need a new invite.
+- A new instance asks its owner for a display name with the setup secret, so friends don't meet someone called "Owner". Left empty, or set up with `/setup#<secret>`, it is "Owner" as before, and the You page changes it. Getting back in with the secret renames nobody.
+- The owner page names the release your instance runs, at the foot of its navigation, and links to graeae's releases, where the newest is first. graeae itself asks GitHub nothing.
+- Where a secret needs fixing, the setup page now says to press Rotate, as Cloudflare's dashboard does.
 
 No manual step.
 
