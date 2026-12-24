@@ -60,7 +60,7 @@ All **[orchestrator]**, 24 December 2026.
 ## Build order
 
 One agent at a time, most harm first: 05, 06, 07, 08, 09, 10, 11, 14, 15, 12, 13, then 16 if there is time.
-17 and 18 are after 1.0. Then a review by an agent that wrote none of it, the gates, and the real media.
+17, 18 and 19 are after 1.0. Then a review by an agent that wrote none of it, the gates, and the real media.
 
 ## Checking on graeae-test
 
