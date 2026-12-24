@@ -106,6 +106,22 @@ export async function closingTooltipPointer(page: Page, text: string): Promise<(
   return () => page.evaluate<string[] | null>("window.__closingTooltipPointer");
 }
 
+/**
+ * Ends the dino game's run on `page` now, with `score` on it, as running into something does: no
+ * test can play it to a given score. The fake-media build leaves the game on the window.
+ */
+export async function endRun(page: Page, score: number) {
+  await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro && !globalThis.__dino.crashed");
+  await page.evaluate(`{
+    const game = globalThis.__dino;
+    game.distanceRan = ${score} * 40;
+    game.canvasCtx.clearRect(425, 0, 175, 22);
+    game.distanceMeter.achievement = false;
+    game.distanceMeter.update(0, game.distanceRan);
+    game.gameOver();
+  }`);
+}
+
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 

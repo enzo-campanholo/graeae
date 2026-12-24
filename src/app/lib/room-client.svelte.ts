@@ -249,8 +249,6 @@ export class RoomClient {
   private readonly carrying = new Set<Capture>();
 
   constructor(address: string) {
-    // The journeys reach the room client here, for what no control on the page asks of it yet.
-    if (__GRAEAE_FAKE_MEDIA__) (window as unknown as { __room: RoomClient }).__room = this;
     this.socket = new Connection<ServerMessage>({
       kind: "room",
       path: () => roomSocketPath(address, this.tab),

@@ -240,6 +240,14 @@ export interface Messages {
         down: string;
         jump: string;
         duck: string;
+        leaderboard: string;
+        /** By your name on the leaderboard, in place of "you", when the run just ended is your new best. */
+        newBest: string;
+        /**
+         * What a screen reader hears as a run ends: its score, whether it is your new best in
+         * the room, and your line on the leaderboard, null when it has none yet.
+         */
+        over: (score: number, newBest: boolean, yours: { score: number; place: number; of: number } | null) => string;
       };
       budgetStrip: {
         past: (level: "80%" | "95%") => string;
