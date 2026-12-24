@@ -186,7 +186,7 @@ Changes to stored data are applied by the instance itself, the first time it sta
 
 ### Getting back in as the owner
 
-If you lose every device, or one is stolen, open `/setup#<your setup secret>` on your instance's address, in any browser. (Once there is an owner, `/setup` alone says "Nothing here".) That browser becomes an owner device and every other owner device is forgotten, so a thief is locked out too. Members' devices are not touched.
+If you lose every device, or one is stolen, open `/setup#<your setup secret>` on your instance's address, in any browser. (Once there is an owner, `/setup` alone says "Nothing here".) That browser becomes an owner device and every other owner device is forgotten, so a thief is no longer the owner. If a device was stolen, look at **Invites** and **People** on the owner page next: whoever had it may have made an invite for themselves, and that still works. Cancel or remove what you don't recognise. Members' devices are not touched.
 
 If you have lost the setup secret as well, set a new one (below) and use that.
 

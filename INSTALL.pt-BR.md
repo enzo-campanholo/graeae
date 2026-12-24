@@ -186,7 +186,7 @@ As mudanças nos dados armazenados são aplicadas pela própria instância na pr
 
 ### Voltar a entrar como dono
 
-Se você perder todos os dispositivos ou algum for roubado, abra `/setup#<seu segredo de configuração>` no endereço da instância, em qualquer navegador. (Depois que há um dono, só `/setup` mostra "Nada por aqui".) Esse navegador vira um dispositivo do dono e todos os outros dispositivos do dono são esquecidos, então quem pegou o aparelho também perde o acesso. Os dispositivos dos outros membros não são afetados.
+Se você perder todos os dispositivos ou algum for roubado, abra `/setup#<seu segredo de configuração>` no endereço da instância, em qualquer navegador. (Depois que há um dono, só `/setup` mostra "Nada por aqui".) Esse navegador vira um dispositivo do dono e todos os outros dispositivos do dono são esquecidos, então quem pegou o aparelho deixa de ser o dono. Se um dispositivo foi roubado, olhe em seguida **Convites** e **Pessoas** na página do dono: quem estava com ele pode ter criado um convite para si, e esse convite continua valendo. Cancele ou remova o que você não reconhecer. Os dispositivos dos outros membros não são afetados.
 
 Se você também perdeu o segredo de configuração, crie um novo (veja abaixo) e use esse.
 
