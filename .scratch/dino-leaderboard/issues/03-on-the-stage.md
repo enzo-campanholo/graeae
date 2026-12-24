@@ -1,0 +1,25 @@
+# 03: The leaderboard on the stage
+
+Type: task
+Status: ready-for-agent
+Blocked by: 01, 02
+
+Branch: `feat/dino-leaderboard-stage`, from `feat/dino-leaderboard` with 01 merged in. Read
+`../spec.md` first, then ticket 02's answer, which says which variant to build and what to change
+in it. The prototype is a picture to build from, not code to copy.
+
+## Done when
+
+- [ ] The picked design is built on the room client's leaderboard, in both themes, more contrast, forced
+      colours, reduced motion, 1920, 1366, 390 and 360 wide, and 750x342.
+- [ ] It is gone during a run, and the game does not move when it comes or goes.
+- [ ] The run just ended is reported with the game's shown points. Your line says when it is a new best.
+- [ ] A screen reader hears the end of a run: the score, whether it is your best here, and your place.
+- [ ] A share live at game over is still offered, and still first.
+- [ ] Its code loads with the game, not with the room.
+- [ ] English and Brazilian Portuguese, in GLOSSARY.md's words.
+- [ ] Journeys in `test/browser/dino.spec.ts`, two members in one room among them. `pnpm capture`
+      gains the board, and the samples what it needs.
+- [ ] `DESIGN.md` (The Dino Game), `CHANGELOG.md` (Unreleased) and the README's words on the game say
+      what is now true.
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm capture` and `pnpm perf` pass, with counts.
