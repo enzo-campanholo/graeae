@@ -78,7 +78,7 @@ import { Falterings } from "./faltering.ts";
 import { HandOvers } from "./hand-overs.ts";
 import { log } from "./log.ts";
 import type { MediaLayer, Pulled, Track } from "./media/index.ts";
-import { Retries, type Subject } from "./retries.ts";
+import { Retries, type Retry, type Subject } from "./retries.ts";
 import { tagsOf, type Tab } from "./signaling.ts";
 
 /** A share as the instance recorded it. */
@@ -293,6 +293,8 @@ export class Shares {
   private readonly closingShares = new Set<string>();
   /** Watches whose forced close is under way, likewise. */
   private readonly closingWatches = new Set<string>();
+  /** The failed closes being tried again (`retry`), by their retry's id. */
+  private readonly trying = new Set<string>();
   /**
    * The hand-overs under way, by the id of the share each replaces: from the close of its
    * tracks until each of its watchers is moved or closed. `tabs` are those that watched
@@ -1250,18 +1252,24 @@ export class Shares {
    * covered ones, until a try succeeds; `subject` is who the owner hears about if none
    * has after a minute.
    *
+   * A covered share whose end had begun before is closed again too, on its own (`before`):
+   * the media server may say nothing to that close for as long as it is asked, as on a
+   * session no browser joined (`docs/media-server.md`), and nothing here waits for it.
+   *
    * The caller has already changed storage, so no request of the covered tabs is granted
    * any more, and the covered tabs are no longer open: a share or pull of theirs still
    * waiting for the media server closes itself when it returns.
    */
-  async cutOff(covered: Covered, tabIds: readonly string[] = [], subject?: Subject): Promise<Ended[]> {
+  async cutOff(covered: Covered, tabIds: readonly string[] = [], subject?: Subject): Promise<{ ended: Ended[]; before: Promise<unknown> }> {
     const where = whereCovered(covered);
     if ("tabId" in covered) this.recovered(covered.tabId);
     if ("sendingFrom" in covered) this.recovered(covered.sendingFrom);
     // The usage budget stop ends no share, and its watchers' tabs carry on with their media
     // connections, ready to watch again once the budget allows it.
     const stop = "everyWatch" in covered;
-    const shares = stop ? [] : this.records(`WHERE ${where.where} AND live_at IS NOT NULL`, ...where.bindings);
+    const all = stop ? [] : this.records(`WHERE ${where.where} AND live_at IS NOT NULL`, ...where.bindings);
+    const shares = all.filter((share) => !share.ending);
+    const earlier = all.filter((share) => share.ending);
     const ofTabs = (tabs: readonly string[]) => tabs.flatMap((tab) => this.connectionsOf(tab).map((row) => row.id));
     const touched = new Set([
       ...ofTabs(tabIds),
@@ -1271,11 +1279,15 @@ export class Shares {
       ...this.watches(`WHERE ${where.where}`, ...where.bindings).map((watch) => watch.connection),
     ]);
     touched.delete("");
-    const ended = await this.end(shares, where, subject);
+    const left = new Set(earlier.map((share) => share.connection).filter((id) => !shares.some((share) => share.connection === id)));
+    for (const connection of left) touched.delete(connection);
+    const ending = this.end(shares, where, subject);
+    const before = this.end(earlier, null, subject).then(() => this.sweep(() => true, [...left]));
+    const ended = await ending;
     // It forgets the connections it touched itself, below: the usage budget stop none.
     ended.push(...(await this.sweep(() => true, [...touched])));
     if (!stop) for (const connection of touched) this.forgetIfEmpty(connection);
-    return ended;
+    return { ended, before: before.then(() => left.forEach((connection) => this.forgetIfEmpty(connection))) };
   }
 
   /** The cut-off's closes, in order, for `shares` and the pulls `covered` takes in. See `cutOff`. */
@@ -1303,21 +1315,15 @@ export class Shares {
     if (begun.length > 0) this.listener.ending(begun.map(({ ended }) => ended));
     for (const { share, ended } of begun) this.leaveStages(share, ended.replacedIn);
 
-    const closed: ShareRecord[] = [];
-    const ended: Ended[] = [];
-    for (const share of ours) {
+    const others = covered ? `AND NOT (${covered.where})` : "";
+    // Each share on its own, then its pulls: one the media server says nothing to holds up no other's.
+    const closes = ours.map(async (share) => {
       try {
-        if (await this.closeTracks(share, { subject, gone })) {
-          closed.push(share);
-          ended.push(endedOf(share));
-        }
+        if (!(await this.closeTracks(share, { subject, gone }))) return [];
       } finally {
         this.closingShares.delete(share.id);
       }
-    }
-
-    const others = covered ? `AND NOT (${covered.where})` : "";
-    for (const share of closed) {
+      const ended = endedOf(share);
       // A pull still waiting for the media server closes itself once it sees the share is gone.
       const pulls = this.watches(
         `WHERE share_id = ? AND watching_at IS NOT NULL ${others}`,
@@ -1325,7 +1331,9 @@ export class Shares {
         ...(covered?.bindings ?? []),
       );
       for (const watch of pulls) await this.closeWatch(watch, { subject });
-    }
+      return [ended];
+    });
+    const ended = (await Promise.all(closes)).flat();
 
     if (covered) {
       // With what a replacement under way has pulled again, which is not on the stage yet.
@@ -1556,50 +1564,55 @@ export class Shares {
   }
 
   /**
-   * Tries again every failed close whose time has come, but puts off one whose share or
-   * watch is being closed now. The room heard of a share as its end began, so a try that
+   * Tries again every failed close whose time has come, each on its own, but puts off one
+   * whose share, watch or track is being closed now. The room heard of a share as its end began, so a try that
    * ends one tells it nothing. `present` says whether a tab is still open or in its grace
    * period: the media connection of one that is not is forgotten once nothing is left on it.
    */
   async retry(present: (tabId: string) => boolean): Promise<void> {
     // The connections, and their tabs, a try closed something on.
     const touched = new Map<string, string>();
-    for (const due of this.retries.due()) {
-      if (this.closingShares.has(due.id) || this.closingWatches.has(due.id)) {
-        this.retries.putOff(due.id);
-        continue;
-      }
+    const tryAgain = async (due: Retry) => {
       if (due.kind === "track") {
         try {
           await this.media.close(due.connection, [due.track]);
           this.retries.confirmed(due.id);
         } catch {
           this.retries.failed(due);
-          continue;
+          return;
         }
         const connection = this.connectionByMediaId(due.connection);
         if (connection) touched.set(connection.id, connection.tab_id);
-        continue;
+        return;
       }
       if (due.kind === "share") {
         const share = this.records("WHERE id = ?", due.id)[0];
         if (!share) {
           this.retries.confirmed(due.id);
-          continue;
+          return;
         }
         touched.set(share.connection, share.tab);
         if (share.live) await this.end([share], null, due.subject);
         else await this.closeTracks(share, { subject: due.subject });
-        continue;
+        return;
       }
       const watch = this.watches("WHERE id = ?", due.id)[0];
       if (!watch) {
         this.retries.confirmed(due.id);
-        continue;
+        return;
       }
       touched.set(watch.connection, watch.tab);
       await this.closeWatch(watch, { subject: due.subject });
-    }
+    };
+    await Promise.all(
+      this.retries.due().map(async (due) => {
+        // Not due again while this try is under way, or the alarm would run again at once for it.
+        this.retries.putOff(due.id);
+        if (this.trying.has(due.id) || this.closingShares.has(due.id) || this.closingWatches.has(due.id)) return;
+        this.trying.add(due.id);
+        await tryAgain(due).finally(() => this.trying.delete(due.id));
+      }),
+    );
     for (const [connection, tab] of touched) if (!present(tab)) this.forgetIfGone(connection);
   }
 

@@ -733,7 +733,7 @@ export class Instance extends DurableObject<Env> {
     log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
     this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     try {
-      await closed;
+      this.inBackground((await closed).before);
     } finally {
       this.checkBudget();
     }
@@ -745,18 +745,20 @@ export class Instance extends DurableObject<Env> {
    * request from what is covered is refused from that instant; `cut` holds the tabs it
    * cut off. The room and the lists hear which shares ended as their closes begin. This
    * force-closes the covered shares' tracks, then everyone else's pulls of them, then the
-   * covered pulls; and last, the cut-off tabs are told they are gone and closed. `subject`
+   * covered pulls; and last, the cut-off tabs are told they are gone and closed. A share
+   * whose end had begun before is closed again beside it, and nothing waits for that. `subject`
    * is the member the owner hears about if a close is still failing after a minute: the
    * one removed, or whose device was forgotten.
    */
   private async cutOff(covered: Covered, cut?: Cut, subject?: Member) {
     log.info("cutoff.start", { covered, tabs: cut?.tabs.map((tab) => tab.id) ?? [], ...(subject ? { subject: subject.id } : {}) });
     try {
-      const ended = await this.shares.cutOff(
+      const { ended, before } = await this.shares.cutOff(
         covered,
         cut?.tabs.map((tab) => tab.id),
         subject && { member: subject.id, name: subject.name, at: Date.now() },
       );
+      this.inBackground(before);
       log.info("cutoff.done", { covered, ended: ended.map(({ share }) => share) });
     } finally {
       // The tabs cut off report no more: what they watched since their last report is charged.
@@ -856,8 +858,10 @@ export class Instance extends DurableObject<Env> {
   }
 
   private async alarmed() {
-    for (const tab of this.signaling.alarm()) await this.left(tab);
-    await this.shares.retry((tab) => this.signaling.holds(tab));
+    // Each tab's cut-off on its own, and the tries of old closes beside them: the alarm waits
+    // for none of those, or the next tab's cut-off would wait for it.
+    this.inBackground(this.shares.retry((tab) => this.signaling.holds(tab)));
+    await Promise.all(this.signaling.alarm().map((tab) => this.left(tab)));
     for (const tab of await this.shares.faltered()) {
       log.info("media.dropped", { tab, connection: "sending", why: "faltered" });
       this.signaling.toTab(tab, { type: "media", change: { type: "dropped", connection: "sending" } });
