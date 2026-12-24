@@ -79,7 +79,7 @@ export const log = {
     const { type, events, dropped } = request as { type?: unknown; events?: unknown; dropped?: unknown };
     if (type !== "events" || !Array.isArray(events)) return false;
     if (size !== undefined && size > MAX_BATCH_BYTES) {
-      write("warn", "instance", "tab.batch", { ...tags, why: "too large", bytes: size, events: events.length });
+      this.tooLarge(tags, size, events.length);
       return true;
     }
     let malformed = 0;
@@ -92,6 +92,11 @@ export const log = {
       write("warn", "instance", "tab.batch", { ...tags, malformed, cut, dropped: drops });
     }
     return true;
+  },
+
+  /** Says that a tab's batch was over `MAX_BATCH_BYTES`, so none of it was taken; `bytes` and `events` where they are known. */
+  tooLarge(tags: TabTags, bytes: number | null, events?: number) {
+    write("warn", "instance", "tab.batch", { ...tags, why: "too large", ...(bytes === null ? {} : { bytes }), ...(events === undefined ? {} : { events }) });
   },
 };
 

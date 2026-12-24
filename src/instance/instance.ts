@@ -24,9 +24,10 @@ import { encodingPlan } from "../shared/encoding.ts";
 import type { BudgetLevel, ClientMessage, LiveShare, MediaPurpose, RoomView, Unavailable, UsageState } from "../shared/socket/index.ts";
 import { checkRequest, requestNameOf, type Checked, type CheckedRequest, type RequestName } from "../shared/socket/requests.ts";
 import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/socket/list.ts";
-import { LOG_PATH } from "../shared/socket/log.ts";
+import { LOG_PATH, MAX_BATCH_BYTES } from "../shared/socket/log.ts";
 import { routeOf } from "../shared/log.ts";
 import { BUILT_FILES, done, json, nothingHere, page, redirect } from "./answers.ts";
+import { parseJson, readBody, readJson } from "./body.ts";
 import { log } from "./log.ts";
 import { refusedParts } from "./media/check.ts";
 import { mediaLayer, type MediaLayer } from "./media/index.ts";
@@ -261,14 +262,14 @@ export class Instance extends DurableObject<Env> {
    * what it did, written tagged as the device's. Answered with nothing.
    */
   private async postedLog(request: Request, visitor: Visitor): Promise<Response> {
-    const text = await request.text().catch(() => null);
-    let batch: unknown = null;
-    try {
-      batch = text === null ? null : JSON.parse(text);
-    } catch {
-      // Not JSON: refused below.
+    const tags = { member: visitor.member.id, device: visitor.deviceId };
+    const body = await readBody(request, MAX_BATCH_BYTES);
+    // Answered as taken: refused, the page would keep it and send it again.
+    if ("tooLarge" in body) {
+      log.tooLarge(tags, body.bytes);
+      return done();
     }
-    const written = log.tabBatch({ member: visitor.member.id, device: visitor.deviceId }, batch, text?.length);
+    const written = log.tabBatch(tags, parseJson(body.text), body.text.length);
     return written ? done() : this.refuse(request, "not a batch of events");
   }
 
@@ -370,7 +371,7 @@ export class Instance extends DurableObject<Env> {
       return json({ name: member.name, owner: member.owner, devices, home: this.landing(member) } satisfies MeAnswer);
     }
     if (pathname === "/api/me/name" && method === "POST") {
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const renamed = body && this.people.rename(member, body.name);
       if (!renamed) return refuse("not a display name");
       log.info("member.renamed", { member: member.id, device: visitor.deviceId, name: renamed.name });
@@ -918,7 +919,7 @@ export class Instance extends DurableObject<Env> {
         } satisfies InvitesAnswer);
       }
       if (method === "POST") {
-        const body = await request.json<{ name?: unknown; rooms?: unknown }>().catch(() => null);
+        const body = await readJson<{ name?: unknown; rooms?: unknown }>(request);
         const invite = body && this.people.createInvite(body.name, body.rooms);
         if (invite) log.info("invite.made", { member: owner.id, device: visitor.deviceId, kind: "member", rooms: invite.rooms.map((room) => room.address) });
         return invite ? json({ invite } satisfies CreateInviteAnswer) : refuse("not an invite");
@@ -928,7 +929,7 @@ export class Instance extends DurableObject<Env> {
     if (pathname === "/api/owner/rooms") {
       if (method === "GET") return json({ rooms: this.people.allRooms() } satisfies OwnerRoomsAnswer);
       if (method !== "POST") return refuse("not a get or a post");
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const room = body && this.people.newRoom(body.name);
       if (!room) return refuse("not a room name");
       log.info("room.made", { member: owner.id, room: room.address, name: room.name });
@@ -942,7 +943,7 @@ export class Instance extends DurableObject<Env> {
     }
     const ownerRoom = /^\/api\/owner\/rooms\/([^/]+)$/.exec(pathname);
     if (ownerRoom && method === "PATCH") {
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const room = body && this.people.renameRoom(ownerRoom[1]!, body.name);
       if (!room) return refuse("no such room, or not a room name");
       log.info("room.renamed", { member: owner.id, room: room.address, name: room.name });
@@ -969,14 +970,14 @@ export class Instance extends DurableObject<Env> {
     // A new reset day or budget may move the month past a warning, or back below one. Raising
     // the budget allows watching at once; setting it below what is used stops it at once.
     if (pathname === "/api/owner/usage/reset-day" && method === "PUT") {
-      const body = await request.json<{ day?: unknown }>().catch(() => null);
+      const body = await readJson<{ day?: unknown }>(request);
       if (!body || !this.usage.setResetDay(body.day)) return refuse("not a reset day");
       log.info("usage.reset-day", { member: owner.id, day: body.day });
       this.checkBudget();
       return json(this.usage.answer() satisfies UsageAnswer);
     }
     if (pathname === "/api/owner/usage/budget" && method === "PUT") {
-      const body = await request.json<{ gigabytes?: unknown }>().catch(() => null);
+      const body = await readJson<{ gigabytes?: unknown }>(request);
       if (!body || !this.usage.setBudget(body.gigabytes)) return refuse("not a budget");
       log.info("usage.budget", { member: owner.id, gigabytes: body.gigabytes });
       this.checkBudget();
@@ -1102,7 +1103,7 @@ export class Instance extends DurableObject<Env> {
 
   /** `POST /api/setup` with `{ secret }`: the setup page sends the secret here itself. */
   private async setup(request: Request, visitor: Visitor | null): Promise<Response> {
-    const body = await request.json<{ secret?: unknown }>().catch(() => null);
+    const body = await readJson<{ secret?: unknown }>(request);
     const problem = await setupProblem(this.env, body?.secret);
     if (problem) {
       const why = problem === "wrong" ? "not the setup secret" : "no setup secret of 32 characters or more";

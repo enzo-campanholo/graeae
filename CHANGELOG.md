@@ -15,6 +15,8 @@ Changes to stored data are applied by the instance itself and need no manual ste
   - A share the others saw as live while nothing was being sent ends once your page is back, and you can start it again. It used to say it was live from another tab, which was the same one.
   - A share you watch no longer stays black, and the next one you pick plays. The page fetches your pictures again on a new connection, which takes a second or two. The same goes for when Cloudflare's media server fails at that moment.
 - After Cloudflare's media server fails to close a share, you can share again as soon as a later try has closed it. Until then the page says to try again.
+- Forgetting a device also ends the "Add a device" links its member has not used yet. So does letting them back in, and so does the setup secret for the owner's. Before, a link kept from a lost or stolen browser could sign it back in for up to 10 minutes. A link made afterwards works.
+- A request far larger than any the app sends is refused without being read. Before, a stranger could make the instance hold all of one in memory, which might have restarted the room for everyone.
 
 No manual step.
 
