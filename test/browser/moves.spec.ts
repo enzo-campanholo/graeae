@@ -49,10 +49,13 @@ async function heldInvites(owner: Page) {
   };
 }
 
-/** Once the owner page's panel has finished scaling in, so it is measured at its size. */
+/**
+ * Once the owner page's panel has finished scaling in, so it is measured at its size.
+ * An animation cut short is over too: a loading placeholder's is, when the list takes its place.
+ */
 const settled = (page: Page) =>
   page.evaluate(() =>
-    Promise.all(
+    Promise.allSettled(
       (globalThis as unknown as { document: { getAnimations(): { finished: Promise<unknown> }[] } }).document
         .getAnimations()
         .map((animation) => animation.finished),
