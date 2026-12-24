@@ -559,7 +559,6 @@ export class RoomClient {
   private async watch(share: LiveShare) {
     if (this.unwanted.some((candidate) => sameShare(candidate, share))) {
       this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
-      this.expect(share);
     }
     // Still leaving: watched afresh once the instance has closed its pull.
     if (this.leaving.some((candidate) => sameShare(candidate, share))) {
@@ -576,7 +575,8 @@ export class RoomClient {
     tabLog.info("watch.asked", { share });
     this.asking = [...this.asking, share];
     this.gone = null;
-    this.expect(share);
+    // Its time begins with its turn: "Watch everything" asks for one share after another.
+    this.opened(share);
     const timing = this.timings.start(keyOf(share));
     let lost = false;
     try {
@@ -587,6 +587,7 @@ export class RoomClient {
       timing.step("media connection");
       await this.negotiate("receiving", async () => {
         timing.step("turn");
+        this.expect(share);
         // Let go of while this waited its turn, behind a replacement that carried nothing
         // or had nothing to replace: a new one first.
         if (!this.sides.receiving.made && !(await this.connected("receiving"))) {
@@ -649,12 +650,20 @@ export class RoomClient {
     }
   }
 
-  /** Gives `share`, just chosen, its time to bring a picture. Only a page that is seen counts it: the browser may draw no frame of one that is not. */
+  /**
+   * Gives `share`, whose turn it is or whose pull has come, its time to bring a picture. It has
+   * it again while it cannot come: the network is away, a replacement is to pull it, or it was let
+   * go of and is still being asked for. Only a page that is seen counts it: the browser may draw
+   * no frame of one that is not.
+   */
   private expect(share: LiveShare) {
     this.opened(share);
     const timer = setTimeout(() => {
       this.expected.delete(keyOf(share));
-      if (!this.wants(share)) return;
+      const replacing = this.sides.receiving.unanswered || this.replaceAgain;
+      const unwanted = !this.wants(share);
+      if (unwanted ? this.asking.some((asked) => sameShare(asked, share)) : !this.synced || replacing) return this.expect(share);
+      if (unwanted) return;
       if (document.hidden) {
         const again = () => this.expect(share);
         document.addEventListener("visibilitychange", again, { once: true });
@@ -1103,6 +1112,8 @@ export class RoomClient {
     const { answer, stream, pulled } = await this.media.pull(offer, share.kind, video, audio);
     this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, pulled, received: null }];
     this.listen(share, video);
+    // Its picture may come now, however long its pull took. One that has shown a frame is waited for no more.
+    if (this.expected.has(keyOf(share))) this.expect(share);
     if (!stream) this.opened(share);
     const answered = await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
     const taken = !(answered.type === "answered" && answered.failed);
