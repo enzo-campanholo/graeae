@@ -61,8 +61,8 @@ describe("what keeps a capture from starting", () => {
   const bySystem = new DOMException("Permission denied by system", "NotAllowedError");
   const timedOut = new DOMException("Timeout starting video source", "AbortError");
 
-  it("is told apart for a webcam by the error's name, and the system's refusal by its words", () => {
-    expect([denied, dismissed, none, held, bySystem].map((error) => blockedBy("webcam", error))).toEqual(["refused", "refused", "missing", "held", "system"]);
+  it("is told apart for a webcam by the error's name, and the system's refusal by its words, and a prompt closed with no answer is no refusal", () => {
+    expect([denied, dismissed, none, held, bySystem].map((error) => blockedBy("webcam", error))).toEqual(["refused", null, "missing", "held", "system"]);
   });
 
   it("is nothing the member can mend for any other error", () => {

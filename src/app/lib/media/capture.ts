@@ -83,11 +83,14 @@ export type Blocked = "refused" | "missing" | "held" | "system";
  */
 const DENIED_BY_SYSTEM = "Permission denied by system";
 
+/** What Chromium says when the member closed its prompt with no answer (the same `ErrorCodeToString`): the next press asks again. */
+const DISMISSED = "Permission dismissed";
+
 /** What kept a capture of `kind` that failed with `error` from starting, if it is one of `Blocked`. */
 export function blockedBy(kind: "screen" | "webcam", error: unknown): Blocked | null {
   if (!(error instanceof DOMException)) return null;
   if (error.name === "NotAllowedError" && error.message === DENIED_BY_SYSTEM) return "system";
-  if (kind === "screen") return null;
+  if (kind === "screen" || (error.name === "NotAllowedError" && error.message === DISMISSED)) return null;
   if (error.name === "NotAllowedError") return "refused";
   if (error.name === "NotFoundError") return "missing";
   if (error.name === "NotReadableError") return "held";
