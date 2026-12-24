@@ -45,6 +45,8 @@ the game that a score was beaten, and anything against cheating beyond the check
 - 02: three prototypes of how it looks; one is picked.
 - 03: the leaderboard on the stage.
 - 04: review, the test instance, and the handoff to the owner.
+- 05: the design review's changes.
+- 06: the look the owner chose, in the game's own lettering; it replaces what 03 and 05 built.
 
 ## Every agent on this
 

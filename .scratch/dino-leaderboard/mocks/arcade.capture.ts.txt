@@ -1,0 +1,127 @@
+import { expect, test, type Page } from "@playwright/test";
+import { endRun, PHONE } from "../../test/browser/app.ts";
+import { shoot, type ShootOptions } from "./shoot.ts";
+
+// Seven rows a letter, seven cells a row, on the grid of the game's own GAME OVER.
+const FONT: Record<string, string> = {
+  A: "..###.. .##.##. ##...## ##...## ####### ##...## ##...##", B: "######. ##...## ##...## ######. ##...## ##...## ######.",
+  C: "..####. .##..## ##..... ##..... ##..... .##..## ..####.", D: "#####.. ##..##. ##...## ##...## ##...## ##..##. #####..",
+  E: "####### ##..... ##..... ######. ##..... ##..... #######", F: "####### ##..... ##..... ######. ##..... ##..... ##.....",
+  G: "..##### .##.... ##..... ##..### ##...## .##..## ..#####", H: "##...## ##...## ##...## ####### ##...## ##...## ##...##",
+  I: ".###### ...##.. ...##.. ...##.. ...##.. ...##.. .######", J: ".....## .....## .....## .....## .....## ##...## .#####.",
+  K: "##...## ##..##. ##.##.. ####... #####.. ##.###. ##..###", L: "##..... ##..... ##..... ##..... ##..... ##..... #######",
+  M: "##...## ###.### ####### ####### ##.#.## ##...## ##...##", N: "##...## ###..## ####.## ####### ##.#### ##..### ##...##",
+  O: ".#####. ##...## ##...## ##...## ##...## ##...## .#####.", P: "######. ##...## ##...## ##...## ######. ##..... ##.....",
+  Q: ".#####. ##...## ##...## ##...## ##.#### ##..##. .####.#", R: "######. ##...## ##...## ##..### #####.. ##.###. ##..###",
+  S: ".####.. ##..##. ##..... .#####. .....## ##...## .#####.", T: ".###### ...##.. ...##.. ...##.. ...##.. ...##.. ...##..",
+  U: "##...## ##...## ##...## ##...## ##...## ##...## .#####.", V: "##...## ##...## ##...## ###.### .#####. ..###.. ...#...",
+  W: "##...## ##...## ##.#.## ####### ####### ###.### ##...##", X: "##...## ###.### .#####. ..###.. .#####. ###.### ##...##",
+  Y: ".##..## .##..## .##..## ..####. ...##.. ...##.. ...##..", Z: "####### ....### ...###. ..###.. .###... ###.... #######",
+  0: "..###.. .#..##. ##...## ##...## ##...## .##..#. ..###..", 1: "...##.. ..###.. ...##.. ...##.. ...##.. ...##.. .######",
+  2: ".#####. ##...## ....### ..####. .####.. ###.... #######", 3: ".###### ....##. ...##.. ..####. .....## ##...## .#####.",
+  4: "...###. ..####. .##.##. ##..##. ####### ....##. ....##.", 5: "######. ##..... ######. .....## .....## ##...## .#####.",
+  6: "..####. .##.... ##..... ######. ##...## ##...## .#####.", 7: "####### ##...## ....##. ...##.. ..##... ..##... ..##...",
+  8: ".#####. ##...## ##...## .#####. ##...## ##...## .#####.", 9: ".#####. ##...## ##...## .###### .....## ....##. .####..",
+ "º": "..###.. ..#.#.. ..###.. ....... ..###.. ....... .......",
+  ".": "....... ....... ....... ....... ....... ..##... ..##...", ">": ".##.... .####.. .#####. .###### .#####. .####.. .##....",
+};
+type Row = { place: number; name: string; score: number; you?: boolean };
+const rowsOf = (all: Array<[string, number]>): Row[] => all.map(([name, score], i) => ({ place: i + 1, name, score, you: name === "Marta" }));
+const EIGHT = rowsOf([["Caio", 12480], ["Bia", 4820], ["Marta", 3187], ["Duda", 2966], ["João", 2104], ["Edu", 1533], ["Hugo", 871], ["Fê", 340]]);
+
+const FOUR = rowsOf([["Caio", 12480], ["Bia", 4820], ["Marta", 3187], ["Duda", 2966]]);
+const SIX = rowsOf([["Caio", 12480], ["Bia", 4820], ["Duda", 2966], ["João", 2104], ["Marta", 1977], ["Edu", 1533]]);
+type Where = "above" | "below";
+
+async function over(page: Page) {
+  await page.goto(`/r/den?sample=quiet`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Surprise me|Me surpreenda|Surpreenda/ }).click();
+  await endRun(page, 3187);
+  await expect(page.getByRole("main").getByRole("list")).toBeVisible();
+  await page.waitForTimeout(2000);
+}
+const draw = (where: Where, rows: Row[], pt: boolean) => async (page: Page) => {
+  await page.evaluate(({ where, rows, FONT, pt }) => {
+    document.querySelectorAll("#mock, #mock-css").forEach((e) => e.remove());
+    const narrow = innerWidth < 640;
+    const PX = 2;
+    // Text and scores only: the arrow hangs in the margin, so the columns stay centred.
+    const cells = narrow ? 19 : 26;
+    const LINE = narrow ? 26 : 28;
+    const css = document.createElement("style");
+    css.id = "mock-css";
+    css.textContent = `
+      main section:has(ol[role=list]) { display: none !important }
+      #mock { list-style: none; margin: 0; flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), ${LINE}px); column-gap: 72px }
+      #mock li { display: flex; align-items: center; color: var(--muted-text) }
+      #mock svg { display: block; fill: currentColor; overflow: visible }
+      #mock .you { color: var(--fg) }
+      #mock .dots { opacity: 0.4 }`;
+    document.head.append(css);
+    const paint = (text: string, at: number) => {
+      let d = "";
+      [...text.toLocaleUpperCase()].forEach((char, i) => {
+        const [base, ...marks] = char === "º" ? ["º"] : [...char.normalize("NFD")];
+        const x0 = (at + i) * 8;
+        const cell = (x: number, y: number) => (d += `M${(x0 + x) * PX} ${y * PX}h${PX}v${PX}h-${PX}z`);
+        FONT[base!]?.split(" ").forEach((row, y) => [...row].forEach((on, x) => on === "#" && cell(x, y)));
+        for (const mark of marks) {
+          const shape = ({ "\u0301": [[4, -3], [5, -3], [3, -2], [4, -2]], "\u0302": [[3, -3], [2, -2], [4, -2]], "\u0303": [[1, -2], [2, -3], [3, -3], [4, -2], [5, -2], [6, -3]] } as Record<string, number[][]>)[mark];
+          shape?.forEach(([x, y]) => cell(x!, y!));
+        }
+      });
+      return d;
+    };
+    const most = narrow ? 5 : 8;
+    const you = rows.find((r) => r.you)!;
+    let shown = rows.slice(0, most);
+    if (!shown.includes(you)) shown = [...rows.slice(0, most - 1), you];
+    const ol = document.createElement("ol");
+    ol.id = "mock";
+    ol.style.setProperty("--rows", String(narrow ? shown.length : Math.min(4, shown.length)));
+    ol.innerHTML = shown.map((r) => {
+      const place = pt ? `${r.place}º` : `${r.place}${["ST", "ND", "RD"][r.place - 1] ?? "TH"}`;
+      const nameAt = place.length + 1;
+      const score = String(r.score).padStart(5, "0");
+      const scoreAt = cells - 5;
+      const from = nameAt + [...r.name].length;
+      return `<li class="${r.you ? "you" : ""}"><svg width="${(cells * 8 - 1) * PX}" height="${7 * PX}" shape-rendering="crispEdges"><path class="dots" d="${paint(".".repeat(scoreAt - from), from)}"/><path d="${(r.you ? paint(">", narrow ? -1.5 : -2) : "") + paint(place, 0) + paint(r.name, nameAt) + paint(score, scoreAt)}"/></svg></li>`;
+    }).join("");
+    const game = document.querySelector("main div.arrive-fade.flex")!;
+    if (where === "below") {
+      ol.style.paddingTop = "4px";
+      if (narrow) ol.style.paddingLeft = "20px";
+      game.querySelector(".keys")!.after(ol);
+    } else if (narrow) {
+      ol.style.margin = "8px 0 6px 20px";
+      game.prepend(ol);
+    } else {
+      const first = game.firstElementChild as HTMLElement;
+      first.style.position = "relative";
+      ol.style.cssText += ";position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 28px)";
+      first.append(ol);
+    }
+  }, { where, rows, FONT, pt });
+};
+const shot = async (page: Page, where: Where, name: string, rows: Row[], more: ShootOptions = {}, pt = false) =>
+  shoot(page, `B2--${where}-${name}`, { redo: async (p) => { await p.waitForTimeout(100); await draw(where, rows, pt)(p); }, ...more });
+const DARK: ShootOptions = { themes: ["dark"] };
+const LAPTOP: ShootOptions = { themes: ["dark"], sizes: [{ width: 1366, height: 768 }] };
+
+test("desktop", async ({ page }) => {
+  await over(page);
+  for (const where of ["above", "below"] as const) {
+    await shot(page, where, "eight", EIGHT);
+    await shot(page, where, "four", FOUR, DARK);
+    await shot(page, where, "six", SIX, LAPTOP);
+  }
+});
+test.describe("in Portuguese", () => {
+  test.use({ locale: "pt-BR" });
+  test("pt", async ({ page }) => { await over(page); await shot(page, "above", "eight-pt", EIGHT, LAPTOP, true); });
+});
+test.describe("phone", () => {
+  test.use(PHONE);
+  test("phone", async ({ page }) => { await over(page); for (const where of ["above", "below"] as const) await shot(page, where, "phone", EIGHT, { sizes: [{ width: 390, height: 664 }], themes: ["dark"] }); });
+});
