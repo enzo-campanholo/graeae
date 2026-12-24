@@ -39,6 +39,8 @@ graeae's code, set off by how Cloudflare spreads a deploy. The Worker looks for 
 | The same after it | 6 passed |
 | Status, headers and body of every file the page names, from the instance and from the Worker, with and without a device cookie | Equal. `CF-Cache-Status` is left out: it says whether Cloudflare's cache held the file |
 | A file no build has, `/assets/`, and a `POST` to a real file | The same refusal as any other address, `Cache-Control: no-store` |
+| `pnpm typecheck`, `pnpm lint` | Both pass |
+| `pnpm test`, both fixes of `fix/after-deploy-files` in | Vitest 634 passed in 43 files; Playwright 173 passed in 11.2 min; none failed |
 
 - [ ] Checked on the test instance.
 
