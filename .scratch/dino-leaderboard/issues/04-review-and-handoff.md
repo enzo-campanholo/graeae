@@ -1,16 +1,30 @@
 # 04: Review, the test instance, and the handoff
 
 Type: task
-Status: ready-for-agent
-Blocked by: 03
+Status: ready-for-human
+Blocked by: none (03 and 05 are resolved)
 
 The orchestrator's. Read `../spec.md` first.
 
-- [ ] A code review by an agent that wrote none of it, against the standards, the spec and for bugs.
-- [ ] A design review by an agent that wrote none of it, on the captures.
-- [ ] Findings fixed, and every gate run again on `feat/dino-leaderboard`.
-- [ ] Deployed to `graeae-test` and checked there with two members, since removed.
-- [ ] Left unmerged, with the prototypes' pictures, for the owner to judge.
+- [x] A code review by an agent that wrote none of it, against the standards, the spec and for bugs.
+- [x] A design review by an agent that wrote none of it, on the captures.
+- [x] Findings fixed, and every gate run again on `feat/dino-leaderboard`.
+- [x] Deployed to `graeae-test` and checked there with two members, since removed.
+- [x] Left unmerged, with the prototypes' pictures, for the owner to judge.
+
+## Not yet known
+
+What only the owner can say:
+
+1. Whether variant C, as built, is the one. Play it on `graeae-test`, or look at
+   `.review/captures/dino-leaderboard-05/room--sample-dino*` and `phone--dino*`. A and B are in
+   `.review/captures/dino-leaderboard-prototypes/`, and run in the worktree of `prototype/dino-leaderboard`:
+   `bash scripts/shell.sh 'pnpm dev:fake-media'`, then `/r/den?sample=quiet&variant=A&state=best`.
+2. Whether the guesses under "Decided by the orchestrator" in `../spec.md` stand.
+3. Whether the drawn Space key should take a tap on a phone. It never has.
+
+If it is right: merge `feat/dino-leaderboard` into `main`. If not, say what to change. Then the worktree and
+the branch of the prototypes can go.
 
 ## Comments
 
@@ -60,3 +74,21 @@ By an agent that made none of it, on the captures and on frames of its own: noth
 - **Left for the owner:** on a phone the drawn Space key takes no tap, only the game itself does. It was so
   before the leaderboard, and a touch anywhere on the stage is a change to the game, not to this.
 - **Left as it is:** the list leaning right, and ten lines at 1920x953.
+
+### Handoff, 05c97c4a
+
+- **What changed:** at the end of a run the dino game shows the room's leaderboard, each member's best run
+  here. Tickets 01, 03 and 05 say how.
+- **Checked on the fakes,** on this code: typecheck and lint; Vitest 660 of 660; Playwright 184 of 184; `pnpm
+  capture` 19 of 19; `pnpm perf`.
+- **Checked on `graeae-test`,** two members in Chromium, each run ended by a real cactus: a first run is a new
+  best with its place; the other member's page has it with no reload; the same score comes second; a reload
+  keeps it; nothing shows during a run; no page errors. The members are removed, their scores with them.
+- **Deployed:** `graeae-test`, Current Version ID `070e1aed-8f32-4625-8177-f9463e8bf892`. Its storage is on
+  migration 0011, so whatever is deployed there next has to have it.
+- **Seen once, not the leaderboard's:** the first page opened after the deploy had no stylesheet at all, so
+  the room was unstyled until it was loaded again [measured, one page load of 17]. The files were there minutes
+  later. Likely Cloudflare had not spread the new files everywhere yet [inferred]; the logs could not be
+  read, as the token has expired. `--wait` looks for the entry script's name only. It has no ticket yet.
+- **Left:** nobody has tried it on a real phone, in Firefox or with a real screen reader. Not merged and not
+  pushed, for the owner to judge.
