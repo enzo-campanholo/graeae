@@ -117,11 +117,15 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     const size = rui.viewportSize()!;
     await ruiStage.getByRole("button", { name: "Surprise me" }).click();
     await endRun(rui, 77);
-    await expect(ruiStage.getByRole("region", { name: "Leaderboard" })).toBeVisible();
-    for (const height of [720, 640, 580, 520]) {
+    const board = ruiStage.getByRole("region", { name: "Leaderboard" });
+    await expect(board).toBeVisible();
+    for (const height of [720, 640, 580, 520, 480, 460, 440]) {
       await rui.setViewportSize({ width: 1280, height });
-      await expect(async () => expect(await boardCovers(rui), `at 1280x${height}`).toEqual([])).toPass({ timeout: 3_000 });
+      await expect(async () => {
+        if (await board.count()) expect(await boardCovers(rui), `at 1280x${height}`).toEqual([]);
+      }).toPass({ timeout: 3_000 });
     }
+    await expect(board).toHaveCount(0);
     await rui.setViewportSize(size);
     await rui.keyboard.press("Escape");
 

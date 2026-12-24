@@ -125,24 +125,25 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     return page;
   }
 
-  // The dino game, with "Reconnecting…" over the end of a run.
+  // The dino game, with "Reconnecting…" over the end of a run and its leaderboard.
+  const bia = await join("Bia");
+  await bia.keyboard.press("Space");
+  await endRun(bia, 4820);
+  await bia.keyboard.press("Escape");
   const eliLine = { online: true };
   const eli = await join("Eli", eliLine);
   await eli.keyboard.press("Space");
   await endRun(eli, 1977);
+  await expect(stageOf(eli).getByRole("listitem")).toHaveCount(2);
   eliLine.online = false;
   await expect(stageOf(eli).getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
-  await shoot(eli, "room--dino-reconnecting", { sizes: [...SIZES, { width: 1366, height: 660 }, { width: 1024, height: 700 }, UPRIGHT] });
+  await shoot(eli, "room--dino-reconnecting", { sizes: [...SIZES, { width: 1366, height: 560 }, { width: 1024, height: 700 }, UPRIGHT] });
   eliLine.online = true;
   await expect(stageOf(eli).getByText("Reconnecting…")).toHaveCount(0, { timeout: 15_000 });
   await eli.keyboard.press("Escape");
 
   // With a share gone live meanwhile: it is offered at the end of the run, under the keys, and the
-  // leaderboard, which has Bia's best and Eli's too, is over the game.
-  const bia = await join("Bia");
-  await bia.keyboard.press("Space");
-  await endRun(bia, 4820);
-  await bia.keyboard.press("Escape");
+  // leaderboard is over the game.
   await stageOf(owner).getByRole("button", { name: "Surprise me" }).click();
   await owner.waitForFunction("globalThis.__dino?.activated");
   await owner.evaluate("globalThis.__dino.checkForCollision = () => null");

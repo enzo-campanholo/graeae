@@ -308,7 +308,14 @@ test("one to four members make one column over the game, five to eight a second,
     for (const size of sizes) {
       await page.setViewportSize(size);
       await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
-      found.push((await gameOf(page).boundingBox())!.y);
+      const y = (await gameOf(page).boundingBox())!.y;
+      // Where it was before there was a leaderboard: over it, two fifths of the height it leaves.
+      const usual = await page.evaluate<number>(`(() => {
+        const [stage, game] = ["main .empty", "[data-licence]"].map((one) => document.querySelector(one).getBoundingClientRect());
+        return stage.top + 4 + (stage.height - 8 - game.height) * 0.4;
+      })()`);
+      expect(y, `the game's place at ${size.width}x${size.height}`).toBeCloseTo(usual, 0);
+      found.push(y);
       if (await boardOf(page).isVisible()) expect(await boardCovers(page), `at ${size.width}x${size.height}`).toEqual([]);
     }
     return found;

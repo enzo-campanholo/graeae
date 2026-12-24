@@ -168,7 +168,7 @@ for (const density of [1.25, 1.5]) {
   test(`the dino game: ${density}x`, async ({ playwright, baseURL }) => {
     const dense = await playwright.chromium.launch({
       executablePath: process.env.GRAEAE_CHROMIUM || undefined,
-      args: [`--force-device-scale-factor=${density}`, `--window-size=${Math.round(1920 / density)},${Math.round(953 / density)}`],
+      args: [`--force-device-scale-factor=${density}`, `--window-size=${Math.round(1920 / density)},${Math.round(953 / density) + 87}`],
     });
     const page = await (await dense.newContext({ baseURL, viewport: null, locale: "en-US" })).newPage();
     await gameOver(page, "quiet-eight", 3187);
@@ -228,7 +228,7 @@ test.describe("on a phone", () => {
 
     // The dino game at the end of a run, on a narrower phone too, and with long names or more than fit.
     const phones: ShootOptions = { sizes: [...PHONE_SIZES, { width: 360, height: 640 }] };
-    await gameOver(page, "quiet", 3187);
+    await gameOver(page, "quiet-eight", 3187);
     await shoot(page, "phone--dino", phones);
     await gameOver(page, "quiet-crowd", 612);
     await shoot(page, "phone--dino-crowd", phones);
