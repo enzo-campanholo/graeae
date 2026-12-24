@@ -57,6 +57,13 @@ All **[orchestrator]**, 24 December 2026.
 One agent at a time, most harm first: 05, 06, 07, 08, 09, 10, 11, 14, 15, 12, 13, then 16 if there is time.
 17 and 18 are after 1.0. Then a review by an agent that wrote none of it, the gates, and the real media.
 
+## Checking on graeae-test
+
+From 24 December `graeae-test` is on the leaderboard's migration 0011. A deploy from here is made from a
+throwaway branch, `check/road-to-1.0`, of `feat/road-to-1.0` with `feat/dino-leaderboard` merged in, so that
+neither branch carries the other: the owner has yet to judge the leaderboard. No migration here; if one is
+ever needed, it is 0012 or later.
+
 ## Not yet specified
 
 - What "1.0" promises that 0.1 does not, and whether anything only the owner can check stands before it.
