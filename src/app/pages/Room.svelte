@@ -430,12 +430,12 @@
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
     if (!shown() || !keyShortcuts.on || pictureFullscreen()) return;
-    // In an open menu a letter goes to the item it starts.
-    if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
     if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
     } else if (event.key.toLowerCase() === "s" && capturesScreens && !event.altKey && !event.repeat && isShortcut(event)) {
+      // In an open menu a letter goes to the item it starts.
+      if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
       event.preventDefault();
       shareScreen();
     } else if (event.key === " " && !event.altKey && !event.repeat && isShortcut(event) && stageOffers && !asking && !gameOn) {
