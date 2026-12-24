@@ -408,6 +408,8 @@ test("a share whose connection's answer was lost with the network starts at the 
   await share.click();
   await network.cut;
   await expect(zora.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  // It says so as the socket is lost: pressed before the next one is there, nothing can go out.
+  await expect(zora.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0, { timeout: 15_000 });
   await share.click();
 
   await expect(inBar(zora).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible({ timeout: 15_000 });
