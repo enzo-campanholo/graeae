@@ -31,3 +31,14 @@ Change no product code. Write the findings file your ticket names, and commit it
 
 Put the findings in order of what they are worth, best first, and end with what you looked at and
 found sound, so nobody looks again.
+
+## For a build ticket
+
+- Work test first (`mattpocock-skills:tdd`) and commit each part as it passes, so that a rate limit
+  or a crash loses little. The account's limit is shared by every agent: read what you need, not
+  everything, and do not repeat a check that already passed on the same files.
+- While building, run the test files you touch. Run the whole `pnpm test` once, at the end. The media
+  loopback's timing test is known to fail on `main` too (`.scratch/dino-leaderboard/issues/04-*.md` on
+  `feat/dino-leaderboard`): name it if it fails, and do not chase it.
+- Finish with a handoff under your ticket's `## Comments`: what changed, how it was checked, what you
+  decided and what is left. Tick what holds. Leave `Status:` for the orchestrator.
