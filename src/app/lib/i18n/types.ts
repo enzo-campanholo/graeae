@@ -218,8 +218,9 @@ export interface Messages {
       otherShares: string;
       empty: {
         budgetUsedUp: string;
-        budgetUsedUpOwner: string;
-        budgetUsedUpMember: string;
+        /** `day` is when the month resets and watching comes back. */
+        budgetUsedUpOwner: (day: string) => string;
+        budgetUsedUpMember: (day: string) => string;
         raiseInUsage: string;
         followingIdle: (name: string) => Part[];
         followingHint: string;

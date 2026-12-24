@@ -269,10 +269,10 @@ export const ptBR: Messages = {
       otherShares: "Outros compartilhamentos",
       empty: {
         budgetUsedUp: "O orçamento de uso deste mês acabou.",
-        budgetUsedUpOwner:
-          "Ninguém consegue assistir até o mês virar ou você aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
-        budgetUsedUpMember:
-          "Ninguém consegue assistir até o mês virar ou o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
+        budgetUsedUpOwner: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que você aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
+        budgetUsedUpMember: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
         raiseInUsage: "Aumentar em Uso",
         followingIdle: (name) => fill("{name} não está compartilhando nada agora.", { name }),
         followingHint: "O que essa pessoa compartilhar aparece aqui.",
@@ -535,7 +535,8 @@ export const ptBR: Messages = {
       return "Um navegador";
     },
     dollars: (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "USD" }),
-    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }),
+    // The first of a month is "1º", which `Intl` leaves as "1".
+    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).replace(/^1 /, "1º "),
   },
   removal: {
     fallbackRoom: "uma sala",

@@ -17,7 +17,16 @@
   import type { Shortcut } from "$lib/room-client.svelte.js";
   import IconButton from "../IconButton.svelte";
 
-  let { picked = null, onpick }: { picked?: Shortcut | null; onpick?: (what: Shortcut) => void } = $props();
+  let {
+    picked = null,
+    stopped = false,
+    onpick,
+  }: {
+    picked?: Shortcut | null;
+    /** Nobody can watch now (the usage budget is used up): all three are off, and none lit. */
+    stopped?: boolean;
+    onpick?: (what: Shortcut) => void;
+  } = $props();
 
   const shortcuts: { what: Shortcut; icon: Component }[] = [
     { what: "webcams", icon: Video },
@@ -28,16 +37,19 @@
 
 <div class="flex items-center gap-0.5" role="group" aria-label={t().room.shortcuts.groupLabel}>
   {#each shortcuts as shortcut (shortcut.what)}
-    {const lit = $derived(shortcut.what === picked)}
+    {const lit = $derived(!stopped && shortcut.what === picked)}
     <IconButton
       label={t().room.shortcuts[shortcut.what]}
       size="icon-xs"
       pressed={lit}
+      disabled={stopped}
       class={[
         "not-forced-colors:pointer-coarse:touch-pill",
         lit
           ? "bg-raised-2 text-fg hover:bg-raised-2-hover contrast-more:inset-ring contrast-more:inset-ring-edge forced-colors:border"
-          : "text-faint hover:bg-raised-2 hover:text-faint",
+          : stopped
+            ? "text-faint hover:bg-transparent hover:text-faint"
+            : "text-faint hover:bg-raised-2 hover:text-faint",
       ].join(" ")}
       onclick={() => onpick?.(shortcut.what)}
     >

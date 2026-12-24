@@ -38,6 +38,7 @@
   import { roomNews, type RoomLook } from "$lib/room-news.js";
   import { readStored, writeStored } from "$lib/stored.js";
   import { holdUntil, viewShown } from "$lib/swap.svelte.js";
+  import { day } from "$lib/words.js";
   import type { LiveShare, Person, ShareKind } from "../../shared/socket/index.ts";
   import { sameShare } from "../../shared/socket/watching.ts";
   import type { Sharing } from "$lib/share.js";
@@ -446,6 +447,8 @@
   // 80%, everyone from 95%. A warning runs across the stage's top; once it is used up
   // the empty stage says so.
   const budget = $derived(view?.usage.budget ?? null);
+  /** Used up, watching has stopped until the month resets, at this moment. */
+  const backAt = $derived(view?.usage.budget === "used up" ? view.usage.resetsAt : null);
   // The budget running out while you are in the room is said: the warning above the shares
   // goes without a word, and the empty stage that says it is not a region. Not on arriving,
   // when the stage already says it as the page is read, nor again on reconnecting to a budget
@@ -457,8 +460,8 @@
     const now = view ? (view.usage.budget ?? "below") : undefined;
     if (now === "used up" && budgetBefore !== undefined && budgetBefore !== "used up") {
       const words = untrack(() => t().room.stage.empty);
-      const owner = untrack(() => view?.people.you.owner ?? false);
-      said.say(`${words.budgetUsedUp} ${owner ? words.budgetUsedUpOwner : words.budgetUsedUpMember}`);
+      const [owner, back] = untrack(() => [view?.people.you.owner ?? false, day(backAt ?? 0)]);
+      said.say(`${words.budgetUsedUp} ${(owner ? words.budgetUsedUpOwner : words.budgetUsedUpMember)(back)}`);
     }
     budgetBefore = now;
   });
@@ -639,6 +642,7 @@
                 reconnecting={person.reconnecting}
                 id="watch-{person.id}"
                 followed={client?.following === person.id}
+                stopped={backAt !== null}
                 screen={rowShare(person.id, "screen")}
                 webcam={rowShare(person.id, "webcam")}
                 onfollow={() => client?.follow(person.id)}
@@ -649,6 +653,7 @@
               id={view ? `watch-${view.people.you.id}` : undefined}
               name={people.you}
               you
+              stopped={backAt !== null}
               screen={ownRowShare("screen")}
               webcam={ownRowShare("webcam")}
               ontoggle={(kind) => view && toggle(view.people.you.id, kind)}
@@ -741,7 +746,7 @@
             {gone}
             sharing={shareButtons}
             following={client?.following ? nameOf(client.following) : null}
-            usedUp={budget === "used up"}
+            {backAt}
             owner={view?.people.you.owner ?? false}
             onscreen={() => shareScreen("stage")}
             onwebcam={() => shareWebcam("stage")}
@@ -786,7 +791,7 @@
 
 <!-- The watch shortcuts, at the right of the "Here" heading. -->
 {#snippet shortcuts()}
-  <Shortcuts picked={room ? room.picked : (client?.picked ?? null)} onpick={(what) => client?.pick(what)} />
+  <Shortcuts picked={room ? room.picked : (client?.picked ?? null)} stopped={backAt !== null} onpick={(what) => client?.pick(what)} />
 {/snippet}
 
 {#snippet budgetWarning()}

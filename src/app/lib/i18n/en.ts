@@ -253,8 +253,8 @@ export const en: Messages = {
       otherShares: "Other shares",
       empty: {
         budgetUsedUp: "This month’s usage budget is used up.",
-        budgetUsedUpOwner: "Watching stops until the month resets or you raise it. Shares stay live.",
-        budgetUsedUpMember: "Watching stops until the month resets or the owner raises it. Shares stay live.",
+        budgetUsedUpOwner: (day) => `Watching comes back on ${day}, or as soon as you raise the budget. Shares stay live.`,
+        budgetUsedUpMember: (day) => `Watching comes back on ${day}, or as soon as the owner raises the budget. Shares stay live.`,
         raiseInUsage: "Raise it in Usage",
         followingIdle: (name) => fill("{name} isn’t sharing anything now.", { name }),
         followingHint: "What they share next appears here.",

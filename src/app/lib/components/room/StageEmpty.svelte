@@ -8,7 +8,8 @@
   // to a button. With shares live it offers each of them (`StageShares`). A share that left the
   // stage by itself, or never came to it, is named in the heading. Following a member
   // who shares nothing, it says their shares will show here. Once the month's usage budget is
-  // used up it says that, and that the owner can raise it; the owner gets the way to Usage.
+  // used up it says that, the day watching comes back and that the owner can raise it; the owner
+  // gets the way to Usage.
   import Gift from "@lucide/svelte/icons/gift";
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
@@ -18,6 +19,7 @@
   import { Button } from "$lib/components/ui/button/index.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
+  import { day } from "$lib/words.js";
   import Problem from "$lib/components/Problem.svelte";
   import { shareLabels, type ShareKind, type Sharing } from "$lib/share.js";
   import StageChoice from "./StageChoice.svelte";
@@ -30,7 +32,7 @@
     gone = null,
     sharing,
     following = null,
-    usedUp = false,
+    backAt = null,
     owner = false,
     onscreen,
     onwebcam,
@@ -51,8 +53,8 @@
     sharing: Sharing;
     /** The name of the member followed, if any. */
     following?: string | null;
-    /** The month's usage budget is used up: watching has stopped. */
-    usedUp?: boolean;
+    /** The month's usage budget is used up and watching has stopped, until this moment. Null while it has not. */
+    backAt?: number | null;
     /** You are the owner, who can raise the usage budget. */
     owner?: boolean;
     onscreen?: () => void;
@@ -73,16 +75,12 @@
   const unopened = $derived(gone?.why === "unopened");
 </script>
 
-{#if usedUp}
+{#if backAt !== null}
   <div class="grid justify-items-center gap-3 text-center">
     <div class="grid max-w-[46ch] gap-1">
       <h2 class="text-fg text-base font-medium text-balance">{t().room.stage.empty.budgetUsedUp}</h2>
       <p class="text-muted-foreground text-balance">
-        {#if owner}
-          {t().room.stage.empty.budgetUsedUpOwner}
-        {:else}
-          {t().room.stage.empty.budgetUsedUpMember}
-        {/if}
+        {(owner ? words.budgetUsedUpOwner : words.budgetUsedUpMember)(day(backAt))}
       </p>
     </div>
     <!-- Over the room, which carries on under it with its shares. -->

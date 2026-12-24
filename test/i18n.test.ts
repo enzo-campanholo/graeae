@@ -123,6 +123,9 @@ describe("message catalogs", () => {
     expect(strongOf(pt.words.andList(["A", "B", "C"]))).toEqual(["A", "B", "C"]);
     expect(pt.words.dollars(50)).toMatch(/^US\$\s?50,00$/);
     expect(pt.words.day(dec15)).toBe("15 de dezembro");
+    expect(pt.words.day(Date.UTC(2027, 0, 1))).toBe("1º de janeiro");
+    expect(pt.words.day(Date.UTC(2027, 0, 11))).toBe("11 de janeiro");
+    expect(pt.room.stage.empty.budgetUsedUpMember(pt.words.day(Date.UTC(2027, 0, 1)))).toMatch(/^Dá para assistir de novo em 1º de janeiro, /);
   });
 
   it("builds whole sentences around their values, set apart, per locale", () => {
