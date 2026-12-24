@@ -355,6 +355,8 @@ export class RoomClient {
     try {
       if (!(await this.connected("sending"))) throw new Error("no sending connection");
       const live = await this.negotiate("sending", async () => {
+        // Let go of while this waited its turn, behind a reconnect: a new one first, as `watch` does.
+        if (!this.sides.sending.made && !(await this.connected("sending"))) throw new Error("no sending connection");
         const offer = await this.media.offer(capture);
         tabLog.info("share.offered", { kind, offer: offer.sdp, video: offer.video, ...(offer.audio ? { audio: offer.audio } : {}) });
         const answer = await this.request(

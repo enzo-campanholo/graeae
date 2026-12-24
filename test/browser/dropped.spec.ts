@@ -605,3 +605,26 @@ test("a replacement cut short by the network is asked for again until one is mad
   await zola.close();
   await owner.close();
 });
+
+test("a share pressed while the page lets go of one it never heard go live starts on the new connection", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zadie, network } = await ownerAndRouted(browser, baseURL, "Zadie");
+  const share = inBar(zadie).getByRole("button", { name: "Share webcam" });
+  let heard = () => {};
+  network.dropped = new Promise((resolve) => (heard = resolve));
+
+  network.cutAt = { from: "instance", type: "published" };
+  await share.click();
+  await network.cut;
+  await expect.poll(() => network.asked, { timeout: 15_000 }).toContain("reconnect");
+  await share.click();
+  heard();
+
+  await expect(inBar(zadie).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Zadie’s webcam" })).toBeVisible();
+  await expect(zadie.getByText("Your webcam share didn’t start. Try again.")).toHaveCount(0);
+  expect(await fake(zadie)).toMatchObject({ connections: { sending: 2 } });
+
+  await zadie.close();
+  await owner.close();
+});
