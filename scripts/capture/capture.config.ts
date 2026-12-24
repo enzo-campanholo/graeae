@@ -2,7 +2,7 @@
 // same way each time, so a pass can compare before and after. Not a test: it checks only
 // what it needs to reach each state, and `pnpm test` never runs it. Everything runs on the
 // fakes: the fake-media build under `vite preview`, as Seam 2 runs it, on an instance that
-// starts empty. Three projects share it, in this order:
+// starts empty. Four projects share it, in this order:
 //
 // - "samples": the pages with `?sample`, whose made-up shares draw pictures, for the room
 //   as it looks with colour in it (see `src/app/sample/`). A sample asks the instance
@@ -12,6 +12,8 @@
 // - "journeys": real journeys for the states the samples do not have: the owner page's
 //   sections and confirms, the sharer's notes, the hand-over, the reconnecting states
 //   and the usage budget. Fake media has no pictures, so these tiles are empty.
+// - "news": what the room says of a share that did not start, ended or did not open, and the
+//   room once the budget is used up, in both languages and on a phone.
 //
 // Shots land in `.review/captures/<label>/` (never committed), with an
 // `index.html` contact sheet. `GRAEAE_CAPTURE=<label>` names the set (default
@@ -47,6 +49,7 @@ export default defineConfig({
     { name: "samples", testMatch: "samples.capture.ts", use: { browserName: "chromium" } },
     { name: "setup", testMatch: "setup.capture.ts", use: { browserName: "chromium" } },
     { name: "journeys", testMatch: "journeys.capture.ts", use: { browserName: "chromium" } },
+    { name: "news", testMatch: "news.capture.ts", use: { browserName: "chromium" } },
   ],
   webServer: {
     command: `pnpm exec vite preview --port ${port} --strictPort`,
