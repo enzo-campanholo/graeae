@@ -48,6 +48,11 @@ All **[orchestrator]**, 24 December 2026.
   fullscreen is unknown.
 - [The first impression](issues/04-the-first-impression.md): a name for the owner, a version line, and the
   guides mended. No automatic call to GitHub.
+- [Choosing the camera](issues/12-choosing-the-camera.md) and [changing what you share](issues/13-changing-what-you-share.md):
+  both inside the live share, with nothing in the instance changed. A share that started without sound cannot
+  gain any, and says so.
+- [A lost answer](issues/05-a-lost-answer-leaves-no-way-out.md): what three reviews and Cloudflare itself added
+  to it is in its comments.
 - [The media work put off from 0.1](issues/01-the-put-off-media-work.md): neither ticket is built as written.
   29 is closed: it would work, and every sharer would pay for a watcher nobody has seen. 30's sign now
   exists, and its code goes back on after one Windows check by the owner.
@@ -64,9 +69,18 @@ throwaway branch, `check/road-to-1.0`, of `feat/road-to-1.0` with `feat/dino-lea
 neither branch carries the other: the owner has yet to judge the leaderboard. No migration here; if one is
 ever needed, it is 0012 or later.
 
-## Not yet specified
+## What 1.0 promises that 0.1 does not
 
-- What "1.0" promises that 0.1 does not, and whether anything only the owner can check stands before it.
+**[orchestrator]**, the owner's to overturn. No new promise about data or updates: 0.1 already updates without
+a manual step. What changes is what an evening can no longer do to you:
+
+- A connection that drops, a restart or a failing media server leaves nobody needing a reload, as far as three
+  reviews and the real media server could show. What is left is in ticket 05's comments.
+- Whatever does not work says so, and says what to do.
+- Changing a camera, or the window you share, no longer sends your watchers away.
+
+**Only the owner can check, and nothing here waits for it:** real phones and Windows (tickets 12 and 13, "Not yet
+known") and the step-down (ticket 17, after 1.0).
 
 ## Out of scope
 
