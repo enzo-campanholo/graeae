@@ -5,20 +5,21 @@
   // Escape, or a press of Close, brings the choices back. Someone else's share going live does
   // not end a run: once it is over, the shares to watch come under the keys (`shares`).
   //
-  // Once a run is over the room's leaderboard comes beside the keys, or under them and the
-  // shares where the stage is too narrow (`board.ts`), and goes with the next run. It keeps its
-  // place meanwhile, so nothing moves as it comes or goes.
+  // Once a run is over the room's leaderboard comes over the game, or on a phone under the keys
+  // and the shares (`board.ts`), and goes with the next run. It keeps its place meanwhile, so
+  // nothing moves as it comes or goes.
   //
   // Loaded when it is first opened (`Room.svelte`), so the room's own code does not carry it.
   import ArrowDown from "@lucide/svelte/icons/arrow-down";
   import { untrack, type Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { devicePixelRatio } from "svelte/reactivity/window";
   import { narrow } from "$lib/abilities.svelte.js";
   import { Announcer } from "$lib/announce.svelte.js";
   import KeyCap from "$lib/components/KeyCap.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import { theme } from "$lib/theme.svelte.js";
-  import { boardFit, boardLines, type BoardEntry, type BoardForm } from "./board.ts";
+  import { boardFit, boardLines, OVER_GAP, UNDER_GAP, type BoardEntry } from "./board.ts";
   import DinoGame from "./DinoGame.svelte";
   import Leaderboard from "./Leaderboard.svelte";
 
@@ -57,13 +58,12 @@
   // so your old line does not show only to give way to the new one; but not for long, as no
   // answer comes while the connection is lost.
   const HOLD_MS = 300;
-  /** The run that was held for as long as that, and whether your old line showed then. */
-  let held = $state.raw<{ run: typeof run; showed: boolean } | null>(null);
-  const heldOut = $derived(run !== null && held?.run === run);
-  const shown = $derived(run !== null && (!run.best || heldOut || (yours !== undefined && yours.score >= run.score)));
+  /** The run that was held for as long as that. */
+  let held = $state.raw<typeof run>(null);
+  const shown = $derived(run !== null && (!run.best || held === run || (yours !== undefined && yours.score >= run.score)));
   $effect(() => {
     if (!run || shown) return;
-    const holding = setTimeout(() => (held = { run, showed: yours !== undefined }), HOLD_MS);
+    const holding = setTimeout(() => (held = run), HOLD_MS);
     return () => clearTimeout(holding);
   });
 
@@ -110,15 +110,17 @@
     sizes.observe(scroller);
     return () => sizes.disconnect();
   };
-  const fit = $derived(stage && boardFit({ ...stage, keys, shares: over && shares ? offered : 0, narrow: narrow.current }));
-  const lines = $derived(fit ? boardLines(leaderboard, you, fit) : []);
+  const count = $derived(leaderboard.length);
+  const fit = $derived(
+    stage &&
+      boardFit({ ...stage, density: devicePixelRatio.current ?? 1, keys, shares: over && shares ? offered : 0, narrow: narrow.current, count }),
+  );
+  const lines = $derived(fit ? boardLines(leaderboard, you, fit.lines) : []);
   /**
    * The lines the page keeps room for under the keys of an upright phone, where the bar is under
-   * the stage: with one more for you while you have none, and the gap over yours where some are
-   * left out, so no run of yours moves it.
+   * the stage: with one more for you while you have none, so no run of yours moves it.
    */
-  const entries = $derived(leaderboard.length + (yours ? 0 : 1));
-  const least = $derived(narrow.current && fit ? { lines: Math.min(fit.lines, entries), apart: entries > fit.lines } : undefined);
+  const least = $derived(narrow.current && fit ? Math.min(fit.lines, count + (yours ? 0 : 1)) : 0);
 
   // Back from what was over it, the focus is on what opened that, whose Space and arrows would
   // be its own: the game takes them again, once the focus has been given back.
@@ -146,7 +148,7 @@
 
 <!-- The game a little above the middle, so the shares that come under the keys have room and do
      not move it; where there are too many for that, it gives way upwards, then the stage scrolls.
-     On a stage too short for a leaderboard under it there (`fit.atTop`), it starts at the top. -->
+     On a stage too short for that (`fit.atTop`), it starts at the top. -->
 <div
   class={["arrive-fade flex h-full w-full flex-col items-center", !fit?.atTop && "before:flex-[2_1_0px]"]}
   {@attach measured}
@@ -165,21 +167,28 @@
         <span><KeyCap size="lg" codes={["ArrowDown"]}><ArrowDown class="size-icon-xs" /><span class="sr-only">{t().room.stage.dino.down}</span></KeyCap>{t().room.stage.dino.duck}</span>
       </div>
       {#if over && shares}<div class="arrive-grow" bind:offsetHeight={offered}>{@render shares()}</div>{/if}
-      {#if fit?.form && fit.form !== "beside"}{@render board(fit.form)}{/if}
+      {#if fit?.where}
+        <!-- One element wherever it is, so that a stage that changes does not bring it anew. -->
+        <div class={[fit.where, shown && lines.length > 0 ? "arrive-fade" : "invisible"]} style:--over="{OVER_GAP}px" style:--under="{UNDER_GAP}px">
+          <Leaderboard {fit} {lines} {you} {newBest} {least} />
+        </div>
+      {/if}
     </div>
-    <!-- Its scores end where the game's own score does. -->
-    {#if fit?.form === "beside"}<div class="absolute end-[2%] top-8">{@render board(fit.form)}</div>{/if}
   </div>
 </div>
 
-{#snippet board(form: BoardForm)}
-  <!-- Under its heading, one row goes 12px under the shares' panel, not the 24px between the rest. -->
-  <div class={[shown && lines.length > 0 ? "arrive-fade" : "invisible", form === "pairs" && fit?.headed && "-mt-3"]}>
-    <Leaderboard {form} {lines} {you} {newBest} showed={heldOut && held!.showed} headed={fit?.headed} {least} wraps={narrow.current} />
-  </div>
-{/snippet}
-
 <style>
+  /* Over the game, which is a quarter as tall as it is wide, and right under which this is. */
+  .over {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(100% + min(1200px, 100cqw) / 4 + var(--over));
+    display: grid;
+    justify-content: center;
+  }
+  .under {
+    margin-top: var(--under);
+  }
   .keys {
     display: grid;
     width: min(22rem, 100cqw);

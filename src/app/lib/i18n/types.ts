@@ -241,11 +241,8 @@ export interface Messages {
         jump: string;
         duck: string;
         leaderboard: string;
-        /**
-         * By your name on the leaderboard, in place of "you", when the run just ended is your new
-         * best. It says "here": the high score the game shows is this device's, in any room.
-         */
-        newBest: string;
+        /** A place on the leaderboard ("3rd"), drawn in capitals. */
+        place: (n: number) => string;
         /**
          * What a screen reader hears as a run ends: its score, whether it is your new best in
          * the room, and your line on the leaderboard, null when it has none yet.

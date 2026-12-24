@@ -282,7 +282,7 @@ export const ptBR: Messages = {
         jump: "Pular",
         duck: "Abaixar",
         leaderboard: "Ranking",
-        newBest: "seu recorde aqui",
+        place: (n) => `${n}º`,
         over: (score, newBest, yours) =>
           [
             `Fim de jogo. ${score}\u00A0${score === 1 ? "ponto" : "pontos"}${newBest ? ", seu novo recorde nesta sala" : yours ? "" : ", sem novo recorde nesta sala"}.`,

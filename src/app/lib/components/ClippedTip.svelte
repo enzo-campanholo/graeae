@@ -13,12 +13,15 @@
   let {
     side = "right",
     anchor = null,
+    cut,
     content,
     trigger,
   }: {
     side?: "top" | "right" | "bottom" | "left";
     /** What the tooltip sits beside, when not the trigger: the row around it. */
     anchor?: HTMLElement | null;
+    /** Whether the text is cut, where it is drawn rather than laid out: `measure` cannot tell there. */
+    cut?: boolean;
     content: Snippet;
     trigger: Snippet<[props: Record<string, unknown>, measure: Attachment<HTMLElement>]>;
   } = $props();
@@ -42,7 +45,7 @@
   };
 </script>
 
-<Tooltip.Root disabled={!clipped}>
+<Tooltip.Root disabled={!(cut ?? clipped)}>
   <Tooltip.Trigger>
     {#snippet child({ props })}
       <!-- Not described by the tooltip (it is for the eye alone), and with no `type`: the

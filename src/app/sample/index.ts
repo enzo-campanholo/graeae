@@ -188,6 +188,7 @@ const QUIET_SCORES = [
   ["Edu", 1533],
   ["Fê", 340],
 ] as const;
+const SEVEN_SCORES = [...QUIET_SCORES, ["João", 2104], ["Hugo", 871]] as const;
 
 /**
  * The boards the quiet den can have for the dino game: by `?sample=`, who is away, everyone
@@ -197,21 +198,37 @@ const BOARDS: Partial<Record<string, { away: string[]; scores: (readonly [string
   quiet: { away: ["Edu", "Fê"], scores: [...QUIET_SCORES], best: 1204 },
   // Nobody has run yet.
   "quiet-first": { away: ["Edu", "Fê"], scores: [], best: null },
-  // Eight, as many as show beside the keys at 1366x768.
-  "quiet-eight": { away: ["Edu", "Fê", "Gabi", "Hugo"], scores: [...QUIET_SCORES, ["Gabi", 2104], ["Hugo", 871]], best: 96 },
+  // Four, one column.
+  "quiet-four": { away: ["Edu", "Fê"], scores: QUIET_SCORES.slice(0, 3), best: 96 },
+  // Eight, as many as show.
+  "quiet-eight": { away: ["Edu", "Fê", "João", "Hugo"], scores: [...SEVEN_SCORES], best: 96 },
   // Seven with a run and you with none yet.
-  "quiet-last": { away: ["Edu", "Fê", "Gabi", "Hugo"], scores: [...QUIET_SCORES, ["Gabi", 2104], ["Hugo", 871]], best: null },
+  "quiet-last": { away: ["Edu", "Fê", "João", "Hugo"], scores: [...SEVEN_SCORES], best: null },
   // Twenty, you among the last.
   "quiet-crowd": {
     away: CROWD.slice(3),
     scores: CROWD.map((name, i) => [name, 12480 - i * 640] as const),
     best: 455,
   },
-  // Names as long as they may be, with a space in them and without.
+  // Names as long as they may be, with a space in them and without, and a score of six digits.
   "quiet-long": {
     away: ["Edu", "Fê", UNBROKEN, "Constança Medeiros Peixoto de Albuquerqu"],
-    scores: [[UNBROKEN, 98765], ["Constança Medeiros Peixoto de Albuquerqu", 45210], ...QUIET_SCORES],
+    scores: [[UNBROKEN, 123456], ["Constança Medeiros Peixoto de Albuquerqu", 45210], ...QUIET_SCORES],
     best: 9020,
+  },
+  // Names the game's lettering has marks for, and names it does not have.
+  "quiet-scripts": {
+    away: ["Edu", "Fê"],
+    scores: [
+      ["Çağrı Şen", 9400],
+      ["Nguyễn Tuấn", 8100],
+      ["Владимир", 7300],
+      ["محمد عبد الرحمن", 6200],
+      ["山田太郎", 5100],
+      ["Zé 🦖", 4000],
+      ["Александра Константинопольская-Мира", 2900],
+    ],
+    best: 96,
   },
 };
 

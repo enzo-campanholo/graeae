@@ -1,5 +1,7 @@
-// The leaderboard beside the dino game: which form it takes in the room the game leaves on the
-// stage, and which of its lines show there.
+// The leaderboard of the dino game: where it goes in the room the game leaves on the stage, how
+// large its cells are, how many lines it has, and which.
+
+import { PITCH } from "./lettering.ts";
 
 /** A member's line: their best run in this room. In the leaderboard's order, first place first. */
 export interface BoardEntry {
@@ -10,103 +12,123 @@ export interface BoardEntry {
 
 export interface BoardLine extends BoardEntry {
   place: number;
-  /** Places are left out between this line and the one before it. */
-  apart: boolean;
 }
 
-/** In pixels, as they stand on the stage. */
+/** In pixels, as they stand on the stage: what is over its shares' area, or inset in it, is not in them. */
 export interface StageRoom {
   width: number;
   height: number;
-  /** The root's font size: the lines grow with it. */
+  /** The root's font size: the lettering grows with it. */
   rem: number;
+  /** The screen's pixels in one of the page's. */
+  density: number;
   /** The game's keys, with what each does. */
   keys: number;
   /** The panel of shares under them, 0 while there is none. */
   shares: number;
   /** The window is under 40rem: the stage is as tall as what it holds, and the page scrolls. */
   narrow: boolean;
+  /** How many members have a line. */
+  count: number;
 }
 
-/**
- * "beside" the keys; "under" them, as a list; or there, where that is too short for a list, in
- * "pairs", two by two, with no heading over them but under a share to watch.
- */
-export type BoardForm = "beside" | "under" | "pairs";
-
 export interface BoardFit {
-  /** Null where there is no room for any of it. */
-  form: BoardForm | null;
-  /** The most lines that fit. */
+  /** Over the game, or under its keys and the shares; null where there is no room for any of it. */
+  where: "over" | "under" | null;
+  /** The most lines that show, and how many of them a column has. */
   lines: number;
-  /** The most that fit with a gap over the last. */
-  linesApart: number;
-  /** The heading is seen, not only heard. */
-  headed: boolean;
-  /** The game starts at the stage's top, as nothing would fit under it from its usual place. */
+  rows: number;
+  /** A cell's side in pixels: a whole number of the screen's own, so that all are even and sharp. */
+  cell: number;
+  /** The letters a line is long, from its place to its score. */
+  letters: number;
+  /** How far out of its column your arrow hangs, in cells. */
+  hang: number;
+  /** What a column is moved in for it on an upright phone, whose stage has no margin to hang in, in cells. */
+  inset: number;
+  /** A line's height, in rem. */
+  line: number;
+  /** The game starts at the stage's top, as too little would fit under it from its usual place. */
   atTop: boolean;
 }
 
 /** The game's widest: twice its own 600 by 150. */
 const GAME_WIDTH = 1200;
-/** The game keeps this much of the height it leaves under it, the rest over it (`StageGame.svelte`). */
-const UNDER = 3 / 5;
+/** The game keeps this much of the height it leaves over it, the rest under it (`StageGame.svelte`). */
+const OVER = 2 / 5;
+/** Between the last line and the game under it. */
+export const OVER_GAP = 28;
 /** Over the keys, between them and what comes under them, and under the last of it. */
 const KEYS_TOP = 32;
 const BETWEEN = 24;
 const FOOT = 8;
-// In rem, as `Leaderboard.svelte` draws them.
-const LINE = 1.625;
-/** The heading, and the gap under it. */
-const HEADING = 1.1875 + 0.5;
-/** Over the heading of pairs under the shares' panel, in pixels, and the heading with the gap under it there. */
-const BETWEEN_HEADED = 12;
-const HEADING_CLOSE = 1.1875 + 0.25;
-/** The gap over a line that is set apart. */
-const APART = 0.5;
-/** The keys, 22rem, with the list's least, 15rem, and 2.5rem between at either side, so they stay in the middle. */
-const BESIDE_WIDTH = 22 + 2 * (15 + 2.5);
-const MOST_BESIDE = 10;
+/** Over the leaderboard under the keys, besides `BETWEEN`. */
+export const UNDER_GAP = 4;
+
+/**
+ * Where the game starts at the stage's top (a phone held sideways): a stage narrower than this,
+ * with less than this under the keys were the game in its usual place. In rem.
+ */
+const TOP_WIDTH = 57;
+const TOP_UNDER = 6.5625;
+
+/** A cell, in rem: 2px. */
+const CELL = 1 / 8;
+/** The letters of a line, in a window 40rem wide or more, and under that. */
+const LETTERS = 26;
+const LETTERS_NARROW = 19;
+/** With fewer in each, two columns are one; with fewer in one, its cells are smaller. */
+const LEAST_IN_TWO = 19;
+const LEAST = 15;
+/** Between two columns, in cells: your arrow hangs in it. */
+export const COLUMN_GAP = 36;
+
+/** A column's rows, from which on there is a second, and the most in one where two do not fit. */
+const ROWS = 4;
+const MOST_OVER = 8;
 const MOST_UNDER = 5;
-/** Fewer than these under the heading read worse than pairs without it. */
-const LEAST_UNDER = 3;
 
-export function boardFit({ width, height, rem, keys, shares, narrow }: StageRoom): BoardFit {
-  const lines = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / rem / LINE + 0.01)));
-  const spare = Math.max(0, height - Math.min(GAME_WIDTH, width) / 4);
+export function boardFit({ width, height, rem, density, keys, shares, narrow, count }: StageRoom): BoardFit {
+  const across = Math.min(GAME_WIDTH, width);
+  const line = narrow ? 1.625 : 1.75;
+  const hang = narrow ? 12 : 16;
+  const most = narrow ? LETTERS_NARROW : LETTERS;
+  const linesIn = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / rem / line + 0.01)));
+  /** The letters each of `columns` has with a cell `size` of the screen's pixels: a phone's one column has no margin for the arrow at its other end. */
+  const lettersIn = (columns: number, size: number) => {
+    const cells = (across * density) / size - (narrow ? hang : 2 * hang) - (columns - 1) * COLUMN_GAP;
+    return Math.min(most, Math.floor((cells / columns + 1) / PITCH));
+  };
+  let size = Math.max(1, Math.round(CELL * rem * density));
+  while (size > 1 && lettersIn(1, size) < LEAST) size--;
+  const cell = size / density;
+  const one = { cell, letters: Math.max(0, lettersIn(1, size)), hang, inset: narrow ? 10 : 0, line };
 
-  if (!narrow && width >= BESIDE_WIDTH * rem) {
-    const room = spare * UNDER - KEYS_TOP - HEADING * rem - FOOT;
-    // One always fits: it is no taller than the keys it is beside.
-    const fits = (room: number) => Math.max(1, lines(room, MOST_BESIDE));
-    return { form: "beside", lines: fits(room), linesApart: fits(room - APART * rem), headed: true, atTop: false };
-  }
-  if (narrow) return { form: "under", lines: MOST_UNDER, linesApart: MOST_UNDER, headed: true, atTop: false };
+  const spare = Math.max(0, height - across / 4);
+  const keyed = KEYS_TOP + keys + FOOT;
+  const below = keyed + (shares ? BETWEEN + shares : 0);
+  if (narrow) return { ...one, where: "under", lines: MOST_UNDER, rows: MOST_UNDER, atTop: false };
 
   // Whether it starts at the top holds with a share live or not, so one that comes does not move it.
-  const taken = KEYS_TOP + keys + BETWEEN + FOOT;
-  const atTop = spare * UNDER - taken < (HEADING + LEAST_UNDER * LINE) * rem;
-  const room = (atTop ? spare : spare * UNDER) - taken - (shares ? shares + BETWEEN : 0);
-  const listed = lines(room - HEADING * rem, MOST_UNDER);
-  if (listed >= LEAST_UNDER) {
-    return { form: "under", lines: listed, linesApart: lines(room - (HEADING + APART) * rem, MOST_UNDER), headed: true, atTop };
+  if (width < TOP_WIDTH * rem && spare * (1 - OVER) - keyed - BETWEEN < TOP_UNDER * rem) {
+    const rows = linesIn(spare - below - BETWEEN - UNDER_GAP, MOST_UNDER);
+    return { ...one, where: rows ? "under" : null, lines: rows, rows, atTop: true };
   }
-  // Two by two, there is no gap: the lines stay level.
-  const rows = lines(room, 2);
-  // Under the shares' panel they could pass for more of it, so there the heading shows if it fits.
-  const headed = shares > 0 && rows > 0 && lines(room + BETWEEN - BETWEEN_HEADED - HEADING_CLOSE * rem, 2) >= rows;
-  return { form: rows > 0 ? "pairs" : null, lines: 2 * rows, linesApart: 2 * rows, headed, atTop };
+  // The game gives way upwards to what is under it, down to the stage's top.
+  const room = Math.min(spare * OVER, spare - below) - OVER_GAP;
+  const letters = lettersIn(2, size);
+  const rows = linesIn(room, letters >= LEAST_IN_TWO ? ROWS : MOST_OVER);
+  if (letters < LEAST_IN_TWO || count <= rows) return { ...one, where: rows ? "over" : null, lines: rows, rows, atTop: false };
+  return { ...one, letters, where: rows ? "over" : null, lines: 2 * rows, rows, atTop: false };
 }
 
 /**
- * The lines that show where at most `fit.lines` do: the top ones, and, when `you` are not among
- * them, your own with its real place as the last.
+ * The lines that show where at most `most` do: the top ones, and, when `you` are not among them,
+ * your own as the last, with its real place.
  */
-export function boardLines(entries: readonly BoardEntry[], you: string | null, fit: Pick<BoardFit, "lines" | "linesApart">): BoardLine[] {
-  if (fit.lines === 0) return [];
-  const all = entries.map((entry, i) => ({ ...entry, place: i + 1, apart: false }));
+export function boardLines(entries: readonly BoardEntry[], you: string | null, most: number): BoardLine[] {
+  const all = entries.map((entry, i) => ({ ...entry, place: i + 1 }));
   const yours = all.findIndex((entry) => entry.member === you);
-  if (all.length <= fit.lines || yours < fit.lines) return all.slice(0, fit.lines);
-  const top = all.slice(0, Math.max(0, fit.linesApart - 1));
-  return [...top, { ...all[yours]!, apart: top.length > 0 && yours > top.length }];
+  if (most === 0 || yours < most) return all.slice(0, most);
+  return [...all.slice(0, most - 1), all[yours]!];
 }
