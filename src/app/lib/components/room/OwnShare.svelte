@@ -86,6 +86,18 @@
     if (now === null || now === document.body) stopButton?.focus();
   }
 
+  // Where the bar's foot scrolls (a phone held sideways), the line on a camera that did not start
+  // would come under its edge, and the press would seem lost: it is brought into view, once the
+  // bar has made room for it on the next frame.
+  let notesBox = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (!unswitched) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => notesBox?.firstElementChild?.scrollIntoView({ block: "nearest" }));
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   // Stop pressed from a key (or a screen reader, `detail` 0) ends the share, and the unit goes
   // with its focus: the focus goes back to the share button that returns in its place, not to
   // the page. After a click, even on a Stop that Tab had reached, it is let go, as a click
@@ -178,7 +190,7 @@
     </div>
     <!-- The bar leaves the foot room for the share above its notes (`data-notes`): on a short
          window the notes scroll, and the people keep their rows. -->
-    <div class="notes" data-notes aria-live="polite">
+    <div bind:this={notesBox} class="notes" data-notes aria-live="polite">
       {#if unswitched}
         <SharerNote
           inShare

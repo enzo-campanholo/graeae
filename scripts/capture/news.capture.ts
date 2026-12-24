@@ -305,7 +305,8 @@ test("the way to another camera, its menu, and one that did not start", async ({
     await plug(held, phone.map((camera) => (camera.facing === "back" ? { ...camera, fails: HELD } : camera)));
     await swap(held).tap();
     await expect(held.locator("aside figure svg.lucide-circle-alert")).toBeVisible();
-    await shoot(held, `phone--camera-failed${mark}`, down);
+    // As the page itself brings it into view.
+    await shoot(held, `phone--camera-failed${mark}`, { ...down, redo: (page) => page.locator("aside figure [data-notes] > *").first().evaluate((note) => note.scrollIntoView({ block: "nearest" })) });
     await held.context().close();
   }
 });

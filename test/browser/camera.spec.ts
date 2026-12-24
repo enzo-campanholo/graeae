@@ -6,7 +6,7 @@
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { FakeCamera, FakeError, FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, PHONE, SETUP_SECRET } from "./app.ts";
+import { inBar, leave, PHONE, SETUP_SECRET, SIDEWAYS } from "./app.ts";
 
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
@@ -59,7 +59,7 @@ const plug = (page: Page, cameras: FakeCamera[]) => page.evaluate((cameras) => (
 const fails = (page: Page, error: FakeError | null) =>
   page.evaluate((error) => void ((globalThis as unknown as Fake).graeaeFakeMedia.camera = error), error);
 
-const unit = (page: Page) => inBar(page).getByRole("figure");
+const unit = (page: Page) => inBar(page).getByRole("figure").filter({ hasText: "Your webcam" });
 const stop = (page: Page) => unit(page).getByRole("button", { name: "Stop sharing your webcam" });
 const switches = (page: Page) => unit(page).getByRole("button", { name: /^Switch/ });
 async function share(page: Page) {
@@ -225,8 +225,10 @@ test("on a phone whose other camera fails, the one let go of is taken back; with
   const page = await ownerWith(browser, baseURL, [FRONT, { ...BACK, fails: HELD }], { options: PHONE, oneCamera: true });
   await inBar(page).getByRole("button", { name: "Share webcam" }).tap();
   const turn = unit(page).getByRole("button", { name: "Switch to the back camera" });
+  // Held sideways the bar's foot scrolls, and the line comes into view by itself.
+  await page.setViewportSize(SIDEWAYS);
   await turn.tap();
-  await expect(unit(page).getByText(heldLine)).toBeVisible();
+  await expect(unit(page).getByText(heldLine)).toBeInViewport({ ratio: 1 });
   expect(await media(page, "opened")).toEqual(["id-front", "id-back", "id-back", "id-front"]);
   expect(await media(page, "webcam")).toBe("id-front");
 
