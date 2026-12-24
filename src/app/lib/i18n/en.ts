@@ -216,7 +216,16 @@ export const en: Messages = {
       audioToggle: (kind, on) => (on ? `Turn your ${kind} audio off` : `Turn your ${kind} audio on`),
       previewLabel: (kind, hasPicture) => (hasPicture ? `Your ${kind}` : `Your ${kind}, with no picture`),
       handedOver: "Now sharing from your other device.",
-      failed: (kind) => `Your ${kind === "screen" ? "screen share" : "webcam share"} didn’t start. Try again.`,
+      failed: (kind, why) => {
+        if (why === "refused") return "graeae isn’t allowed to use your camera. Allow it in the address bar, then share again.";
+        if (why === "missing") return "No camera found. Plug one in, then share again.";
+        if (why === "held") return "Another program may be using your camera. Close it, then share again.";
+        if (why === "system")
+          return kind === "screen"
+            ? "Your system doesn’t let this browser capture the screen. Allow it in the system settings, then share again."
+            : "Your system doesn’t let this browser use the camera. Allow it in the system settings, then share again.";
+        return kind === "screen" ? "Your screen share didn’t start. Try again." : "Your webcam share didn’t start. Try again.";
+      },
       note48Dismiss: "Dismiss the note on 48\u00A0fps",
       note48: "Capturing at 48\u00A0fps. Windows limits capture on a 144\u00A0Hz monitor. Set it to 120\u00A0Hz for 60\u00A0fps.",
       noteUploadDismiss: "Dismiss the note on your upload",

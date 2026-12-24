@@ -2,8 +2,8 @@
   // The stage before you watch anything, which is how every tab opens: a heading, and under it
   // one raised panel of 40px rows (`StageChoice`). With nothing live from anyone else it offers
   // sharing: Share screen (where the browser can) and Share webcam, which do what the bar's do, and under the panel
-  // what a press asks first (the first-time notice, or the offer to hand a share over), so it
-  // opens where the click was. Under a rule, its last row opens the dino game (`StageGame`),
+  // what a press asks first (the first-time notice, or the offer to hand a share over), and what
+  // came of it when the share did not start, so each opens where the click was. Under a rule, its last row opens the dino game (`StageGame`),
   // the one choice here with its key drawn in the row, as it is a game's key, not a shortcut
   // to a button. With shares live it offers each of them (`StageShares`). Following a member
   // who shares nothing, it says their shares will show here. Once the month's usage budget is
@@ -31,6 +31,7 @@
     onscreen,
     onwebcam,
     panel,
+    news,
     onsurprise,
     surpriseFailed = false,
   }: {
@@ -50,6 +51,8 @@
     onwebcam?: () => void;
     /** What a press of the share buttons asks first, under them. */
     panel?: Snippet;
+    /** What happened to a share started from here, under them. */
+    news?: Snippet;
     /** "Surprise me" was pressed: the dino game. */
     onsurprise?: (event: MouseEvent) => void;
     /** The game's code did not load. */
@@ -102,6 +105,7 @@
           <div class="grid gap-1">
             {#if sharing.capturesScreens}
               <StageChoice
+                id="stage-share-screen"
                 label={labels.screen}
                 icon={Monitor}
                 key={labels.keyed && keyShortcuts.on ? "S" : undefined}
@@ -112,6 +116,7 @@
               />
             {/if}
             <StageChoice
+              id="stage-share-webcam"
               label={labels.webcam}
               icon={Video}
               disabled={sharing.webcamLive || sharing.webcamStarting}
@@ -129,6 +134,9 @@
           />
         </StageChoices>
         {@render panel?.()}
+        <!-- Under the panel without moving it, as what a press asks is; under 40rem the stage is as
+             tall as its choices, so there it takes its own room. -->
+        {#if news}<div class="grid gap-2 pt-3 text-start sm:absolute sm:inset-x-0 sm:top-full">{@render news()}</div>{/if}
         <Problem live="status" class="px-2.5 pt-3 text-start empty:sr-only" text={surpriseFailed && t().room.stage.dino.failed} />
       </div>
     {/if}

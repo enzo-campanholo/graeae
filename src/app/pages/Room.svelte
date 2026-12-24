@@ -186,9 +186,15 @@
   // rail), or on the empty stage while it offers sharing. A key press asks in the bar.
   let pressedOn = $state<"bar" | "stage">("bar");
 
+  /** A share button was pressed: what came of the last press is over. */
+  function pressed(from: "bar" | "stage") {
+    pressedOn = from;
+    client?.dismissFailed();
+  }
+
   function shareScreen(from: "bar" | "stage" = "bar") {
     if (!client || !capturesScreens || shareButtons.screenLive || shareButtons.screenStarting) return;
-    pressedOn = from;
+    pressed(from);
     if (liveElsewhere("screen")) {
       notice = false;
       offer = "screen";
@@ -197,7 +203,7 @@
 
   function shareWebcam(from: "bar" | "stage" = "bar") {
     if (!client || shareButtons.webcamLive || shareButtons.webcamStarting) return;
-    pressedOn = from;
+    pressed(from);
     if (liveElsewhere("webcam")) {
       notice = false;
       offer = "webcam";
@@ -335,16 +341,32 @@
     document.getElementById("stage")?.focus();
   }
 
-  // "Now sharing from your other device" goes with its close button: pressed from the
-  // keyboard, the focus goes on to the button that shares that kind again from here.
-  async function dismissHandedOver(event: MouseEvent) {
-    const kind = client?.handedOver[0];
-    client?.dismissHandedOver();
+  // What happened to a share of yours: "Now sharing from your other device", or why one did not
+  // start. A screen reader hears each once, from `said`: the line itself may move, as the bar
+  // folds or the stage stops offering sharing.
+  $effect(() => {
+    const failed = client?.failed;
+    if (failed) said.say(untrack(() => t().room.ownShare.failed(failed.kind, failed.why)));
+  });
+  let handedBefore = 0;
+  $effect(() => {
+    const handed = client?.handedOver.length ?? 0;
+    if (handed > handedBefore) said.say(untrack(() => t().room.ownShare.handedOver));
+    handedBefore = handed;
+  });
+
+  // Each goes with its close button: pressed from the keyboard, the focus goes on to the button
+  // that shares that kind again from here.
+  async function dismissNews(event: MouseEvent, kind: ShareKind | undefined, dismiss: () => void) {
+    dismiss();
     if (event.detail !== 0) return;
     await tick();
     const now = document.activeElement;
-    if (kind && (now === null || now === document.body)) document.getElementById(`share-${kind}`)?.focus();
+    if (kind && (now === null || now === document.body))
+      document.getElementById(`${newsOnStage ? "stage-" : ""}share-${kind}`)?.focus();
   }
+  const dismissHandedOver = (event: MouseEvent) => dismissNews(event, client?.handedOver[0], () => client?.dismissHandedOver());
+  const dismissFailed = (event: MouseEvent) => dismissNews(event, client?.failed?.kind, () => client?.dismissFailed());
 
   // What this tab hears of the watched shares with screen audio: all of them at once, each
   // at its member's volume, kept on this device, unless muted for this watch.
@@ -484,6 +506,10 @@
   /** The You menu is open, over the room. */
   let menuOpen = $state(false);
   const gameOn = $derived(playing && StageGame !== null && gameMayStay);
+  // What happened to a share is said where it was started too: on the empty stage while it
+  // offers sharing, else in the bar or beside the rail.
+  const newsOnStage = $derived(askOnStage && !gameOn);
+  const news = $derived(!!client && (client.failed !== null || client.handedOver.length > 0));
   $effect(() => {
     if (!playing || gameMayStay) return;
     playing = false;
@@ -493,6 +519,7 @@
   async function openGame(event?: MouseEvent) {
     gameByRow = event?.detail === 0;
     gameFailed = false;
+    if (newsOnStage) client?.dismissFailed();
     notice = false;
     offer = null;
     try {
@@ -566,8 +593,11 @@
         onexpand={(event) => fold(false, event.detail === 0 ? "keyboard" : "pointer")}
         onfollow={(id) => client?.follow(id)}
       >
-        {#snippet foot()}
+        {#snippet beside()}
+          {#if !newsOnStage}{@render shareNews("rail")}{/if}
           {#if !askOnStage}{@render askFirst("rail")}{/if}
+        {/snippet}
+        {#snippet foot()}
           <ShareButtons compact {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
           <div class="mt-3"><YouMenu name={me} {owner} side="right" large bind:open={menuOpen} /></div>
         {/snippet}
@@ -664,9 +694,7 @@
         {#snippet actions()}
           <!-- What happened to a share and what is asked before one stay by the buttons, out
                of the foot's scroll. -->
-          <!-- Both regions stay mounted, so what lands in them is read out. -->
-          <div class="empty:sr-only" role="status">{#if client?.handedOver.length}<SharerNote label={t().common.dismiss} ondismiss={dismissHandedOver}>{t().room.ownShare.handedOver}</SharerNote>{/if}</div>
-          <Problem live="status" class="px-0.5 pb-2 empty:sr-only" text={client?.failed && t().room.ownShare.failed(client.failed)} />
+          {#if !newsOnStage}{@render shareNews("foot")}{/if}
           {#if !askOnStage}{@render askFirst("foot")}{/if}
           <ShareButtons {...shareButtons} asking={askInBar} onscreen={() => shareScreen()} onwebcam={() => shareWebcam()} />
         {/snippet}
@@ -702,7 +730,8 @@
             onwebcam={() => shareWebcam("stage")}
             onsurprise={openGame}
             surpriseFailed={gameFailed}
-            panel={askOnStage && asking ? askFirstOnStage : undefined} />{:else}<Loading />{/if}
+            panel={askOnStage && asking ? askFirstOnStage : undefined}
+            news={newsOnStage && news && !asking ? shareNewsOnStage : undefined} />{:else}<Loading />{/if}
       {/snippet}
     </Stage>
   </div>
@@ -717,6 +746,19 @@
     <HandOverOffer {place} kind={offer} oncontinue={handOver} oncancel={() => (offer = null)} />
   {/if}
 {/snippet}
+
+<!-- What happened to a share of yours, by the button that started it. Over the stage, beside
+     the rail, a problem has a panel and a close button, as nothing else would take it away. -->
+{#snippet shareNews(place: PanelPlace)}
+  {#if client?.handedOver.length}<SharerNote floats={place === "foot" ? null : place} label={t().common.dismiss} ondismiss={dismissHandedOver}>{t().room.ownShare.handedOver}</SharerNote>{/if}
+  {#if client?.failed}
+    {const problem = $derived(t().room.ownShare.failed(client.failed.kind, client.failed.why))}
+    {#if place === "rail"}<SharerNote floats="rail" label={t().common.dismiss} ondismiss={dismissFailed} {problem} />
+    {:else}<Problem class={place === "foot" ? "arrive-up px-0.5 pb-2" : "arrive-down px-2.5"} text={problem} />{/if}
+  {/if}
+{/snippet}
+
+{#snippet shareNewsOnStage()}{@render shareNews("stage")}{/snippet}
 
 {#snippet askFirstOnStage()}{@render askFirst("stage")}{/snippet}
 

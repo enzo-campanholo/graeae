@@ -231,7 +231,16 @@ export const ptBR: Messages = {
         return hasPicture ? what : `${what}, sem imagem`;
       },
       handedOver: "Agora você está compartilhando pelo seu outro dispositivo.",
-      failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`,
+      failed: (kind, why) => {
+        if (why === "refused") return "O graeae não tem permissão para usar sua câmera. Libere na barra de endereço e compartilhe de novo.";
+        if (why === "missing") return "Nenhuma câmera encontrada. Conecte uma e compartilhe de novo.";
+        if (why === "held") return "Outro programa pode estar usando sua câmera. Feche-o e compartilhe de novo.";
+        if (why === "system")
+          return kind === "screen"
+            ? "Seu sistema não deixa este navegador capturar a tela. Libere nas configurações do sistema e compartilhe de novo."
+            : "Seu sistema não deixa este navegador usar a câmera. Libere nas configurações do sistema e compartilhe de novo.";
+        return `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`;
+      },
       note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
         "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",

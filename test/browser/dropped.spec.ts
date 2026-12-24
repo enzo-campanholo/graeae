@@ -407,7 +407,7 @@ test("a share whose connection's answer was lost with the network starts at the 
   network.cutAt = { from: "instance", type: "connected" };
   await share.click();
   await network.cut;
-  await expect(zora.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(inBar(zora).getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
   await share.click();
 
   await expect(inBar(zora).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible({ timeout: 15_000 });
@@ -428,7 +428,7 @@ test("a share whose `published` was lost with the network ends once its sharer i
   await network.cut;
   // Live for the owner, with nothing sent, until Zelda's page is back on a socket.
   await expect(watch).toBeVisible();
-  await expect(zelda.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(inBar(zelda).getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
   await expect(watch).toHaveCount(0, { timeout: 15_000 });
 
   // The next goes out on a connection of its own: the first one's never had a browser on it.

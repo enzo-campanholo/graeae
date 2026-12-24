@@ -70,6 +70,8 @@ import { Connection } from "./connection.svelte.ts";
 import { tabLog } from "./log.ts";
 import {
   createMediaClient,
+  blockedBy,
+  type Blocked,
   type BrowserFamily,
   type Capture,
   type MediaClient,
@@ -165,8 +167,8 @@ export class RoomClient {
   view = $state<RoomView | null>(null);
   /** This tab's own shares. Another tab's or device's shares of yours are only in `view`. */
   mine = $state.raw<OwnShare[]>([]);
-  /** The kind of share that last failed to start, until the next attempt. */
-  failed = $state<ShareKind | null>(null);
+  /** The share that last failed to start, and what kept it where the member can mend that, until dismissed or the next attempt. */
+  failed = $state.raw<{ kind: ShareKind; why: Blocked | null } | null>(null);
   /**
    * The kinds of share this tab sent until the member started them from another tab or
    * device instead, until dismissed or shared from here again: the page says so.
@@ -298,6 +300,11 @@ export class RoomClient {
     this.handedOver = [];
   }
 
+  /** The page has said that a share failed to start: it says so no more. */
+  dismissFailed() {
+    this.failed = null;
+  }
+
   /** Turns the sound of this tab's live screen share on or off, without stopping it. */
   setScreenAudio(on: boolean) {
     const share = this.mine.find((own) => own.kind === "screen");
@@ -324,7 +331,7 @@ export class RoomClient {
     } catch (error) {
       tabLog.warn("capture.refused", { kind, error });
       this.mine = this.mine.filter((share) => share.kind !== kind);
-      this.failed = kind;
+      this.failed = { kind, why: blockedBy(kind, error) };
       tabLog.warn("share.failed", { kind, why: "capture refused" });
       return;
     }
@@ -378,7 +385,7 @@ export class RoomClient {
       tabLog.warn("share.failed", { kind, error });
       this.media.stop(capture);
       this.mine = this.mine.filter((share) => share.capture !== capture);
-      this.failed = kind;
+      this.failed = { kind, why: null };
     }
   }
 

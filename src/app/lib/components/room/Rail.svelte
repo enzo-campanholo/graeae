@@ -28,12 +28,15 @@
     people,
     onexpand,
     onfollow,
+    beside,
     foot,
   }: {
     /** Present members other than you. */
     people: readonly RailPerson[];
     onexpand: (event: MouseEvent) => void;
     onfollow?: (id: string) => void;
+    /** What the share buttons ask and what happened to a share, beside the foot, over the stage. */
+    beside?: Snippet;
     foot?: Snippet;
   } = $props();
 </script>
@@ -80,5 +83,7 @@
       </li>
     {/each}
   </ul>
+  <!-- As wide as the bar's inside, or less in a window under 380px. -->
+  <div class="absolute bottom-1 inset-s-[calc(var(--rail)+0.5rem)] z-20 grid w-[calc(var(--bar)-1rem)] max-w-[calc(100vw-var(--rail)-1rem)] gap-2">{@render beside?.()}</div>
   {@render foot?.()}
 </aside>

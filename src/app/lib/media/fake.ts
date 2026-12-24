@@ -9,7 +9,7 @@
 //
 // A Seam 2 journey steers it through `window.graeaeFakeMedia` (`FakeMediaControl`): the
 // browser family, whether a Chromium screen share goes out at two qualities, what the
-// browser's picker returns, the browser ending a screen share by itself, the quality the
+// browser's picker returns, why the webcam does not start, the browser ending a screen share by itself, the quality the
 // shares it watches arrive at, the picture they arrive with, the statistics of the shares it
 // sends, which go through the same rule as the real client's, each connection's health,
 // and the bytes its receiving connection has received for the usage count, and how often
@@ -18,7 +18,7 @@
 import { encodingPlan, TWO_QUALITIES, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
-import { screenCapture, type BrowserFamily } from "./capture.ts";
+import { pickDisplay, screenCapture, type BrowserFamily } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
 import type { FakeMediaControl } from "./fake-control.ts";
 import type { TransportTotals } from "./transport.ts";
@@ -50,6 +50,7 @@ function control(): FakeMediaControl {
       twoQualities: TWO_QUALITIES,
       stepDown: STEP_DOWN,
       picker: { surface: "tab", audio: true },
+      camera: null,
       asked: [],
       screenAudio: null,
       endScreen: () => undefined,
@@ -108,6 +109,8 @@ export class FakeMediaClient implements MediaClient {
   }
 
   async captureWebcam(): Promise<Capture> {
+    const { camera } = control();
+    if (camera) throw new DOMException(camera.message, camera.name);
     return capture("webcam", false);
   }
 
@@ -117,6 +120,8 @@ export class FakeMediaClient implements MediaClient {
     fake.asked.push(request);
     const pick = fake.picker;
     if (pick === "cancel") return null;
+    // By the real client's own rule for what the browser refuses.
+    if ("name" in pick) return pickDisplay<never>({ getDisplayMedia: () => Promise.reject(new DOMException(pick.message, pick.name)) }, fake.browser);
     // Sound comes only when it was asked for and the picker gave some.
     const screen = capture("screen", request.audio !== false && pick.audio);
     fake.screenAudio = screen.audio ? true : null;

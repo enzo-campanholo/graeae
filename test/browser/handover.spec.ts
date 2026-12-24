@@ -81,7 +81,7 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
   await phone.keyboard.press("Enter");
   await expect(inBar(phone).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(phone.getByText("Owner watching")).toBeVisible();
-  await expect(laptop.getByText("Now sharing from your other device.")).toBeVisible();
+  await expect(inBar(laptop).getByText("Now sharing from your other device.")).toBeVisible();
   await expect(laptop.getByRole("button", { name: "Stop sharing your webcam" })).toHaveCount(0);
   await expect(inBar(laptop).getByRole("button", { name: "Share webcam" })).toBeEnabled();
 
@@ -109,7 +109,7 @@ test("a share moves to another device on an offer, carrying its viewer, and the 
 
   // The note goes when dismissed.
   await laptop.getByRole("button", { name: "Dismiss" }).click();
-  await expect(laptop.getByText("Now sharing from your other device.")).toHaveCount(0);
+  await expect(inBar(laptop).getByText("Now sharing from your other device.")).toHaveCount(0);
 });
 
 /**
@@ -179,7 +179,7 @@ test("a watcher whose receiving connection is replaced as the share it watches i
   await expect.poll(() => route.holding).toBeNull();
   await inBar(phone).getByRole("button", { name: "Share webcam" }).click();
   await phone.getByRole("dialog", { name: "Your webcam is already live" }).getByRole("button", { name: "Share from here" }).click();
-  await expect(laptop.getByText("Now sharing from your other device.")).toBeVisible();
+  await expect(inBar(laptop).getByText("Now sharing from your other device.")).toBeVisible();
   const heard = (type: string) => route.heard.filter((message) => message.type === "media" && message.change?.type === type);
   await expect.poll(() => heard("moved")).toHaveLength(1);
   const answered = () => route.sent.filter((message) => message.request?.type === "answer").length;

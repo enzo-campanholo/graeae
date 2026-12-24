@@ -3,6 +3,7 @@
 
 import type { MediaPart } from "../../../shared/api.ts";
 import type { ShareKind } from "../../../shared/socket/shares.ts";
+import type { Blocked } from "../media/capture.ts";
 
 /** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
 export interface Part {
@@ -190,7 +191,7 @@ export interface Messages {
       audioToggle: (kind: ShareKind, on: boolean) => string;
       previewLabel: (kind: ShareKind, hasPicture: boolean) => string;
       handedOver: string;
-      failed: (kind: ShareKind) => string;
+      failed: (kind: ShareKind, why: Blocked | null) => string;
       note48Dismiss: string;
       note48: string;
       noteUploadDismiss: string;

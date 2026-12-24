@@ -8,9 +8,16 @@ import type { StatsEntry, StepEncoding } from "./sending.ts";
 
 /**
  * What the browser's picker returns: the surface picked, and whether its audio checkbox
- * gave any sound. "cancel" is the member closing the picker without picking.
+ * gave any sound. "cancel" is the member closing the picker without picking; an error is the
+ * browser's own refusal.
  */
-export type FakePick = { surface: "tab" | "window" | "screen"; audio: boolean } | "cancel";
+export type FakePick = { surface: "tab" | "window" | "screen"; audio: boolean } | "cancel" | FakeError;
+
+/** An error a capture fails with, as the browser names and words it. */
+export interface FakeError {
+  name: string;
+  message: string;
+}
 
 export interface FakeMediaControl {
   /** The browser family the page believes it runs in. Set it before the page loads. */
@@ -27,6 +34,8 @@ export interface FakeMediaControl {
   stepDown: boolean;
   /** What the picker returns next. A tab with its sound, unless a journey says otherwise. */
   picker: FakePick;
+  /** The error the next webcam captures fail with. Null while the camera works. */
+  camera: FakeError | null;
   /** Every request made of the picker, oldest first. */
   asked: ScreenCaptureRequest[];
   /** Whether the live screen share's audio is on; null when no screen share sends any. */
