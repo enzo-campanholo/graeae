@@ -99,6 +99,11 @@ export class Retries {
     this.save(retries.filter((other) => other.id !== id));
   }
 
+  /** Whether a close of `id` has failed and waits to be tried again. */
+  waits(id: string): boolean {
+    return this.all().some((retry) => retry.id === id);
+  }
+
   /** The closes of tracks no record names, on the media connection `connection`, that wait to be tried again. */
   strayCloseWaits(connection: string): Extract<Retry, { kind: "track" }>[] {
     return this.all().filter((retry): retry is Extract<Retry, { kind: "track" }> => retry.kind === "track" && retry.connection === connection);

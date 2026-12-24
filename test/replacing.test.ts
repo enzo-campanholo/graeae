@@ -18,6 +18,7 @@ import {
   setUpOwner,
   shareWebcam,
   startScreen,
+  stopWatching,
   stopWebcam,
   watch,
 } from "./steps.ts";
@@ -634,6 +635,38 @@ describe("a replacement given up for another on the tab's next socket", () => {
     const { returned, goOn } = await askedForAnother("close");
     expect(await returned()).toEqual([]);
     await goOn();
+  });
+});
+
+describe("a share the tab stops watching as its replacement finishes", () => {
+  it.each([false, true])("is off the stage once its close returns, and can be watched again (the close fails first: %s)", async (fail) => {
+    const { instance, owner, room, ownerTab, webcam, screen } = await watchingTwoOfBias();
+    instance.media.oneOfferAtATime();
+    const answer = { type: "media" as const, request: { type: "answer" as const, answer: FAKE_ANSWER } };
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await until(ownerTab, isMedia("pulled"));
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("pulled"));
+    // Both are on the new connection, and the old pull's close is under way as the last answer comes.
+    const close = instance.media.hold("close", { fail });
+    stopWatching(ownerTab, webcam);
+    await close.reached;
+    if (fail) {
+      close.release();
+      await vi.waitFor(() => expect(instance.logs().some((line) => line.event === "watch.close-failed")).toBe(true));
+    }
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("replaced"));
+    close.release();
+    // Told once: before the replacement is done, where its end tries the failed close again.
+    const unwatched = { type: "watching", change: { type: "unwatched", share: webcam } };
+    await vi.waitFor(() => expect(ownerTab.received().filter((message) => message.type === "watching").slice(-1)).toEqual([unwatched]));
+    await settle(ownerTab);
+
+    await watch(ownerTab, webcam);
+    await ownerTab.drop();
+    expect((await openRoom(owner, room, { tab: ownerTab.id })).state.watching.stage).toEqual([screen, webcam]);
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 2]));
   });
 });
 

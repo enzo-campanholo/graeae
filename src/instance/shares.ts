@@ -610,7 +610,7 @@ export class Shares {
         ? this.watches(
             "WHERE connection_id = ? AND watching_at IS NOT NULL AND left_at IS NULL ORDER BY watching_at, rowid",
             current.id,
-          ).find((watch) => !carried.has(watch.shareId) && !this.closingWatches.has(watch.id) && !passedOver.has(watch.id))
+          ).find((watch) => !carried.has(watch.shareId) && !this.stopping(watch.id) && !passedOver.has(watch.id))
         : undefined;
       if (!next) {
         const handOvers = [...this.handingOver.values()].filter(({ tabs }) => tabs.has(tab.id)).map(({ over }) => over);
@@ -682,6 +682,11 @@ export class Shares {
     this.listener.unwatched(watch.tab, watch.share);
   }
 
+  /** Whether the pull of the watch `id` is being closed, or its close failed and is tried again: a replacement carries it no further. */
+  private stopping(id: string): boolean {
+    return this.closingWatches.has(id) || this.retries.waits(id);
+  }
+
   /** The end of a replacement: see `replaceNext`. */
   private async finishReplacement(tab: Tab, replacementId: string) {
     const old = this.connectionOf(tab.id, "receiving");
@@ -696,8 +701,9 @@ export class Shares {
     // In one go, so the stage never shows a share twice, or loses one in between.
     for (const watch of carried) {
       const before = stage.find((other) => other.shareId === watch.shareId);
-      // A pull of a share that went, whose close failed: not for the stage.
-      if (!before || this.gone(watch.shareId)) {
+      // A pull of a share that went, whose close failed, or that the tab has stopped
+      // watching since: not for the stage. The old pull's close tells the tab.
+      if (!before || this.stopping(before.id) || this.gone(watch.shareId)) {
         stray.push(watch);
         continue;
       }
