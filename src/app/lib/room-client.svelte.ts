@@ -97,6 +97,13 @@ const RESTART_AGAIN_MS = 2_000;
 const REPLACE_AGAIN_MS = 2_000;
 const REPLACE_AGAIN_MAX_MS = 30_000;
 
+/**
+ * How long a share chosen may take to its first picture before the stage says it didn't open:
+ * four times the slowest watch measured on real media (0.9 to 3.5 seconds over 32 of them,
+ * `.scratch/v1-build/issues/55-the-final-windows-check.md`).
+ */
+const OPENS_WITHIN_MS = 15_000;
+
 /** The two purposes of the tab's media connections, in the order a rebuild makes them again. */
 const PURPOSES: readonly MediaPurpose[] = ["sending", "receiving"];
 
@@ -146,6 +153,15 @@ export interface Picture {
   received: QualityName | null;
 }
 
+/** A share that left the stage, or never came to it, though its viewer did not let it go. */
+export interface Gone {
+  share: LiveShare;
+  /** Its sharer's name as the tab last had it: a member removed is no longer in the room's list. */
+  name: string;
+  /** It is live no more; or it is, and brought no picture. */
+  why: "ended" | "unopened";
+}
+
 /** One of this tab's own shares, from the press of its button until it has ended. */
 export interface OwnShare {
   kind: ShareKind;
@@ -183,6 +199,11 @@ export class RoomClient {
    * start later joins the stage by itself. Null when it follows nobody.
    */
   following = $state<string | null>(null);
+  /**
+   * The last share gone from the stage by itself, until the viewer's next choice or the next
+   * share on its way there: the empty stage names it.
+   */
+  gone = $state.raw<Gone | null>(null);
   /** Qualities this tab has chosen for shares it watches, until the instance answers. */
   choosing = $state.raw<{ share: LiveShare; quality: QualityChoice }[]>([]);
 
@@ -219,6 +240,9 @@ export class RoomClient {
   private rewatch = $state.raw<LiveShare[]>([]);
   /** Times each watch's arrival in the page's log and the browser's performance timeline. */
   private readonly timings = new WatchTimings((name, options) => performance.measure(name, options));
+  /** The shares on their way to the stage, by key, each with the end of its time to bring a picture (`expect`). */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
+  private readonly expected = new Map<string, () => void>();
   /** The qualities a stage rebuilt after the grace period was watched at: each is chosen again once its share is watched. */
   private restoring: { share: LiveShare; quality: QualityChoice }[] = [];
   /** How to stop listening for the quality each watched share arrives at, by its key. Nothing renders from it. */
@@ -321,6 +345,7 @@ export class RoomClient {
   private async share(kind: ShareKind, captured: () => Promise<Capture | null>, handOver: boolean) {
     if (this.mine.some((share) => share.kind === kind)) return;
     this.failed = null;
+    this.gone = null;
     this.handedOver = this.handedOver.filter((handed) => handed !== kind);
     this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null }];
     tabLog.info("share.asked", { kind, handOver });
@@ -458,6 +483,7 @@ export class RoomClient {
    * the timings a watch leaves in the page's log and the browser's performance timeline.
    */
   shown(share: LiveShare) {
+    this.opened(share);
     const ms = this.timings.shown(keyOf(share));
     tabLog.info("watch.shown", { share, ...(ms === undefined ? {} : { ms }) });
   }
@@ -468,6 +494,7 @@ export class RoomClient {
    * shows at once (`wants`).
    */
   toggle(share: LiveShare) {
+    this.gone = null;
     this.following = null;
     if (this.wants(share)) this.drop(share);
     else void this.watch(share);
@@ -478,6 +505,7 @@ export class RoomClient {
    * the member already watched alone changes nothing.
    */
   follow(member: string) {
+    this.gone = null;
     this.following = member;
     this.only((share) => share.member === member);
   }
@@ -487,6 +515,7 @@ export class RoomClient {
    * nothing. The stage becomes exactly that, and the tab follows nobody.
    */
   pick(what: Shortcut) {
+    this.gone = null;
     this.following = null;
     this.only(this.chooses(what));
   }
@@ -523,12 +552,15 @@ export class RoomClient {
    * a new one if the instance let go of it, and asks once more.
    */
   private async watch(share: LiveShare) {
-    if (this.unwanted.some((candidate) => sameShare(candidate, share)))
+    if (this.unwanted.some((candidate) => sameShare(candidate, share))) {
       this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
+      this.expect(share);
+    }
     // Still leaving: watched afresh once the instance has closed its pull.
     if (this.leaving.some((candidate) => sameShare(candidate, share))) {
       this.leaving = this.leaving.filter((candidate) => !sameShare(candidate, share));
       this.rewatch = [...this.rewatch, { member: share.member, kind: share.kind }];
+      this.expect(share);
       return;
     }
     if (this.watches(share) || this.asking.some((asked) => sameShare(asked, share))) return;
@@ -538,6 +570,8 @@ export class RoomClient {
     share = { member: share.member, kind: share.kind };
     tabLog.info("watch.asked", { share });
     this.asking = [...this.asking, share];
+    this.gone = null;
+    this.expect(share);
     const timing = this.timings.start(keyOf(share));
     let lost = false;
     try {
@@ -606,7 +640,58 @@ export class RoomClient {
         this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
         if (unwanted) this.drop(share);
       }
+      if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
     }
+  }
+
+  /** Gives `share`, just chosen, its time to bring a picture. Only a page that is seen counts it: the browser may draw no frame of one that is not. */
+  private expect(share: LiveShare) {
+    this.opened(share);
+    const timer = setTimeout(() => {
+      this.expected.delete(keyOf(share));
+      if (!this.wants(share)) return;
+      if (document.hidden) {
+        const again = () => this.expect(share);
+        document.addEventListener("visibilitychange", again, { once: true });
+        this.expected.set(keyOf(share), () => document.removeEventListener("visibilitychange", again));
+        return;
+      }
+      tabLog.warn("watch.failed", { share, why: `no picture within ${OPENS_WITHIN_MS / 1000} seconds` });
+      this.drop(share);
+      this.unopened(share);
+    }, OPENS_WITHIN_MS);
+    this.expected.set(keyOf(share), () => clearTimeout(timer));
+  }
+
+  /** `share` has its picture, or the media client has none to give it: it is waited for no more. */
+  private opened(share: LiveShare) {
+    this.expected.get(keyOf(share))?.();
+    this.expected.delete(keyOf(share));
+  }
+
+  /** `share`, which the viewer wants, is off the stage while it is live: the stage names it, unless it says watching has stopped. */
+  private unopened(share: LiveShare) {
+    this.opened(share);
+    const { view } = this;
+    if (!view || view.usage.budget === "used up" || !view.shares.live.some((live) => sameShare(live, share))) return;
+    this.gone = { share, name: nameIn(view, share), why: "unopened" };
+  }
+
+  /** Names in `gone` what `message` took off the stage as the viewer had it, `staged` in `before`. */
+  private leftStage(before: RoomView, staged: readonly LiveShare[], message: ServerMessage) {
+    const view = this.view!;
+    const isLive = (share: LiveShare) => view.shares.live.some((live) => sameShare(live, share));
+    // One that did not open and has ended since is no longer there to try again.
+    const missed = this.gone?.why === "unopened" ? [this.gone.share] : [];
+    const ended = [...staged, ...missed].filter((share) => !isLive(share)).at(-1);
+    if (ended) this.gone = { share: ended, name: nameIn(before, ended) || this.gone?.name || "", why: "ended" };
+    // Let go of by the instance, as when it could not be carried to a new connection.
+    else if (message.type === "watching" && message.change.type === "unwatched") {
+      const { share } = message.change;
+      if (staged.some((on) => sameShare(on, share)) && !this.wants(share)) this.unopened(share);
+    }
+    // Every share leaves at once then, and the stage says that instead.
+    if (view.usage.budget === "used up") this.gone = null;
   }
 
   /**
@@ -614,6 +699,7 @@ export class RoomClient {
    * It leaves the stage once the instance has closed its pull.
    */
   unwatch(share: LiveShare) {
+    this.gone = null;
     this.following = null;
     this.drop(share);
   }
@@ -647,6 +733,8 @@ export class RoomClient {
     this.usage.stop();
     for (const stop of this.listening.values()) stop();
     this.listening.clear();
+    for (const stop of this.expected.values()) stop();
+    this.expected.clear();
     for (const purpose of PURPOSES) this.sides[purpose] = newSide();
     this.media.close();
     this.socket.close();
@@ -677,7 +765,9 @@ export class RoomClient {
       return;
     }
     const before = this.view;
+    const { staged } = this;
     this.view = applyMessage(this.view, message);
+    if (before) this.leftStage(before, staged, message);
     if (message.type === "state" && before) this.rejoined(before, message.media);
     if (message.type === "state") {
       this.synced = true;
@@ -996,6 +1086,7 @@ export class RoomClient {
     const { answer, stream, pulled } = await this.media.pull(offer, share.kind, video, audio);
     this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, pulled, received: null }];
     this.listen(share, video);
+    if (!stream) this.opened(share);
     const answered = await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
     const taken = !(answered.type === "answered" && answered.failed);
     if (taken) this.usable(side);
@@ -1300,6 +1391,11 @@ function startRequest(kind: ShareKind, offer: Offer, media: MediaClient, handOve
  * it blocked.
  */
 type ReplaceWhy = "failed" | "unanswered" | "renewed" | "again" | "blocked";
+
+/** The name of `share`'s sharer in `view`. */
+function nameIn(view: RoomView, share: LiveShare): string {
+  return view.people.members.find((person) => person.id === share.member)?.name ?? "";
+}
 
 /** A share's key: its member and its kind. */
 function keyOf(share: LiveShare): string {

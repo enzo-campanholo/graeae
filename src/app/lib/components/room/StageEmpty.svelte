@@ -5,25 +5,29 @@
   // what a press asks first (the first-time notice, or the offer to hand a share over), and what
   // came of it when the share did not start, so each opens where the click was. Under a rule, its last row opens the dino game (`StageGame`),
   // the one choice here with its key drawn in the row, as it is a game's key, not a shortcut
-  // to a button. With shares live it offers each of them (`StageShares`). Following a member
+  // to a button. With shares live it offers each of them (`StageShares`). A share that left the
+  // stage by itself, or never came to it, is named in the heading. Following a member
   // who shares nothing, it says their shares will show here. Once the month's usage budget is
   // used up it says that, and that the owner can raise it; the owner gets the way to Usage.
   import Gift from "@lucide/svelte/icons/gift";
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
   import type { Snippet } from "svelte";
+  import type { Gone } from "$lib/room-client.svelte.js";
   import BdiParts from "$lib/components/BdiParts.svelte";
   import { Button } from "$lib/components/ui/button/index.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { t } from "$lib/i18n/index.svelte.js";
   import Problem from "$lib/components/Problem.svelte";
-  import { shareLabels, type Sharing } from "$lib/share.js";
+  import { shareLabels, type ShareKind, type Sharing } from "$lib/share.js";
   import StageChoice from "./StageChoice.svelte";
   import StageChoices from "./StageChoices.svelte";
 
   let {
     shares,
     yoursLive = false,
+    allLive = false,
+    gone = null,
     sharing,
     following = null,
     usedUp = false,
@@ -39,6 +43,10 @@
     shares?: Snippet;
     /** A share of yours is live, from this tab or another. */
     yoursLive?: boolean;
+    /** Every kind you can share is. */
+    allLive?: boolean;
+    /** The last share gone from the stage by itself; `name` is null for one of yours. */
+    gone?: { name: string | null; kind: ShareKind; why: Gone["why"] } | null;
     /** Your shares from this tab, as the bar's share buttons have them. */
     sharing: Sharing;
     /** The name of the member followed, if any. */
@@ -60,6 +68,9 @@
   } = $props();
 
   const labels = $derived(shareLabels(sharing));
+  const words = $derived(t().room.stage.empty);
+  // One that did not open comes before a followed member's line, which would say they share nothing.
+  const unopened = $derived(gone?.why === "unopened");
 </script>
 
 {#if usedUp}
@@ -77,7 +88,7 @@
     <!-- Over the room, which carries on under it with its shares. -->
     {#if owner}<Button variant="secondary" href="/owner/usage">{t().room.stage.empty.raiseInUsage}</Button>{/if}
   </div>
-{:else if following}
+{:else if following && !unopened}
   <div class="grid gap-1 text-center">
     <h2 class="text-fg text-base font-medium text-balance wrap-break-word"><BdiParts parts={t().room.stage.empty.followingIdle(following)} /></h2>
     <p class="text-muted-foreground text-pretty">{t().room.stage.empty.followingHint}</p>
@@ -85,11 +96,23 @@
 {:else}
   <div class="grid justify-items-center gap-6 text-center">
     <div class="grid gap-1">
-      <h2 class="text-fg text-base font-medium text-balance">
-        {shares ? t().room.stage.empty.notWatching : yoursLive ? t().room.stage.empty.onlyYouSharing : t().room.stage.empty.noOneSharing}
+      <h2 class="text-fg text-base font-medium text-balance wrap-break-word">
+        {#if gone}
+          <BdiParts parts={unopened ? words.didNotOpen(gone.name, gone.kind) : words.shareEnded(gone.name, gone.kind)} />
+        {:else}
+          {shares ? words.notWatching : yoursLive ? words.onlyYouSharing : words.noOneSharing}
+        {/if}
       </h2>
       <p class="text-muted-foreground text-balance">
-        {shares ? t().room.stage.empty.pickShareHint : sharing.capturesScreens ? t().room.stage.empty.startSharingHint : t().room.stage.empty.startSharingWebcamHint}
+        {#if unopened}
+          {words.pickAgainHint}
+        {:else if shares}
+          {words.pickShareHint}
+        {:else if allLive}
+          {words.whoeverCanWatch}
+        {:else}
+          {sharing.capturesScreens ? words.startSharingHint : words.startSharingWebcamHint}
+        {/if}
       </p>
     </div>
     {#if shares}

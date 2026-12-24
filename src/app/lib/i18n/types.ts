@@ -226,6 +226,13 @@ export interface Messages {
         notWatching: string;
         onlyYouSharing: string;
         noOneSharing: string;
+        /** A share you were watching ended. No name: it was your own, from another tab or device. */
+        shareEnded: (name: string | null, kind: ShareKind) => Part[];
+        /** A share you picked brought no picture. */
+        didNotOpen: (name: string | null, kind: ShareKind) => Part[];
+        pickAgainHint: string;
+        /** Under "Only you are sharing." once there is nothing left for you to share. */
+        whoeverCanWatch: string;
         pickShareHint: string;
         startSharingHint: string;
         /** The same where the browser cannot capture a screen. */

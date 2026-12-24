@@ -279,6 +279,13 @@ export const ptBR: Messages = {
         notWatching: "Você ainda não está assistindo a nada.",
         onlyYouSharing: "Só você está compartilhando.",
         noOneSharing: "Ninguém está compartilhando ainda.",
+        shareEnded: (name, kind) =>
+          name === null
+            ? fill(`Seu compartilhamento de ${shareWord(kind)} terminou.`, {})
+            : fill(`O compartilhamento de ${shareWord(kind)} de {name} terminou.`, { name }),
+        didNotOpen: (name, kind) => (name === null ? fill(`Sua ${shareWord(kind)} não abriu.`, {}) : fill(`A ${shareWord(kind)} de {name} não abriu.`, { name })),
+        pickAgainHint: "Escolha de novo para tentar outra vez.",
+        whoeverCanWatch: "Quem estiver aqui pode assistir ao que você compartilha.",
         pickShareHint: "Escolha um compartilhamento para assistir ou assista a tudo.",
         startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
         startSharingWebcamHint: "Compartilhe sua webcam para quem estiver aqui assistir.",

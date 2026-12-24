@@ -31,7 +31,7 @@
   import { capturesScreens, narrow, noHover } from "$lib/abilities.svelte.js";
   import { Announcer } from "$lib/announce.svelte.js";
   import { Hearing } from "$lib/hearing.js";
-  import { language, t } from "$lib/i18n/index.svelte.js";
+  import { language, t, textOf } from "$lib/i18n/index.svelte.js";
   import { keepAwake } from "$lib/keep-awake.js";
   import { isShortcut } from "$lib/keys.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
@@ -481,6 +481,21 @@
   const yoursLive = $derived(
     room ? room.mine.length > 0 : !!view && (isLive(view.people.you.id, "screen") || isLive(view.people.you.id, "webcam")),
   );
+  // So is every kind you can share: there is nothing left for the stage to ask of you.
+  const allLive = $derived(
+    yoursLive && (["screen", "webcam"] as const).every((kind) => (kind === "screen" && !capturesScreens) || liveHere(kind) || liveElsewhere(kind)),
+  );
+  // The share that last left the stage by itself, for the empty stage to name.
+  const gone = $derived(
+    client?.gone
+      ? { ...client.gone, kind: client.gone.share.kind, name: client.gone.share.member === view?.people.you.id ? null : client.gone.name }
+      : null,
+  );
+  $effect(() => {
+    if (!gone) return;
+    const { shareEnded, didNotOpen } = untrack(() => t().room.stage.empty);
+    said.say(textOf((gone.why === "ended" ? shareEnded : didNotOpen)(gone.name, gone.kind)));
+  });
   // The stage has nothing to show or to say, so the dino game may be on it.
   const gameMayStay = $derived(!!(room || view) && tiles.length === 0 && !client?.following && budget !== "used up");
   // The empty stage offers sharing, so what a press of its buttons asks opens there. This
@@ -722,6 +737,8 @@
             onclose={closeGame} />{:else if room || view}<StageEmpty
             shares={others.length ? sharesToWatch : undefined}
             {yoursLive}
+            {allLive}
+            {gone}
             sharing={shareButtons}
             following={client?.following ? nameOf(client.following) : null}
             usedUp={budget === "used up"}
