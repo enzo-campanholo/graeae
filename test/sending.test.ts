@@ -14,6 +14,7 @@ import {
   stepEncodings,
   type Reading,
   type Sending,
+  type SharerNotes,
 } from "../src/app/lib/media/sending.ts";
 import { encodingPlan, type Degradation, type EncodingPlan } from "../src/shared/encoding.ts";
 
@@ -274,6 +275,24 @@ describe("following a live share", () => {
   it("sends a Chromium screen share at its full plan at once, keeping its size", () => {
     expect(firstApplied(encodingPlan("chromium", "screen"))).toEqual([{ degradation: "maintain-resolution", active: [true] }]);
     expect(firstApplied(chromiumScreen)).toEqual([{ degradation: "maintain-resolution", active: [true, true] }]);
+  });
+
+  it("scales the picture again when it comes from another camera, keeping its step and its notes", () => {
+    const applied: { scale: number; fps: number }[] = [];
+    const heard: SharerNotes[] = [];
+    const following = follow(
+      encodingPlan("chromium", "webcam"),
+      720,
+      0,
+      { apply: ([one]) => applied.push({ scale: one!.scaleResolutionDownBy, fps: one!.maxFramerate }), notes: (notes) => heard.push(notes) },
+    );
+    following.read({ at: 2_000, software: true });
+    following.recaptured(1080);
+    expect(applied).toEqual([
+      { scale: 1, fps: 30 },
+      { scale: 1.5, fps: 30 },
+    ]);
+    expect(heard.map((notes) => notes.software)).toEqual([false, true]);
   });
 
   it("sends a Firefox screen share and a webcam as before", () => {

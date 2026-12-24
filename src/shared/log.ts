@@ -93,7 +93,9 @@
 //   `capture.track` (what the browser captured), `capture.ended` (by the browser),
 //   `capture.track-ended`, `capture.muted`, `capture.unmuted`, `capture.audio-dropped`
 //   (a screen share's audio that was not a tab's or one application's, by `kind`, never
-//   its label)
+//   its label); `camera.asked`, `camera.switched` and `camera.refused` (with `error`, and
+//   whether the share is still `live`), as a live webcam goes to another camera, never
+//   named
 // - `share.asked`, `share.offered`, `share.confirmed`, `share.failed`, `share.stopped`,
 //   `share.handed-over`, `share.unknown` (the `kinds` the instance had live from a tab whose
 //   page knew of none, which it ends), `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`

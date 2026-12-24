@@ -356,12 +356,20 @@ export interface Follower {
   notes(notes: SharerNotes): void;
 }
 
+/** A live share being followed. */
+export interface Following {
+  /** Takes one reading of its statistics into account. */
+  read(reading: Reading): void;
+  /** Its picture comes from another camera, `lines` lines of it: the scale is set again, and its step and notes go on. */
+  recaptured(lines: number | undefined): void;
+}
+
 /**
  * Follows a live share of `plan`, captured at `captureLines` lines (`limitedLines`), that starts
  * sending at `at`: it goes out at its full plan and with no note at once, and each
- * reading given to the returned function may step it down or up, through
- * `follower.apply`, and change the sharer's notes, through `follower.notes`. It steps
- * only if `stepDown` says so, `STEP_DOWN` unless a journey says otherwise.
+ * reading `read` may step it down or up, through `follower.apply`, and change the
+ * sharer's notes, through `follower.notes`. It steps only if `stepDown` says so,
+ * `STEP_DOWN` unless a journey says otherwise.
  */
 export function follow(
   plan: EncodingPlan,
@@ -369,22 +377,27 @@ export function follow(
   at: number,
   follower: Follower,
   { stepDown = STEP_DOWN }: { stepDown?: boolean } = {},
-): (reading: Reading) => void {
+): Following {
   let sending = startSending(plan, at, { stepDown });
   let told = JSON.stringify(sharerNotes(sending));
-  follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
+  const apply = () => follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
+  apply();
   follower.notes(sharerNotes(sending));
-  return (reading) => {
+  const read = (reading: Reading) => {
     const before = sending;
     sending = nextSending(sending, reading);
-    if (sending.step !== before.step)
-      follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
+    if (sending.step !== before.step) apply();
     const notes = sharerNotes(sending);
     if (JSON.stringify(notes) !== told) {
       told = JSON.stringify(notes);
       follower.notes(notes);
     }
   };
+  const recaptured = (lines: number | undefined) => {
+    captureLines = lines;
+    apply();
+  };
+  return { read, recaptured };
 }
 
 /** The latest notes on each live share a media client sends, and who hears them. */

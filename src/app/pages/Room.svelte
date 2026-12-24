@@ -34,6 +34,7 @@
   import { language, t, textOf } from "$lib/i18n/index.svelte.js";
   import { keepAwake } from "$lib/keep-awake.js";
   import { isShortcut } from "$lib/keys.js";
+  import { cameraChoice } from "$lib/media/index.js";
   import { RoomClient } from "$lib/room-client.svelte.js";
   import { roomNews, type RoomLook } from "$lib/room-news.js";
   import { readStored, writeStored } from "$lib/stored.js";
@@ -429,6 +430,8 @@
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
     if (!shown() || !keyShortcuts.on || pictureFullscreen()) return;
+    // In an open menu a letter goes to the item it starts.
+    if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
     if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
@@ -731,12 +734,17 @@
               kind={share.kind}
               watchers={view ? watchersOf({ member: view.people.you.id, kind: share.kind }) : []}
               audio={share.audio}
+              camera={share.camera && client ? cameraChoice(share.camera, client.cameras) : null}
+              switching={share.switching}
+              unswitched={share.unswitched}
+              oncamera={(wanted) => client?.switchCamera(wanted)}
+              onunswitched={() => client?.dismissUnswitched()}
               notes={share.notes}
               stopping={share.state === "stopping"}
               onstop={() => client?.stop(share.kind)}
               onaudio={(on) => client?.setScreenAudio(on)}
             >
-              <SharePreview kind={share.kind} stream={share.capture?.stream ?? null} />
+              <SharePreview kind={share.kind} stream={share.capture?.stream ?? null} camera={share.camera} />
             </OwnShare>
           {/each}
         {/snippet}

@@ -31,6 +31,15 @@ export type CameraChoice =
   | { by: "other"; to: Camera }
   | { by: "list"; cameras: readonly Camera[]; live: string | null };
 
+/** The choice kept on the device, as text: a way to face, or a camera's id. */
+export const keptCamera = (wanted: CameraWanted): string => ("id" in wanted ? wanted.id : wanted.facing);
+
+/** The choice kept as `text`, or null when none is. No browser gives a camera a way to face for its id. */
+export function wantedCamera(text: string | null): CameraWanted | null {
+  if (!text) return null;
+  return text === "front" || text === "back" ? { facing: text } : { id: text };
+}
+
 /** The way a browser's `facingMode` faces. */
 export function facingOf(mode: string | undefined): Facing | null {
   return mode === "user" ? "front" : mode === "environment" ? "back" : null;
@@ -68,10 +77,10 @@ export const isGone = (error: unknown) => nameOf(error) === "OverconstrainedErro
  * device, or the browser's own pick (null) when none was or it is no longer there. One that is
  * there and does not start is not swapped for another, which might show what it was chosen to hide.
  */
-export async function openWebcam<Taken>(open: (wanted: CameraWanted | null) => Promise<Taken>, chosen: string | null): Promise<Taken> {
+export async function openWebcam<Taken>(open: (wanted: CameraWanted | null) => Promise<Taken>, chosen: CameraWanted | null): Promise<Taken> {
   if (chosen === null) return open(null);
   try {
-    return await open({ id: chosen });
+    return await open(chosen);
   } catch (error) {
     if (!isGone(error)) throw error;
     return open(null);

@@ -71,9 +71,14 @@ import { tabLog } from "./log.ts";
 import {
   createMediaClient,
   blockedBy,
+  keptCamera,
+  wantedCamera,
   type Blocked,
   type BrowserFamily,
+  type Camera,
+  type CameraWanted,
   type Capture,
+  type LiveCamera,
   type MediaClient,
   type MediaHealth,
   type Offer,
@@ -81,8 +86,12 @@ import {
 } from "./media/index.ts";
 import { renewal } from "./media/renewal.ts";
 import type { SharerNotes } from "./media/sending.ts";
+import { readStored, writeStored } from "./stored.ts";
 import { UsageReports } from "./usage-reports.ts";
 import { WatchTimings } from "./watch-timing.ts";
+
+/** Where the camera last chosen is kept on this device. */
+const CAMERA_KEY = "graeae:camera";
 
 /** The wait between a restart of a failed sending connection that found no path and the next. */
 const RESTART_AGAIN_MS = 2_000;
@@ -176,6 +185,12 @@ export interface OwnShare {
   audio: "on" | "off" | null;
   /** What only the sharer is told of it, from its statistics, once it is live. */
   notes: SharerNotes | null;
+  /** The camera a webcam is on. */
+  camera: LiveCamera | null;
+  /** It is going to another camera. */
+  switching: boolean;
+  /** The last switch did not work, though the share goes on: what kept the camera from starting, until dismissed or the next. */
+  unswitched: { why: Blocked | null } | null;
 }
 
 export class RoomClient {
@@ -185,6 +200,8 @@ export class RoomClient {
   mine = $state.raw<OwnShare[]>([]);
   /** The share that last failed to start, and what kept it where the member can mend that, until dismissed or the next attempt. */
   failed = $state.raw<{ kind: ShareKind; why: Blocked | null } | null>(null);
+  /** This device's cameras, once it has shared its webcam. */
+  cameras = $state.raw<Camera[]>([]);
   /**
    * The kinds of share this tab sent until the member started them from another tab or
    * device instead, until dismissed or shared from here again: the page says so.
@@ -210,6 +227,10 @@ export class RoomClient {
   /** Qualities this tab has chosen for shares it watches, until the instance answers. */
   choosing = $state.raw<{ share: LiveShare; quality: QualityChoice }[]>([]);
 
+  /** The camera last chosen on this device. One that is gone is kept for when it is back. */
+  private chosenCamera = wantedCamera(readStored(CAMERA_KEY));
+  /** How to stop listening for the device's cameras. */
+  private unhearCameras = () => {};
   /** The signaling connection. */
   private readonly socket: Connection<ServerMessage>;
   /**
@@ -311,7 +332,42 @@ export class RoomClient {
    * this one replaces it.
    */
   shareWebcam({ handOver = false } = {}) {
-    return this.share("webcam", () => this.media.captureWebcam(), handOver);
+    return this.share("webcam", () => this.media.captureWebcam(this.chosenCamera), handOver);
+  }
+
+  /**
+   * Takes this tab's live webcam to the camera `wanted`, inside the share, and keeps the
+   * choice for the next one on this device. When it does not start the page says why: by the
+   * share while that goes on, else as of a share that did not start.
+   */
+  async switchCamera(wanted: CameraWanted) {
+    const own = this.mine.find((share) => share.kind === "webcam");
+    const capture = own?.capture;
+    if (!capture || own.state !== "live" || own.switching) return;
+    const tell = (patch: Partial<OwnShare>) =>
+      (this.mine = this.mine.map((share) => (share.capture === capture ? { ...share, ...patch, camera: capture.camera } : share)));
+    tabLog.info("camera.asked");
+    tell({ switching: true, unswitched: null });
+    try {
+      await this.media.switchCamera(capture, wanted);
+      tell({ switching: false });
+      // Stopped meanwhile: nothing came of it.
+      if (!capture.camera) return;
+      tabLog.info("camera.switched");
+      this.chosenCamera = wanted;
+      writeStored(CAMERA_KEY, keptCamera(wanted));
+    } catch (error) {
+      const live = capture.camera !== null;
+      tabLog.warn("camera.refused", { error, live });
+      const why = blockedBy("webcam", error);
+      tell({ switching: false, unswitched: live ? { why } : null });
+      if (!live) this.failed = { kind: "webcam", why };
+    }
+  }
+
+  /** The page has said that the webcam did not go to another camera: it says so no more. */
+  dismissUnswitched() {
+    this.update("webcam", { unswitched: null });
   }
 
   /**
@@ -350,7 +406,7 @@ export class RoomClient {
     this.failed = null;
     this.gone = null;
     this.handedOver = this.handedOver.filter((handed) => handed !== kind);
-    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null }];
+    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null, camera: null, switching: false, unswitched: null }];
     tabLog.info("share.asked", { kind, handOver });
     tabLog.info("capture.asked", { kind });
     let capture: Capture | null;
@@ -376,7 +432,11 @@ export class RoomClient {
       if (share?.state === "live") this.stop(kind);
       else if (share) this.over.add(own);
     });
-    this.update(kind, { capture, audio: capture.audio ? "on" : null });
+    this.update(kind, { capture, audio: capture.audio ? "on" : null, camera: capture.camera });
+    if (kind === "webcam") {
+      this.unhearCameras();
+      this.unhearCameras = this.media.cameras((cameras) => (this.cameras = cameras));
+    }
     await this.publish(kind, own, handOver);
   }
 
@@ -750,6 +810,7 @@ export class RoomClient {
     for (const stop of this.expected.values()) stop();
     this.expected.clear();
     for (const purpose of PURPOSES) this.sides[purpose] = newSide();
+    this.unhearCameras();
     this.media.close();
     this.socket.close();
   }

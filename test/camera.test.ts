@@ -3,7 +3,7 @@
 // stand-in that opens cameras by name and says no the way Chromium does.
 
 import { describe, expect, it } from "vitest";
-import { cameraChoice, cameraName, facingOf, openWebcam, switchCamera, type Camera, type CameraWanted, type LiveCamera } from "../src/app/lib/media/camera.ts";
+import { cameraChoice, cameraName, facingOf, keptCamera, openWebcam, switchCamera, wantedCamera, type Camera, type CameraWanted, type LiveCamera } from "../src/app/lib/media/camera.ts";
 
 const desk: Camera = { id: "desk", name: "Desk", facing: null };
 const lid: Camera = { id: "lid", name: "Lid", facing: null };
@@ -58,7 +58,7 @@ const refused = new DOMException("Permission denied", "NotAllowedError");
 
 describe("the camera a share starts with", () => {
   /** Opens `chosen` where each camera fails as `fails` says, the browser's own pick as "any". */
-  async function started(chosen: string | null, fails: Record<string, DOMException> = {}) {
+  async function started(kept: string | null, fails: Record<string, DOMException> = {}) {
     const asked: string[] = [];
     const name = async (wanted: CameraWanted | null) => {
       const one = wanted === null ? "any" : "id" in wanted ? wanted.id : wanted.facing;
@@ -66,13 +66,20 @@ describe("the camera a share starts with", () => {
       if (fails[one]) throw fails[one];
       return one;
     };
-    const live = await openWebcam(name, chosen).catch((error: unknown) => error);
+    const live = await openWebcam(name, wantedCamera(kept)).catch((error: unknown) => error);
     return { live, asked };
   }
 
   it("is the browser's own until one is chosen, then the chosen one", async () => {
     expect(await started(null)).toEqual({ live: "any", asked: ["any"] });
     expect(await started("desk")).toEqual({ live: "desk", asked: ["desk"] });
+  });
+
+  it("is whichever faces the way last chosen on a phone, whose ids may change", async () => {
+    expect(keptCamera({ facing: "back" })).toBe("back");
+    expect(keptCamera({ id: "desk" })).toBe("desk");
+    expect((await started("back")).live).toBe("back");
+    expect((await started("back", { back: gone })).live).toBe("any");
   });
 
   it("is the browser's own once the chosen one is no longer there", async () => {

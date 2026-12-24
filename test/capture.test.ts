@@ -65,6 +65,10 @@ describe("what keeps a capture from starting", () => {
     expect([denied, dismissed, none, held, bySystem].map((error) => blockedBy("webcam", error))).toEqual(["refused", "refused", "missing", "held", "system"]);
   });
 
+  it("is a missing camera too when the one asked for is not there, though that is no DOMException everywhere", () => {
+    expect(blockedBy("webcam", Object.assign(new Error(""), { name: "OverconstrainedError" }))).toBe("missing");
+  });
+
   it("is nothing the member can mend for any other error", () => {
     expect([timedOut, new TypeError("no mediaDevices"), undefined].map((error) => blockedBy("webcam", error))).toEqual([null, null, null]);
   });

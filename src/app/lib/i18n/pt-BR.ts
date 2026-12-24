@@ -241,6 +241,20 @@ export const ptBR: Messages = {
             : "Seu sistema não deixa este navegador usar a câmera. Libere nas configurações do sistema e compartilhe de novo.";
         return `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`;
       },
+      camera: {
+        turn: (to) => (to === "front" ? "Trocar para a câmera frontal" : "Trocar para a câmera traseira"),
+        switchTo: (name) => `Trocar para ${name}`,
+        switch: "Trocar de câmera",
+        title: "Câmera",
+        numbered: (number) => `Câmera ${number}`,
+        failed: (why) => {
+          if (why === "refused") return "O graeae não tem permissão para usar essa câmera. Libere na barra de endereço e troque de novo.";
+          if (why === "missing") return "Essa câmera não está mais conectada. Conecte-a e troque de novo.";
+          if (why === "held") return "Outro programa pode estar usando essa câmera. Feche-o e troque de novo.";
+          if (why === "system") return "Seu sistema não deixa este navegador usar essa câmera. Libere nas configurações do sistema e troque de novo.";
+          return "Essa câmera não ligou. Tente de novo.";
+        },
+      },
       note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
         "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",

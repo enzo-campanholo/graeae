@@ -1,7 +1,8 @@
 <script lang="ts">
   // One of your own live shares at the foot of the bar, as one raised unit: a small preview,
   // what it is ("Your screen"), who is watching it, and Stop. A screen share with sound has
-  // its audio switch beside Stop; a screen share that ended up with no sound says so in one
+  // its audio switch beside Stop, and a webcam, while there is another camera, the way to it
+  // (`CameraSwitch`), whose failure is a note beneath; a screen share that ended up with no sound says so in one
   // line beneath. Stop has an id (`stop-screen`, `stop-webcam`), for the focus to go on to
   // when the share button that started it leaves the bar.
   //
@@ -13,6 +14,7 @@
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { tick, type Snippet } from "svelte";
   import type { ShareKind } from "$lib/share.js";
+  import type { Blocked, CameraChoice, CameraWanted } from "$lib/media/index.js";
   import type { SharerNotes } from "$lib/media/sending.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -20,6 +22,7 @@
   import BdiParts from "../BdiParts.svelte";
   import ClippedTip from "../ClippedTip.svelte";
   import IconButton from "../IconButton.svelte";
+  import CameraSwitch from "./CameraSwitch.svelte";
   import SharerNote from "./SharerNote.svelte";
 
   let {
@@ -29,6 +32,11 @@
     stopping = false,
     onstop,
     onaudio,
+    camera = null,
+    switching = false,
+    unswitched = null,
+    oncamera,
+    onunswitched,
     notes = null,
     children,
   }: {
@@ -41,6 +49,15 @@
     onstop?: () => void;
     /** Turn the share's sound on (true) or off (false). */
     onaudio?: (on: boolean) => void;
+    /** The other cameras a webcam can go to. Null when there is none. */
+    camera?: CameraChoice | null;
+    /** The webcam is going to another camera. */
+    switching?: boolean;
+    /** The last switch did not work: what kept that camera from starting. */
+    unswitched?: { why: Blocked | null } | null;
+    oncamera?: (wanted: CameraWanted) => void;
+    /** The line on that switch was dismissed. */
+    onunswitched?: () => void;
     /** What only you are told of this share, from its statistics. Null before it is live. */
     notes?: SharerNotes | null;
     /** The preview itself: the local video. */
@@ -60,8 +77,9 @@
   // Its close button goes with the note, so, pressed from the keyboard, the focus goes on to
   // this share's Stop rather than to nothing. (A click leaves it, as a click anywhere does.)
   let stopButton = $state<HTMLElement | null>(null);
-  async function dismiss(note: keyof typeof dismissed, event: MouseEvent) {
-    dismissed[note] = true;
+  const dismiss = (note: keyof typeof dismissed, event: MouseEvent) => goes(event, () => (dismissed[note] = true));
+  async function goes(event: MouseEvent, dismissing: () => void) {
+    dismissing();
     if (event.detail !== 0) return;
     await tick();
     const now = document.activeElement;
@@ -142,6 +160,7 @@
             {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
           </IconButton>
         {/if}
+        {#if camera}<CameraSwitch choice={camera} off={stopping || switching} onchoose={oncamera} />{/if}
         <Button
           id="stop-{kind}"
           variant="destructive"
@@ -160,6 +179,14 @@
     <!-- The bar leaves the foot room for the share above its notes (`data-notes`): on a short
          window the notes scroll, and the people keep their rows. -->
     <div class="notes" data-notes aria-live="polite">
+      {#if unswitched}
+        <SharerNote
+          inShare
+          label={t().common.dismiss}
+          ondismiss={(event) => goes(event, () => onunswitched?.())}
+          problem={t().room.ownShare.camera.failed(unswitched.why)}
+        />
+      {/if}
       {#if notes?.at48 && !dismissed.at48}
         <SharerNote inShare label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>
           {t().room.ownShare.note48}

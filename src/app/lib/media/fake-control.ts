@@ -3,6 +3,7 @@
 
 import type { Degradation, QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
+import type { Camera } from "./camera.ts";
 import type { BrowserFamily, ScreenCaptureRequest } from "./capture.ts";
 import type { StatsEntry, StepEncoding } from "./sending.ts";
 
@@ -17,6 +18,11 @@ export type FakePick = { surface: "tab" | "window" | "screen"; audio: boolean } 
 export interface FakeError {
   name: string;
   message: string;
+}
+
+/** A camera of the device's, and the error it fails with, when it does. */
+export interface FakeCamera extends Camera {
+  fails?: FakeError;
 }
 
 export interface FakeMediaControl {
@@ -36,6 +42,18 @@ export interface FakeMediaControl {
   picker: FakePick;
   /** The error the next webcam captures fail with. Null while the camera works. */
   camera: FakeError | null;
+  /** The device's cameras, the first being the browser's own pick. One plain webcam, unless a journey says otherwise. */
+  cameras: FakeCamera[];
+  /** The device opens one camera at a time, as some phones do: another fails as held while one is on. */
+  oneCamera: boolean;
+  /** Every camera opened by a capture or a switch, by its id, in order. */
+  opened: string[];
+  /** The camera that is on now, by its id. Null while none is. */
+  webcam: string | null;
+  /** The device's cameras are now `cameras`: the page is told, and the webcam ends if it was on one that is gone. */
+  plug(cameras: FakeCamera[]): void;
+  /** Makes the `MediaStream` the webcam's preview shows. It shows none unless a journey sets this. */
+  preview?: () => unknown;
   /** Every request made of the picker, oldest first. */
   asked: ScreenCaptureRequest[];
   /** Whether the live screen share's audio is on; null when no screen share sends any. */
