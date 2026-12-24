@@ -124,9 +124,9 @@ test.describe("held upright", () => {
 
 test.describe("the dino game's leaderboard", () => {
   test.use(PHONE);
-  // Your first run in the room, a new best on a leaderboard that fits upright, and one on a
-  // leaderboard that does not.
-  for (const [variant, lines] of [["quiet-first", 1], ["quiet", 5], ["quiet-crowd", 5]] as const) {
+  // Your first run in the room, alone and below the lines that fit, a new best on a leaderboard
+  // that fits upright, and one on a leaderboard that does not.
+  for (const [variant, lines] of [["quiet-first", 1], ["quiet-last", 5], ["quiet", 5], ["quiet-crowd", 5]] as const) {
     test(`comes with nothing moving, upright and sideways: ${variant}`, async ({ page }) => {
       for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(4, lines)]] as const) {
         await page.setViewportSize(viewport);

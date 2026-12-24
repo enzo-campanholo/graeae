@@ -5,11 +5,11 @@
 import { describe, expect, it } from "vitest";
 import { LeaderboardRuns } from "../src/app/lib/leaderboard-runs.ts";
 
-/** A tab whose member's best in the room is `best`, null for none. */
+/** A tab of Kiko's, whose best in the room is `best`, null for none. */
 function tabWith({ best = null as number | null, synced = true } = {}) {
-  const tab = { best, synced, sent: [] as number[], runs: null as unknown as LeaderboardRuns };
+  const tab = { member: "kiko", best, synced, sent: [] as number[], runs: null as unknown as LeaderboardRuns };
   tab.runs = new LeaderboardRuns(
-    () => tab.best,
+    () => ({ member: tab.member, best: tab.best }),
     (request) => tab.sent.push(request.score),
     () => tab.synced,
   );
@@ -65,6 +65,19 @@ describe("a run that ends while the connection is lost", () => {
     tab.runs.rejoined();
 
     expect(tab.sent).toEqual([]);
+  });
+
+  it("is never sent as another member's, whose the browser has become meanwhile", () => {
+    const tab = tabWith({ synced: false });
+    tab.runs.ended(300);
+
+    tab.member = "lia";
+    tab.synced = true;
+    tab.runs.rejoined();
+    expect(tab.sent).toEqual([]);
+
+    expect(tab.runs.ended(200)).toBe(true);
+    expect(tab.sent).toEqual([200]);
   });
 
   it("is sent again when it went out on a connection that was dead already, until the room has it", () => {

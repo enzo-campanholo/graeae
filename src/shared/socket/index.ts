@@ -107,9 +107,17 @@ export type ClientMessage =
   /** The tab's own record of what it did, for the instance's logs (`log.ts`). Never answered. */
   | { type: "log"; request: LogRequest };
 
+/**
+ * `state` with every area there is. While a release goes out, a page already on it can be on
+ * an instance that is not yet, for up to 5 minutes, whose state has no leaderboard.
+ */
+function whole(state: Omit<RoomView, "leaderboard"> & Partial<Pick<RoomView, "leaderboard">>): RoomView {
+  return { ...state, leaderboard: state.leaderboard ?? { entries: [] } };
+}
+
 /** The room after `message`. A full state replaces whatever the tab held. */
 export function applyMessage(view: RoomView | null, message: ServerMessage): RoomView | null {
-  if (message.type === "state") return message.state;
+  if (message.type === "state") return whole(message.state);
   if (!view) return null;
   switch (message.type) {
     case "room":

@@ -28,7 +28,7 @@ first. It shows with the dino game, on the stage, whenever no run is on.
   in range and that the member may be in the room. This is a private group; proving a run is out
   of scope.
 - **A run that ends while the connection is lost still counts:** the tab sends it once it has the
-  room's state again, for as long as the tab is open.
+  room's state again, for as long as the room is open in it.
 - **Few rows written** (ADR 0004): one write for a new best, none for a run that is not one.
 - **Colour:** DESIGN.md's three colours keep their one meaning each, so first place has no gold and
   a new best no accent. Greys, tone, weight and place carry it.

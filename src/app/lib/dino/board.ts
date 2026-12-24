@@ -67,7 +67,7 @@ const MOST_UNDER = 5;
 const LEAST_UNDER = 3;
 
 export function boardFit({ width, height, rem, keys, shares, narrow }: StageRoom): BoardFit {
-  const lines = (room: number, most: number) => Math.min(most, Math.floor(room / rem / LINE + 0.01));
+  const lines = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / rem / LINE + 0.01)));
   const spare = Math.max(0, height - Math.min(GAME_WIDTH, width) / 4);
 
   if (!narrow && width >= BESIDE_WIDTH * rem) {
@@ -88,7 +88,7 @@ export function boardFit({ width, height, rem, keys, shares, narrow }: StageRoom
   }
   // Two by two, there is no gap: the lines stay level.
   const pairs = 2 * lines(room, 2);
-  return { form: pairs > 0 ? "pairs" : null, lines: Math.max(0, pairs), linesApart: Math.max(0, pairs), atTop };
+  return { form: pairs > 0 ? "pairs" : null, lines: pairs, linesApart: pairs, atTop };
 }
 
 /**

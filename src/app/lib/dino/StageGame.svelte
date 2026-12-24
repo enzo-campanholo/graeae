@@ -55,10 +55,13 @@
 
   // A screen reader hears the end of a run: with your place, once the instance has answered a
   // new best, or without it when no answer comes in a second (the connection is lost). An answer
-  // that comes later, the run still the last, is heard as well.
+  // that comes later, the run still the last, is heard as well. Then nothing more is said of the
+  // run, though another device of yours may do better meanwhile.
   const said = new Announcer();
+  /** The run nothing more is to be said of. */
+  let told: typeof run = null;
   $effect(() => {
-    if (!run) return;
+    if (!run || run === told) return;
     const { score, best } = run;
     const tell = () =>
       untrack(() => {
@@ -66,7 +69,10 @@
         const line = yours && yours.score >= score ? { score: yours.score, place: leaderboard.indexOf(yours) + 1, of: leaderboard.length } : null;
         said.say(t().room.stage.dino.over(score, best && (!line || newBest), line));
       });
-    if (!best || newBest) return tell();
+    if (!best || newBest) {
+      told = run;
+      return tell();
+    }
     const unanswered = setTimeout(tell, 1_000);
     return () => clearTimeout(unanswered);
   });
@@ -94,9 +100,11 @@
   const lines = $derived(fit ? boardLines(leaderboard, you, fit) : []);
   /**
    * The lines the page keeps room for under the keys of an upright phone, where the bar is under
-   * the stage: with one more for you while you have none, so your first run does not move it.
+   * the stage: with one more for you while you have none, and the gap over yours where some are
+   * left out, so no run of yours moves it.
    */
-  const least = $derived(narrow.current && fit ? Math.min(fit.lines, leaderboard.length + (yours ? 0 : 1)) : 0);
+  const entries = $derived(leaderboard.length + (yours ? 0 : 1));
+  const least = $derived(narrow.current && fit ? { lines: Math.min(fit.lines, entries), apart: entries > fit.lines } : undefined);
 
   // Back from what was over it, the focus is on what opened that, whose Space and arrows would
   // be its own: the game takes them again, once the focus has been given back.

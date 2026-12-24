@@ -85,4 +85,31 @@ test("a run that ends while the connection is lost counts once it is back, and o
   await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*300$/, { timeout: 10_000 });
   await expect(lineOf(kiko, "Kiko")).toHaveText(/· you\s*300$/);
   expect(sent.map((message) => JSON.parse(message).request.score)).toEqual([120, 300]);
+
+  // A last run that is his best: once the instance has it, his place is heard after all.
+  await expect(stageOf(kiko).getByText("Reconnecting…")).toHaveCount(0);
+  online = false;
+  await open!.close({ code: 4000, reason: "lost" });
+  await expect(stageOf(kiko).getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  await runAgain(kiko, 400);
+  await expect(heard(kiko, "400")).toHaveText("Game over. 400\u00A0points, your new best in this room.");
+  online = true;
+  await expect(heard(kiko, "400")).toHaveText(/your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/, { timeout: 10_000 });
+
+  // The game's own region, the one that has just said his place.
+  await heard(kiko, "400").evaluate(`(region) => {
+    globalThis.spoken = [];
+    new MutationObserver(() => globalThis.spoken.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+  }`);
+
+  // He does better in another tab: his line follows, and nothing more is said of the run here.
+  const other = await kiko.context().newPage();
+  await other.goto(new URL(kiko.url()).pathname);
+  await expect(stageOf(other).getByRole("button", { name: "Surprise me" })).toBeVisible();
+  await other.keyboard.press("Space");
+  await endRun(other, 500);
+  await expect(lineOf(kiko, "Kiko")).toHaveText(/· you\s*500$/);
+  await kiko.waitForTimeout(1_500);
+  const spoken = await kiko.evaluate<string[]>("globalThis.spoken");
+  expect(spoken.filter((text) => text.includes("Game over"))).toEqual([]);
 });

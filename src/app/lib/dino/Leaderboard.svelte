@@ -13,7 +13,7 @@
     lines,
     you,
     newBest,
-    least = 0,
+    least = { lines: 0, apart: false },
     wraps = false,
   }: {
     form: BoardForm;
@@ -22,8 +22,8 @@
     you: string | null;
     /** The run just ended is your new best, and on the leaderboard. */
     newBest: boolean;
-    /** It keeps the height of this many lines, however few it has. */
-    least?: number;
+    /** It keeps the height of this many lines, however few it has, and of the gap over one set apart. */
+    least?: { lines: number; apart: boolean };
     /** A long name takes more lines, where the page scrolls, rather than being cut. */
     wraps?: boolean;
   } = $props();
@@ -40,7 +40,8 @@
     role="list"
     style:--rows={form === "pairs" ? Math.ceil(lines.length / 2) : undefined}
     style:--digits={digits}
-    style:--least={least}
+    style:--least={least.lines}
+    class={{ gap: least.apart }}
   >
     {#each lines as line (line.member)}
       {const yours = $derived(line.member === you)}
@@ -86,6 +87,9 @@
   }
   ol {
     min-height: calc(var(--least) * 1.625rem);
+  }
+  .gap {
+    min-height: calc(var(--least) * 1.625rem + 0.5rem);
   }
   .pairs ol {
     display: grid;

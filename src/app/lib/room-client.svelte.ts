@@ -232,7 +232,12 @@ export class RoomClient {
   );
   /** The member's runs of the dino game, for the leaderboard (`view.leaderboard`). */
   private readonly runs = new LeaderboardRuns(
-    () => this.view?.leaderboard.entries.find((entry) => entry.member === this.view?.people.you.id)?.score ?? null,
+    () => {
+      if (!this.view) return null;
+      const { leaderboard, people } = this.view;
+      const best = leaderboard.entries.find((entry) => entry.member === people.you.id)?.score ?? null;
+      return { member: people.you.id, best };
+    },
     (request) => this.send({ type: "leaderboard", request }),
     () => this.synced,
   );

@@ -199,6 +199,8 @@ const BOARDS: Partial<Record<string, { away: string[]; scores: (readonly [string
   "quiet-first": { away: ["Edu", "Fê"], scores: [], best: null },
   // Eight, as many as show beside the keys at 1366x768.
   "quiet-eight": { away: ["Edu", "Fê", "Gabi", "Hugo"], scores: [...QUIET_SCORES, ["Gabi", 2104], ["Hugo", 871]], best: 96 },
+  // Seven with a run and you with none yet.
+  "quiet-last": { away: ["Edu", "Fê", "Gabi", "Hugo"], scores: [...QUIET_SCORES, ["Gabi", 2104], ["Hugo", 871]], best: null },
   // Twenty, you among the last.
   "quiet-crowd": {
     away: CROWD.slice(3),
