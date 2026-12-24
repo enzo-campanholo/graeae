@@ -21,6 +21,15 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - A new instance asks its owner for a display name with the setup secret, so friends don't meet someone called "Owner". Left empty, or set up with `/setup#<secret>`, it is "Owner" as before, and the You page changes it. Getting back in with the secret renames nobody.
 - The owner page names the release your instance runs, at the foot of its navigation, and links to graeae's releases, where the newest is first. graeae itself asks GitHub nothing.
 - Where a secret needs fixing, the setup page now says to press Rotate, as Cloudflare's dashboard does.
+- In fullscreen, the controls and the pointer leave the picture after 3 seconds without a movement, and come back with a movement or a key. Beside a game, pressing Mute with the mouse no longer leaves the controls over the picture until you click somewhere else.
+- When your webcam doesn't start, graeae says why: the browser isn't allowed to use it, there is none, or another program may be using it. A system that refuses the browser the camera or the screen is named too. Before, all of them said "Try again".
+- When the last share you watch ends, the stage says whose it was: "Bia's screen share ended." It used to say "No one is sharing yet." A share that doesn't open, or brings no picture within 15 seconds, is named too, to pick again. With your screen and webcam both live, the stage no longer asks you to share.
+- With the bar folded, a share that didn't start is said beside the rail, and one you started from the empty stage is said right under its button. "Now sharing from your other device." shows there too. Before, a folded bar said nothing.
+- `Esc` goes from a focused share back to all of them. It still leaves fullscreen first, and closes a panel or a menu before that.
+- When the month's usage budget runs out, the stage says which day watching comes back. The bar's icons that would watch something are dimmed until then. They used to look ready and do nothing.
+- A screen reader reads a name in the bar as "Follow Bia", so it says what pressing it does.
+- The owner page opens a little sooner in a new tab.
+- `S` and `[` do nothing while a picture is fullscreen. `S` could open the notice before the picker behind the film, where nobody saw it.
 - The [install guide](INSTALL.md) says how to make the setup secret in the browser, how to change your instance's address before you share it, how to have GitHub tell you about new releases, and how to check a secret you changed. After changing the TURN key, delete the old one the next day, not at once.
 
 No manual step.

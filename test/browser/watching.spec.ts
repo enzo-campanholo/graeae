@@ -76,7 +76,7 @@ test("a share is watched in one click, its sharer sees who watches, and it leave
   await expect(jade.getByText("Owner watching")).toBeVisible();
   await jade.getByRole("button", { name: "Stop sharing your webcam" }).click();
   await expect(picture).toHaveCount(0);
-  await expect(stage.getByText("No one is sharing yet.")).toBeVisible();
+  await expect(stage.getByText("Jade’s webcam share ended.")).toBeVisible();
 });
 
 // Choosing what to watch shows at once that it was taken (ticket 39). On real media a

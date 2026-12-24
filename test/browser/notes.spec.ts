@@ -328,7 +328,7 @@ test("at 1080p, two notes on a sharer's screen leave both their shares whole, wi
   // Five here, as in the capture of a sharer's notes: the bar keeps the people five rows
   // before the shares step down, whoever else has come and gone.
   for (const name of ["Val", "Wim", "Yara"]) await join(name);
-  await expect(inBar(una).getByRole("region", { name: "Here" }).getByRole("button", { name: "Yara" })).toBeVisible();
+  await expect(inBar(una).getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Yara" })).toBeVisible();
   const own = una.getByRole("figure").filter({ has: una.getByRole("button", { name: "Stop sharing your screen" }) });
   // 8px shorter than 1920x953 (the browser's height at 1080p), so a share whose notes took
   // the last 8px of the bar's room would step down here.

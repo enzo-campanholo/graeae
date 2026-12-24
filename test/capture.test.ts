@@ -3,7 +3,7 @@
 // the spec's Screen audio section and Chromium's own track labels, not from the code.
 
 import { describe, expect, it } from "vitest";
-import { browserFamily, isScreenAudio, pickDisplay, screenCapture, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
+import { blockedBy, browserFamily, isScreenAudio, pickDisplay, screenCapture, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
 import { logLine } from "../src/shared/log.ts";
 
 describe("a screen capture on Chromium", () => {
@@ -49,6 +49,34 @@ describe("a screen capture on Firefox", () => {
       video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } },
       audio: false,
     });
+  });
+});
+
+describe("what keeps a capture from starting", () => {
+  // As Chromium names and words them (user_media_request.cc and user_media_processor.cc).
+  const denied = new DOMException("Permission denied", "NotAllowedError");
+  const dismissed = new DOMException("Permission dismissed", "NotAllowedError");
+  const none = new DOMException("Requested device not found", "NotFoundError");
+  const held = new DOMException("Could not start video source", "NotReadableError");
+  const bySystem = new DOMException("Permission denied by system", "NotAllowedError");
+  const timedOut = new DOMException("Timeout starting video source", "AbortError");
+
+  it("is told apart for a webcam by the error's name, and the system's refusal by its words", () => {
+    expect([denied, dismissed, none, held, bySystem].map((error) => blockedBy("webcam", error))).toEqual(["refused", "refused", "missing", "held", "system"]);
+  });
+
+  it("is nothing the member can mend for any other error", () => {
+    expect([timedOut, new TypeError("no mediaDevices"), undefined].map((error) => blockedBy("webcam", error))).toEqual([null, null, null]);
+  });
+
+  it("is only the system's refusal for a screen, whose picker the member may close", () => {
+    expect([bySystem, denied, none, held].map((error) => blockedBy("screen", error))).toEqual(["system", null, null, null]);
+  });
+
+  it("is an error from the picker when the system refuses, and silence when the member closes it", async () => {
+    const refusing = (error: DOMException) => pickDisplay({ getDisplayMedia: () => Promise.reject(error) }, "chromium");
+    await expect(refusing(bySystem)).rejects.toBe(bySystem);
+    await expect(refusing(denied)).resolves.toBeNull();
   });
 });
 

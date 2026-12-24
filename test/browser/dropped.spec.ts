@@ -131,7 +131,7 @@ async function ownerAndRouted(browser: Browser, baseURL: string | undefined, nam
   await member.goto(`/invite/${code}`);
   await member.getByRole("button", { name: `Join as ${name}` }).click();
   await expect(member).toHaveURL(room);
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: `Follow ${name}` })).toBeVisible();
   return { owner, member, network };
 }
 
@@ -178,7 +178,7 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   const ownerHere = owner.getByRole("region", { name: "Here" });
   const ownerStage = owner.getByRole("main", { name: "Stage" });
   const inesStage = ines.getByRole("main", { name: "Stage" });
-  await expect(ownerHere.getByRole("button", { name: "Ines" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Ines" })).toBeVisible();
 
   // Ines watches the owner's webcam, and shares a webcam and a screen; the owner watches Ines's webcam.
   await inBar(owner).getByRole("button", { name: "Share webcam" }).click();
@@ -229,7 +229,7 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   }
 
   // The grace period runs out: Ines leaves, and her shares end.
-  await expect(ownerHere.getByRole("button", { name: /^Ines/ })).toHaveCount(0, { timeout: 30_000 });
+  await expect(ownerHere.getByRole("button", { name: /^Follow Ines/ })).toHaveCount(0, { timeout: 30_000 });
   await expect(inesPicture).toHaveCount(0);
 
   // Ines's network is back. Her stage is as it was, and her shares start again with no picker.
@@ -425,7 +425,7 @@ test("a share whose connection's answer was lost with the network starts at the 
   network.cutAt = { from: "instance", type: "connected" };
   await share.click();
   await network.cut;
-  await expect(zora.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(inBar(zora).getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
   // It says so as the socket is lost: pressed before the next one is there, nothing can go out.
   await expect(zora.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0, { timeout: 15_000 });
   await share.click();
@@ -448,7 +448,7 @@ test("a share whose `published` was lost with the network ends once its sharer i
   await network.cut;
   // Live for the owner, with nothing sent, until Zelda's page is back on a socket.
   await expect(watch).toBeVisible();
-  await expect(zelda.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(inBar(zelda).getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
   await expect(watch).toHaveCount(0, { timeout: 15_000 });
 
   // The next goes out on a connection of its own: the first one's never had a browser on it.

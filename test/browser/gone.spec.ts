@@ -1,0 +1,235 @@
+// What the empty stage says of a share that left it, or never came to it, though its viewer did
+// not let it go. The media is fake, and the owner's sockets go through the test where a journey
+// loses an answer. Journeys share one instance; the members here are Queli, Raul, Tito and Ruth, whom no
+// other journey uses.
+
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
+import { inBar, leave, SETUP_SECRET } from "./app.ts";
+
+const opened: BrowserContext[] = [];
+test.afterEach(async () => {
+  await leave(opened);
+});
+
+interface Line {
+  /** Nothing goes either way, as on a lost network. */
+  cut: boolean;
+  /** What becomes of the next requests to watch. */
+  watch: "reaches the instance" | "is refused" | "is lost";
+}
+
+/** Puts `page`'s sockets through a line the test can cut. */
+async function routed(page: Page): Promise<Line> {
+  const line: Line = { cut: false, watch: "reaches the instance" };
+  await page.routeWebSocket(/\/api\/socket/, (socket) => {
+    if (line.cut) return;
+    const instance = socket.connectToServer();
+    socket.onMessage((message) => {
+      if (line.cut) return;
+      const { type, request } = JSON.parse(String(message)) as { type: string; request?: { type: string; share?: unknown } };
+      if (type === "watching" && request?.type === "watch" && line.watch !== "reaches the instance") {
+        if (line.watch === "is refused") socket.send(JSON.stringify({ type: "media", change: { type: "pull-refused", share: request.share } }));
+        return;
+      }
+      instance.send(message);
+    });
+    instance.onMessage((message) => {
+      if (!line.cut) socket.send(message);
+    });
+    socket.onClose((code, reason) => {
+      if (!line.cut) void instance.close({ code, reason });
+    });
+  });
+  return line;
+}
+
+async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({ baseURL });
+  opened.push(context);
+  const owner = await context.newPage();
+  const line = await routed(owner);
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const room = owner.url();
+
+  /** A member who shares their webcam. */
+  async function join(name: string) {
+    const made = await context.request.post("/api/owner/invites", { data: { name } });
+    expect(made.status(), "the invite was refused").toBe(200);
+    const { invite } = (await made.json()) as CreateInviteAnswer;
+    const theirs = await browser.newContext({ baseURL });
+    opened.push(theirs);
+    const page = await theirs.newPage();
+    const line = await routed(page);
+    await page.goto(`/invite/${invite.code}`);
+    await page.getByRole("button", { name: `Join as ${name}` }).click();
+    await expect(page.getByRole("link", { name: `${name} · you` })).toBeVisible();
+    await shareWebcam(page);
+    return { page, line };
+  }
+  return { context, owner, line, room, join };
+}
+
+async function shareWebcam(page: Page) {
+  await inBar(page).getByRole("button", { name: "Share webcam" }).click();
+  await expect(page.getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+}
+
+/** The parts of `page`'s room these journeys look at. */
+function roomOf(page: Page) {
+  const stage = page.getByRole("main", { name: "Stage" });
+  return {
+    stage,
+    heading: (name: string) => stage.getByRole("heading", { name, exact: true }),
+    watch: (name: string) => page.getByRole("region", { name: "Here" }).getByRole("button", { name: `Watch ${name}’s webcam` }),
+    follow: (name: string) => page.getByRole("region", { name: "Here" }).getByRole("button", { name: `Follow ${name}` }),
+    picture: (name: string) => stage.getByRole("img", { name: `${name}’s webcam, with no picture` }),
+    said: (text: string) => page.getByRole("status").filter({ hasText: text }),
+  };
+}
+
+/** Everything `page`'s status regions come to say from now on, in order. */
+async function heard(page: Page): Promise<() => Promise<string>> {
+  await page.evaluate(`window.__heard = []; new MutationObserver((changes) => {
+    for (const { target } of changes) {
+      const region = (target.nodeType === 1 ? target : target.parentElement)?.closest("p[role=status]");
+      if (region?.textContent.trim()) window.__heard.push(region.textContent.trim());
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true }); undefined`);
+  return () => page.evaluate<string>("window.__heard.join(' | ')");
+}
+
+const NOTHING = "You’re not watching anything yet.";
+
+test("a share that ends as you watch it is named, until your next choice or a share comes back", async ({ browser, baseURL }) => {
+  const { owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { heading, watch, follow, picture, said, stage } = roomOf(owner);
+  const queli = await join("Queli");
+  const raul = await join("Raul");
+  const ended = heading("Queli’s webcam share ended.");
+
+  // Stopped, with Raul's still live: the stage offers hers.
+  await watch("Queli").click();
+  await expect(picture("Queli")).toBeVisible();
+  const words = await heard(owner);
+  await queli.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(ended).toBeVisible();
+  await expect(said("Queli’s webcam share ended.")).toHaveCount(1);
+  await expect(stage.getByText("Pick a share to watch it, or watch everything.")).toBeVisible();
+
+  // Shared again, it is still what happened, until it is back on the stage and let go of.
+  await shareWebcam(queli.page);
+  await expect(watch("Queli")).toBeVisible();
+  await expect(ended).toBeVisible();
+  // What changes in the room meanwhile does not say it again.
+  await expect.poll(words).toContain("Queli’s webcam is live");
+  expect((await words()).split("Queli’s webcam share ended.")).toHaveLength(2);
+  await watch("Queli").click();
+  await expect(picture("Queli")).toBeVisible();
+  await owner.getByRole("button", { name: "Stop watching Queli’s webcam" }).first().click();
+  await expect(heading(NOTHING)).toBeVisible();
+
+  // The last to leave is named, not the first.
+  await owner.getByRole("button", { name: "Watch everything" }).first().click();
+  await expect(picture("Raul")).toBeVisible();
+  await queli.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(picture("Queli")).toHaveCount(0);
+  await raul.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(heading("Raul’s webcam share ended.")).toBeVisible();
+  await expect(stage.getByText("Share your screen or webcam, and whoever is here can watch it.")).toBeVisible();
+  // Let go of, nobody is.
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(heading("No one is sharing yet.")).toBeVisible();
+
+  // Following, the stage says of the member what it always has.
+  await shareWebcam(raul.page);
+  await follow("Raul").click();
+  await expect(picture("Raul")).toBeVisible();
+  await raul.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(heading("Raul isn’t sharing anything now.")).toBeVisible();
+
+  // Ended while the viewer's own line was down.
+  await shareWebcam(queli.page);
+  await watch("Queli").click();
+  await expect(picture("Queli")).toBeVisible();
+  line.cut = true;
+  await queli.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
+  await expect(owner.getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  line.cut = false;
+  await expect(ended).toBeVisible({ timeout: 10_000 });
+
+  // A closed window.
+  await shareWebcam(queli.page);
+  await watch("Queli").click();
+  await expect(picture("Queli")).toBeVisible();
+  await queli.page.close();
+  await expect(ended).toBeVisible();
+});
+
+test("a sharer whose connection is lost for good is named too, and with both your own shares live the stage asks for none", async ({ browser, baseURL }) => {
+  test.setTimeout(75_000);
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  const { heading, watch, picture, stage } = roomOf(owner);
+
+  await shareWebcam(owner);
+  await expect(heading("Only you are sharing.")).toBeVisible();
+  await expect(stage.getByText("Share your screen or webcam, and whoever is here can watch it.")).toBeVisible();
+  await inBar(owner).getByRole("button", { name: "Share screen" }).click();
+  await owner.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+  await expect(owner.getByRole("button", { name: "Stop sharing your screen" })).toBeVisible();
+  await expect(heading("Only you are sharing.")).toBeVisible();
+  await expect(stage.getByText("Whoever is here can watch what you share.")).toBeVisible();
+  await expect(stage.getByText(/^Share your/)).toHaveCount(0);
+
+  const tito = await join("Tito");
+  await watch("Tito").click();
+  await expect(picture("Tito")).toBeVisible();
+  tito.line.cut = true;
+  await expect(heading("Tito’s webcam share ended.")).toBeVisible({ timeout: 45_000 });
+});
+
+test("a share the instance refuses, or that brings no picture in 15 seconds, is named with what to do", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { context, owner, line, room, join } = await ownerInRoom(browser, baseURL);
+  const { heading, watch, follow, picture, said, stage } = roomOf(owner);
+  await join("Ruth");
+  const unopened = "Ruth’s webcam didn’t open.";
+
+  // Refused.
+  line.watch = "is refused";
+  await watch("Ruth").click();
+  await expect(heading(unopened)).toBeVisible();
+  await expect(said(unopened)).toHaveCount(1);
+  await expect(stage.getByText("Pick it again to try once more.")).toBeVisible();
+  // It is there to pick again, for a viewer who followed Ruth too, who is sharing.
+  await follow("Ruth").click();
+  await expect(heading(unopened)).toBeVisible();
+  line.watch = "reaches the instance";
+  await stage.getByRole("button", { name: "Watch Ruth, webcam" }).click();
+  await expect(picture("Ruth")).toBeVisible();
+  // One that has no picture to show is not one that never came.
+  const since = Date.now();
+
+  // In two more tabs of the owner's: a watch whose answer never comes, and one that arrives with no frame.
+  const lost = await context.newPage();
+  const lostLine = await routed(lost);
+  const blank = await context.newPage();
+  await blank.addInitScript(() => {
+    const { MediaStream } = globalThis as unknown as { MediaStream: new () => unknown };
+    (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { picture: () => new MediaStream() };
+  });
+  await Promise.all([lost, blank].map((page) => page.goto(room)));
+  lostLine.watch = "is lost";
+  for (const page of [lost, blank]) {
+    await roomOf(page).watch("Ruth").click();
+    await expect(roomOf(page).stage.getByRole("figure")).toHaveCount(1);
+  }
+  await lost.waitForTimeout(12_000);
+  for (const page of [lost, blank]) await expect(roomOf(page).stage.getByRole("figure")).toHaveCount(1);
+  for (const page of [lost, blank]) await expect(roomOf(page).heading(unopened)).toBeVisible({ timeout: 8_000 });
+  await expect(blank.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Ruth’s webcam" })).toBeVisible();
+  expect(Date.now() - since).toBeGreaterThan(15_000);
+  await expect(picture("Ruth")).toBeVisible();
+});

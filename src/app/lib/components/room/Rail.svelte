@@ -28,12 +28,21 @@
     people,
     onexpand,
     onfollow,
+    beside,
+    news,
+    buttons,
     foot,
   }: {
     /** Present members other than you. */
     people: readonly RailPerson[];
     onexpand: (event: MouseEvent) => void;
     onfollow?: (id: string) => void;
+    /** What the share buttons ask, beside the foot, over the stage. */
+    beside?: Snippet;
+    /** What happened to a share: over the stage too, but above the buttons, as it stays there and their tooltips open beside them. */
+    news?: Snippet;
+    /** The share buttons. */
+    buttons?: Snippet;
     foot?: Snippet;
   } = $props();
 </script>
@@ -80,5 +89,15 @@
       </li>
     {/each}
   </ul>
+  {@render floating("bottom-1", beside)}
+  <div class="relative flex flex-col items-center self-stretch">
+    {@render floating("bottom-[calc(100%+0.5rem)]", news)}
+    {@render buttons?.()}
+  </div>
   {@render foot?.()}
 </aside>
+
+<!-- As wide as the bar's inside, or less in a window under 380px. -->
+{#snippet floating(at: string, what: Snippet | undefined)}
+  <div class={["absolute inset-s-[calc(var(--rail)+0.5rem)] z-20 grid w-[calc(var(--bar)-1rem)] max-w-[calc(100vw-var(--rail)-1rem)] gap-2", at]}>{@render what?.()}</div>
+{/snippet}

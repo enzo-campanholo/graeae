@@ -3,16 +3,20 @@
   // share (`OwnShare`), every note is a label line: soft with a close button when it can be
   // dismissed, muted when quiet, like "Video only". On its own by the share buttons ("Now
   // sharing from your other device"), a dismissible note sits on a small raised panel with
-  // its close button. Neither blocks anything; each rises 4px as it comes.
+  // its close button, lifted where it floats over the stage. Neither blocks anything; each
+  // rises 4px as it comes, or settles 4px down under the stage's choices.
   import X from "@lucide/svelte/icons/x";
   import type { Snippet } from "svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import IconButton from "../IconButton.svelte";
+  import Problem from "../Problem.svelte";
 
   let {
     label,
     ondismiss,
     inShare = false,
+    floats = null,
+    problem,
     children,
   }: {
     /** What the close button says it closes. */
@@ -21,7 +25,11 @@
     ondismiss?: (event: MouseEvent) => void;
     /** It sits inside a share's raised unit, as a line, rather than on a panel of its own. */
     inShare?: boolean;
-    children: Snippet;
+    /** On a panel of its own over the stage: beside the folded rail, or under the stage's choices. */
+    floats?: "rail" | "stage" | null;
+    /** It says what went wrong, this, as a problem's line does (`Problem`), rather than its children. */
+    problem?: string;
+    children?: Snippet;
   } = $props();
 
   // A line of label text is centred on the 28px close button. On its own panel the text
@@ -37,12 +45,23 @@
 
 {#if ondismiss}
   <!-- The close button hovers to raised-2, whether on the share's unit or the panel, both raised. -->
-  <div class={["arrive-up flex items-start gap-1", !inShare && "bg-raised mb-2 rounded-lg py-1.5 ps-2.5 pe-1 forced-colors:border"]}>
-    <p class={["text-soft flex-1 text-xs text-pretty", !inShare && centred]}>{@render children()}</p>
+  <div
+    class={[
+      "flex items-start gap-1",
+      floats === "stage" ? "arrive-down" : "arrive-up",
+      !inShare && "bg-raised rounded-lg py-1.5 ps-2.5 pe-1 forced-colors:border",
+      !inShare && (floats ? "shadow-lift" : "mb-2"),
+    ]}
+  >
+    {#if problem}
+      <Problem class={["flex-1", centred]} text={problem} />
+    {:else}
+      <p class={["text-soft flex-1 text-xs text-start text-pretty", !inShare && centred]}>{@render children?.()}</p>
+    {/if}
     <IconButton label={label ?? t().common.dismiss} size="icon-xs" side="top" class={["hover:bg-raised-2 shrink-0", inShare && overhang].filter(Boolean).join(" ")} onclick={ondismiss}>
       <X />
     </IconButton>
   </div>
 {:else}
-  <p class="arrive-up text-muted-foreground text-xs text-pretty">{@render children()}</p>
+  <p class="arrive-up text-muted-foreground text-xs text-pretty">{@render children?.()}</p>
 {/if}

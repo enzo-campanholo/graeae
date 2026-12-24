@@ -3,6 +3,7 @@
 
 import type { MediaPart } from "../../../shared/api.ts";
 import type { ShareKind } from "../../../shared/socket/shares.ts";
+import type { Blocked } from "../media/capture.ts";
 
 /** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
 export interface Part {
@@ -190,7 +191,7 @@ export interface Messages {
       audioToggle: (kind: ShareKind, on: boolean) => string;
       previewLabel: (kind: ShareKind, hasPicture: boolean) => string;
       handedOver: string;
-      failed: (kind: ShareKind) => string;
+      failed: (kind: ShareKind, why: Blocked | null) => string;
       note48Dismiss: string;
       note48: string;
       noteUploadDismiss: string;
@@ -217,14 +218,22 @@ export interface Messages {
       otherShares: string;
       empty: {
         budgetUsedUp: string;
-        budgetUsedUpOwner: string;
-        budgetUsedUpMember: string;
+        /** `day` is when the month resets and watching comes back. */
+        budgetUsedUpOwner: (day: string) => string;
+        budgetUsedUpMember: (day: string) => string;
         raiseInUsage: string;
         followingIdle: (name: string) => Part[];
         followingHint: string;
         notWatching: string;
         onlyYouSharing: string;
         noOneSharing: string;
+        /** A share you were watching ended. No name: it was your own, from another tab or device. */
+        shareEnded: (name: string | null, kind: ShareKind) => Part[];
+        /** A share you picked brought no picture. */
+        didNotOpen: (name: string | null, kind: ShareKind) => Part[];
+        pickAgainHint: string;
+        /** Under "Only you are sharing." once there is nothing left for you to share. */
+        whoeverCanWatch: string;
         pickShareHint: string;
         startSharingHint: string;
         /** The same where the browser cannot capture a screen. */

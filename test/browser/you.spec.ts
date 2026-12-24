@@ -34,7 +34,7 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await fiaRoom.goto(`/invite/${invite.code}`);
   await fiaRoom.getByRole("button", { name: "Join as Fia" }).click();
   await expect(fiaRoom).toHaveURL(room);
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Fia" })).toBeVisible();
 
   // Fia's own row opens "You" over the room, where the new name reaches the owner's bar at once.
   await fiaRoom.getByRole("region", { name: "Here" }).getByRole("link", { name: /Fia/ }).click();
@@ -47,7 +47,7 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await expect(fia.getByRole("button", { name: "Saved" })).toBeVisible();
   await expect(owner.getByText("Fia R.", { exact: true })).toBeVisible();
   // The room carries on under "You", so the owner still sees Fia here.
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia R." })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Fia R." })).toBeVisible();
 
   // Add a device: the link is on the clipboard and shown, and opens the same one-button page.
   await fia.getByRole("button", { name: "Add a device" }).click();
@@ -65,7 +65,7 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await expect(laptop.getByRole("region", { name: "Here" }).getByRole("link", { name: /Fia R\./ })).toContainText(
     "you",
   );
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia R." })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Fia R." })).toBeVisible();
 
   // Back on the first browser, the new device is listed and the used link is gone.
   await fia.evaluate("window.dispatchEvent(new Event('focus'))");
@@ -131,7 +131,7 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await expect(devices).toHaveCount(1);
   await expect(linkPanel).toHaveCount(0);
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia R." })).toHaveCount(1);
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Fia R." })).toHaveCount(1);
   await laptop.reload();
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();
 });
@@ -173,7 +173,7 @@ test("the avatar at the top of the bar opens You and sets the appearance, for a 
   await expect(you.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
   // The "You" panel has no avatar of its own: its menu would lead to where you are.
   await expect(you.getByRole("button", { name: "You", exact: true })).toHaveCount(0);
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Ari" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Ari" })).toBeVisible();
   await ari.keyboard.press("Escape");
   await expect(you).toHaveCount(0);
   await expect(ari).toHaveURL(room);

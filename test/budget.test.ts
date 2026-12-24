@@ -60,7 +60,9 @@ async function budgetChanges(tab: Tab): Promise<ServerMessage[]> {
   return queued.filter((message) => message.type === "usage");
 }
 
-const budget = (level: "80%" | "95%" | "used up" | null) => ({ type: "usage", change: { type: "budget", budget: level } });
+const budget = (level: "80%" | "95%" | null) => ({ type: "usage", change: { type: "budget", budget: level } });
+/** Used up, until the month resets at `resetsAt`. */
+const usedUp = (resetsAt: number) => ({ type: "usage", change: { type: "budget", budget: "used up", resetsAt } });
 const unwatched = (share: LiveShare) => ({ type: "watching", change: { type: "unwatched", share } });
 
 /**
@@ -267,7 +269,7 @@ describe("at the limit", () => {
   });
 
   it("refuses new watching, and never refuses a share", async () => {
-    const { bia, room, tab, biaTab, biasWebcam } = await eveningOnABudget();
+    const { owner, bia, room, tab, biaTab, biasWebcam } = await eveningOnABudget();
     await report(tab, reportedFor(1.2 * GIGABYTE));
     await until(tab, (message) => message.type === "usage" && message.change.budget === "used up");
 
@@ -277,7 +279,7 @@ describe("at the limit", () => {
     // A share started now goes live as ever, from a tab already open or a new one.
     await until(biaTab, (message) => message.type === "usage");
     const { tab: biaSecond } = await openRoom(bia, room);
-    expect((await openRoom(bia, room)).state.usage).toEqual({ budget: "used up" });
+    expect((await openRoom(bia, room)).state.usage).toEqual({ budget: "used up", resetsAt: (await usage(owner)).until });
     await shareScreen(biaSecond);
   });
 
@@ -314,7 +316,7 @@ describe("at the limit", () => {
     const { state } = await openRoom(owner, room);
     expect(state.watching.stage).toEqual([]);
     expect(state.shares.live).toContainEqual(expect.objectContaining(biasWebcam));
-    expect(state.usage).toEqual({ budget: "used up" });
+    expect(state.usage).toEqual({ budget: "used up", resetsAt: (await usage(owner)).until });
   });
 });
 
@@ -350,8 +352,49 @@ describe("changing the budget", () => {
     expect((await setBudget(owner, 2)).status).toBe(200);
 
     const heard = await until(tab, (message) => message.type === "usage");
-    expect(heard).toEqual([unwatched(biasWebcam), budget("used up")]);
+    expect(heard).toEqual([unwatched(biasWebcam), usedUp((await usage(owner)).until)]);
     expect(openNames(instance)).toHaveLength(1);
+  });
+
+  it("tells everyone when watching comes back, and again when the owner moves the reset day", async () => {
+    const instance = await startInstance({ startAt: new Date("2037-01-10T23:59:50Z") });
+    const owner = instance.browser();
+    const room = await setUpOwner(owner);
+    await setBudget(owner, 1);
+    const { browser: bia } = await addMember(instance, owner, "Bia");
+    const { tab } = await openRoom(owner, room);
+    const { tab: biaTab } = await openRoom(bia, room);
+    await tab.next();
+    await connectMedia(tab, "receiving");
+    await report(tab, reportedFor(1 * GIGABYTE));
+    const february = usedUp(Date.UTC(2037, 1, 1));
+    expect(await until(tab, (message) => message.type === "usage")).toEqual([february]);
+    expect(await until(biaTab, (message) => message.type === "usage")).toEqual([february]);
+
+    const setResetDay = (day: number) =>
+      owner.fetch("/api/owner/usage/reset-day", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day }),
+      });
+    expect((await setResetDay(5)).status).toBe(200);
+    const fifth = usedUp(Date.UTC(2037, 1, 5));
+    expect(await budgetChanges(tab)).toEqual([fifth]);
+    expect(await budgetChanges(biaTab)).toEqual([fifth]);
+    expect((await openRoom(bia, room)).state.usage).toEqual({ budget: "used up", resetsAt: Date.UTC(2037, 1, 5) });
+
+    // The same day again moves nothing, and says nothing.
+    expect((await setResetDay(5)).status).toBe(200);
+    expect(await budgetChanges(tab)).toEqual([]);
+
+    // Moved to the next midnight, watching comes back then, with nobody watching to report usage.
+    expect((await setResetDay(11)).status).toBe(200);
+    expect(await budgetChanges(tab)).toEqual([usedUp(Date.UTC(2037, 0, 11))]);
+    await instance.clock.advance(5 * SECOND);
+    await tab.heartbeat();
+    await biaTab.heartbeat();
+    await instance.clock.advance(5 * SECOND);
+    expect(await budgetChanges(tab)).toEqual([budget(null)]);
   });
 
   it("the month resetting allows watching again", async () => {

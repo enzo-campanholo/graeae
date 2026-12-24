@@ -231,7 +231,16 @@ export const ptBR: Messages = {
         return hasPicture ? what : `${what}, sem imagem`;
       },
       handedOver: "Agora você está compartilhando pelo seu outro dispositivo.",
-      failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`,
+      failed: (kind, why) => {
+        if (why === "refused") return "O graeae não tem permissão para usar sua câmera. Libere na barra de endereço e compartilhe de novo.";
+        if (why === "missing") return "Nenhuma câmera encontrada. Conecte uma e compartilhe de novo.";
+        if (why === "held") return "Outro programa pode estar usando sua câmera. Feche-o e compartilhe de novo.";
+        if (why === "system")
+          return kind === "screen"
+            ? "Seu sistema não deixa este navegador capturar a tela. Libere nas configurações do sistema e compartilhe de novo."
+            : "Seu sistema não deixa este navegador usar a câmera. Libere nas configurações do sistema e compartilhe de novo.";
+        return `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`;
+      },
       note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
         "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",
@@ -260,16 +269,23 @@ export const ptBR: Messages = {
       otherShares: "Outros compartilhamentos",
       empty: {
         budgetUsedUp: "O orçamento de uso deste mês acabou.",
-        budgetUsedUpOwner:
-          "Ninguém consegue assistir até o mês virar ou você aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
-        budgetUsedUpMember:
-          "Ninguém consegue assistir até o mês virar ou o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
+        budgetUsedUpOwner: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que você aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
+        budgetUsedUpMember: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
         raiseInUsage: "Aumentar em Uso",
         followingIdle: (name) => fill("{name} não está compartilhando nada agora.", { name }),
         followingHint: "O que essa pessoa compartilhar aparece aqui.",
         notWatching: "Você ainda não está assistindo a nada.",
         onlyYouSharing: "Só você está compartilhando.",
         noOneSharing: "Ninguém está compartilhando ainda.",
+        shareEnded: (name, kind) =>
+          name === null
+            ? fill(`Seu compartilhamento de ${shareWord(kind)} terminou.`, {})
+            : fill(`O compartilhamento de ${shareWord(kind)} de {name} terminou.`, { name }),
+        didNotOpen: (name, kind) => (name === null ? fill(`Sua ${shareWord(kind)} não abriu.`, {}) : fill(`A ${shareWord(kind)} de {name} não abriu.`, { name })),
+        pickAgainHint: "Escolha de novo para tentar outra vez.",
+        whoeverCanWatch: "Quem estiver aqui pode assistir ao que você compartilha.",
         pickShareHint: "Escolha um compartilhamento para assistir ou assista a tudo.",
         startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
         startSharingWebcamHint: "Compartilhe sua webcam para quem estiver aqui assistir.",
@@ -519,7 +535,8 @@ export const ptBR: Messages = {
       return "Um navegador";
     },
     dollars: (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "USD" }),
-    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }),
+    // The first of a month is "1º", which `Intl` leaves as "1".
+    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).replace(/^1 /, "1º "),
   },
   removal: {
     fallbackRoom: "uma sala",

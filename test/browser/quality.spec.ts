@@ -84,7 +84,7 @@ test("a viewer chooses the quality of a Chromium screen share sent at two qualit
   await shareScreen(kai);
   await inBar(kai).getByRole("button", { name: "Share webcam" }).click();
 
-  await here.getByRole("button", { name: "Kai", exact: true }).click();
+  await here.getByRole("button", { name: "Follow Kai" }).click();
   await expect(stage.getByRole("img", { name: "Kai’s screen, with no picture" })).toBeVisible();
   await expect(stage.getByRole("img", { name: "Kai’s webcam, with no picture" })).toBeVisible();
 
@@ -128,7 +128,7 @@ test("a Firefox screen share has one quality: no choice and no mark", async ({ b
   const stage = owner.getByRole("main", { name: "Stage" });
   await shareScreen(lou);
 
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Lou", exact: true }).click();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Lou" }).click();
   await expect(stage.getByRole("img", { name: "Lou’s screen, with no picture" })).toBeVisible();
   await receive(owner, "720p");
 
@@ -142,7 +142,7 @@ test("a Chromium screen share sent at one quality, as today, has no choice and n
   const stage = owner.getByRole("main", { name: "Stage" });
   await shareScreen(noor);
 
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Noor", exact: true }).click();
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Noor" }).click();
   await expect(stage.getByRole("img", { name: "Noor’s screen, with no picture" })).toBeVisible();
   await receive(owner, "720p");
 

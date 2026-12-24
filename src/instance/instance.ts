@@ -21,7 +21,7 @@ import type {
   UsageAnswer,
 } from "../shared/api.ts";
 import { encodingPlan } from "../shared/encoding.ts";
-import type { BudgetLevel, ClientMessage, LiveShare, MediaPurpose, RoomView, Unavailable, UsageState } from "../shared/socket/index.ts";
+import type { BudgetLevel, BudgetNews, ClientMessage, LiveShare, MediaPurpose, RoomView, Unavailable } from "../shared/socket/index.ts";
 import { checkRequest, requestNameOf, type Checked, type CheckedRequest, type RequestName } from "../shared/socket/requests.ts";
 import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/socket/list.ts";
 import { LOG_PATH, MAX_BATCH_BYTES } from "../shared/socket/log.ts";
@@ -799,10 +799,17 @@ export class Instance extends DurableObject<Env> {
     this.signaling.toEveryRoomTab((id) => {
       if (!owners.has(id)) owners.set(id, this.people.member(id)?.owner ?? false);
       const owner = owners.get(id)!;
-      const now = budgetFor(level, owner);
-      return now === budgetFor(told, owner) ? null : { type: "usage", change: { type: "budget", budget: now } };
+      const now = this.budgetNews(level, owner);
+      return (now?.budget ?? null) === budgetFor(told, owner) ? null : { type: "usage", change: { type: "budget", ...(now ?? { budget: null }) } };
     });
     this.schedule();
+  }
+
+  /** What the owner or a member is told of the usage budget at `level`; null below their warning. */
+  private budgetNews(level: BudgetLevel | null, owner: boolean): BudgetNews | null {
+    const budget = budgetFor(level, owner);
+    if (budget === null) return null;
+    return budget === "used up" ? { budget, resetsAt: this.usage.resetsAt() } : { budget };
   }
 
   /** The level of the usage budget the room was last told of. */
@@ -873,7 +880,7 @@ export class Instance extends DurableObject<Env> {
         watchers: this.shares.watchers(room.address, member.id),
         qualities: this.shares.qualities(tab),
       },
-      usage: usageFor(this.usage.level(), member.owner),
+      usage: this.budgetNews(this.usage.level(), member.owner) ?? {},
     };
   }
 
@@ -979,9 +986,17 @@ export class Instance extends DurableObject<Env> {
     // the budget allows watching at once; setting it below what is used stops it at once.
     if (pathname === "/api/owner/usage/reset-day" && method === "PUT") {
       const body = await readJson<{ day?: unknown }>(request);
+      const before = this.usage.resetsAt();
       if (!body || !this.usage.setResetDay(body.day)) return refuse("not a reset day");
       log.info("usage.reset-day", { member: owner.id, day: body.day });
-      this.checkBudget();
+      const level = this.usage.level();
+      const resetsAt = this.usage.resetsAt();
+      // Still used up, the level says nothing new, but watching comes back on another day.
+      if (level === "used up" && this.told() === level && resetsAt !== before)
+        this.signaling.toEveryRoomTab(() => ({ type: "usage", change: { type: "budget", budget: level, resetsAt } }));
+      else this.checkBudget();
+      // The alarm waits for the reset.
+      this.schedule();
       return json(this.usage.answer() satisfies UsageAnswer);
     }
     if (pathname === "/api/owner/usage/budget" && method === "PUT") {
@@ -1193,10 +1208,4 @@ function withAudio(audio: string | null): { audio?: string } {
  */
 function budgetFor(level: BudgetLevel | null, owner: boolean): BudgetLevel | null {
   return level === "80%" && !owner ? null : level;
-}
-
-/** The usage area of the room as `owner` or a member sees it at `level`. */
-function usageFor(level: BudgetLevel | null, owner: boolean): UsageState {
-  const budget = budgetFor(level, owner);
-  return budget === null ? {} : { budget };
 }

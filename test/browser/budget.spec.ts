@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
@@ -31,6 +31,12 @@ async function received(page: Page, bytes: number) {
     (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia.bytes = bytes;
   }, bytes);
 }
+
+/** One of the watch shortcuts, over the people in the bar. */
+const shortcut = (page: Page, what: "webcams" | "everything" | "nothing") =>
+  page
+    .getByRole("group", { name: "Watch" })
+    .getByRole("button", { name: { webcams: "Watch every webcam", everything: "Watch everything", nothing: "Watch nothing" }[what] });
 
 async function screenshot(page: Page, name: string) {
   if (!process.env.GRAEAE_SCREENSHOTS) return;
@@ -116,21 +122,34 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     // The limit: the watching stops, the stage says why, and Rui's share stays live.
     await reach(1.02);
     await expect(ownerStage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+    // With the day watching comes back, the one Usage gives for the reset.
+    const { until } = (await (await ownerContext.request.get("/api/owner/usage")).json()) as UsageAnswer;
+    const back = new Date(until).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const ownerLine = `Watching comes back on ${back}, or as soon as you raise the budget. Shares stay live.`;
+    const memberLine = `Watching comes back on ${back}, or as soon as the owner raises the budget. Shares stay live.`;
     // As it happens, it is said too: the empty stage is not a region.
     await expect(
-      owner.getByRole("status").filter({ hasText: "This month’s usage budget is used up. Watching stops until the month resets or you raise it." }),
+      owner.getByRole("status").filter({ hasText: `This month’s usage budget is used up. ${ownerLine}` }),
     ).toHaveCount(1);
     await expect(picture).toHaveCount(0);
-    await expect(ownerStage.getByText("Watching stops until the month resets or you raise it. Shares stay live.")).toBeVisible();
+    await expect(ownerStage.getByText(ownerLine)).toBeVisible();
     await expect(ownerStage.getByRole("link", { name: "Raise it in Usage" })).toHaveAttribute("href", "/owner/usage");
     await ownerStage.getByRole("link", { name: "Raise it in Usage" }).click();
     await expect(owner.getByRole("dialog", { name: "Owner" }).getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
     await owner.getByRole("dialog", { name: "Owner" }).getByRole("button", { name: "Close" }).click();
     await expect(owner.getByRole("dialog", { name: "Owner" })).toHaveCount(0);
     await expect(ruiStage.getByText("This month’s usage budget is used up.")).toBeVisible();
-    await expect(
-      ruiStage.getByText("Watching stops until the month resets or the owner raises it. Shares stay live."),
-    ).toBeVisible();
+    await expect(ruiStage.getByText(memberLine)).toBeVisible();
+    // The icons and shortcuts of the bar are off and look it, none lit; the focus still reaches one.
+    const watches = [watchRui, ...(["webcams", "everything", "nothing"] as const).map((what) => shortcut(owner, what))];
+    const looks = (button: Locator) => button.locator("svg").evaluate((icon) => (globalThis as unknown as { getComputedStyle: (element: unknown) => { opacity: string } }).getComputedStyle(icon).opacity);
+    for (const button of watches) {
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      expect(await looks(button)).toBe("0.4");
+    }
+    await watchRui.focus();
+    await expect(watchRui).toBeFocused();
     await expect(ownerStage.getByRole("status").filter({ hasText: "usage budget" })).toHaveCount(0);
     await expect(inBar(rui).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
     // A new watch is refused: the stage stays as it is, with not even a moment of the
@@ -168,6 +187,10 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
 
     // Watching is allowed again at once.
     await expect(ownerStage.getByText("This month’s usage budget is used up.")).toHaveCount(0);
+    for (const button of watches) {
+      await expect(button).not.toHaveAttribute("aria-disabled");
+      expect(await looks(button)).toBe("1");
+    }
     await expect(ruiStage.getByText("This month’s usage budget is used up.")).toHaveCount(0);
     await watchRui.click();
     await expect(picture).toBeVisible();
@@ -182,7 +205,7 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await expect(ownerStage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 10_000 });
     await expect(
       rui.getByRole("status").filter({
-        hasText: "This month’s usage budget is used up. Watching stops until the month resets or the owner raises it.",
+        hasText: `This month’s usage budget is used up. ${memberLine}`,
       }),
     ).toHaveCount(1);
     await expect(picture).toHaveCount(0);

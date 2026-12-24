@@ -55,7 +55,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await iara.getByRole("button", { name: "Join as Iara" }).click();
   await expect(iara).toHaveURL(room);
   const ownerHere = owner.getByRole("region", { name: "Here" });
-  await expect(ownerHere.getByRole("button", { name: "Iara" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Iara" })).toBeVisible();
   const iarasWebcam = ownerHere.getByRole("button", { name: "Watch Iara’s webcam" });
   await expect(iarasWebcam).toHaveCount(0);
 
@@ -138,7 +138,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect(iarasWebcam).toBeVisible();
   await iara.close();
   await expect(iarasWebcam).toHaveCount(0);
-  await expect(ownerHere.getByRole("button", { name: "Iara" })).toHaveCount(0);
+  await expect(ownerHere.getByRole("button", { name: "Follow Iara" })).toHaveCount(0);
 });
 
 test("pressed from the keyboard, the bar's Share webcam keeps the focus while it starts, then hands it to the share's Stop as it leaves", async ({
