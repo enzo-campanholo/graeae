@@ -94,7 +94,8 @@
 //   (a screen share's audio that was not a tab's or one application's, by `kind`, never
 //   its label)
 // - `share.asked`, `share.offered`, `share.confirmed`, `share.failed`, `share.stopped`,
-//   `share.handed-over`, `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`
+//   `share.handed-over`, `share.unknown` (the `kinds` the instance had live from a tab whose
+//   page knew of none, which it ends), `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`
 //   (its first frame), `watch.refused`, `watch.blocked` (refused as blocked, so the tab
 //   replaces its receiving connection, or makes a new one once it was dropped, and asks
 //   again; `made` whether it still had one), `watch.failed`, `watch.left`, `watch.moved`,

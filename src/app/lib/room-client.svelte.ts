@@ -695,7 +695,8 @@ export class RoomClient {
 
   /**
    * A new socket brought the whole room again, after the tab held `before`. The same tab,
-   * back within its grace period, lets go of what ended while it was away. A tab whose
+   * back within its grace period, lets go of what ended while it was away, and ends a share
+   * of its own it does not know of (`endUnknown`). A tab whose
    * grace period ran out finds its media connections gone with everything on them, and
    * builds them again: its shares start again with the captures it still holds, unless a
    * share of that kind of the member's went live meanwhile from elsewhere, and it
@@ -725,6 +726,7 @@ export class RoomClient {
         // A stop the lost socket never carried.
         else if (own.state === "stopping") this.send({ type: "shares", request: { type: "stop", kind: own.kind } });
       }
+      this.endUnknown(media.sending);
       // The instance may have missed the sending connection faltering or recovering.
       if (this.sides.sending.made)
         this.send({ type: "media", request: { type: this.sides.sending.health !== "fine" ? "faltering" : "recovered" } });
@@ -748,6 +750,24 @@ export class RoomClient {
     }
 
     if (lost.length > 0) void this.rebuild(before.watching, lost);
+  }
+
+  /**
+   * Ends whichever of the shares the instance says this tab sends (`sending`) the page does
+   * not know of: one whose `published` a lost socket never brought, which the page gave up
+   * and stopped capturing, live for everyone else with nothing sent. A share the page is
+   * starting now is not that one: the instance refuses it, or has not heard of it yet.
+   *
+   * With no other share here, the sending connection goes too. The page never had the answer
+   * to its offer, so no browser ever joined it, and the media server drops such a session
+   * within seconds (`docs/media-server.md`): the next share would be refused on it.
+   */
+  private endUnknown(sending: readonly ShareKind[]) {
+    const unknown = sending.filter((kind) => !this.mine.some((own) => own.kind === kind && own.state !== "starting"));
+    if (unknown.length === 0) return;
+    tabLog.warn("share.unknown", { kinds: unknown });
+    if (this.mine.length === 0 && this.sides.sending.made) void this.reconnectMedia();
+    else for (const kind of unknown) this.send({ type: "shares", request: { type: "stop", kind } });
   }
 
   /**

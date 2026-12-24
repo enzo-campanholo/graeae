@@ -5,8 +5,8 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Media through dropped connections. A member's socket is routed through the test, which
 // can hold its opening or stop passing anything either way, as on a dropped network. The
-// media on both sides is fake. Members Kim, Kit, Ines, Juno, Rhea, Tove and Wren are this
-// file's alone.
+// media on both sides is fake. Members Kim, Kit, Ines, Juno, Nara, Rhea, Tove, Wren,
+// Zelda and Zora are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -34,28 +34,61 @@ async function ownerAndInvited(browser: Browser, baseURL: string | undefined, na
   return { owner, room: owner.url(), member, code: invite.code };
 }
 
+/** A media message on its way: the instance's change or the page's request, by its type. */
+type OnItsWay = { from: "instance" | "page"; type: string };
+
 /**
  * Routes `page`'s sockets through the test. Each opens only once `opening` resolves, and
  * nothing passes either way while `online` is false, nor does a socket opened meanwhile
- * reach anything.
+ * reach anything. With `cutAt`, the network goes dead just before the next such message
+ * arrives, which is lost with it: its socket passes nothing again, and the instance never
+ * hears it close, as on a real drop. `cut` settles then, and the network is back at once for
+ * the next socket the page opens.
  */
 async function routed(page: Page) {
-  const network = { online: true, opening: Promise.resolve() };
+  let wasCut = () => {};
+  const network = {
+    online: true,
+    opening: Promise.resolve(),
+    cutAt: null as OnItsWay | null,
+    cut: new Promise<void>((resolve) => (wasCut = resolve)),
+  };
   await page.routeWebSocket(/\/api\/socket/, async (socket) => {
     await network.opening;
     if (!network.online) return;
     const instance = socket.connectToServer();
+    let dead = false;
+    const passes = (from: OnItsWay["from"], message: string | Buffer) => {
+      const { type, change, request } = JSON.parse(String(message)) as { type: string; change?: { type: string }; request?: { type?: string } };
+      if (type === "media" && network.cutAt?.from === from && (change ?? request)?.type === network.cutAt.type) {
+        network.cutAt = null;
+        dead = true;
+        wasCut();
+      }
+      return network.online && !dead;
+    };
     socket.onMessage((message) => {
-      if (network.online) instance.send(message);
+      if (passes("page", message)) instance.send(message);
     });
     instance.onMessage((message) => {
-      if (network.online) socket.send(message);
+      if (passes("instance", message)) socket.send(message);
     });
     socket.onClose((code, reason) => {
-      if (network.online) void instance.close({ code, reason });
+      if (network.online && !dead) void instance.close({ code, reason });
     });
   });
   return network;
+}
+
+/** `name` joined in the first room beside the owner, their sockets routed through the test. */
+async function ownerAndRouted(browser: Browser, baseURL: string | undefined, name: string) {
+  const { owner, room, member, code } = await ownerAndInvited(browser, baseURL, name);
+  const network = await routed(member);
+  await member.goto(`/invite/${code}`);
+  await member.getByRole("button", { name: `Join as ${name}` }).click();
+  await expect(member).toHaveURL(room);
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name })).toBeVisible();
+  return { owner, member, network };
 }
 
 test("a click on Share webcam before the room's socket has opened still shares", async ({ browser, baseURL }) => {
@@ -337,5 +370,74 @@ test("a watcher's tab replaces a receiving connection the browser gave up on, an
   expect(await media((control) => control.replacements)).toBe(1);
 
   await juno.close();
+  await owner.close();
+});
+
+test("a share whose connection's answer was lost with the network starts at the second press", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zora, network } = await ownerAndRouted(browser, baseURL, "Zora");
+  const share = inBar(zora).getByRole("button", { name: "Share webcam" });
+
+  network.cutAt = { from: "instance", type: "connected" };
+  await share.click();
+  await network.cut;
+  await expect(zora.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await share.click();
+
+  await expect(inBar(zora).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible({ timeout: 15_000 });
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Zora’s webcam" })).toBeVisible();
+
+  await zora.close();
+  await owner.close();
+});
+
+test("a share whose `published` was lost with the network ends once its sharer is back, who can share again", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zelda, network } = await ownerAndRouted(browser, baseURL, "Zelda");
+  const watch = owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Zelda’s webcam" });
+  const share = inBar(zelda).getByRole("button", { name: "Share webcam" });
+
+  network.cutAt = { from: "instance", type: "published" };
+  await share.click();
+  await network.cut;
+  // Live for the owner, with nothing sent, until Zelda's page is back on a socket.
+  await expect(watch).toBeVisible();
+  await expect(zelda.getByText("Your webcam share didn’t start. Try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(watch).toHaveCount(0, { timeout: 15_000 });
+
+  // The next goes out on a connection of its own: the first one's never had a browser on it.
+  await share.click();
+  await expect(inBar(zelda).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+  await expect(watch).toBeVisible();
+  expect(await fake(zelda)).toMatchObject({ connections: { sending: 2 } });
+
+  await zelda.close();
+  await owner.close();
+});
+
+test("a second share whose `published` was lost with the network ends alone, and the first carries on", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: nara, network } = await ownerAndRouted(browser, baseURL, "Nara");
+  const here = owner.getByRole("region", { name: "Here" });
+  await inBar(nara).getByRole("button", { name: "Share webcam" }).click();
+  await here.getByRole("button", { name: "Watch Nara’s webcam" }).click();
+  const watched = here.getByRole("button", { name: "Stop watching Nara’s webcam", exact: true });
+  await expect(watched).toBeVisible();
+
+  network.cutAt = { from: "instance", type: "published" };
+  await inBar(nara).getByRole("button", { name: "Share screen" }).click();
+  await nara.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+  await network.cut;
+  const screen = here.getByRole("button", { name: "Watch Nara’s screen" });
+  await expect(screen).toBeVisible();
+  await expect(screen).toHaveCount(0, { timeout: 20_000 });
+
+  await expect(watched).toBeVisible();
+  await expect(inBar(nara).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+  await inBar(nara).getByRole("button", { name: "Share screen" }).click();
+  await expect(screen).toBeVisible();
+  expect(await fake(nara)).toMatchObject({ connections: { sending: 1 } });
+
+  await nara.close();
   await owner.close();
 });
