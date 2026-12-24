@@ -1547,7 +1547,12 @@ export class Shares {
       if (!before.has(watch.id) || busy(watch.id)) continue;
       const track = openTrack(watch.video.name);
       const audio = watch.audio && openTrack(watch.audio.name);
-      if (watch.watching) {
+      if (watch.watching && watch.left && track) {
+        // A replacement carried it over, and the instance stopped before the old pull was closed.
+        // One of a share being closed, or whose own close failed, is left to that close.
+        const closing = this.closingShares.has(watch.shareId) || this.handingOver.has(watch.shareId) || this.retries.waits(watch.id);
+        if (!closing) await this.closeWatch(watch);
+      } else if (watch.watching) {
         if (!track) log.warn("sweep.gone", { ...watchFields(watch), connection: mediaId });
         if (!track) await this.closeWatch(watch, { gone: true });
       } else {

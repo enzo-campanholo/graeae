@@ -495,6 +495,28 @@ describe("an instance evicted during a replacement", () => {
   });
 });
 
+describe("an instance that stops as a replacement closes the old pulls", () => {
+  it("closes the rest of them once it is back, so what the tab watches is charged once", async () => {
+    const { instance, owner, room, ownerTab, webcam, screen } = await watchingTwoOfBias();
+    const answer = { type: "media" as const, request: { type: "answer" as const, answer: FAKE_ANSWER } };
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await until(ownerTab, isMedia("pulled"));
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("pulled"));
+    const close = instance.media.hold("close");
+    ownerTab.send(answer);
+    await close.reached;
+    await instance.restart();
+
+    const { tab: back, state } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(state.watching.stage).toEqual([webcam, screen]);
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 2]));
+    // Each old pull's watch is over for the count too, and its connection off the record.
+    expect(instance.logs().filter((line) => line.event === "watch.ended")).toHaveLength(2);
+    await back.close();
+  });
+});
+
 describe("the steps of a replacement", () => {
   it("begin once the tab has heard the replacement is made, whatever it answers before", async () => {
     const { instance, ownerTab, share } = await watchingBiaOnTwoDevices();
