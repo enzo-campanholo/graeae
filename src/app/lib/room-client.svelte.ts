@@ -104,6 +104,13 @@ const REPLACE_AGAIN_MAX_MS = 30_000;
  */
 const OPENS_WITHIN_MS = 15_000;
 
+/**
+ * How long the instance has to answer a watch before it holds up the next no more: it waits up
+ * to 10 seconds each for the last answer and the pull. A pull that comes later still has the
+ * connection replaced (`unanswered`).
+ */
+const ANSWERED_WITHIN_MS = 25_000;
+
 /** The two purposes of the tab's media connections, in the order a rebuild makes them again. */
 const PURPOSES: readonly MediaPurpose[] = ["sending", "receiving"];
 
@@ -231,7 +238,7 @@ export class RoomClient {
   /** Captures the browser ended by itself while their share was starting, to stop once it is live. */
   private readonly over = new WeakSet<Capture>();
   /** Requests waiting for their answer in the media area, oldest first. */
-  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: () => void }[] = [];
+  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: (why?: string) => void }[] = [];
   /** Shares being asked for that the tab no longer wants: each is stopped once it is watched. */
   private unwanted = $state.raw<LiveShare[]>([]);
   /** Shares on the stage the tab has asked to stop watching, until the instance has closed their pull. */
@@ -600,6 +607,7 @@ export class RoomClient {
           this.request(
             { type: "watching", request: { type: "watch", share } },
             (change) => (change.type === "pulled" || change.type === "pull-refused") && sameShare(change.share, share),
+            ANSWERED_WITHIN_MS,
           );
         let pulled = await ask();
         if (pulled.type === "pull-refused" && pulled.blocked) {
@@ -1388,17 +1396,27 @@ export class RoomClient {
           resolve(change);
           return true;
         },
-        lost: () => reject(new Error("the connection was lost")),
+        lost: (why = "the connection was lost") => reject(new Error(why)),
       });
     });
   }
 
   /**
    * Sends `message` and gives the next change in the media area that `matches`, which
-   * answers it. Fails at once when the connection is lost and the message could not go.
+   * answers it. Fails at once when the connection is lost and the message could not go, and
+   * after `withinMs` with no answer, if given.
    */
-  private request(message: ClientMessage, matches: (change: MediaChange) => boolean): Promise<MediaChange> {
+  private request(message: ClientMessage, matches: (change: MediaChange) => boolean, withinMs?: number): Promise<MediaChange> {
     const reply = this.awaitChange(matches);
+    const asked = this.waiting.at(-1);
+    if (withinMs !== undefined) {
+      const timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(asked!), 1);
+        asked!.lost("no answer came");
+      }, withinMs);
+      const answered = () => clearTimeout(timer);
+      reply.then(answered, answered);
+    }
     if (!this.socket.send(message)) this.waiting.pop()?.lost();
     return reply;
   }

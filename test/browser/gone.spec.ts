@@ -261,10 +261,10 @@ test("a share the instance refuses, or that brings no picture in 15 seconds, is 
 
 const DIDNT_OPEN = /didn’t open/;
 
-test("“Watch everything” gives each share its time from its own turn", async ({ browser, baseURL }) => {
+test("“Watch everything” gives each share its time from its own turn, and a watch never answered holds up the next no more than 25 seconds", async ({ browser, baseURL }) => {
   test.setTimeout(90_000);
   const { owner, line, join } = await ownerInRoom(browser, baseURL);
-  const { picture } = roomOf(owner);
+  const { picture, watch, stage } = roomOf(owner);
   await join("Davi");
   await join("Duda");
   const words = await heard(owner);
@@ -275,7 +275,15 @@ test("“Watch everything” gives each share its time from its own turn", async
   await expect(picture("Davi")).toBeVisible({ timeout: 13_000 });
   await expect(picture("Duda")).toBeVisible({ timeout: 13_000 });
   expect(await words()).not.toMatch(DIDNT_OPEN);
-});
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(0);
+
+  line.watch = "is lost";
+  await watch("Davi").click();
+  await expect(stage.getByRole("figure")).toHaveCount(1);
+  line.watch = "reaches the instance";
+  await watch("Duda").click();
+  await expect(picture("Duda")).toBeVisible({ timeout: 28_000 });
 });
 
 test("a share on its way as the connection is lost is back with it, and is never said not to have opened", async ({ browser, baseURL }) => {
