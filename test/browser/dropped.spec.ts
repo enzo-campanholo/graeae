@@ -58,6 +58,8 @@ async function routed(page: Page) {
     online: true,
     opening: Promise.resolve(),
     cutAt: null as OnItsWay | null,
+    /** How many answers the page has heard are taken. */
+    answered: 0,
     failedAnswers: 0,
     failedReplacements: 0,
     dropped: Promise.resolve(),
@@ -105,7 +107,9 @@ async function routed(page: Page) {
         return false;
       }
       if (from === "instance" && type === "media" && stopped) return false;
-      return network.online && !dead;
+      const passed = network.online && !dead;
+      if (passed && change?.type === "answered") network.answered++;
+      return passed;
     };
     socket.onMessage((message) => {
       if (passes("page", message)) instance.send(message);
@@ -491,7 +495,7 @@ test("a second share whose `published` was lost with the network ends alone, and
 /** `name` watching the owner's webcam, whose screen is live too, with their sockets routed through the test. */
 async function watchingTheWebcam(browser: Browser, baseURL: string | undefined, name: string) {
   const setup = await ownerAndRouted(browser, baseURL, name);
-  const { owner, member } = setup;
+  const { owner, member, network } = setup;
   await inBar(owner).getByRole("button", { name: "Share webcam" }).click();
   await inBar(owner).getByRole("button", { name: "Share screen" }).click();
   await owner.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
@@ -503,6 +507,8 @@ async function watchingTheWebcam(browser: Browser, baseURL: string | undefined, 
     screen: stage.getByRole("img", { name: "Owner’s screen, with no picture" }),
   };
   await expect(pictures.webcam).toBeVisible();
+  // Its picture is there before the word on its answer, which is not the one these journeys lose.
+  await expect.poll(() => network.answered).toBe(1);
   const made = () =>
     member.evaluate(() => {
       const { connections, replacements } = (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia;

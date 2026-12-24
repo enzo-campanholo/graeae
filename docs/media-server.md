@@ -166,6 +166,8 @@ sections.
   seconds (`docs/research/media-server-access.md`). So a screen share changed to something
   without sound goes on sending silence in its sound's place, and one whose window closed with
   the picker open waits 20 seconds for a pick, then ends (`browser.ts`, road to 1.0, ticket 13).
+  The silence does keep the track: a tone sent on it after 46 seconds was heard by its watcher
+  (`graeae-test`, 2026-12-24, one run of `scripts/real-media/check-switches.ts`).
   The stand-in drops nothing: the loopback checks that packets go on arriving.
 - **Not seen yet: closing a pull whose offer was never answered, on a session let go
   of.** A hand-over's `moved` that reaches a tab just as its receiving connection is
