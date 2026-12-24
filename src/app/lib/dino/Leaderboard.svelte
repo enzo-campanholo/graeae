@@ -50,13 +50,6 @@
 </section>
 
 <style>
-  /* What a line is drawn in is larger than the line (`LeaderboardLine.svelte`), and is cut here,
-     clear of the arrow and of the highest marks. */
-  section {
-    margin-block: -8px;
-    padding-block: 8px;
-    overflow: clip;
-  }
   ol {
     display: grid;
     align-content: start;

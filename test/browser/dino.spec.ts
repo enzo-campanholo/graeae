@@ -287,25 +287,42 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   await expect(lineOf(lena, "Mirko")).toHaveText(new RegExp(`Mirko\\s*${shown}$`));
 });
 
-/** Opens the dino game in the quiet den's sample `variant` and ends its first run with `score`. */
-async function sampleOver(page: Page, variant: string, score: number) {
+/** Opens the dino game in the quiet den's sample `variant`, does `during` in its first run and ends it with `score`. */
+async function sampleOver(page: Page, variant: string, score: number, during = async () => {}) {
   await page.goto(`/r/den?sample=${variant}`);
   await expect(surprise(page)).toBeVisible();
   await page.keyboard.press("Space");
+  await running(page);
+  await untouchable(page, true);
+  await expect(boardOf(page)).toBeHidden();
+  await during();
   await endRun(page, score);
   await expect(boardOf(page)).toBeVisible();
 }
 
 test("one to four members make one column over the game, five to eight a second, and yours is the last line from the ninth on", async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
+  // The shorter window has no room to spare, so whatever the leaderboard took would move the game.
+  const sizes = [{ width: 1280, height: 580 }, { width: 1024, height: 700 }, { width: 1366, height: 768 }];
+  const places = async () => {
+    const found: number[] = [];
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      found.push((await gameOf(page).boundingBox())!.y);
+      if (await boardOf(page).isVisible()) expect(await boardCovers(page), `at ${size.width}x${size.height}`).toEqual([]);
+    }
+    return found;
+  };
   for (const [variant, score, columns, yours] of [
+    ["quiet-eight", 61, [4, 4], /^\s*8th\s*Marta\s*· you\s*96$/],
     ["quiet-first", 842, [1], /^\s*1st\s*Marta\s*· you\s*842$/],
     ["quiet-four", 3187, [4], /^\s*3rd\s*Marta\s*· you\s*3187$/],
     ["quiet", 1300, [4, 2], /^\s*5th\s*Marta\s*· you\s*1300$/],
-    ["quiet-eight", 61, [4, 4], /^\s*8th\s*Marta\s*· you\s*96$/],
     ["quiet-crowd", 612, [4, 4], /^\s*20th\s*Marta\s*· you\s*612$/],
   ] as const) {
-    await sampleOver(page, variant, score);
+    let during: number[] = [];
+    await sampleOver(page, variant, score, async () => void (during = await places()));
+    expect(await places(), `${variant}: the game stays where it was`).toEqual(during);
     const boxes = await Promise.all((await boardOf(page).getByRole("listitem").all()).map(async (line) => (await line.boundingBox())!));
     const starts = [...new Set(boxes.map((box) => box.x))];
     expect(starts.map((x) => boxes.filter((box) => box.x === x).length), variant).toEqual(columns);
@@ -319,7 +336,6 @@ test("one to four members make one column over the game, five to eight a second,
     const stage = (await stageOf(page).boundingBox())!;
     expect(middle, variant).toBeCloseTo(stage.x + stage.width / 2, 0);
     await expect(lineOf(page, "Marta")).toHaveText(yours);
-    expect(await boardCovers(page), variant).toEqual([]);
   }
 });
 
@@ -377,19 +393,24 @@ for (const density of [1, 1.25, 1.5, 1.75]) {
       await page.evaluate("Promise.all(document.querySelector('main .yours').getAnimations().map((one) => one.finished)).then(() => undefined)");
       const cell = Math.round(2 * density);
       expect((await line.locator("path").last().boundingBox())!.height * density).toBeCloseTo(7 * cell, 0);
-      // Wherever on the screen's pixels it starts: a centred line may start anywhere between two.
-      for (let by = 0; by < 1; by += 0.1) {
+      // Wherever between two of the screen's pixels it starts: a centred line is often half way.
+      const at = async () => (await line.boundingBox())!.x * density;
+      const start = await at();
+      for (const part of [0, 0.25, 0.48, 0.5, 0.52, 0.75]) {
+        const by = (Math.ceil(start) + part - start) / density;
         await boardOf(page).evaluate((board, by) => {
           board.style.position = "relative";
           board.style.left = board.style.top = `${by}px`;
         }, by);
+        const off = (await at()) - Math.ceil(start) - part;
+        expect(Math.abs(off), "it is where it was put").toBeLessThan(0.04);
         // With room around it, so that no letter is cut by the picture's edge.
         const box = (await line.boundingBox())!;
         const clip = { x: Math.floor(box.x) - 4, y: Math.floor(box.y), width: Math.ceil(box.width) + 8, height: Math.ceil(box.height) };
         const { colours, runs } = await runsIn(page, await page.screenshot({ clip }));
         expect(colours, "the stage, the letters and the dots, and nothing between them").toBe(3);
         expect(runs.length).toBeGreaterThan(3);
-        expect(runs.filter((run) => run % cell), `moved by ${by}px`).toEqual([]);
+        expect(runs.filter((run) => run % cell), `${part} of a pixel in`).toEqual([]);
       }
     } finally {
       await dense.close();

@@ -33,15 +33,7 @@
   const drawn = $derived(nameIn(line.name, room));
   /** In pixels, of a name that is written. */
   let written = $state(0);
-  const wide = (letters: number) => letters * PITCH - (PITCH - LETTER);
-  const width = (letters: number) => wide(letters) * fit.cell;
-  /**
-   * How much larger the drawing's box is than what is in it. Chromium moves the box's edges to
-   * whole pixels of the screen and scales what it holds to match, up to a pixel over its whole
-   * length: with a box as wide as the line, a cell somewhere lost that pixel. Over this many
-   * times the line it is too little to move any cell's edge.
-   */
-  const BOX = 8;
+  const width = (letters: number) => (letters * PITCH - (PITCH - LETTER)) * fit.cell;
   const dotsAt = $derived(nameAt + (drawn ? drawn.letters.length : Math.min(room, Math.ceil(written / (PITCH * fit.cell)))));
   const dots = $derived(pathOf(lettersOf(".".repeat(Math.max(0, scoreAt - dotsAt)))!, dotsAt));
   const words = $derived(
@@ -52,15 +44,8 @@
   );
 </script>
 
-<li class={{ yours, flashes }} style:--width="{width(fit.letters)}px">
-  <svg
-    aria-hidden="true"
-    width={BOX * width(fit.letters)}
-    height={BOX * LETTER * fit.cell}
-    viewBox="0 0 {BOX * wide(fit.letters)} {BOX * LETTER}"
-    preserveAspectRatio="none"
-    style:top="calc(50% - {(LETTER / 2) * fit.cell}px)"
-  >
+<li class={{ yours, flashes }}>
+  <svg aria-hidden="true" width={width(fit.letters)} height={LETTER * fit.cell} viewBox="0 0 {fit.letters * PITCH - (PITCH - LETTER)} {LETTER}">
     <path class="dots" d={dots} /><path d={words} />
   </svg>
   <span class="sr-only">{place}</span>
@@ -94,7 +79,8 @@
   /* Its colours go over to the night with the ground under them, as the keys' do (`Stage.svelte`). */
   li {
     position: relative;
-    width: var(--width);
+    display: flex;
+    align-items: center;
     color: var(--muted-text);
     transition: color var(--night);
   }
@@ -102,9 +88,6 @@
     color: var(--fg);
   }
   svg {
-    position: absolute;
-    left: 0;
-    pointer-events: none;
     overflow: visible; /* the marks over and under the letters, and the arrow */
     fill: currentColor;
     shape-rendering: crispEdges;

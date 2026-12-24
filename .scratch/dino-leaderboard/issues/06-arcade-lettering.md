@@ -42,3 +42,31 @@ The pictures are the owner's word on the look: `.review/captures/dino-leaderboar
 - [ ] A fresh reviewer has read it.
 - [ ] Checked on the test instance.
 - [ ] The owner has played it.
+
+## Comments
+
+### Handoff
+
+The leaderboard is in the game's own lettering, over the game on a computer and under the keys on a phone.
+
+**Where it is**
+
+- `src/app/lib/dino/lettering.ts`: the alphabet, its marks, and how a name is cut. No DOM.
+- `src/app/lib/dino/board.ts`: where the leaderboard goes, its columns, its lines and the size of a cell. No DOM.
+- `Leaderboard.svelte` and `LeaderboardLine.svelte` draw it. `StageGame.svelte` measures the stage, holds a new best and speaks a run's end, as before.
+- `ClippedTip.svelte` has two new props: `cut`, for text that is drawn, and `taps`, for a trigger that does nothing else when pressed.
+- Samples: `quiet-four` and `quiet-scripts` are new; `quiet-eight` has the pictures' names.
+
+**Decided here**
+
+1. **How it is drawn:** an SVG path of runs of cells for each line, in `currentColor`, so the themes, the night, more contrast and forced colours need no code. A cell is a whole number of the screen's pixels, the nearest to 2px at a 16px root: 2 at 1x, 3 at 1.25x and 1.5x, 4 at 1.75x and 2x. So at 1.25x a letter is 16.8px high, not 14.
+2. **An undrawn name** is written in Geist medium, 16px, as its member typed it, not in capitals: capitals would drop Greek accents, and Georgian ones are in few fonts. One character that is not drawn is enough, so a name is never half and half.
+3. **A cut name** ends in "…" on the grid, so it does not pass for a short one followed by the dots.
+4. **The space over the game** is worked out, not measured: two fifths of the height the game leaves, or less where the keys and the shares push the game up. The pill and the strip already take their height from what is measured (`Stage.svelte`), so they need no rule.
+5. **The dots give way** down to 19 letters a column, the phone's length; then it is one column. Names longer than that leaves are cut.
+6. **A stage under 57rem wide and too short** (750x342) starts the game at its top, by the same numbers as before, so the game is nowhere it was not. There the leaderboard is under the keys, in one column: two lines at 750x342, where pairs had four.
+7. **A wide window too short for a line over the game** (1366x400) shows none, where one showed beside the keys. The end of the run is still heard.
+8. **One element wherever it goes,** after the keys in the document, so that a resize or a share does not bring it in again or flash it again. A keyboard reaches Close first, then the cut names.
+9. **Flashing** starts 180ms in, once the leaderboard has faded in: away for 250ms and back for 250ms, three times. The game's own code flashes four times (`flashIterations <= 3`); the ticket says three.
+10. **On a phone** a larger browser font makes the cells larger until a line would be under 15 letters. Past that they stay.
+11. **A tap opens a cut name** on a touch screen. Names wrapped there before, and the tooltip library never opens on touch.
