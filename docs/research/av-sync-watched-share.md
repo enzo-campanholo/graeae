@@ -338,10 +338,19 @@ statistics, the sound's level among them), the sound stays where it is. It start
 come after the picture. Without `media-playout`, the device delay counts as 0, and the sound lands
 later, not earlier. A browser without `jitterBufferTarget` is not steered at all (the check in `steer`) [source].
 
-The loopback (`test/loopback`) checks that the loop closes in Chromium: the picture stays at its
-delay (250, and 100 and 400 set once watching), and the sound settles within 10 ms of 35 after it.
-With the sharer's sound off, the sound stays at 250. The loopback cannot check the 35 itself; only
-`sync-69.ts` measures that.
+Two automatic tests cover this. The loopback (`test/loopback`) checks what only a browser shows: at
+a picture delay of 250, Chromium's real statistics reach the steering and move the sound's target
+from 250, inside its bounds, and the picture's target stays at 250. With the sharer's sound off, the
+sound stays at 250. `test/watch-delay.test.ts` checks where the loop goes, with the real
+`soundAfterPicture` and `soundDelay` around a model of Chromium's sound buffer
+(`test/steered-watch.ts`), at picture delays of 100, 250 and 400. After a steady picture the sound
+settles within 10 ms of 35, and its target never passes the higher of 250 and the picture's. With late
+frames it comes at most 15 ms sooner than its aim, but for a picture at 400 whose every second is late.
+The model's numbers are from Chromium 159, so neither test would notice a new build that settles
+differently. Until 2026-12-24 the loopback itself checked the settling, at 100, 250 and 400. It failed
+on a busy machine, where late frames bend the reading (below)
+([diagnosis](../../.scratch/flaky-sound-tests/diagnosis.md)). Neither test can check the 35 itself;
+only `sync-69.ts` measures that.
 
 **The sound moves smoothly.** In the loopback (Chromium 158.0.8127.88 on Linux), Chromium moved
 the sound's buffer to each new target by stretching or squeezing what it played, at up to 7.7%
@@ -376,6 +385,10 @@ same schedule. In that second the picture's mean drops and the sound reads later
 it comes down half the error, and goes back up the next second. A cut of ten frames 200 ms late
 at 60 fps reads about 33 ms too late, and moves the sound about 16 ms sooner for a second, never
 past the bound [inferred: arithmetic; `sync-69.ts` shares a calm tab and has no late frames].
+On a machine kept busy by 8 spinning processes, the loopback's frames came late in the same way: the
+picture's reading fell by up to about 30 ms in a second while its frames were shown at most 9 ms later,
+and the sound's target followed the reading [measured, Chromium 159, loopback;
+[ticket 02](../../.scratch/flaky-sound-tests/issues/02-late-frames-move-the-sound.md)].
 
 Through Cloudflare, with the picture's delay set live by `delay <ms>` (Chromium on Linux):
 

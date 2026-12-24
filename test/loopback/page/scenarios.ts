@@ -7,7 +7,7 @@ import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
 import type { Capture, Pulled } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
-import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
+import { totalsOf, soundAfterPicture, WATCH_DELAY_MS } from "../../../src/app/lib/media/watch-delay.ts";
 import { tabLog } from "../../../src/app/lib/log.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
 import type { LogRequest, TabEvent } from "../../../src/shared/socket/log.ts";
@@ -25,7 +25,6 @@ import type {
   ScreenGoneSeen,
   ScreenSeen,
   ShareSeen,
-  SoundPlayed,
   SteeredSeen,
   Watched,
   WatchSeen,
@@ -216,29 +215,18 @@ class Run {
     for (const track of this.tones) track.enabled = false;
   }
 
-  /** Sets the `jitterBufferTarget` of the picture of the watch `watched` to `ms`. */
-  delayPicture(watched: Watched, ms: number) {
-    this.receiver(watched.mid).jitterBufferTarget = ms;
-  }
-
   /**
    * The watch `watched` of a screen share with its sound, for `seconds`: each second, how
-   * much longer the sound took than the picture over it, and each receiver's delay.
+   * much longer the sound took than the picture over it, and each receiver's delay. With
+   * `untilMoved`, no longer than the first second that ends with the sound's delay moved from
+   * WATCH_DELAY_MS, where it starts.
    */
-  async steered(watched: Watched, seconds: number): Promise<SteeredSeen> {
+  async steered(watched: Watched, seconds: number, untilMoved = false): Promise<SteeredSeen> {
     const picture = this.receiver(watched.mid);
     const sound = this.receiver(watched.audio!);
     const read = async () => {
       const entries = [...((await this.receiving().getStats()).values() as Iterable<StatsEntry>)];
-      const inbound = entries.find((entry) => entry.type === "inbound-rtp" && entry.mid === watched.audio);
-      const count = (field: string) => (typeof inbound?.[field] === "number" ? inbound[field] : null);
-      const received = count("totalSamplesReceived");
-      const concealed = count("concealedSamples");
-      const inserted = count("insertedSamplesForDeceleration");
-      const removed = count("removedSamplesForAcceleration");
-      const played: SoundPlayed | null =
-        received !== null && concealed !== null && inserted !== null && removed !== null ? { received, concealed, inserted, removed } : null;
-      return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!), played };
+      return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!) };
     };
     const steered: SteeredSeen = { seconds: [] };
     let then = await read();
@@ -249,16 +237,8 @@ class Run {
         then.picture && then.sound && now.picture && now.sound
           ? soundAfterPicture([then.picture, now.picture], [then.sound, now.sound])
           : null;
-      const played =
-        then.played && now.played
-          ? {
-              received: now.played.received - then.played.received,
-              concealed: now.played.concealed - then.played.concealed,
-              inserted: now.played.inserted - then.played.inserted,
-              removed: now.played.removed - then.played.removed,
-            }
-          : null;
-      steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget, played });
+      steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget });
+      if (untilMoved && sound.jitterBufferTarget !== WATCH_DELAY_MS) break;
       then = now;
     }
     return steered;
@@ -372,13 +352,11 @@ export async function screenShareWithSound(): Promise<WatchesSeen> {
   return { watches: [watch], received };
 }
 
-/** A watch of a screen share with its screen audio, followed for `seconds`, its picture at `pictureMs` when given. */
-export async function screenShareSteered(seconds: number, pictureMs?: number): Promise<SteeredSeen> {
+/** A watch of a screen share with its screen audio, followed until its sound's delay moves, for `seconds` at most. */
+export async function screenShareSteered(seconds: number): Promise<SteeredSeen> {
   const run = new Run();
   const watch = await run.watch("screen", true);
-  // The picture's delay moved once watching, as real-media's `delay <ms>` moves it.
-  if (pictureMs !== undefined) run.delayPicture(watch, pictureMs);
-  const steered = await run.steered(watch, seconds);
+  const steered = await run.steered(watch, seconds, true);
   run.close();
   return steered;
 }
