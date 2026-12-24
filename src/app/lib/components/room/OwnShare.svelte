@@ -37,9 +37,11 @@
     camera = null,
     switching = false,
     unswitched = null,
+    another = false,
     oncamera,
     onchange,
     onunswitched,
+    onanother,
     notes = null,
     children,
   }: {
@@ -63,6 +65,10 @@
     onchange?: () => void;
     /** The line on that change was dismissed. */
     onunswitched?: () => void;
+    /** A webcam is on another camera than the one chosen on this device, which is not there. */
+    another?: boolean;
+    /** The line on that was dismissed. */
+    onanother?: () => void;
     /** What only you are told of this share, from its statistics. Null before it is live. */
     notes?: SharerNotes | null;
     /** The preview itself: the local video. */
@@ -96,7 +102,7 @@
   // bar has made room for it on the next frame.
   let notesBox = $state<HTMLElement | null>(null);
   $effect(() => {
-    if (!unswitched) return;
+    if (!unswitched && !another) return;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => notesBox?.firstElementChild?.scrollIntoView({ block: "nearest" }));
     });
@@ -208,6 +214,11 @@
           ondismiss={(event) => goes(event, () => onunswitched?.())}
           problem={kind === "screen" ? t().room.ownShare.changeFailed(unswitched.why) : t().room.ownShare.camera.failed(unswitched.why)}
         />
+      {/if}
+      {#if another}
+        <SharerNote inShare label={t().common.dismiss} ondismiss={(event) => goes(event, () => onanother?.())}>
+          {t().room.ownShare.camera.another}
+        </SharerNote>
       {/if}
       {#if notes?.at48 && !dismissed.at48}
         <SharerNote inShare label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>

@@ -196,6 +196,8 @@ export interface OwnShare {
   switching: boolean;
   /** The last such change did not work, though the share goes on: what kept the new source from starting, until dismissed or the next. */
   unswitched: { why: Blocked | null } | null;
+  /** A webcam that started on another camera than the one chosen on this device, which is not there: until dismissed or the next change. */
+  another: boolean;
 }
 
 export class RoomClient {
@@ -354,7 +356,7 @@ export class RoomClient {
     const tell = (patch: Partial<OwnShare>) =>
       (this.mine = this.mine.map((share) => (share.capture === capture ? { ...share, ...patch, camera: capture.camera } : share)));
     tabLog.info("camera.asked");
-    tell({ switching: true, unswitched: null });
+    tell({ switching: true, unswitched: null, another: false });
     try {
       await this.media.switchCamera(capture, wanted);
       tell({ switching: false });
@@ -375,6 +377,11 @@ export class RoomClient {
   /** The page has said that the share of `kind` did not change its source: it says so no more. */
   dismissUnswitched(kind: ShareKind) {
     this.update(kind, { unswitched: null });
+  }
+
+  /** The page has said that the webcam is on another camera than the one chosen: it says so no more. */
+  dismissAnother() {
+    this.update("webcam", { another: false });
   }
 
   /**
@@ -435,7 +442,7 @@ export class RoomClient {
     this.failed = null;
     this.gone = null;
     this.handedOver = this.handedOver.filter((handed) => handed !== kind);
-    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null, camera: null, switching: false, unswitched: null }];
+    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null, camera: null, switching: false, unswitched: null, another: false }];
     tabLog.info("share.asked", { kind, handOver });
     tabLog.info("capture.asked", { kind });
     let capture: Capture | null;
@@ -463,6 +470,12 @@ export class RoomClient {
     });
     this.update(kind, { capture, audio: capture.audio, camera: capture.camera });
     if (kind === "webcam") {
+      const chosen = this.chosenCamera;
+      const id = capture.camera?.id;
+      if (chosen && "id" in chosen && id && id !== chosen.id) {
+        tabLog.info("camera.another");
+        this.update(kind, { another: true });
+      }
       this.unhearCameras();
       this.unhearCameras = this.media.cameras((cameras) => (this.cameras = cameras));
     }
@@ -861,6 +874,8 @@ export class RoomClient {
     this.expected.clear();
     for (const purpose of PURPOSES) this.sides[purpose] = newSide();
     this.unhearCameras();
+    // One still waiting for a sending connection is not the media client's to stop yet.
+    for (const { capture } of this.mine) if (capture) this.media.stop(capture);
     this.media.close();
     this.socket.close();
   }

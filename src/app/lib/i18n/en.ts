@@ -239,6 +239,7 @@ export const en: Messages = {
           if (why === "system") return "Your system doesn’t let this browser use that camera. Allow it in the system settings, then switch again.";
           return "That camera didn’t start. Try again.";
         },
+        another: "The camera you chose isn’t connected, so this is another one.",
       },
       change: "Change what you share",
       changeFailed: (why) =>

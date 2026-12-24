@@ -205,6 +205,8 @@ export interface Messages {
         numbered: (number: number) => string;
         /** The other camera did not start, and the share goes on. */
         failed: (why: Blocked | null) => string;
+        /** The camera chosen on this device is not there, and the share started on another. */
+        another: string;
       };
       /** The browser's picker again, for the live screen share. */
       change: string;

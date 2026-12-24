@@ -23,6 +23,7 @@ import type {
   ScreenChange,
   ScreenCornersSeen,
   ScreenGoneSeen,
+  SourceEdgesSeen,
   ScreenSeen,
   ShareSeen,
   SteeredSeen,
@@ -870,4 +871,53 @@ export async function screenGone(): Promise<ScreenGoneSeen> {
   const stopped = { changed: await four.changing, released: gone(four.picked) };
   four.close();
   return { inTime, closed, late, stopped };
+}
+
+/** Three edges of a change of source: see `SourceEdgesSeen`. */
+export async function sourceEdges(): Promise<SourceEdgesSeen> {
+  const one = await liveScreen(source([1280, 720], TAB));
+  const sound = one.connection.getSenders()[1]!;
+  const replace = sound.replaceTrack.bind(sound);
+  sound.replaceTrack = (track) => {
+    one.client.setAudio(one.shared, false);
+    return replace(track);
+  };
+  picker(source([800, 600], TAB));
+  await one.client.changeScreen(one.shared);
+  await pause(600);
+  const { level } = await one.server.hears(one.offer.audio!);
+  const offMidChange = { audio: one.shared.audio, level };
+  one.close();
+
+  const client = new BrowserMediaClient({ pictureless: 300 });
+  const taken = navigator.mediaDevices.getUserMedia;
+  navigator.mediaDevices.getUserMedia = async () => moving(1280, 720);
+  const webcam = await client.captureWebcam(null);
+  let over = false;
+  void webcam.ended.then(() => (over = true));
+  navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined);
+  void client.switchCamera(webcam, { id: "another" });
+  await pause(0);
+  endedByBrowser(webcam.stream!);
+  await pause(100);
+  const unplugged = { before: over, after: false };
+  await pause(400);
+  unplugged.after = over;
+  client.stop(webcam);
+  client.close();
+  navigator.mediaDevices.getUserMedia = taken;
+
+  const stoppedTwice: string[] = [];
+  const uncaught = ({ reason }: PromiseRejectionEvent) => stoppedTwice.push(String(reason));
+  addEventListener("unhandledrejection", uncaught);
+  const three = await liveScreen(source([1280, 720], TAB));
+  picker(source([800, 600]));
+  await three.client.changeScreen(three.shared);
+  three.client.stop(three.shared);
+  await pause(100);
+  three.client.stop(three.shared); // As the room client does once the instance says it ended.
+  await pause(100);
+  three.close();
+  removeEventListener("unhandledrejection", uncaught);
+  return { offMidChange, unplugged, stoppedTwice };
 }

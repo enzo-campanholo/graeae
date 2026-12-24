@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { CameraScalesSeen, CameraSeen, ScreenCornersSeen, ScreenGoneSeen, ScreenSeen, StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
+import type { CameraScalesSeen, CameraSeen, ScreenCornersSeen, ScreenGoneSeen, ScreenSeen, SourceEdgesSeen, StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -267,4 +267,13 @@ test("a screen share whose window closes with the picker open goes on with a pic
   expect(seen.closed).toEqual({ before: false, after: true });
   expect(seen.late).toEqual({ over: true, changed: false, released: true });
   expect(seen.stopped).toEqual({ changed: false, released: true });
+});
+
+test("sound turned off in the middle of a change stays off, a webcam unplugged while another is asked about ends, and stopping silence twice is no error", async ({ page }) => {
+  const seen = await scenario<SourceEdgesSeen>(page, "sourceEdges()");
+
+  expect(seen.offMidChange.audio).toBe("off");
+  expect(seen.offMidChange.level).toBeLessThan(0.01);
+  expect(seen.unplugged).toEqual({ before: false, after: true });
+  expect(seen.stoppedTwice).toEqual([]);
 });

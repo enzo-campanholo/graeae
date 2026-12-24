@@ -361,6 +361,17 @@ describe("the note on capturing at 48 fps", () => {
     expect(sharerNotes(sending).at48).toBe(false);
   });
 
+  it.each([{ of: "a 60 fps game", captureFps: 60 }, { of: "a 24 fps film", captureFps: 24 }, { of: "a still window", captureFps: 0 }])("goes as the share is changed to another source, $of", ({ captureFps }) => {
+    let notes!: SharerNotes;
+    const share = follow(chromiumScreen, 1080, 0, { apply: () => {}, notes: (now) => (notes = now) });
+    for (let at = 0; at <= 10_000; at += 2000) share.read({ at, captureFps: 48 });
+    expect(notes.at48).toBe(true);
+    share.recaptured(800);
+    expect(notes.at48).toBe(false);
+    for (let at = 12_000; at <= 40_000; at += 2000) share.read({ at, captureFps });
+    expect(notes.at48).toBe(false);
+  });
+
   it("never appears for a share that asks for 30 fps or less", () => {
     for (const plan of [encodingPlan("chromium", "webcam"), encodingPlan("firefox", "screen")]) {
       expect(sharerNotes(after(start(plan), 10, { captureFps: 48 }, 0)).at48).toBe(false);

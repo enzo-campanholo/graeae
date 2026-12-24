@@ -168,3 +168,12 @@ export interface StatsReplacedSeen {
   mids: { before: string; after: string };
   lines: StatsLineSeen[];
 }
+
+export interface SourceEdgesSeen {
+  /** Sound turned off just as the new source's took the old one's place: what the sharer is told, and how loud it arrives. */
+  offMidChange: { audio: string | null; level: number };
+  /** A webcam unplugged while the browser asks about another: whether the share is over before its time is up, and after. */
+  unplugged: { before: boolean; after: boolean };
+  /** A share on a source with no sound, stopped twice: the errors nobody caught. */
+  stoppedTwice: string[];
+}

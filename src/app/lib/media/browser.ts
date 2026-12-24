@@ -94,7 +94,7 @@ export class BrowserMediaClient implements MediaClient {
   }
 
   async captureWebcam(chosen: CameraWanted | null): Promise<Capture> {
-    return new Webcam(await openWebcam((wanted) => this.openCamera(wanted), chosen));
+    return new Webcam(await openWebcam((wanted) => this.openCamera(wanted), chosen), this.pictureless);
   }
 
   /** The picture of the camera `wanted`, or of the browser's own pick. */
@@ -207,6 +207,8 @@ export class BrowserMediaClient implements MediaClient {
       if (sent) sent.enabled = !capture.off;
       await this.sendInstead(capture, sent ? [picture, sent] : [picture]);
       if (capture.stopped) return false;
+      // Turned on or off while the new sound was put in the old one's place.
+      if (sent) sent.enabled = !capture.off;
       capture.found = sound !== undefined;
       return true;
     } finally {
@@ -710,7 +712,10 @@ abstract class Source implements Capture {
   /** graeae stopped it. */
   stopped = false;
 
-  constructor(readonly stream: MediaStream) {
+  constructor(
+    readonly stream: MediaStream,
+    private readonly pictureless: number,
+  ) {
     this.ended = new Promise((resolve) => (this.end = resolve));
     this.listen(this.track);
   }
@@ -742,8 +747,12 @@ abstract class Source implements Capture {
     this.listen(this.track);
   }
 
-  /** The source ended while the share goes to another. */
-  protected lost() {}
+  /** The source ended while the share goes to another: it waits for that one, but not for ever. */
+  private lost() {
+    setTimeout(() => {
+      if (this.over && !this.stopped) this.end();
+    }, this.pictureless);
+  }
 
   private listen(track: MediaStreamTrack) {
     track.addEventListener("ended", () => {
@@ -758,8 +767,8 @@ class Webcam extends Source {
   readonly kind = "webcam";
   readonly audio = null;
 
-  constructor(track: MediaStreamTrack) {
-    super(new MediaStream([track]));
+  constructor(track: MediaStreamTrack, pictureless: number) {
+    super(new MediaStream([track]), pictureless);
   }
 
   get camera(): LiveCamera | null {
@@ -786,11 +795,8 @@ class Screen extends Source {
   found: boolean;
 
   /** `stream` holds what was picked, and only its screen audio (`pickScreen`). */
-  constructor(
-    stream: MediaStream,
-    private readonly pictureless: number,
-  ) {
-    super(stream);
+  constructor(stream: MediaStream, pictureless: number) {
+    super(stream, pictureless);
     this.found = this.carries;
   }
 
@@ -803,11 +809,6 @@ class Screen extends Source {
     return screenSound(this);
   }
 
-  protected override lost() {
-    setTimeout(() => {
-      if (this.over && !this.stopped) this.end();
-    }, this.pictureless);
-  }
 }
 
 /**
@@ -827,7 +828,8 @@ function silence(): MediaStreamTrack {
   const stop = track.stop.bind(track);
   track.stop = () => {
     stop();
-    void context.close();
+    // Stopped again as the instance says the share has ended: a closed one refuses.
+    if (context.state !== "closed") void context.close();
   };
   return track;
 }

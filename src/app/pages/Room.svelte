@@ -68,6 +68,10 @@
 
   const view = $derived(client?.view ?? null);
   const refused = $derived(client?.refused ?? false);
+  // Removed, or let in no more: the page shows "nothing here", and nothing stays captured behind it.
+  $effect(() => {
+    if (refused) untrack(() => client?.close());
+  });
   const name = $derived(room?.name ?? view?.room.name ?? null);
   const owner = $derived(room?.gear ?? view?.people.you.owner ?? false);
   holdUntil(() => !!sample || refused || view !== null);
@@ -751,6 +755,8 @@
               oncamera={(wanted) => client?.switchCamera(wanted)}
               onchange={share.kind === "screen" ? changeScreen : undefined}
               onunswitched={() => client?.dismissUnswitched(share.kind)}
+              another={share.another}
+              onanother={() => client?.dismissAnother()}
               notes={share.notes}
               stopping={share.state === "stopping"}
               onstop={() => client?.stop(share.kind)}

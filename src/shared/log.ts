@@ -98,7 +98,7 @@
 //   its label); `screen.asked`, `screen.changed` (with `audio`: "on", "off", "unsent" or null)
 //   and `screen.refused` (with `error`), of a change of what a live share shows; `camera.asked`, `camera.switched` and `camera.refused` (with `error`, and
 //   whether the share is still `live`), as a live webcam goes to another camera, never
-//   named
+//   named; `camera.another`, as a webcam starts on another than the one chosen, which is gone
 // - `share.asked`, `share.offered`, `share.confirmed`, `share.failed`, `share.stopped`,
 //   `share.handed-over`, `share.unknown` (the `kinds` the instance had live from a tab whose
 //   page knew of none, which it ends), `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`

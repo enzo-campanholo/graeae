@@ -254,6 +254,7 @@ export const ptBR: Messages = {
           if (why === "system") return "Seu sistema não deixa este navegador usar essa câmera. Libere nas configurações do sistema e troque de novo.";
           return "Essa câmera não ligou. Tente de novo.";
         },
+        another: "A câmera que você escolheu não está conectada, então esta é outra.",
       },
       change: "Trocar o que você compartilha",
       changeFailed: (why) =>

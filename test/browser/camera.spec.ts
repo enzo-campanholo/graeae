@@ -25,6 +25,7 @@ const OTHER = { name: "TypeError", message: "no" };
 const heldLine = "Another program may be using that camera. Close it, then switch again.";
 const refusedLine = "graeae isn’t allowed to use that camera. Allow it in the address bar, then switch again.";
 const missingLine = "That camera isn’t connected any more. Plug it in, then switch again.";
+const anotherLine = "The camera you chose isn’t connected, so this is another one.";
 const otherLine = "That camera didn’t start. Try again.";
 
 const opened: BrowserContext[] = [];
@@ -128,7 +129,7 @@ test("with three cameras they are listed by name, the live one ticked", async ({
   await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText("Lid Cam");
 });
 
-test("the choice is kept on the device, and one no longer there gives way in silence until it is back", async ({ browser, baseURL }) => {
+test("the choice is kept on the device, and one no longer there gives way until it is back, which the unit says", async ({ browser, baseURL }) => {
   const page = await ownerWith(browser, baseURL, [DESK, LID]);
   await share(page);
   expect(await media(page, "webcam")).toBe("id-desk");
@@ -146,13 +147,29 @@ test("the choice is kept on the device, and one no longer there gives way in sil
   await plug(page, [DESK, OBS]);
   await share(page);
   expect(await media(page, "webcam")).toBe("id-desk");
-  await expect(page.locator("svg.lucide-circle-alert")).toHaveCount(0);
+  // Whoever chose a virtual camera to stay unseen is on the real one now.
+  const notes = unit(page).locator("[data-notes]");
+  await expect(notes).toHaveText(anotherLine);
+  await notes.getByRole("button", { name: "Dismiss" }).click();
+  await expect(notes).toHaveText("");
   await stop(page).click();
+  await expect(stop(page)).toHaveCount(0);
+  await share(page);
+  await expect(notes).toHaveText(anotherLine);
+  await switches(page).click();
+  await expect(notes).toHaveText("");
+  await switches(page).click();
+  await expect.poll(() => media(page, "webcam")).toBe("id-desk");
+  await stop(page).click();
+  await expect(stop(page)).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("graeae:camera", "id-lid"));
+  await page.reload();
   await expect(stop(page)).toHaveCount(0);
 
   await plug(page, [DESK, LID]);
   await share(page);
   expect(await media(page, "webcam")).toBe("id-lid");
+  await expect(notes).toHaveText("");
 });
 
 test("a camera that does not start leaves the live one, and the unit says why, until dismissed or the next press", async ({ browser, baseURL }) => {

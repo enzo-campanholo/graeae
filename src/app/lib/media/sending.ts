@@ -360,7 +360,7 @@ export interface Follower {
 export interface Following {
   /** Takes one reading of its statistics into account. */
   read(reading: Reading): void;
-  /** Its picture comes from another camera, `lines` lines of it: the scale is set again, and its step and notes go on. */
+  /** Its picture comes from another camera, `lines` lines of it: the scale is set again, and its step goes on, and the note on 48 fps starts over. */
   recaptured(lines: number | undefined): void;
 }
 
@@ -383,19 +383,24 @@ export function follow(
   const apply = () => follower.apply(stepEncodings(plan, sending.step, captureLines), degradationPreference(sending));
   apply();
   follower.notes(sharerNotes(sending));
+  const tell = () => {
+    const notes = sharerNotes(sending);
+    if (JSON.stringify(notes) === told) return;
+    told = JSON.stringify(notes);
+    follower.notes(notes);
+  };
   const read = (reading: Reading) => {
     const before = sending;
     sending = nextSending(sending, reading);
     if (sending.step !== before.step) apply();
-    const notes = sharerNotes(sending);
-    if (JSON.stringify(notes) !== told) {
-      told = JSON.stringify(notes);
-      follower.notes(notes);
-    }
+    tell();
   };
   const recaptured = (lines: number | undefined) => {
     captureLines = lines;
     apply();
+    // What was read of the source before says nothing of this one's frame rate.
+    sending = { ...sending, near48Since: null, fullRateSince: null, at48: false };
+    tell();
   };
   return { read, recaptured };
 }
