@@ -32,6 +32,10 @@
 // refused as blocked, which has the tab replace it and ask again (`watch`). One that
 // carries nothing is let go of instead, as any connection a watch leaves empty. A
 // replacement of a blocked connection, for whatever reason, clears the block.
+// An offer that did go to the tab can go unanswered too: it, or the answer, was lost with a
+// socket, or the media server failed the answer. So each is noted until an answer goes
+// through (`offered`), and a watch that finds one out is refused as blocked in the same way.
+// A tab back on a new socket is told of one for a share on its stage (`rejoined`).
 //
 // Every call follows one order. The record is written first, with every track name
 // picked here, then the media layer is called. A close is always a forced close, and a
@@ -128,6 +132,9 @@ interface WatchRecord {
 
 /** The receiving connections, by id, left with an offer nobody will answer (`block`). */
 const BLOCKED_KEY = "shares:blocked";
+
+/** The watch each receiving connection's last offer to its tab is for, by the connection's id, until an answer goes through (`offered`). */
+const OFFERED_KEY = "shares:offered";
 
 /** What a cut-off covers: the shares it ends and the watching it closes. */
 export type Covered =
@@ -291,6 +298,13 @@ export class Shares {
    * there are none: whatever was under way never returns.
    */
   private readonly inFlight = new Set<string>();
+  /** The answers the media server is being handed, by connection id: each settles once it has returned, and never fails. */
+  private readonly answering = new Map<string, Promise<boolean>>();
+  /**
+   * The connections whose offer out (`offered`) is a hand-over's, sent unasked on the socket
+   * the tab still has: a watch may cross it on the way, so it says nothing of the offer.
+   */
+  private readonly movedTo = new Set<string>();
   private readonly retries: Retries;
   private readonly falterings: Falterings;
   private readonly handOvers: HandOvers;
@@ -462,7 +476,7 @@ export class Shares {
     if (!current) return "nothing to replace";
     await this.abandonReplacement(tab.id);
     // Told apart from the replacement of a connection that failed or is on the relay.
-    log.info("media.replacing", { ...tagsOf(tab), ...(this.isBlocked(current.id) ? { blocked: true } : {}) });
+    log.info("media.replacing", { ...tagsOf(tab), ...(this.isBlocked(current.id) || this.awaitsAnswer(current.id) ? { blocked: true } : {}) });
     const made = await this.makeConnection(tab, "receiving", "replacement", mint);
     if (made && made !== "stale" && this.connectionById(made.id)?.role !== "replacement") {
       this.forgetIfEmpty(made.id);
@@ -598,6 +612,7 @@ export class Shares {
         tracks: pulledTracksOf(record),
         ...(wentMeanwhile ? { shareGone: true } : {}),
       });
+      this.offered(record);
       return { share: record.share, offer: pulled.offer, video: record.video.mid!, audio: record.audio?.mid ?? null };
     }
   }
@@ -773,7 +788,9 @@ export class Shares {
    * server has answered.
    *
    * Refused as `blocked`, asking the media server nothing, while the tab's receiving
-   * connection is blocked (`block`). A pull that returns once its share has ended, its tab
+   * connection is blocked (`block`), or its last offer has had no answer (`awaitsAnswer`):
+   * a tab asks for one share at a time, so it has given that offer up. An answer the media
+   * server is being handed is waited for first, as it may only be slow. A pull that returns once its share has ended, its tab
    * has gone, or its connection has been replaced, is closed with its offer never sent,
    * which blocks the connection if it is still the tab's.
    */
@@ -782,6 +799,7 @@ export class Shares {
       log.warn("watch.refused", { ...tagsOf(tab), share, why });
       return { watching: false };
     };
+    await this.answering.get(this.receivingTarget(tab.id)?.id ?? "");
     const connection = this.receivingTarget(tab.id);
     const watcherMediaId = connection?.media_id;
     if (!connection || typeof watcherMediaId !== "string") return refused("no receiving connection");
@@ -798,8 +816,9 @@ export class Shares {
     const sharerMediaId = this.connectionById(watched.connection)?.media_id;
     if (typeof sharerMediaId !== "string") return refused("the sharer has no sending connection");
     if (this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id).length > 0) return null;
-    if (connection.role === "current" && this.isBlocked(connection.id)) {
-      log.warn("watch.refused", { ...tagsOf(tab), share, why: "the receiving connection is blocked", blocked: true });
+    if (this.isBlocked(connection.id) || this.awaitsAnswer(connection.id)) {
+      const why = this.isBlocked(connection.id) ? "the receiving connection is blocked" : "the receiving connection's last offer was never answered";
+      log.warn("watch.refused", { ...tagsOf(tab), share, why, blocked: true });
       return { watching: false, blocked: true };
     }
 
@@ -827,6 +846,7 @@ export class Shares {
       );
       this.listener.began(record.id, tab.id, watched.maxBitrate);
       log.info("watch.started", { ...tagsOf(tab), share, watch: record.id, of: watched.id, tracks: pulledTracksOf(record) });
+      this.offered(record);
       return { watching: true, offer: pulled.offer, video: record.video.mid!, audio: record.audio?.mid ?? null };
     } finally {
       this.inFlight.delete(record.id);
@@ -1014,6 +1034,7 @@ export class Shares {
         this.sql.exec("UPDATE watch SET watching_at = ? WHERE id = ?", Date.now(), record.id);
         this.listener.began(record.id, watch.tab, to.maxBitrate);
         log.info("handover.moved", { tab: watch.tab, member: watch.member, watch: record.id, share: to.id, from: watch.id });
+        this.offered(record, { unasked: true });
         this.listener.moved(watch.tab, record.share, { offer: pulled.offer, video: record.video.mid!, audio: record.audio?.mid ?? null });
         requalified();
         return;
@@ -1094,17 +1115,39 @@ export class Shares {
 
   /**
    * Hands the media server `tab`'s answer to the offer of its last pull, on its receiving
-   * connection, or on the replacement while one is under way. False if that failed.
+   * connection, or on the replacement while one is under way. False if that failed: the
+   * media server may still wait for it, so the connection takes no other pull (`watch`).
    */
   async renegotiate(tab: Tab, answer: string): Promise<boolean> {
-    const mediaId = this.receivingTarget(tab.id)?.media_id;
-    if (typeof mediaId !== "string") return false;
-    try {
-      await this.media.renegotiate(mediaId, answer);
-      return true;
-    } catch {
-      return false;
-    }
+    const connection = this.receivingTarget(tab.id);
+    const mediaId = connection?.media_id;
+    if (!connection || typeof mediaId !== "string") return false;
+    const { id } = connection;
+    const offer = this.offers()[id];
+    const answering = this.media.renegotiate(mediaId, answer).then(
+      () => true,
+      () => false,
+    );
+    this.answering.set(id, answering);
+    const taken = await answering;
+    if (this.answering.get(id) === answering) this.answering.delete(id);
+    // Not an offer made since, once the media server had the answer but before it said so.
+    if (taken && this.offers()[id] === offer) this.settled(id);
+    return taken;
+  }
+
+  /**
+   * The tab `tabId` is back on a new socket. Whether the last offer to its receiving
+   * connection, for a share still on its stage, waits for an answer that no one is handing
+   * the media server: either never reached the other in the old socket, so the share has no
+   * picture until the tab replaces the connection.
+   */
+  rejoined(tabId: string): boolean {
+    const id = this.receivingTarget(tabId)?.id;
+    if (id === undefined) return false;
+    this.movedTo.delete(id);
+    const watch = this.offers()[id];
+    return watch !== undefined && !this.answering.has(id) && this.watches("WHERE id = ? AND left_at IS NULL", watch).length > 0;
   }
 
   /**
@@ -1635,8 +1678,42 @@ export class Shares {
     log.warn("media.blocked", { ...watchFields(watch), connection: connection.media_id, why });
   }
 
-  /** The connection `id` is blocked no more: replaced, or forgotten. */
+  /**
+   * `watch`'s pull goes to its tab, whose answer the media server waits for: until one goes
+   * through it takes no other pull into that connection (`docs/media-server.md`). In
+   * storage, so it outlasts a restart. `unasked` for a hand-over's (`movedTo`).
+   */
+  private offered(watch: WatchRecord, { unasked = false } = {}) {
+    this.kv.put(OFFERED_KEY, { ...this.offers(), [watch.connection]: watch.id });
+    if (unasked) this.movedTo.add(watch.connection);
+    else this.movedTo.delete(watch.connection);
+  }
+
+  /** The connection `id` has no offer out: its answer went through, or the connection is replaced or forgotten. */
+  private settled(id: string) {
+    this.movedTo.delete(id);
+    const { [id]: offer, ...left } = this.offers();
+    if (offer === undefined) return;
+    if (Object.keys(left).length > 0) this.kv.put(OFFERED_KEY, left);
+    else this.kv.delete(OFFERED_KEY);
+  }
+
+  private offers(): Record<string, string> {
+    return this.kv.get<Record<string, string>>(OFFERED_KEY) ?? {};
+  }
+
+  /**
+   * Whether the connection `id` still waits for an answer to its last offer, for a request
+   * the tab makes now: the tab had the offer first, and answers each before it asks for
+   * more, so none will come. Not so of a hand-over's the tab may not have had yet.
+   */
+  private awaitsAnswer(id: string): boolean {
+    return this.offers()[id] !== undefined && !this.movedTo.has(id);
+  }
+
+  /** The connection `id` is replaced or forgotten: blocked no more, and no answer is waited for. */
   private unblock(id: string) {
+    this.settled(id);
     const blocked = this.kv.get<string[]>(BLOCKED_KEY) ?? [];
     if (!blocked.includes(id)) return;
     const left = blocked.filter((other) => other !== id);

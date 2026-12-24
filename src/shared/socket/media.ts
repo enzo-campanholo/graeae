@@ -30,7 +30,11 @@
 // with its offer never sent to the tab (its share ended, or the tab's socket closed, while
 // it was made, or the instance stopped), and the media server takes no other pull into it
 // until that offer is answered. Its watches play on; the tab's next watch is refused as
-// `blocked`, and the tab replaces the connection, then asks again.
+// `blocked`, and the tab replaces the connection, then asks again. So is a watch asked for
+// while an offer that did go to the tab is still unanswered.
+// A tab that learns its last offer will have no answer (`unanswered` in the full state, or
+// `answered` with `failed`) replaces the connection without waiting for a watch, since a
+// share on its stage has no picture.
 //
 // A tab runs one negotiation at a time on each connection, and waits for `answered`
 // before it starts the next on the receiving one.
@@ -52,9 +56,9 @@ export type MediaPurpose = "sending" | "receiving";
 
 /**
  * Why a media connection is unavailable. "failed": the media server or the relay failed, or
- * a close on the tab's old one has, and asking again may succeed. "nothing to replace": the instance holds no receiving
- * connection of the tab's to replace. "not allowed": the tab's device or access no longer
- * holds. Asking again never helps with either of the last two.
+ * a close on the tab's old one has, and asking again may succeed. "nothing to replace": the
+ * instance holds no receiving connection of the tab's to replace. "not allowed": the tab's
+ * device or access no longer holds. Asking again never helps with either of the last two.
  */
 export type Unavailable = "failed" | "nothing to replace" | "not allowed";
 
@@ -78,6 +82,13 @@ export interface MediaState {
    * or device, while the tab was away.
    */
   sending: ShareKind[];
+  /**
+   * The last offer to the tab's receiving connection, for a share on its stage, was never
+   * answered: it, or the answer, was lost with the tab's last socket. That share has no
+   * picture, and the media server takes no other pull there: the tab replaces the
+   * connection (`replace`), unless it is about to answer after all.
+   */
+  unanswered?: true;
 }
 
 export type MediaRequest =
@@ -169,7 +180,8 @@ export type MediaChange =
    * `share` could not be watched on this tab: a check failed, or the media server did.
    * With `blocked`, nothing was asked of the media server: the tab's receiving connection
    * is left with an offer of a pull that was closed before it reached the tab, so the
-   * media server takes no other pull into it. The tab replaces it (`replace`), its other
+   * media server takes no other pull into it; or of one that did, whose answer never came or
+   * failed. The tab replaces it (`replace`), its other
    * watches carried onto the new one, then asks for `share` again. One that carried
    * nothing else was let go of instead, with `dropped` just before this, and the tab makes
    * a new one and asks again.
@@ -192,8 +204,13 @@ export type MediaChange =
    * its capture. It may come with the room's `ended`, when the new share is in another room.
    */
   | { type: "handed-over"; kind: ShareKind }
-  /** The media server has the tab's answer, so the tab may start its next negotiation. */
-  | { type: "answered" }
+  /**
+   * The media server has the tab's answer, so the tab may start its next negotiation. With
+   * `failed` it does not: the share has no picture, and nothing more can be pulled there, so
+   * the tab replaces its receiving connection (`replace`). A replacement whose step fails so
+   * goes no further, and the tab asks for another.
+   */
+  | { type: "answered"; failed?: true }
   /** The media server's SDP answer to the tab's `restart` offer. */
   | { type: "restarted"; answer: string }
   /** The restart was refused: the tab has no sending connection, or the media server failed it. */

@@ -137,6 +137,13 @@ sections.
   `scripts/real-media/repro-68.ts`: 13 blocks in 25 tries, every next watch live with no
   406.* The stand-in takes any pull, so it never needs the block; Seam 1 shows it with
   `oneOfferAtATime`.
+  An offer that did go to the tab can wait for ever too: it, or the tab's answer, is lost
+  with a socket, or `renegotiate` fails. The instance notes each offer it sends until an
+  answer to it goes through (`shares.ts`, `offered`), and refuses a watch that finds one
+  out in the same way. That tab has a share on its stage with no picture, so it replaces the
+  connection at once when it learns of it, rather than at its next watch. A failed answer
+  counts as one never given, though the media server may have taken it before failing.
+  *Read in the code and shown at Seam 1 (road to 1.0, ticket 05); no real-media run yet.*
 - **A pull of a track the sharer has just closed is refused with no offer left waiting.**
   `tracks/new` answers 200 with `not_found_track_error Track not found on remote peer` on
   the track, and the next pull into the same session goes through. The instance refuses the

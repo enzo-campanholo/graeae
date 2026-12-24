@@ -14,8 +14,11 @@ import { startInstance } from "./harness.ts";
 import { openRoom, type Tab } from "./sockets.ts";
 import {
   addMember,
+  addSecondBrowser,
   connectMedia,
   FAKE_ANSWER,
+  FAKE_OFFER,
+  FAKE_VIDEO_MID,
   setUpOwner,
   shareWebcam,
   startScreen,
@@ -136,36 +139,41 @@ describe("the fake media server's offers, once a test asks for one at a time", (
     const screen: LiveShare = { member: state.people.you.id, kind: "screen" };
     await connectMedia(ownerTab, "receiving");
     instance.media.oneOfferAtATime();
+    await watch(ownerTab, webcam);
 
-    // The owner's webcam pull is offered, and left unanswered while the screen is asked for.
-    startWatching(ownerTab, webcam);
-    expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "pulled", share: webcam } });
-    await ownerTab.next(); // watched
+    // Bia hands her webcam over: its offer comes unasked, and a watch crosses it on the way.
+    // (A tab asks for nothing while an offer it asked for is unanswered, and is refused before
+    // the media server is asked if it does: test/blocked.test.ts.)
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    while (((await ownerTab.next()) as { change?: { type?: string } }).change?.type !== "moved");
     startWatching(ownerTab, screen);
     expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: screen } });
     const refused = () => instance.logs().filter((line) => line.event === "media-server" && line.op === "pull" && line.ok === false);
     expect(refused()).toEqual([expect.objectContaining({ status: 406 })]);
+
     // Once answered, the next pull goes through.
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
     expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "answered" } });
     await watch(ownerTab, screen);
 
     // A pull closed before its offer is answered leaves that offer unanswered all the same.
-    // The webcam's watch keeps the connection: one left carrying nothing would be let go of.
-    stopWatching(ownerTab, screen);
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: screen } });
-    startWatching(ownerTab, screen);
-    expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "pulled", share: screen } });
-    await ownerTab.next(); // watched
-    stopWatching(ownerTab, screen);
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: screen } });
-    startWatching(ownerTab, screen);
-    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: screen } });
+    // The screen's watch keeps the connection: one left carrying nothing would be let go of.
+    const { tab: laptop } = await openRoom(bia, room);
+    await connectMedia(laptop, "sending");
+    laptop.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    while (((await ownerTab.next()) as { change?: { type?: string } }).change?.type !== "moved");
+    stopWatching(ownerTab, webcam);
+    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: webcam } });
+    startWatching(ownerTab, webcam);
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: webcam } });
     expect(refused()).toHaveLength(2);
 
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
     expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "answered" } });
-    await watch(ownerTab, screen);
+    await watch(ownerTab, webcam);
   });
 });
 

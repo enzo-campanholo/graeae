@@ -343,7 +343,11 @@ export class Instance extends DurableObject<Env> {
         room.address,
         (tab) => ({
           state: this.roomView(member, room, tab),
-          media: { connected: this.shares.connections(tab), sending: this.shares.liveFrom(tab).map((share) => share.kind) },
+          media: {
+            connected: this.shares.connections(tab),
+            sending: this.shares.liveFrom(tab).map((share) => share.kind),
+            ...(this.shares.rejoined(tab) ? { unanswered: true as const } : {}),
+          },
         }),
         searchParams.get("tab") ?? undefined,
         member.name,
@@ -480,13 +484,15 @@ export class Instance extends DurableObject<Env> {
     },
     "media.answer": async (tab, { answer }) => {
       // An answer only completes the tab's own negotiation, so it needs no check. A failed
-      // one leaves the pull with no media flowing; the watch stays, as on any media trouble.
+      // one leaves the pull with no media flowing, and the connection taking no other: the
+      // watch stays, and the tab, told so, replaces the connection.
       const answered = await this.shares.renegotiate(tab, answer);
       (answered ? log.info : log.warn)("media.answered", { ...tagsOf(tab), ok: answered });
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "answered" } });
+      this.signaling.toTab(tab.id, { type: "media", change: { type: "answered", ...(answered ? {} : { failed: true as const }) } });
       // While the tab replaces its receiving connection, every offer it answers is one of
-      // the replacement's steps: on to the next, unless one is under way already.
-      const replacement = this.shares.replacing(tab.id);
+      // the replacement's steps: on to the next, unless one is under way already. Not after
+      // a failed one, since nothing more can be pulled there: the tab asks for another.
+      const replacement = answered ? this.shares.replacing(tab.id) : null;
       if (replacement !== null && !this.stepping.has(tab.id)) await this.replaceStep(tab, replacement);
     },
     // A replacement needs a check, as a connection does: it pulls the tab's watches again.

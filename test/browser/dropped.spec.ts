@@ -6,7 +6,7 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 // Media through dropped connections. A member's socket is routed through the test, which
 // can hold its opening or stop passing anything either way, as on a dropped network. The
 // media on both sides is fake. Members Kim, Kit, Ines, Juno, Nara, Rhea, Tove, Wren,
-// Zelda and Zora are this file's alone.
+// Zaira, Zelda, Zenon, Zilda, Zita, Zora and Zuri are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -43,7 +43,11 @@ type OnItsWay = { from: "instance" | "page"; type: string };
  * reach anything. With `cutAt`, the network goes dead just before the next such message
  * arrives, which is lost with it: its socket passes nothing again, and the instance never
  * hears it close, as on a real drop. `cut` settles then, and the network is back at once for
- * the next socket the page opens.
+ * the next socket the page opens. The next `failedAnswers` answers to a pull are said to have
+ * failed, and the page hears of no step of a replacement after one until it asks for another,
+ * as when the media server fails them (the instance's side is in test/blocked.test.ts).
+ * With `lateWatch`, the network goes dead at the page's next watch, which the instance acts on
+ * only once the page is back: as when the media server is making the pull all the while.
  */
 async function routed(page: Page) {
   let wasCut = () => {};
@@ -51,13 +55,17 @@ async function routed(page: Page) {
     online: true,
     opening: Promise.resolve(),
     cutAt: null as OnItsWay | null,
+    failedAnswers: 0,
+    lateWatch: false,
     cut: new Promise<void>((resolve) => (wasCut = resolve)),
   };
+  let late: string | Buffer | null = null;
   await page.routeWebSocket(/\/api\/socket/, async (socket) => {
     await network.opening;
     if (!network.online) return;
     const instance = socket.connectToServer();
     let dead = false;
+    let stopped = false;
     const passes = (from: OnItsWay["from"], message: string | Buffer) => {
       const { type, change, request } = JSON.parse(String(message)) as { type: string; change?: { type: string }; request?: { type?: string } };
       if (type === "media" && network.cutAt?.from === from && (change ?? request)?.type === network.cutAt.type) {
@@ -65,6 +73,20 @@ async function routed(page: Page) {
         dead = true;
         wasCut();
       }
+      if (from === "page" && network.lateWatch && type === "watching" && request?.type === "watch") {
+        network.lateWatch = false;
+        late = message;
+        dead = true;
+        wasCut();
+      }
+      if (from === "page" && request?.type === "replace") stopped = false;
+      if (from === "instance" && change?.type === "answered" && network.failedAnswers > 0) {
+        network.failedAnswers--;
+        stopped = true;
+        socket.send(JSON.stringify({ type, change: { ...change, failed: true } }));
+        return false;
+      }
+      if (from === "instance" && type === "media" && stopped) return false;
       return network.online && !dead;
     };
     socket.onMessage((message) => {
@@ -72,6 +94,10 @@ async function routed(page: Page) {
     });
     instance.onMessage((message) => {
       if (passes("instance", message)) socket.send(message);
+      if (!dead && late && (JSON.parse(String(message)) as { type: string }).type === "state") {
+        instance.send(late);
+        late = null;
+      }
     });
     socket.onClose((code, reason) => {
       if (network.online && !dead) void instance.close({ code, reason });
@@ -439,5 +465,104 @@ test("a second share whose `published` was lost with the network ends alone, and
   expect(await fake(nara)).toMatchObject({ connections: { sending: 1 } });
 
   await nara.close();
+  await owner.close();
+});
+
+/** `name` watching the owner's webcam, whose screen is live too, with their sockets routed through the test. */
+async function watchingTheWebcam(browser: Browser, baseURL: string | undefined, name: string) {
+  const setup = await ownerAndRouted(browser, baseURL, name);
+  const { owner, member } = setup;
+  await inBar(owner).getByRole("button", { name: "Share webcam" }).click();
+  await inBar(owner).getByRole("button", { name: "Share screen" }).click();
+  await owner.getByRole("dialog", { name: "Before you pick" }).getByRole("button", { name: "Choose what to share" }).click();
+  const here = member.getByRole("region", { name: "Here" });
+  await here.getByRole("button", { name: "Watch Owner’s webcam" }).click();
+  const stage = member.getByRole("main", { name: "Stage" });
+  const pictures = {
+    webcam: stage.getByRole("img", { name: "Owner’s webcam, with no picture" }),
+    screen: stage.getByRole("img", { name: "Owner’s screen, with no picture" }),
+  };
+  await expect(pictures.webcam).toBeVisible();
+  const made = () =>
+    member.evaluate(() => {
+      const { connections, replacements } = (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia;
+      return { receiving: connections.receiving, replacements };
+    });
+  return { ...setup, watchScreen: here.getByRole("button", { name: "Watch Owner’s screen" }), pictures, made };
+}
+
+for (const { name, what, cutAt } of [
+  { name: "Zilda", what: "whose offer was lost with the network", cutAt: { from: "instance", type: "pulled" } },
+  { name: "Zuri", what: "whose answer was lost with the network", cutAt: { from: "page", type: "answer" } },
+  { name: "Zita", what: "whose offer comes only after the network was lost and is back", cutAt: null },
+] as const) {
+  test(`a watch ${what} has its picture once the page is back, on a new connection`, async ({ browser, baseURL }) => {
+    test.setTimeout(60_000);
+    const { owner, member, network, watchScreen, pictures, made } = await watchingTheWebcam(browser, baseURL, name);
+
+    if (cutAt) network.cutAt = cutAt;
+    else network.lateWatch = true;
+    await watchScreen.click();
+    await network.cut;
+
+    await expect.poll(made, { timeout: 20_000 }).toEqual({ receiving: 2, replacements: 1 });
+    await expect(pictures.screen).toBeVisible();
+    await expect(pictures.webcam).toBeVisible();
+    await expect(owner.getByText(`${name} watching`).first()).toBeVisible();
+    // Once is enough.
+    await member.waitForTimeout(3_000);
+    expect(await made()).toEqual({ receiving: 2, replacements: 1 });
+
+    await member.close();
+    await owner.close();
+  });
+}
+
+test("a watch whose answer went through keeps its connection when only the word of it was lost with the network", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zenon, network, watchScreen, pictures, made } = await watchingTheWebcam(browser, baseURL, "Zenon");
+  let states = 0;
+  zenon.on("websocket", () => states++);
+
+  network.cutAt = { from: "instance", type: "answered" };
+  await watchScreen.click();
+  await network.cut;
+  await expect.poll(() => states, { timeout: 15_000 }).toBeGreaterThan(0);
+  await zenon.waitForTimeout(3_000);
+
+  await expect(pictures.screen).toBeVisible();
+  await expect(pictures.webcam).toBeVisible();
+  expect(await made()).toEqual({ receiving: 1, replacements: 0 });
+
+  // Two watches asked for together, one after the other on the one connection.
+  const only = zenon.getByRole("region", { name: "Here" });
+  await only.getByRole("button", { name: "Stop watching Owner’s screen" }).click();
+  await only.getByRole("button", { name: "Stop watching Owner’s webcam" }).click();
+  await expect(pictures.webcam).toHaveCount(0);
+  await only.getByRole("button", { name: "Watch Owner’s webcam" }).click();
+  await watchScreen.click();
+  await expect(pictures.webcam).toBeVisible();
+  await expect(pictures.screen).toBeVisible();
+  expect(await made()).toEqual({ receiving: 1, replacements: 0 });
+
+  await zenon.close();
+  await owner.close();
+});
+
+test("a watch whose answer the media server failed replaces its connection, and again when a step of that fails", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { owner, member: zaira, network, watchScreen, pictures, made } = await watchingTheWebcam(browser, baseURL, "Zaira");
+
+  // The watch's own answer, then that of the first replacement's first step.
+  network.failedAnswers = 2;
+  await watchScreen.click();
+
+  await expect.poll(made, { timeout: 15_000 }).toEqual({ receiving: 3, replacements: 2 });
+  await expect(pictures.screen).toBeVisible();
+  await expect(pictures.webcam).toBeVisible();
+  await zaira.waitForTimeout(3_000);
+  expect(await made()).toEqual({ receiving: 3, replacements: 2 });
+
+  await zaira.close();
   await owner.close();
 });

@@ -172,11 +172,17 @@ describe("a replacement of the receiving connection", () => {
 
     await alsoShareScreen(biaTab, ownerTab);
     const biasScreen: LiveShare = { member: biasWebcam.member, kind: "screen" };
-    startWatching(ownerTab, biasScreen);
-    const pulled = await ownerTab.next();
-    expect(pulled).toMatchObject({ type: "media", change: { type: "pulled", share: biasScreen } });
-
+    // The step's answer is still on its way to the media server: the watch waits for it, and is not refused as blocked.
+    const answer = instance.media.hold("renegotiate");
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    await answer.reached;
+    startWatching(ownerTab, biasScreen);
+    await ownerTab.heartbeat();
+    expect(ownerTab.queued()).toEqual([]);
+    answer.release();
+    await vi.waitFor(() =>
+      expect(ownerTab.queued()).toContainEqual({ type: "media", change: expect.objectContaining({ type: "pulled", share: biasScreen }) }),
+    );
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
     await ownerTab.heartbeat();
     const heard = ownerTab.queued();

@@ -3,8 +3,11 @@
 // closing the pulled tracks does not change that (`docs/media-server.md`). A pull closed
 // before its offer reached the tab, outside a replacement, blocks the tab's connection:
 // its watches play on, and the tab's next watch pulls nothing into it, but is refused as
-// blocked, so the tab replaces the connection and asks again. Tabs are driven only
-// through their sockets; the fake media server plays the 406 (`oneOfferAtATime`).
+// blocked, so the tab replaces the connection and asks again. So does an offer that did go
+// to the tab and was never answered, or whose answer the media server failed (road to 1.0,
+// ticket 05); and a tab with a share on its stage left so is told, to replace it at once.
+// Tabs are driven only through their sockets; the fake media server plays the 406
+// (`oneOfferAtATime`).
 
 import { describe, expect, it, vi } from "vitest";
 import type { LiveShare, ServerMessage } from "../src/shared/socket/index.ts";
@@ -346,5 +349,174 @@ describe("a receiving connection left with an offer nobody will answer", () => {
     await connectMedia(ownerTab, "receiving");
     await watch(ownerTab, biasWebcam);
     expect(refusedPulls(instance)).toEqual([]);
+  });
+});
+
+/** Has `tab` ask to replace its receiving connection, as the page does, and answers each step. Returns the shares it pulled, once `replaced`. */
+async function replace(tab: Tab): Promise<LiveShare[]> {
+  tab.send({ type: "media", request: { type: "replace" } });
+  expect(await tab.next()).toMatchObject({ type: "media", change: { type: "connected", connection: "receiving" } });
+  const steps = await answerUntilDone(tab);
+  expect(steps.at(-1)).toEqual({ type: "media", change: { type: "replaced" } });
+  return steps.flatMap((message) => (message.type === "media" && message.change.type === "pulled" ? [message.change.share] : []));
+}
+
+/** What the full state `tab` got first says of its media connections. */
+const mediaOf = (tab: Tab) => (tab.received()[0] as Extract<ServerMessage, { type: "state" }>).media;
+
+/** The owner asks to watch Bia's webcam, and gets the offer, which is left unanswered. */
+async function offered() {
+  const setup = await watchingBiasScreen();
+  startWatching(setup.ownerTab, setup.biasWebcam);
+  expect(await setup.ownerTab.next()).toMatchObject({ type: "media", change: { type: "pulled", share: setup.biasWebcam } });
+  await setup.ownerTab.next(); // watched
+  return setup;
+}
+
+describe("a receiving connection whose last offer reached the tab, or was sent to it, and was never answered", () => {
+  it("is said to be so to the tab back on a new socket, whose replacement has every share on its stage", async () => {
+    const setup = await offered();
+    const { instance, owner, room, ownerTab, biasWebcam, biasScreen } = setup;
+    // The offer, or its answer, went into a socket the instance still holds open.
+    const { tab: back, state } = await openRoom(owner, room, { tab: ownerTab.id });
+
+    expect(mediaOf(back)).toEqual({ connected: ["receiving"], sending: [], unanswered: true });
+    expect(state.watching.stage).toEqual([biasScreen, biasWebcam]);
+    expect(await replace(back)).toEqual([biasScreen, biasWebcam]);
+    expect(lines(instance, "media.replacing")).toEqual([expect.objectContaining({ blocked: true })]);
+    await bothOnANewConnection(setup, back);
+  });
+
+  it("is replaced on the next watch, after a restart of the instance too", async () => {
+    for (const restarted of [false, true]) {
+      const setup = await offered();
+      const { instance, owner, room, ownerTab, biasWebcam, biasScreen } = setup;
+      if (restarted) await instance.restart();
+      const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+      // The tab lets go of the webcam, whose answer it gave up on, and watches it again.
+      stopWatching(back, biasWebcam);
+      expect(await back.next()).toEqual({ type: "watching", change: { type: "unwatched", share: biasWebcam } });
+
+      expect(await watchPastTheBlock(back, biasWebcam)).toEqual([biasScreen]);
+      await bothOnANewConnection(setup, back);
+    }
+  });
+
+  it("is let go of on the next watch when it carries nothing else, and the tab makes a new one", async () => {
+    const { instance, owner, room, ownerTab, biasWebcam, biasScreen } = await offered();
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    stopWatching(back, biasScreen);
+    stopWatching(back, biasWebcam);
+    await settle(back);
+    expect(mediaOf((await openRoom(owner, room, { tab: ownerTab.id })).tab), "nothing on the stage waits for a picture").toEqual({
+      connected: ["receiving"],
+      sending: [],
+    });
+    const { tab: again } = await openRoom(owner, room, { tab: ownerTab.id });
+
+    startWatching(again, biasWebcam);
+    expect(await again.next()).toEqual({ type: "media", change: { type: "dropped", connection: "receiving" } });
+    expect(await again.next()).toEqual({ type: "media", change: { type: "pull-refused", share: biasWebcam, blocked: true } });
+    await connectMedia(again, "receiving");
+    await watch(again, biasWebcam);
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
+  it("is left alone when the answer went through and only `answered` was lost", async () => {
+    const { instance, owner, room, ownerTab, biasScreen } = await offered();
+    ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    await settle(ownerTab); // the page never saw it
+
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(mediaOf(back)).toEqual({ connected: ["receiving"], sending: [] });
+    stopWatching(back, biasScreen);
+    await settle(back);
+    await watch(back, biasScreen);
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
+  it("is left alone while a slow answer is on its way to the media server, and a watch waits for it", async () => {
+    const { instance, owner, room, ownerTab, biasScreen } = await offered();
+    const answer = instance.media.hold("renegotiate");
+    ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    await answer.reached;
+
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(mediaOf(back)).toEqual({ connected: ["receiving"], sending: [] });
+    stopWatching(back, biasScreen);
+    await settle(back);
+    startWatching(back, biasScreen);
+    await back.heartbeat();
+    expect(back.queued()).toEqual([]);
+    answer.release();
+
+    expect(await back.next()).toEqual({ type: "media", change: { type: "answered" } });
+    expect(await back.next()).toMatchObject({ type: "media", change: { type: "pulled", share: biasScreen } });
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
+  it("is left alone when the tab answers on its new socket after all", async () => {
+    const { instance, owner, room, ownerTab, biasScreen } = await offered();
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    back.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    expect(await back.next()).toEqual({ type: "media", change: { type: "answered" } });
+    stopWatching(back, biasScreen);
+    await settle(back);
+
+    await watch(back, biasScreen);
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
+  it("is said to be so for a hand-over's offer once its socket is gone, and replaced on the next watch", async () => {
+    const setup = await watchingBiasScreen();
+    const { instance, owner, bia, room, ownerTab, biasWebcam, biasScreen } = setup;
+    await watch(ownerTab, biasWebcam);
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await until(ownerTab, isMedia("moved"));
+
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(mediaOf(back)).toMatchObject({ unanswered: true });
+    stopWatching(back, biasWebcam);
+    await settle(back);
+    expect(await watchPastTheBlock(back, biasWebcam)).toEqual([biasScreen]);
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+});
+
+describe("an answer the media server fails", () => {
+  it("is said to the tab, whose next watch is refused as blocked until it replaces the connection", async () => {
+    const setup = await offered();
+    const { instance, ownerTab, biasWebcam, biasScreen } = setup;
+    instance.media.fail("renegotiate");
+    ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "answered", failed: true } });
+    stopWatching(ownerTab, biasWebcam);
+    await settle(ownerTab);
+
+    for (let press = 0; press < 3; press++) {
+      startWatching(ownerTab, biasWebcam);
+      expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "pull-refused", share: biasWebcam, blocked: true } });
+    }
+    expect(await watchPastTheBlock(ownerTab, biasWebcam)).toEqual([biasScreen]);
+    await bothOnANewConnection(setup, ownerTab);
+  });
+
+  it("stops the replacement it was a step of, which loses no share, and the next one pulls them all", async () => {
+    const setup = await watchingBiasScreen();
+    const { instance, ownerTab, biasWebcam, biasScreen } = setup;
+    await watch(ownerTab, biasWebcam);
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await until(ownerTab, isMedia("pulled"));
+    instance.media.fail("renegotiate");
+    ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "answered", failed: true } });
+    await ownerTab.heartbeat();
+    expect(ownerTab.queued()).toEqual([]);
+    expect(await replace(ownerTab)).toEqual([biasScreen, biasWebcam]);
+    await bothOnANewConnection(setup, ownerTab);
   });
 });
