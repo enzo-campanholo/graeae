@@ -208,7 +208,7 @@
         {#if place === "grid" && onfocus}
           <IconButton label={t().room.stage.tile.focus(name, kind)} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onfocus(byKeyboard(event))}><LayoutPanelTop /></IconButton>
         {:else if place === "focused" && onunfocus}
-          <IconButton label={t().room.stage.tile.unfocus} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
+          <IconButton label={t().room.stage.tile.unfocus} key={fullscreen.on ? undefined : "Esc"} {size} side="bottom" class="hover:bg-raised-2" bind:ref={move} onclick={(event) => onunfocus(byKeyboard(event))}><LayoutGrid /></IconButton>
         {/if}
         {#if fullscreen.offered}
           <IconButton

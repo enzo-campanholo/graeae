@@ -42,7 +42,7 @@
   import type { LiveShare, Person, ShareKind } from "../../shared/socket/index.ts";
   import { sameShare } from "../../shared/socket/watching.ts";
   import type { Sharing } from "$lib/share.js";
-  import { focusDrawn } from "$lib/focus.js";
+  import { focusByKeys, focusDrawn } from "$lib/focus.js";
   import { pictureFullscreen } from "$lib/fullscreen.svelte.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { theme } from "$lib/theme.svelte.js";
@@ -443,6 +443,28 @@
     }
   }
 
+  // Escape closes what a share button asked, wherever the focus is, and else goes from the focused
+  // share back to the grid. A fullscreen picture leaves fullscreen by it first, and the You menu
+  // and a panel with the focus in it close by their own. Heard before anything else hears it,
+  // while all of those still say what the press found; so a tooltip open under the pointer, as on
+  // the Focus just pressed, does not take it either.
+  function onkeydowncapture(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.repeat || event.defaultPrevented || !shown() || pictureFullscreen() || menuOpen) return;
+    if (event.target instanceof Element && event.target.closest("[role=menu], [role=dialog]")) return;
+    if (asking) {
+      notice = false;
+      offer = null;
+      // Nothing open any more, a game under it would take the same press for its own.
+      event.stopImmediatePropagation();
+    } else if (focusedTile) {
+      // The tiles remount: the one the keyboard was on keeps the focus.
+      const on = document.activeElement?.closest<HTMLElement>("#stage figure[data-tile]");
+      claimKey = (focusByKeys() && on?.dataset.tile) || null;
+      focusedKey = null;
+    } else return;
+    event.preventDefault();
+  }
+
   // How far the month has gone into the usage budget, as you are told it: the owner from
   // 80%, everyone from 95%. A warning runs across the stage's top; once it is used up
   // the empty stage says so.
@@ -568,7 +590,7 @@
 
 {#if !refused}<PageTitle title={name ? t().common.pageTitle(name) : "graeae"} />{/if}
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onkeydowncapture} />
 
 {#if refused}
   <NothingHere />
