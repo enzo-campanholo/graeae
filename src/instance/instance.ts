@@ -487,8 +487,11 @@ export class Instance extends DurableObject<Env> {
       // An answer only completes the tab's own negotiation, so it needs no check. A failed
       // one leaves the pull with no media flowing, and the connection taking no other: the
       // watch stays, and the tab, told so, replaces the connection.
-      const answered = await this.shares.renegotiate(tab, answer);
-      (answered ? log.info : log.warn)("media.answered", { ...tagsOf(tab), ok: answered });
+      const outcome = await this.shares.renegotiate(tab, answer);
+      const answered = outcome === "taken";
+      (outcome === "failed" ? log.warn : log.info)("media.answered", { ...tagsOf(tab), ok: answered, ...(outcome === "late" ? { late: true } : {}) });
+      // The tab would take it for what became of its answer on the connection it has now.
+      if (outcome === "late") return;
       this.signaling.toTab(tab.id, { type: "media", change: { type: "answered", ...(answered ? {} : { failed: true as const }) } });
       // While the tab replaces its receiving connection, every offer it answers is one of
       // the replacement's steps: on to the next, unless one is under way already. Not after
@@ -501,7 +504,9 @@ export class Instance extends DurableObject<Env> {
     "media.replace": async (tab, _, allowed) => {
       const unavailable = (reason: Unavailable) => {
         log.warn("media.unavailable", { ...tagsOf(tab), connection: "receiving", why: whyUnavailable(reason) });
-        this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection: "receiving", reason } });
+        // Told only on the socket it was asked on, like all that comes of a replacement: a
+        // page on a newer one gave this up, asks again, and would take it for that one's answer.
+        if (this.signaling.heardOn(tab)) this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection: "receiving", reason } });
       };
       if (!allowed) {
         unavailable("not allowed");
@@ -522,10 +527,12 @@ export class Instance extends DurableObject<Env> {
         return;
       }
       log.info("media.connected", { ...tagsOf(tab), connection: "receiving", replacement: true });
-      this.usage.newTotal(tab.id);
-      this.relay.minted(tab.id, "receiving");
-      this.schedule();
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection: "receiving", iceServers: made.iceServers } });
+      if (this.signaling.heardOn(tab)) {
+        this.usage.newTotal(tab.id);
+        this.relay.minted(tab.id, "receiving");
+        this.schedule();
+        this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection: "receiving", iceServers: made.iceServers } });
+      }
       await this.replaceStep(tab, made.id);
     },
     // A restart needs no check: like an answer, it only renews the tab's own path to the media server.
@@ -663,7 +670,7 @@ export class Instance extends DurableObject<Env> {
     this.stepping.set(tab.id, replacement);
     let step: Awaited<ReturnType<Shares["replaceNext"]>>;
     try {
-      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.isOpen(tab.id), () => this.signaling.holds(tab.id));
+      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.heardOn(tab), () => this.signaling.holds(tab.id));
     } finally {
       // Not a step of a later replacement's, which may have begun meanwhile.
       if (this.stepping.get(tab.id) === replacement) this.stepping.delete(tab.id);

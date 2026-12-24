@@ -305,7 +305,11 @@ export class Shares {
    * there are none: whatever was under way never returns.
    */
   private readonly inFlight = new Set<string>();
-  /** The answers the media server is being handed, by connection id: each settles once it has returned, and never fails. */
+  /**
+   * The answers the media server is being handed that their tab waits for, by connection
+   * id: each settles once it has returned, and never fails. One is out of here as its tab
+   * moves to a newer connection (`replace`).
+   */
   private readonly answering = new Map<string, Promise<boolean>>();
   /**
    * The connections whose offer out (`offered`) is a hand-over's, sent unasked on the socket
@@ -498,6 +502,8 @@ export class Shares {
     // Another was asked for meanwhile, which found this one being made or just made.
     const stale = (id: string) => this.connectionById(id)?.role !== "replacement" || this.isBlocked(id);
     if (made && made !== "stale" && !stale(made.id)) {
+      // The tab moves to it, and waits for no answer it gave on the ones before.
+      for (const id of [current.id, unfinished?.id ?? ""]) this.answering.delete(id);
       if (unfinished) await this.abandonReplacement(tab.id, unfinished.id);
       if (!stale(made.id)) return made;
     }
@@ -549,8 +555,9 @@ export class Shares {
    * "stale" only when the tab left, or asked for another replacement in this one's place,
    * which is then the one it waits for: a tab never waits for a replacement that ends
    * "stale". `stillOpen` says whether the tab is still there once the media server has
-   * answered, and `holds` whether it is, or is in its grace period and may be back: then
-   * the replacement is kept, as the connection the tab is on.
+   * answered, on the socket this step was asked for on: on a newer one it asks again.
+   * `holds` says whether it is there on any, or is in its grace period and may be back:
+   * then the replacement is kept, as the connection the tab is on.
    */
   async replaceNext(
     tab: Tab,
@@ -590,7 +597,8 @@ export class Shares {
           continue;
         }
         await this.finishReplacement(tab, replacementId);
-        return "done";
+        // The tab, on a new socket, may have asked for another as the old pulls closed.
+        return this.replacementOf(tab.id) ? "stale" : "done";
       }
 
       const watched = this.records("WHERE id = ? AND live_at IS NOT NULL AND ending_at IS NULL", next.shareId)[0];
@@ -1141,13 +1149,15 @@ export class Shares {
 
   /**
    * Hands the media server `tab`'s answer to the offer of its last pull, on its receiving
-   * connection, or on the replacement while one is under way. False if that failed: the
-   * media server may still wait for it, so the connection takes no other pull (`watch`).
+   * connection, or on the replacement while one is under way. "failed" if it did not take
+   * it: it may still wait for it, so the connection takes no other pull (`watch`). "late",
+   * either way, once the tab has moved to a newer connection (`replace`): it waits for
+   * nothing of this one.
    */
-  async renegotiate(tab: Tab, answer: string): Promise<boolean> {
+  async renegotiate(tab: Tab, answer: string): Promise<"taken" | "failed" | "late"> {
     const connection = this.receivingTarget(tab.id);
     const mediaId = connection?.media_id;
-    if (!connection || typeof mediaId !== "string") return false;
+    if (!connection || typeof mediaId !== "string") return "failed";
     const { id } = connection;
     const offer = this.offers()[id];
     const answering = this.media.renegotiate(mediaId, answer).then(
@@ -1156,12 +1166,13 @@ export class Shares {
     );
     this.answering.set(id, answering);
     const taken = await answering;
+    if (!this.answering.has(id)) return "late";
     if (this.answering.get(id) === answering) this.answering.delete(id);
     // The tab has had the offer, a hand-over's too, and will not answer it again.
     if (!taken) this.movedTo.delete(id);
     // Not an offer made since, once the media server had the answer but before it said so.
     if (taken && this.offers()[id] === offer) this.settled(id);
-    return taken;
+    return taken ? "taken" : "failed";
   }
 
   /**
