@@ -96,7 +96,7 @@ describe("the camera a share starts with", () => {
 describe("switching the camera of a live share", () => {
   /** A share live on `live`, on a device whose cameras fail as `fails` says; with `oneAtATime`, none opens while another is on. */
   function sharing(live: Camera, { fails = {}, oneAtATime = false }: { fails?: Record<string, DOMException>; oneAtATime?: boolean } = {}) {
-    const share = { live: liveOn(live), on: live.id as string | null, sent: [live.id], opened: [] as string[], ended: false, stopped: false, during: () => undefined as void };
+    const share = { live: liveOn(live), on: live.id as string | null, sent: [live.id], opened: [] as string[], released: 0, ended: false, stopped: false, during: () => undefined as void };
     const run = (wanted: CameraWanted) =>
       switchCamera(wanted, {
         live: share.live,
@@ -113,7 +113,10 @@ describe("switching the camera of a live share", () => {
           share.on = id;
           share.sent.push(id);
         },
-        release: () => (share.on = null),
+        release: () => {
+          share.on = null;
+          share.released++;
+        },
         over: () => share.on === null,
         stopped: () => share.stopped,
         end: () => (share.ended = true),
@@ -124,7 +127,7 @@ describe("switching the camera of a live share", () => {
   it("takes the new one, and never lets go of the old one first", async () => {
     const { share, run } = sharing(desk);
     await run({ id: "lid" });
-    expect(share).toMatchObject({ on: "lid", sent: ["desk", "lid"], opened: ["lid"], ended: false });
+    expect(share).toMatchObject({ on: "lid", sent: ["desk", "lid"], opened: ["lid"], released: 0, ended: false });
   });
 
   it("leaves the old one live when the new one does not start, and says why", async () => {
@@ -136,7 +139,7 @@ describe("switching the camera of a live share", () => {
   it("lets the old one go first on a phone that opens one camera at a time", async () => {
     const { share, run } = sharing(front, { oneAtATime: true });
     await run({ facing: "back" });
-    expect(share).toMatchObject({ on: "back", sent: ["front", "back"], ended: false });
+    expect(share).toMatchObject({ on: "back", sent: ["front", "back"], released: 1, ended: false });
   });
 
   it("takes the old one back when the new one then fails", async () => {
