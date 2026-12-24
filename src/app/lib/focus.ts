@@ -1,6 +1,16 @@
 // Where the keyboard's focus goes once a press has been answered.
 import { tick } from "svelte";
 
+let byKeys = false;
+document.addEventListener("focusin", (event) => (byKeys = event.target instanceof Element && event.target.matches(":focus-visible")), { capture: true });
+
+/**
+ * Whether the keyboard brought the focus where it is, not a press of the mouse. `:focus-visible`
+ * alone does not tell: a key pressed later, whatever it does, turns it on where the mouse left
+ * the focus.
+ */
+export const focusByKeys = () => byKeys;
+
 /**
  * After a press finds a field wanting: the focus goes to it once its invalid state and the
  * line saying what it needs are on the page, so a screen reader reads them with it. When the

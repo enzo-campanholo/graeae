@@ -5,14 +5,26 @@
 import type { Attachment } from "svelte/attachments";
 import { fullscreenBy } from "./abilities.svelte.ts";
 
+/** The element shown fullscreen, if any: the screen and the window each have room for one. */
+let shown = $state.raw<HTMLElement | null>(null);
+
+/** Whether a picture is fullscreen, over the rest of the page. */
+export const pictureFullscreen = () => shown !== null;
+
+/** `element` is fullscreen, or no more: another that came on meanwhile stays so. */
+function show(element: HTMLElement, on: boolean) {
+  if (on) shown = element;
+  else if (shown === element) shown = null;
+}
+
 export class Fullscreen {
   /** Whether this browser has either. */
   readonly offered = fullscreenBy !== null;
-  on = $state(false);
+  readonly on = $derived.by(() => shown !== null && shown === this.#element);
   /** On, by filling the window. */
   readonly fillsWindow = $derived(this.on && fullscreenBy === "window");
 
-  #element: HTMLElement | null = null;
+  #element = $state.raw<HTMLElement | null>(null);
 
   /** Goes on the element shown. */
   readonly target: Attachment<HTMLElement> = (element) => {
@@ -20,6 +32,7 @@ export class Fullscreen {
     const stop = fullscreenBy === "window" ? this.#leaveAsScreenDoes(element) : this.#followScreen(element);
     return () => {
       stop();
+      show(element, false);
       this.#element = null;
     };
   };
@@ -37,7 +50,7 @@ export class Fullscreen {
 
   /** `on` as the browser has it, however fullscreen was left. */
   #followScreen(element: HTMLElement): () => void {
-    const onchange = () => (this.on = document.fullscreenElement === element);
+    const onchange = () => show(element, document.fullscreenElement === element);
     document.addEventListener("fullscreenchange", onchange);
     return () => document.removeEventListener("fullscreenchange", onchange);
   }
@@ -80,6 +93,6 @@ export class Fullscreen {
       element.hidePopover();
       element.popover = null;
     }
-    this.on = fill;
+    show(element, fill);
   }
 }

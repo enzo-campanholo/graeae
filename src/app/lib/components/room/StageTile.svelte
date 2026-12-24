@@ -4,7 +4,8 @@
   // as wide as its column allows or as tall as its row allows, whichever is less; in the
   // strip beneath a focused share it is a small, fixed height, and a click on it focuses
   // it. Its controls sit on the picture's corner and show while the pointer is on the
-  // tile or a control has the keyboard's focus. Where the pointer cannot hover, a tap on the
+  // picture or a control has the keyboard's focus. Fullscreen, they and the pointer leave after 3
+  // seconds without a movement or a key. Where the pointer cannot hover, a tap on the
   // picture shows them, and another, or about 3 seconds without a press, hides them; in the
   // strip there are none. Any tile can go fullscreen, from its button or a double-click on the
   // picture; where the browser has no fullscreen for elements, the same button fills the window
@@ -20,8 +21,10 @@
   import { untrack, type Snippet } from "svelte";
   import { t, textOf } from "$lib/i18n/index.svelte.js";
   import { noHover } from "$lib/abilities.svelte.js";
+  import { focusByKeys } from "$lib/focus.js";
   import { Fullscreen } from "$lib/fullscreen.svelte.js";
   import type { ShareKind } from "$lib/share.js";
+  import { STILL_MS, Stillness } from "$lib/stillness.svelte.js";
   import type { QualityChoice as Quality } from "../../../../shared/socket/index.ts";
   import IconButton from "../IconButton.svelte";
   import QualityChoice from "./QualityChoice.svelte";
@@ -108,16 +111,22 @@
   const byKeyboard = (event: MouseEvent) => event.detail === 0;
   const fullscreen = new Fullscreen();
 
-  /** How long the controls a tap brought up stay with no press on them. */
-  const TAPPED_MS = 3_000;
+  // For a pointer that hovers, which is always over a picture that fills the screen.
+  const stillness = new Stillness();
+  $effect(() => {
+    if (fullscreen.on && !noHover.current) return stillness.watch();
+  });
+
   let controls = $state<HTMLDivElement | null>(null);
+  /** The keyboard brought the focus to one of them. */
+  let keyed = $state(false);
   /** A tap brought up the controls. The keyboard's focus shows them too, by the styles alone. */
   let tapped = $state(false);
   let hiding: ReturnType<typeof setTimeout> | undefined;
 
   function keepTapped() {
     clearTimeout(hiding);
-    hiding = setTimeout(() => (tapped = false), TAPPED_MS);
+    hiding = setTimeout(() => (tapped = false), STILL_MS);
   }
   $effect(() => () => clearTimeout(hiding));
 
@@ -151,7 +160,7 @@
   <div style:aspect-ratio={aspect}>
     <div
       {@attach fullscreen.target}
-      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen.fillsWindow && "fills-window"]}
+      class={["picture picture-edge bg-letterbox relative isolate touch-manipulation overflow-hidden rounded-lg", fullscreen.fillsWindow && "fills-window", fullscreen.on && (stillness.still ? "alone still" : "alone")]}
       style:aspect-ratio={aspect}
       role="presentation"
       {onclick}
@@ -180,8 +189,11 @@
         bind:this={controls}
         role="presentation"
         {onpointerdown}
+        onfocusin={() => (keyed = focusByKeys())}
+        onfocusout={() => (keyed = false)}
         class={[
           tapped && "tapped",
+          keyed && "keyed",
           "controls bg-raised shadow-lift absolute z-1 flex flex-wrap justify-end gap-0.5 rounded-lg p-0.5 forced-colors:border",
           place === "strip" ? "top-1 inset-e-1 max-w-[calc(100%-0.5rem)]" : "top-2 inset-e-2 max-w-[calc(100%-1rem)]",
         ]}
@@ -295,20 +307,37 @@
     border-radius: 0;
     touch-action: pinch-zoom;
   }
-  /* Out of the picture's way until the pointer or the keyboard is on the tile, or, for a pointer
-     that cannot hover, until a tap on the picture. They fade in under the pointer, and are there
-     at once for the keyboard, so the focus ring Tab draws on one is never faint. */
+  /* Out of the picture's way until the pointer is on it or the keyboard on one of them, or, for a
+     pointer that cannot hover, until a tap on the picture. They fade in under the pointer, and are
+     there at once for the keyboard, so the focus ring Tab draws on one is never faint. It is the
+     keyboard's focus alone that keeps them, not the one a press leaves on a button: that would
+     keep them over the picture until a press somewhere else. */
   .controls {
     opacity: 0;
     transition: opacity 150ms var(--ease-out);
   }
+  .controls:has(:global(:focus-visible)) {
+    opacity: 1;
+    transition: none;
+  }
   @media (hover: hover) {
-    .controls:focus-within {
+    /* `:active`: a volume dragged off the picture. */
+    .picture:hover .controls,
+    .picture.alone .controls,
+    .controls:active {
       opacity: 1;
-      transition: none;
     }
-    .picture:hover .controls {
-      opacity: 1;
+    /* Fullscreen and nothing stirring, they go, and the pointer with them, unless one of them is
+       in use: under the pointer, held, or with the focus the keyboard brought. A key pressed
+       where the mouse left the focus brings them back for the 3 seconds, as any key does. */
+    .picture.still:not(:has(.controls:hover, .controls:active, .controls.keyed)) {
+      &,
+      & :global(*) {
+        cursor: none;
+      }
+      & .controls {
+        opacity: 0;
+      }
     }
   }
   @media (hover: none) {
@@ -320,11 +349,6 @@
     .controls:has(:global(:focus-visible)) {
       opacity: 1;
       pointer-events: auto;
-    }
-    /* The keyboard's focus alone, not the one a tap leaves on a button: that would keep them
-       over a picture shown fullscreen. */
-    .controls:has(:global(:focus-visible)) {
-      transition: none;
     }
     .strip .controls {
       display: none;

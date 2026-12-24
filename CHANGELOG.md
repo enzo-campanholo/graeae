@@ -21,6 +21,8 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - A new instance asks its owner for a display name with the setup secret, so friends don't meet someone called "Owner". Left empty, or set up with `/setup#<secret>`, it is "Owner" as before, and the You page changes it. Getting back in with the secret renames nobody.
 - The owner page names the release your instance runs, at the foot of its navigation, and links to graeae's releases, where the newest is first. graeae itself asks GitHub nothing.
 - Where a secret needs fixing, the setup page now says to press Rotate, as Cloudflare's dashboard does.
+- In fullscreen, the controls and the pointer leave the picture after 3 seconds without a movement, and come back with a movement or a key. Beside a game, pressing Mute with the mouse no longer leaves the controls over the picture until you click somewhere else.
+- `S` and `[` do nothing while a picture is fullscreen. `S` could open the notice before the picker behind the film, where nobody saw it.
 
 No manual step.
 

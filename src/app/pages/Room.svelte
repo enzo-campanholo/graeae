@@ -42,6 +42,7 @@
   import { sameShare } from "../../shared/socket/watching.ts";
   import type { Sharing } from "$lib/share.js";
   import { focusDrawn } from "$lib/focus.js";
+  import { pictureFullscreen } from "$lib/fullscreen.svelte.js";
   import { keyShortcuts } from "$lib/shortcuts.svelte.js";
   import { theme } from "$lib/theme.svelte.js";
   import type { Params } from "../router/router.svelte.ts";
@@ -400,10 +401,11 @@
   }
 
   // A room still on its way to the screen leaves keys to the page that is, and one under an
-  // overlay leaves them to the overlay. None works while they are turned off on "You".
+  // overlay leaves them to the overlay. Under a fullscreen picture they would open something
+  // behind it, where nobody sees it. None works while they are turned off on "You".
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
-    if (!shown() || !keyShortcuts.on) return;
+    if (!shown() || !keyShortcuts.on || pictureFullscreen()) return;
     if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
