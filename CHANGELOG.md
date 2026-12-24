@@ -10,6 +10,11 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 - graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#deploying), and updated by editing a file on github.com. The command line works as before.
 - The full steps to deploy, update and look after an instance moved from the README to [INSTALL.md](INSTALL.md).
+- A connection that drops in the second after you press Share or Watch no longer leaves you needing a reload:
+  - A share that said "didn't start" starts when you press again. It used to say "Starting…" for ever.
+  - A share the others saw as live while nothing was being sent ends once your page is back, and you can start it again. It used to say it was live from another tab, which was the same one.
+  - A share you watch no longer stays black, and the next one you pick plays. The page fetches your pictures again on a new connection, which takes a second or two. The same goes for when Cloudflare's media server fails at that moment.
+- After Cloudflare's media server fails to close a share, you can share again as soon as a later try has closed it. Until then the page says to try again.
 
 No manual step.
 

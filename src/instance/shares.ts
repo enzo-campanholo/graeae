@@ -1493,14 +1493,19 @@ export class Shares {
   }
 
   /**
-   * Tries again every failed close whose time has come. The room heard of a share as its
-   * end began, so a try that ends one tells it nothing. `present` says whether a tab is still open or in its grace period: the media
-   * connection of one that is not is forgotten once nothing is left on it.
+   * Tries again every failed close whose time has come, but puts off one whose share or
+   * watch is being closed now. The room heard of a share as its end began, so a try that
+   * ends one tells it nothing. `present` says whether a tab is still open or in its grace
+   * period: the media connection of one that is not is forgotten once nothing is left on it.
    */
   async retry(present: (tabId: string) => boolean): Promise<void> {
     // The connections, and their tabs, a try closed something on.
     const touched = new Map<string, string>();
     for (const due of this.retries.due()) {
+      if (this.closingShares.has(due.id) || this.closingWatches.has(due.id)) {
+        this.retries.putOff(due.id);
+        continue;
+      }
       if (due.kind === "track") {
         try {
           await this.media.close(due.connection, [due.track]);

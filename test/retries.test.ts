@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PeopleAnswer } from "../src/shared/api.ts";
 import type { LiveShare } from "../src/shared/socket/index.ts";
 import { startInstance, type TestBrowser, type TestInstance } from "./harness.ts";
-import { addMember, connectMedia, setUpOwner, shareWebcam, stopWebcam, watch } from "./steps.ts";
+import { addMember, connectMedia, setUpOwner, shareWebcam, stopWatching, stopWebcam, watch } from "./steps.ts";
 import { openRoom, type Tab } from "./sockets.ts";
 
 const SECOND = 1000;
@@ -142,6 +142,60 @@ describe("a failed forced close", () => {
     );
     await pass(instance, 2 * 60 * SECOND, [back]);
     expect(instance.media.queued("close")).toBe(3);
+  });
+});
+
+describe("a try that falls due while another close of the same record is under way", () => {
+  for (const { how, fail } of [
+    { how: "and is not needed once that close goes through", fail: false },
+    { how: "and comes later if that close fails too", fail: true },
+  ]) {
+    it(`is put off, and does not run the alarm again and again meanwhile, ${how}`, async () => {
+      const { instance, ownerTab, biaTab } = await ownerWatchingBia();
+      instance.media.fail("close");
+      stopWebcam(biaTab);
+      await biaTab.heartbeat();
+      // Bia's tab closes, which closes the same share again, and the media server hangs.
+      const close = instance.media.hold("close", { fail });
+      await biaTab.close();
+      await close.reached;
+
+      // The first try is due at 1 second. Time cannot move past an alarm set for a moment gone by.
+      let passed = false;
+      const passing = instance.clock.advance(5 * SECOND).then(() => (passed = true));
+      try {
+        await until(() => passed);
+      } finally {
+        close.release();
+        await passing;
+      }
+      expect(instance.media.calls("close")).toBe(2);
+
+      await pass(instance, 10 * SECOND, [ownerTab]);
+      await until(() => instance.media.connections().flat().length === 0);
+    });
+  }
+
+  it("is put off for a watch's pull too", async () => {
+    const { instance, ownerTab, biaTab, biasWebcam } = await ownerWatchingBia();
+    instance.media.fail("close");
+    stopWatching(ownerTab, biasWebcam);
+    await ownerTab.heartbeat();
+    const close = instance.media.hold("close");
+    stopWatching(ownerTab, biasWebcam);
+    await close.reached;
+
+    let passed = false;
+    const passing = instance.clock.advance(4 * SECOND).then(() => (passed = true));
+    try {
+      await until(() => passed);
+    } finally {
+      close.release();
+      await passing;
+    }
+    expect(instance.media.calls("close")).toBe(2);
+    await until(() => instance.media.connections()[1]!.length === 0);
+    await biaTab.heartbeat();
   });
 });
 

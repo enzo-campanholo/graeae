@@ -71,6 +71,15 @@ export class Retries {
     log.warn("retry.scheduled", { kind: retry.kind, id: retry.id, tries, next: retry.next, ...(retry.subject ? { subject: retry.subject.member } : {}) });
   }
 
+  /**
+   * The try of `id` is due while another close of the same thing is under way: it waits as
+   * long again, and counts as no try, since that close settles it either way. Left due, it
+   * would have the alarm run again at once until that close returned.
+   */
+  putOff(id: string) {
+    this.save(this.all().map((retry) => (retry.id === id ? { ...retry, next: Date.now() + retryDelay(retry.tries) } : retry)));
+  }
+
   /** A close succeeded, or a sweep showed its track gone: it is tried no more. */
   confirmed(id: string) {
     const retries = this.all();
