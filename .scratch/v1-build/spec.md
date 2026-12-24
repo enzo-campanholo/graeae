@@ -311,7 +311,7 @@ One routine serves every case:
 
 - A share whose end has begun no longer counts: it is not listed (nor in a fresh state), cannot be watched, is on nobody's stage, and is not in the way of a new share of its kind by the same member, so that one starts with no refusal and no hand-over. Its record stays until its close returns, and the mark that it is ending is kept in storage with it, so it is never listed again while retried, across a restart too.
 - Every close is forced, ordinary stops and clean leaves included. There is one close path and none that depends on a browser cooperating. The browser tidies its own side when told a share or watch has ended.
-- A failed forced close keeps its record and is retried on a backoff (1s, 2s, 4s, up to 30s between tries) until it succeeds or a sweep shows the track gone.
+- A failed forced close keeps its record and is retried on a backoff (1s, 2s, 4s, up to 30s between tries, then every 5 minutes once it has failed for about ten: road to 1.0, ticket 05) until it succeeds or a sweep shows the track gone.
 - The owner's page shows a removal as done at once. If closes are still failing after 1 minute it warns: "Still trying to stop what <name> was sharing and watching."
 - **Sweep.** At each cut-off and after a backend restart, the backend asks the media server which tracks the affected media connections, sending and receiving, really have and force-closes anything its records do not account for. There is no timed sweep.
 - A cut-off browser may keep its empty media connections open. It carries no tracks and cannot gain any, so it is left alone and its record dropped.

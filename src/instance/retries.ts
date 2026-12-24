@@ -1,6 +1,6 @@
 // The failed forced closes the instance tries again (ADR 0003): each on a backoff of
-// 1 s, 2 s, 4 s, up to 30 s between tries, until it succeeds or a sweep shows the track
-// gone. The tries to come are kept in the instance's key-value storage, all under one key
+// 1 s, 2 s, 4 s, up to 30 s between tries, then every 5 minutes, until it succeeds or a
+// sweep shows the track gone. The tries to come are kept in the instance's key-value storage, all under one key
 // (there are few, and briefly), so they outlast a restart.
 
 import type { Track } from "./media/index.ts";
@@ -12,9 +12,18 @@ const RETRIES_KEY = "shares:retries";
 /** How long closes may go on failing before the owner hears a cut-off could not be confirmed. */
 export const UNCONFIRMED_AFTER_MS = 60_000;
 
-/** The wait before the next try once `tries` tries have failed: 1 s, then doubling, at most 30 s. */
+/** How many tries fail, over some ten minutes, before the next ones come only every `SLOW_RETRY_MS`. */
+const SLOW_AFTER_TRIES = 24;
+const SLOW_RETRY_MS = 5 * 60_000;
+
+/**
+ * The wait before the next try once `tries` tries have failed: 1 s, then doubling, at most
+ * 30 s for the first ten minutes or so, and 5 minutes from then on. The media server never
+ * answers for a session no browser joined (`docs/media-server.md`), and a try every 30 s for
+ * ever, each waiting 10 s, would keep the instance awake all day, on the free plan's hours.
+ */
 export function retryDelay(tries: number): number {
-  return Math.min(1000 * 2 ** (tries - 1), 30_000);
+  return tries > SLOW_AFTER_TRIES ? SLOW_RETRY_MS : Math.min(1000 * 2 ** (tries - 1), 30_000);
 }
 
 /**

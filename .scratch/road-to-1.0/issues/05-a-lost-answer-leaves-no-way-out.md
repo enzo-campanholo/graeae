@@ -172,3 +172,23 @@ sent, so neither shows these fixes.
   connection.
 - A share handed over while its watcher's connection waits for an answer that failed, before the replacement
   is asked for: the move's pull is refused, and the share leaves the stage. A click brings it back.
+
+**On real media, by the orchestrator (2026-12-24).** `scripts/real-media/repro-lost-answer.ts` on `graeae-test`, from
+a throwaway branch with the leaderboard merged in: four browsers, whose sockets go dead as `pulled`, `answer`,
+`published` and `connected` are on their way.
+
+- **First run, version `b04f19c1`: 3 of 4.** After a lost `published` the sharer could not share again. The media
+  server never answered the close of that track, on a session no browser had joined, nor the listing of its
+  tracks. The instance told the tab `dropped` 20 s later, and then refused it a new connection for as long as the
+  close failed. The fakes answer every close, so no test showed it.
+- **Fixed.** A tab leaves its sending connection as its shares' end begins (`leaveSending`), hears `dropped` at once and
+  makes a new one; the old one stays on record, `replaced`, until its closes go through. This also ends the
+  "Try again" after a failed close (finding 3).
+- **Second run, version `a31c3272`: 4 of 4.** Both pictures back 12.1 s after a lost `pulled` and 9.1 s after a lost
+  `answer`, of which about 8 s is the page noticing its socket is dead; the sharer live and decoded at a watcher 4.4 s
+  and 2.8 s after the next press.
+- **Retries slow down.** Ten minutes of tries never got an answer for those sessions. A try every 30 s for ever would
+  keep the instance awake all day, so after some ten minutes they come every 5 minutes. **[orchestrator]**: this holds
+  for a removed member's closes too, which after ten minutes of a failing media server are confirmed up to 5 minutes
+  late; the owner is told after one minute, as before.
+

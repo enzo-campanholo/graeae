@@ -110,10 +110,10 @@ sections.
   taking the media server's answer to its first offer; a page that lost its socket before that
   answer came never does. The first close of the track published there, 8 s after it was
   published, had no answer within the instance's 10 seconds, and neither did listing its
-  tracks, nor any try of either since, about every 40 s for 5 minutes. It is not the 410 a
-  receiving one gives. So a tab leaves such a connection at once and makes another
+  tracks, nor any try of either since, about every 40 s for ten minutes. It is not the 410 a
+  receiving one gives. The retries slow to one every 5 minutes for it (`retries.ts`). So a tab leaves such a connection at once and makes another
   (`shares.ts`, `leaveSending`), and never waits for a close. *Road to 1.0, ticket 05, on
-  `graeae-test`, 2026-12-24, `scripts/real-media/repro-lost-answer.ts`: one session.* The
+  `graeae-test`, 2026-12-24, `scripts/real-media/repro-lost-answer.ts`: two sessions of two.* The
   stand-in answers every close; Seam 1 shows it by holding one (`test/retries.test.ts`).
 
 ## Closing

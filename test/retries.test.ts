@@ -1,6 +1,6 @@
 // A forced close that fails keeps its record and is tried again on a backoff, 1 s, 2 s,
-// 4 s and so on up to 30 s between tries, until it succeeds or a sweep shows the track
-// gone. The owner's page shows a removal as done at once, and hears after a minute of
+// 4 s and so on up to 30 s between tries, then every 5 minutes once it has failed for ten,
+// until it succeeds or a sweep shows the track gone. The owner's page shows a removal as done at once, and hears after a minute of
 // failing closes that the cut-off could not be confirmed.
 //
 // The fake media server is told to fail closes; how many queued failures are left shows
@@ -115,6 +115,24 @@ describe("a failed forced close", () => {
 
     await pass(instance, 30 * SECOND, [ownerTab, biaTab]);
     expect(ownerTab.queued()).toContainEqual({ type: "shares", change: { type: "ended", share: biasWebcam } });
+    expect(instance.media.connections().flat()).toEqual([]);
+  });
+
+  it("is tried only every 5 minutes once it has failed for ten, as on a session the media server never answers for", async () => {
+    const { instance, ownerTab, biaTab } = await ownerWatchingBia();
+    for (let i = 0; i < 27; i++) instance.media.fail("close");
+    stopWebcam(biaTab);
+    await biaTab.heartbeat();
+
+    // 1 s to 16 s, then 30 s apart: 24 tries in just over ten minutes.
+    await pass(instance, 601 * SECOND, [ownerTab, biaTab]);
+    expect(instance.media.queued("close")).toBe(2);
+    await pass(instance, 300 * SECOND - 1, [ownerTab, biaTab]);
+    expect(instance.media.queued("close")).toBe(2);
+    await instance.clock.advance(1);
+    expect(instance.media.queued("close")).toBe(1);
+
+    await pass(instance, 600 * SECOND, [ownerTab, biaTab]);
     expect(instance.media.connections().flat()).toEqual([]);
   });
 
