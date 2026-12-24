@@ -552,7 +552,8 @@ export class Shares {
     // Off the record first, so nothing more goes onto it while its pulls close.
     this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", id);
     this.unblock(id);
-    for (const watch of watches) await this.closeWatch(watch);
+    // One still being pulled finds the replacement gone when its pull returns, and closes itself.
+    for (const watch of watches) if (!this.inFlight.has(watch.id)) await this.closeWatch(watch);
     this.forgetIfEmpty(id);
   }
 
@@ -597,7 +598,8 @@ export class Shares {
         // The tab's socket closed while the media server was making it: the tab is in its
         // grace period and asks again on its next socket, or it left. Its leaving could not
         // forget a connection still being made. With nothing on it, it needs no close.
-        if (!holds()) this.forgetIfEmpty(replacementId);
+        if (holds()) this.cutShort(replacementId);
+        else this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // The tab has answered the last step: a pull of a share that went meanwhile is closed now.
@@ -651,7 +653,8 @@ export class Shares {
       }
       if (!stillOpen() || this.replacing(tab.id) !== replacementId) {
         await this.closeWatch(record);
-        if (!holds()) this.forgetIfEmpty(replacementId);
+        if (holds()) this.cutShort(replacementId);
+        else this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // A share that went while its pull was made is still the tab's step: the media server
@@ -680,6 +683,16 @@ export class Shares {
   private leave(watch: WatchRecord) {
     this.changeWatchers(watch, () => this.sql.exec("UPDATE watch SET left_at = ? WHERE id = ?", Date.now(), watch.id));
     this.listener.unwatched(watch.tab, watch.share);
+  }
+
+  /**
+   * The replacement `id` has no next step, its tab having lost the socket it was asked on:
+   * blocked until the tab asks for another. The tab may never have heard of it, and be on the
+   * connection before it still, or have missed an offer on it: either way a watch pulled
+   * there would show nothing.
+   */
+  private cutShort(id: string) {
+    if (this.connectionById(id)?.role === "replacement") this.setBlocked(id);
   }
 
   /** Whether the pull of the watch `id` is being closed, or its close failed and is tried again: a replacement carries it no further. */

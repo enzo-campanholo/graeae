@@ -637,6 +637,39 @@ describe("a replacement cut short by a lost socket", () => {
       expect(refusedPulls(instance)).toEqual([]);
     }
   });
+
+  it("takes no watch when its tab never heard of it, which replaces it and watches after all", async () => {
+    for (const lost of ["while it was made", "while its first step was pulled"] as const) {
+      const setup = await watchingBiasScreen();
+      const { instance, owner, room, ownerTab, laptop, biasWebcam, biasScreen } = setup;
+      const held = instance.media.hold(lost === "while it was made" ? "connect" : "pull", { done: true });
+      ownerTab.send({ type: "media", request: { type: "replace" } });
+      await held.reached;
+      // The tab is back before the media server has answered.
+      const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+      held.release();
+      // The replacement is made, and what was pulled onto it is closed.
+      await vi.waitFor(() => expect(lines(instance, "media.connected").filter((line) => line.replacement)).toHaveLength(1));
+      if (lost === "while its first step was pulled") await vi.waitFor(() => expect(lines(instance, "watch.ended")).toHaveLength(1));
+      await settle(laptop);
+      await settle(back);
+
+      expect(await watchPastTheBlock(back, biasWebcam), lost).toEqual([biasScreen]);
+      await bothOnANewConnection(setup, back);
+    }
+  });
+
+  it("leaves no pull open on it when another takes its place while its step is pulled", async () => {
+    const setup = await watchingBiasScreen();
+    const { instance, owner, room, ownerTab, biasScreen } = setup;
+    const pull = instance.media.hold("pull", { done: true });
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await pull.reached;
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(await replace(back)).toEqual([biasScreen]);
+    pull.release();
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 0, 1]));
+  });
 });
 
 /** Asks for a replacement that the media server fails to make. */
