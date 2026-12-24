@@ -151,19 +151,22 @@ export class Instance extends DurableObject<Env> {
 
   /**
    * As the instance starts: the tabs a restart dropped become lost tabs, in their grace
-   * period, so their shares and watching carry on while their browsers reconnect.
+   * period, so their shares and watching carry on while their browsers reconnect. A tab on
+   * record that is neither open nor lost had left before: the room heard so then, and what
+   * is left of its cut-off is done now. It is never present again, as a share whose close
+   * never goes through keeps its record for days (`docs/media-server.md`).
    */
   private restored() {
     // An instance that wakes from sleep still holds its sockets. One that holds none has
     // started afresh, after a restart or a long rest, and its records are swept.
     const woke = this.ctx.getWebSockets().length > 0;
-    const recorded = this.shares.recordedTabs().flatMap((tab) => {
-      const member = tab.member ?? this.people.deviceMember(tab.device)?.id;
-      return member ? [{ ...tab, member }] : [];
-    });
-    const dropped = this.signaling.restore(recorded);
-    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id) });
-    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart());
+    const dropped = this.signaling.restore();
+    const recorded = this.shares.recordedTabs();
+    const left = recorded.filter((tab) => !this.signaling.holds(tab) && this.shares.carries(tab));
+    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id), ...(left.length > 0 ? { left } : {}) });
+    const cutOff = Promise.all(left.map((tab) => this.cutOff({ tabId: tab })));
+    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart(cutOff));
+    else if (left.length > 0) this.inBackground(cutOff);
     // A stop a restart broke off runs again; a month that reset while asleep is told.
     this.checkBudget();
   }
@@ -171,13 +174,15 @@ export class Instance extends DurableObject<Env> {
   /**
    * The sweep after a restart: every media connection on record is checked against the
    * media server, and anything the records do not account for is closed. Shares whose
-   * tracks turn out to be gone end, and their rooms hear so as they do.
+   * tracks turn out to be gone end, and their rooms hear so as they do. `cutOff` is what
+   * was left to do of the cut-offs a restart broke off, which sweeps their own first.
    */
-  private async afterRestart() {
+  private async afterRestart(cutOff: Promise<unknown>) {
     const failed = (during: string) => (error: unknown) => {
       log.error("error", error, { during });
       return [];
     };
+    await cutOff.catch(failed("finishing cut-offs after a restart"));
     const ended: Ended[] = await this.shares
       .sweep((tab) => this.signaling.holds(tab))
       .catch(failed("the sweep after a restart"));
@@ -825,7 +830,7 @@ export class Instance extends DurableObject<Env> {
    * Lets `work` carry on after the answer has gone, as a cut-off's closes do once the
    * owner has their answer. A failure there is already kept as a record to try again.
    */
-  private inBackground(work: Promise<void>) {
+  private inBackground(work: Promise<unknown>) {
     this.ctx.waitUntil(work.catch((error: unknown) => log.error("error", error, { during: "work after the answer" })));
   }
 

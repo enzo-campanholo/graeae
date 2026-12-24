@@ -384,20 +384,23 @@ export class Shares {
       .filter((entry) => entry.members.length > 0);
   }
 
-  /**
-   * Every tab with a media connection on record, with the member its shares or watching
-   * name: null for a connection that carries neither.
-   */
-  recordedTabs(): { id: string; device: string; room: string; member: string | null }[] {
+  /** Every tab with a media connection on record. */
+  recordedTabs(): string[] {
     return this.sql
-      .exec<{ tab_id: string; device_id: string; room_address: string; member_id: string | null }>(
-        `SELECT tab_id, MIN(device_id) AS device_id, MIN(room_address) AS room_address,
-           COALESCE((SELECT member_id FROM share WHERE share.tab_id = media_connection.tab_id LIMIT 1),
-                    (SELECT member_id FROM watch WHERE watch.tab_id = media_connection.tab_id LIMIT 1)) AS member_id
-         FROM media_connection GROUP BY tab_id`,
-      )
+      .exec<{ tab_id: string }>("SELECT DISTINCT tab_id FROM media_connection")
       .toArray()
-      .map((row) => ({ id: row.tab_id, device: row.device_id, room: row.room_address, member: row.member_id }));
+      .map((row) => row.tab_id);
+  }
+
+  /**
+   * Whether the tab `tabId` still sends or watches a share whose end has not begun: its
+   * cut-off has not, if it has left. One with nothing but closes to be tried again has none.
+   */
+  carries(tabId: string): boolean {
+    return (
+      this.records("WHERE tab_id = ? AND live_at IS NOT NULL AND ending_at IS NULL", tabId).length > 0 ||
+      this.watches("WHERE tab_id = ? AND watching_at IS NOT NULL AND left_at IS NULL", tabId).length > 0
+    );
   }
 
   /** The media connections the tab `tabId` has on record, made or being made: sending first. */
