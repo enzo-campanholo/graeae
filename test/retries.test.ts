@@ -199,22 +199,53 @@ describe("a try that falls due while another close of the same record is under w
   });
 });
 
-describe("a sending connection the tab reconnects whose close fails", () => {
-  it("is refused to the tab while the close still fails, and made anew once a try has gone through", async () => {
+describe("a sending connection the tab reconnects whose close does not go through", () => {
+  /** Has `tab` let go of its sending connection, and reads what it hears up to `dropped`. */
+  async function reconnect(tab: Tab) {
+    tab.send({ type: "media", request: { type: "reconnect" } });
+    for (;;) {
+      const message = await tab.next();
+      if (message.type === "media" && message.change.type === "dropped") return message.change;
+    }
+  }
+
+  it("is left behind when the close fails: the tab shares again at once, and a later try closes the old one alone", async () => {
     const { instance, biaTab } = await ownerWatchingBia();
     instance.media.fail("close");
-    biaTab.send({ type: "media", request: { type: "reconnect" } });
-    await biaTab.heartbeat();
-    expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
-    while (biaTab.queued().length > 0) await biaTab.next();
+    expect(await reconnect(biaTab)).toEqual({ type: "dropped", connection: "sending" });
 
-    // Its webcam's track is still open there: the page hears so, and can say "Try again".
-    biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
-    expect(await biaTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "sending", reason: "failed" } });
+    await shareWebcam(biaTab);
+    // Her old webcam's track, the owner's pull of it, and her new one.
+    expect(instance.media.connections().flat()).toHaveLength(3);
 
     await instance.clock.advance(SECOND);
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toHaveLength(1));
+    // The one that went is the old one, off the record too, and her new webcam is still hers to stop.
+    stopWebcam(biaTab);
     await vi.waitFor(() => expect(instance.media.connections().flat()).toEqual([]));
+  });
+
+  it("is left behind while the media server says nothing to the close, as for one no browser ever joined", async () => {
+    const { instance, biaTab } = await ownerWatchingBia();
+    const close = instance.media.hold("close");
+    expect(await reconnect(biaTab)).toEqual({ type: "dropped", connection: "sending" });
+    await close.reached;
+
     await shareWebcam(biaTab);
+    close.release();
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toHaveLength(1));
+  });
+
+  it("is left behind when the tab asks for a connection and only shares that are ending are on it", async () => {
+    const { instance, biaTab } = await ownerWatchingBia();
+    instance.media.fail("close");
+    stopWebcam(biaTab);
+    await vi.waitFor(() => expect(instance.logs().some((line) => line.event === "share.close-failed")).toBe(true));
+    while (biaTab.queued().length > 0) await biaTab.next();
+
+    await shareWebcam(biaTab);
+    await instance.clock.advance(SECOND);
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toHaveLength(1));
   });
 });
 

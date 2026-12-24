@@ -45,7 +45,9 @@
 //   failed, the one on record still carries something, nothing to replace, or not
 //   allowed), `media.answered` (`late` when the tab had moved to a newer connection by
 //   then, and is told nothing), `media.restarted`,
-//   `media.reconnect`, `media.dropped` (`why`: a share, watch or hand-over's move did not
+//   `media.reconnect`, `media.left-behind` (a sending connection its tab makes anew, on
+//   record until the closes of the `shares` on it go through),
+//   `media.dropped` (`why`: a share, watch or hand-over's move did not
 //   go live, a replacement carried nothing, a watch found it blocked carrying nothing,
 //   asked, or faltered), each with the `connection` it is about (sending or receiving);
 //   `media.blocked` (a pull closed with its offer never sent to the tab, which blocks the

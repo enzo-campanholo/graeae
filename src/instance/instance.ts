@@ -719,14 +719,18 @@ export class Instance extends DurableObject<Env> {
    */
   private async reconnectMedia(tab: Tab) {
     log.info("media.reconnect", tagsOf(tab));
+    // The shares' end has begun once this returns its promise, before the first close. The tab
+    // is told at once, and may share again: the media server may take 10 seconds over a close,
+    // or never answer it, and the closes are tried until they go through, on a connection
+    // that is no longer the tab's.
+    const closed = this.shares.cutOff({ sendingFrom: tab.id });
+    this.shares.leaveSending(tab.id);
+    log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
+    this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     try {
-      await this.shares.cutOff({ sendingFrom: tab.id });
+      await closed;
     } finally {
       this.checkBudget();
-      // A close that failed keeps the connection on record, and is tried again. Until it has
-      // gone through, the tab's next `connect` is answered `unavailable`.
-      log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     }
   }
 

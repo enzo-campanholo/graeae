@@ -414,17 +414,36 @@ export class Shares {
    * Makes `tab`'s `purpose` connection and, at the same time, has `mint` mint the relay
    * credential for it. A tab asks only when it has none, so one on record that carries
    * nothing is one the tab never heard of, its answer lost with a socket, or has let go of:
-   * it is forgotten, and needs no close, having no tracks. "carrying" while the one on
-   * record still carries something, as after a close that failed, which is tried again.
+   * it is forgotten, and needs no close, having no tracks. A sending one with nothing on it
+   * but shares that are ending is left behind (`leaveSending`). "carrying" while the one on
+   * record carries anything else.
    * "already" while one is being made, whose answer goes to the tab, whatever socket it is
    * on by then; null when the media server or the relay fails.
    */
   async connect(tab: Tab, purpose: MediaPurpose, mint: () => Promise<IceServer[]>): Promise<IceServer[] | "already" | "carrying" | null> {
     const existing = this.connectionOf(tab.id, purpose);
     if (existing && this.inFlight.has(existing.id)) return "already";
-    if (existing && !this.forgetIfEmpty(existing.id)) return "carrying";
+    if (existing && !(purpose === "sending" ? this.leaveSending(tab.id) : this.forgetIfEmpty(existing.id))) return "carrying";
     const made = await this.makeConnection(tab, purpose, "current", mint);
     return made === "stale" ? "already" : made && made.iceServers;
+  }
+
+  /**
+   * Has the tab `tabId` leave its sending connection, so that its next share makes a new
+   * one: forgotten if nothing is on it, and otherwise `replaced`, once only shares that are
+   * ending are on it, until their closes go through. A tab never waits for those: the media
+   * server may say nothing to one for as long as it is asked, as on a session no browser ever
+   * joined (`docs/media-server.md`). False, and nothing changed, while the connection is
+   * being made, or carries a share that is live or starting.
+   */
+  leaveSending(tabId: string): boolean {
+    const sending = this.connectionOf(tabId, "sending");
+    if (!sending || this.forgetIfEmpty(sending.id)) return true;
+    const on = this.records("WHERE connection_id = ?", sending.id);
+    if (this.inFlight.has(sending.id) || on.some((share) => (share.live ? !share.ending : this.inFlight.has(share.id)))) return false;
+    this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", sending.id);
+    log.info("media.left-behind", { tab: tabId, connection: sending.id, shares: on.map((share) => share.id) });
+    return true;
   }
 
   /**
@@ -1353,6 +1372,8 @@ export class Shares {
     }
     log.info("share.ended", { ...shareFields(share), wasLive: share.live, gone });
     this.sql.exec("DELETE FROM share WHERE id = ?", share.id);
+    // A sending connection its tab has left goes once its last share is closed.
+    if (this.connectionById(share.connection)?.role === "replaced") this.forgetIfEmpty(share.connection);
     // A hand-over it was part of is over: done when it is the old share, failed when it is the new.
     this.handOvers.forget(share.id);
     this.retries.confirmed(share.id);
@@ -1602,16 +1623,15 @@ export class Shares {
    * Ends the shares of every tab whose sending connection has faltered for 30 seconds, by
    * the same forced close as an ordinary stop. What the tab watches is left as it is, on
    * its own connection. A sending connection left carrying nothing is forgotten, since it
-   * failed: the tab makes a new one the next time it shares. Returns the tabs whose sending
-   * connection was forgotten.
+   * failed, or left behind while a close on it has yet to go through: the tab makes a new one
+   * the next time it shares. Returns the tabs whose sending connection went so.
    */
   async faltered(): Promise<string[]> {
     const dropped: string[] = [];
     for (const tab of this.falterings.takeDue()) {
       log.warn("falter.due", { tab });
       await this.end(this.records("WHERE tab_id = ? AND live_at IS NOT NULL", tab), null);
-      const sending = this.connectionOf(tab, "sending");
-      if (sending && this.forgetIfEmpty(sending.id)) dropped.push(tab);
+      if (this.hasConnection(tab, "sending") && this.leaveSending(tab)) dropped.push(tab);
     }
     return dropped;
   }
