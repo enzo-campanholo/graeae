@@ -264,7 +264,7 @@ export const en: Messages = {
         jump: "Jump",
         duck: "Duck",
         leaderboard: "Leaderboard",
-        newBest: "new best",
+        newBest: "new best here",
         over: (score, newBest, yours) =>
           [
             `Game over. ${score}\u00A0${score === 1 ? "point" : "points"}${newBest ? ", your new best in this room" : yours ? "" : ", not a new best in this room"}.`,

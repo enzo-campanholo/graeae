@@ -29,8 +29,19 @@ describe("where the leaderboard goes", () => {
   });
 
   it("is under the keys where the stage is too narrow, and in pairs where a share leaves too little for a list", () => {
-    expect(boardFit(beside(1024, 700))).toMatchObject({ form: "under", lines: 5, atTop: false });
+    expect(boardFit(beside(1024, 700))).toMatchObject({ form: "under", lines: 5, headed: true, atTop: false });
     expect(boardFit(beside(1024, 700, { shares: ONE_SHARE }))).toMatchObject({ form: "pairs", lines: 2, atTop: false });
+  });
+
+  it("keeps the keys in the middle: it is beside them from 57rem inside, as at 1280 wide", () => {
+    expect(boardFit(beside(1366, 768, { width: 912 })).form).toBe("beside");
+    expect(boardFit(beside(1366, 768, { width: 911 })).form).toBe("under");
+  });
+
+  it("has its heading over pairs only under a share, and only where that fits as well", () => {
+    expect(boardFit(beside(1024, 700, { shares: ONE_SHARE }))).toMatchObject({ lines: 2, headed: true });
+    expect(boardFit(beside(1024, 690, { shares: ONE_SHARE }))).toMatchObject({ lines: 2, headed: false });
+    expect(boardFit(beside(750, 342))).toMatchObject({ lines: 4, headed: false });
   });
 
   it("is five lines on an upright phone, whatever the stage's height", () => {

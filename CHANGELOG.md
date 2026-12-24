@@ -8,7 +8,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 ## Unreleased
 
-- Each room has a leaderboard of the dinosaur game. At the end of a run it shows the best run of each member with access to the room, and a new best reaches everyone in the room at once. It starts empty: the high score a browser has kept so far is not on it.
+- Each room has a leaderboard of the dinosaur game. At the end of a run it shows the best run of each member with access to the room; a new best of yours is marked, and it reaches everyone in the room at once. It starts empty: the high score a browser has kept so far is not on it.
 - graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#deploying), and updated by editing a file on github.com. The command line works as before.
 - The full steps to deploy, update and look after an instance moved from the README to [INSTALL.md](INSTALL.md).
 

@@ -184,8 +184,13 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   const size = owner.viewportSize()!;
   await expect(boardOf(owner)).toBeVisible();
   await owner.setViewportSize({ width: 1024, height: 700 });
-  const last = (await stageOf(owner).getByRole("button", { name: "Watch everything" }).boundingBox())!;
-  expect((await boardOf(owner).boundingBox())!.y).toBeGreaterThan(last.y + last.height);
+  await expect(async () => {
+    const last = (await stageOf(owner).getByRole("button", { name: "Watch everything" }).boundingBox())!;
+    expect((await boardOf(owner).boundingBox())!.y).toBeGreaterThan(last.y + last.height);
+  }).toPass();
+  // Its heading shows there, so it does not read as more shares, and the game stays put for it.
+  expect((await boardOf(owner).getByRole("heading").boundingBox())!.height).toBeGreaterThan(10);
+  const small = (await gameOf(owner).boundingBox())!;
   await owner.setViewportSize({ width: 750, height: 342 });
   await expect(boardOf(owner)).toHaveCount(0);
   await expect(offered).toBeVisible();
@@ -200,6 +205,9 @@ test("a share going live leaves the run alone and is offered once it is over; wa
     expect(await read(owner, "crashed")).toBe(false);
   }).toPass();
   await expect(offered).toHaveCount(0);
+  await owner.setViewportSize({ width: 1024, height: 700 });
+  expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was at 1024x700").toBeCloseTo(small.y, 0);
+  await owner.setViewportSize(size);
   await crash(owner);
   await offered.click();
   await expect(gameOf(owner)).toHaveCount(0);
@@ -229,7 +237,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
   // Lena's first run here is a new best. Mirko is still running, and sees no leaderboard.
   await endRun(lena, 512);
-  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· new best\s*512$/);
+  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· new best here\s*512$/);
   await expect(heard(lena)).toHaveText(/^Game over\. 512\u00A0points, your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/);
   expect((await gameOf(lena).boundingBox())!.y, "the game stays where it was").toBe(before.y);
   expect(await read(mirko, "playing")).toBe(true);
@@ -237,7 +245,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
   // Mirko's run passes hers: his line goes over hers on both tabs.
   await endRun(mirko, 900);
-  await expect(lineOf(mirko, "Mirko")).toContainText("· new best");
+  await expect(lineOf(mirko, "Mirko")).toContainText("· new best here");
   const order = async (page: Page) => (await boardOf(page).getByRole("listitem").allTextContents()).flatMap((line) => /Lena|Mirko/.exec(line) ?? []);
   for (const page of [lena, mirko]) await expect.poll(() => order(page)).toEqual(["Mirko", "Lena"]);
   await expect(lineOf(lena, "Mirko")).toHaveText(/^\d+\s*Mirko\s*900$/);
@@ -264,7 +272,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   await expect.poll(() => read(mirko, "crashed"), { timeout: 15_000 }).toBe(true);
   const shown = await digits(mirko);
   expect(shown).toBeGreaterThan(1234);
-  await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· new best\\s*${shown}$`));
+  await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· new best here\\s*${shown}$`));
   await expect(lineOf(lena, "Mirko")).toHaveText(new RegExp(`Mirko\\s*${shown}$`));
 });
 

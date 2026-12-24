@@ -68,8 +68,8 @@ describe("message catalogs", () => {
     expect(english(300, true, null)).toBe("Game over. 300\u00A0points, your new best in this room.");
     expect(english(0, false, null)).toBe("Game over. 0\u00A0points, not a new best in this room.");
 
-    expect(portuguese(3187, true, { score: 3187, place: 3, of: 8 })).toBe("Fim de jogo. 3187\u00A0pontos, seu novo recorde nesta sala. Seu lugar na classificação: 3 de 8.");
-    expect(portuguese(1, false, { score: 512, place: 8, of: 8 })).toBe("Fim de jogo. 1\u00A0ponto. Seu recorde nesta sala é 512. Seu lugar na classificação: 8 de 8.");
+    expect(portuguese(3187, true, { score: 3187, place: 3, of: 8 })).toBe("Fim de jogo. 3187\u00A0pontos, seu novo recorde nesta sala. Você está em 3º lugar de 8.");
+    expect(portuguese(1, false, { score: 512, place: 8, of: 8 })).toBe("Fim de jogo. 1\u00A0ponto. Seu recorde nesta sala é 512. Você está em 8º lugar de 8.");
     expect(portuguese(300, true, null)).toBe("Fim de jogo. 300\u00A0pontos, seu novo recorde nesta sala.");
     expect(portuguese(250, false, null)).toBe("Fim de jogo. 250\u00A0pontos, sem novo recorde nesta sala.");
   });

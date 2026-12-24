@@ -125,8 +125,8 @@ test.describe("held upright", () => {
 test.describe("the dino game's leaderboard", () => {
   test.use(PHONE);
   // Your first run in the room, alone and below the lines that fit, a new best on a leaderboard
-  // that fits upright, and one on a leaderboard that does not.
-  for (const [variant, lines] of [["quiet-first", 1], ["quiet-last", 5], ["quiet", 5], ["quiet-crowd", 5]] as const) {
+  // that fits upright, one on a leaderboard that does not, and one among long names.
+  for (const [variant, lines, score] of [["quiet-first", 1, 1300], ["quiet-last", 5, 1300], ["quiet", 5, 1300], ["quiet-crowd", 5, 1300], ["quiet-long", 5, 10432]] as const) {
     test(`comes with nothing moving, upright and sideways: ${variant}`, async ({ page }) => {
       for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(4, lines)]] as const) {
         await page.setViewportSize(viewport);
@@ -139,11 +139,21 @@ test.describe("the dino game's leaderboard", () => {
         await expect(board).toBeHidden();
         const look = async () => [(await game.boundingBox())!.y, (await stage.boundingBox())!.height];
         const during = await look();
-        await endRun(page, 1300);
-        await expect(board.getByText("· new best")).toBeVisible();
+        await endRun(page, score);
+        await expect(board.getByText("· new best here")).toBeVisible();
         await expect(board.getByRole("listitem")).toHaveCount(count);
         await settled(page);
         expect(await look()).toEqual(during);
+        // Your own name is whole beside however long a one, and the tone 8px out behind your line is
+        // clear of the edge that cuts it: the stage's, or 12px in where what the stage holds scrolls.
+        const own = await board.getByText("Marta").evaluate((name) => {
+          const line = name.closest("li")!.getBoundingClientRect();
+          const edges = name.closest("main")!.getBoundingClientRect();
+          const cut = name.closest(".name");
+          return { whole: !cut || cut.scrollWidth <= cut.clientWidth, start: line.left - edges.left, end: edges.right - line.right };
+        });
+        expect(own.whole).toBe(true);
+        expect(Math.min(own.start, own.end)).toBeGreaterThanOrEqual(viewport === SIDEWAYS ? 12 + 8 : 8);
         expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
       }
     });

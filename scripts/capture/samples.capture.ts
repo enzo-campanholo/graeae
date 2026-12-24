@@ -3,7 +3,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { endRun, NO_CAPTURE, PHONE, tapUpControls } from "../../test/browser/app.ts";
-import { PHONE_SIZES, shoot, type ShootOptions } from "./shoot.ts";
+import { PHONE_SIZES, shoot, THEMES, type ShootOptions } from "./shoot.ts";
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 
@@ -36,8 +36,8 @@ async function gameOver(page: Page, variant: string, score: number) {
   await expect(page.getByRole("main").getByRole("list")).toBeVisible();
   await page.waitForTimeout(2_000);
 }
-/** A window the leaderboard has no room for beside the game's keys. */
-const SMALL: ShootOptions = { sizes: [{ width: 1024, height: 700 }] };
+/** A window the leaderboard only just has room for beside the game's keys, and one where it goes under them. */
+const SMALL: ShootOptions = { sizes: [{ width: 1280, height: 720 }, { width: 1024, height: 700 }] };
 
 test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "busy");
@@ -133,26 +133,37 @@ test("the dino game", async ({ page }) => {
   await shoot(page, "room--sample-dino-long");
 });
 
-// What a member's system asks for, the longer words, and the game's own night.
+// What a member's system asks for, and the longer words.
 for (const { name, media, locale } of [
   { name: "contrast", media: { contrast: "more" } },
   { name: "forced-colours", media: { forcedColors: "active" } },
   { name: "pt-BR", media: {}, locale: "pt-BR" },
-  { name: "night", media: {} },
 ] as const) {
   test.describe(`the dino game: ${name}`, () => {
     if (locale) test.use({ locale });
     test("at the end of a run", async ({ page }) => {
       await page.emulateMedia(media);
       await gameOver(page, "quiet", 3187);
-      if (name === "night") {
-        await page.evaluate("globalThis.__dino.invertTrigger = true, globalThis.__dino.invert(false)");
-        await page.waitForTimeout(1_600);
-      }
       await shoot(page, `room--sample-dino-${name}`);
     });
   });
 }
+
+// The night turns the stage to the theme the page is not in, so the page has its theme, as chosen
+// on "You", before the night comes.
+test("the dino game: night", async ({ page }) => {
+  for (const theme of THEMES) {
+    await open(page, "/r/den", "quiet");
+    await page.evaluate((theme) => {
+      localStorage.setItem("graeae:theme", theme);
+      localStorage.removeItem("graeae:dino");
+    }, theme);
+    await gameOver(page, "quiet", 3187);
+    await page.evaluate("globalThis.__dino.invertTrigger = true, globalThis.__dino.invert(false)");
+    await page.waitForTimeout(1_600);
+    await shoot(page, "room--sample-dino-night", { themes: [theme] });
+  }
+});
 
 // The room on a phone, upright and sideways, under a finger, in a browser that cannot capture a
 // screen, as an Android phone's cannot.

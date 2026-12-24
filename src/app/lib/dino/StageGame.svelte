@@ -53,6 +53,20 @@
   /** The run just ended is your new best, and the instance has put it on the leaderboard. */
   const newBest = $derived(!!run?.best && yours?.score === run.score);
 
+  // A new best takes a round trip to be on the leaderboard. Until then the board is held unseen,
+  // so your old line does not show only to give way to the new one; but not for long, as no
+  // answer comes while the connection is lost.
+  const HOLD_MS = 300;
+  /** The run that was held for as long as that, and whether your old line showed then. */
+  let held = $state.raw<{ run: typeof run; showed: boolean } | null>(null);
+  const heldOut = $derived(run !== null && held?.run === run);
+  const shown = $derived(run !== null && (!run.best || heldOut || (yours !== undefined && yours.score >= run.score)));
+  $effect(() => {
+    if (!run || shown) return;
+    const holding = setTimeout(() => (held = { run, showed: yours !== undefined }), HOLD_MS);
+    return () => clearTimeout(holding);
+  });
+
   // A screen reader hears the end of a run: with your place, once the instance has answered a
   // new best, or without it when no answer comes in a second (the connection is lost). An answer
   // that comes later, the run still the last, is heard as well. Then nothing more is said of the
@@ -159,7 +173,10 @@
 </div>
 
 {#snippet board(form: BoardForm)}
-  <div class={over && lines.length > 0 ? "arrive-fade" : "invisible"}><Leaderboard {form} {lines} {you} {newBest} {least} wraps={narrow.current} /></div>
+  <!-- Under its heading, one row goes 12px under the shares' panel, not the 24px between the rest. -->
+  <div class={[shown && lines.length > 0 ? "arrive-fade" : "invisible", form === "pairs" && fit?.headed && "-mt-3"]}>
+    <Leaderboard {form} {lines} {you} {newBest} showed={heldOut && held!.showed} headed={fit?.headed} {least} wraps={narrow.current} />
+  </div>
 {/snippet}
 
 <style>

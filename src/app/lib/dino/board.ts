@@ -30,7 +30,7 @@ export interface StageRoom {
 
 /**
  * "beside" the keys; "under" them, as a list; or there, where that is too short for a list, in
- * "pairs", two by two with no heading.
+ * "pairs", two by two, with no heading over them but under a share to watch.
  */
 export type BoardForm = "beside" | "under" | "pairs";
 
@@ -41,6 +41,8 @@ export interface BoardFit {
   lines: number;
   /** The most that fit with a gap over the last. */
   linesApart: number;
+  /** The heading is seen, not only heard. */
+  headed: boolean;
   /** The game starts at the stage's top, as nothing would fit under it from its usual place. */
   atTop: boolean;
 }
@@ -57,9 +59,12 @@ const FOOT = 8;
 const LINE = 1.625;
 /** The heading, and the gap under it. */
 const HEADING = 1.1875 + 0.5;
+/** Over the heading of pairs under the shares' panel, in pixels, and the heading with the gap under it there. */
+const BETWEEN_HEADED = 12;
+const HEADING_CLOSE = 1.1875 + 0.25;
 /** The gap over a line that is set apart. */
 const APART = 0.5;
-/** The keys, 22rem, with the list's 15rem and 2.5rem between at either side, so they stay in the middle. */
+/** The keys, 22rem, with the list's least, 15rem, and 2.5rem between at either side, so they stay in the middle. */
 const BESIDE_WIDTH = 22 + 2 * (15 + 2.5);
 const MOST_BESIDE = 10;
 const MOST_UNDER = 5;
@@ -74,9 +79,9 @@ export function boardFit({ width, height, rem, keys, shares, narrow }: StageRoom
     const room = spare * UNDER - KEYS_TOP - HEADING * rem - FOOT;
     // One always fits: it is no taller than the keys it is beside.
     const fits = (room: number) => Math.max(1, lines(room, MOST_BESIDE));
-    return { form: "beside", lines: fits(room), linesApart: fits(room - APART * rem), atTop: false };
+    return { form: "beside", lines: fits(room), linesApart: fits(room - APART * rem), headed: true, atTop: false };
   }
-  if (narrow) return { form: "under", lines: MOST_UNDER, linesApart: MOST_UNDER, atTop: false };
+  if (narrow) return { form: "under", lines: MOST_UNDER, linesApart: MOST_UNDER, headed: true, atTop: false };
 
   // Whether it starts at the top holds with a share live or not, so one that comes does not move it.
   const taken = KEYS_TOP + keys + BETWEEN + FOOT;
@@ -84,11 +89,13 @@ export function boardFit({ width, height, rem, keys, shares, narrow }: StageRoom
   const room = (atTop ? spare : spare * UNDER) - taken - (shares ? shares + BETWEEN : 0);
   const listed = lines(room - HEADING * rem, MOST_UNDER);
   if (listed >= LEAST_UNDER) {
-    return { form: "under", lines: listed, linesApart: lines(room - (HEADING + APART) * rem, MOST_UNDER), atTop };
+    return { form: "under", lines: listed, linesApart: lines(room - (HEADING + APART) * rem, MOST_UNDER), headed: true, atTop };
   }
   // Two by two, there is no gap: the lines stay level.
-  const pairs = 2 * lines(room, 2);
-  return { form: pairs > 0 ? "pairs" : null, lines: pairs, linesApart: pairs, atTop };
+  const rows = lines(room, 2);
+  // Under the shares' panel they could pass for more of it, so there the heading shows if it fits.
+  const headed = shares > 0 && rows > 0 && lines(room + BETWEEN - BETWEEN_HEADED - HEADING_CLOSE * rem, 2) >= rows;
+  return { form: rows > 0 ? "pairs" : null, lines: 2 * rows, linesApart: 2 * rows, headed, atTop };
 }
 
 /**

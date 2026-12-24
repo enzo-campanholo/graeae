@@ -4,7 +4,7 @@ import { endRun, leave, SETUP_SECRET } from "./app.ts";
 
 // The dino game's leaderboard over a connection that is lost and comes back: what it shows is
 // what the instance has said, and a run it has not heard of waits. The rest of what it does is in
-// `dino.spec.ts`. It names its member Kiko, whom no other journey uses.
+// `dino.spec.ts`. Its members are Kiko and Zeno, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
@@ -16,6 +16,17 @@ async function newPage(browser: Browser, baseURL: string | undefined): Promise<P
   const context = await browser.newContext({ baseURL });
   opened.push(context);
   return context.newPage();
+}
+
+/** The owner's page in the room, and an invite's address for `name`. */
+async function ownerWithInvite(browser: Browser, baseURL: string | undefined, name: string) {
+  const owner = await newPage(browser, baseURL);
+  await owner.goto(`/setup#${SETUP_SECRET}`);
+  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
+  const made = await owner.context().request.post("/api/owner/invites", { data: { name } });
+  expect(made.status(), "the invite was refused").toBe(200);
+  const { invite } = (await made.json()) as CreateInviteAnswer;
+  return { owner, invite: `/invite/${invite.code}` };
 }
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
@@ -36,12 +47,7 @@ test("a run that ends while the connection is lost counts once it is back, and o
   browser,
   baseURL,
 }) => {
-  const owner = await newPage(browser, baseURL);
-  await owner.goto(`/setup#${SETUP_SECRET}`);
-  await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const made = await owner.context().request.post("/api/owner/invites", { data: { name: "Kiko" } });
-  expect(made.status(), "the invite was refused").toBe(200);
-  const { invite } = (await made.json()) as CreateInviteAnswer;
+  const { owner, invite } = await ownerWithInvite(browser, baseURL, "Kiko");
 
   // While `online` is false every socket Kiko's tab opens is closed at once, as lost.
   const kiko = await newPage(browser, baseURL);
@@ -57,7 +63,7 @@ test("a run that ends while the connection is lost counts once it is back, and o
       instance.send(message);
     });
   });
-  await kiko.goto(`/invite/${invite.code}`);
+  await kiko.goto(invite);
   await kiko.getByRole("button", { name: "Join as Kiko" }).click();
   await expect(kiko.getByRole("heading", { name: "First room" })).toBeVisible();
 
@@ -67,7 +73,7 @@ test("a run that ends while the connection is lost counts once it is back, and o
     await endRun(page, score);
   }
   await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*120$/);
-  await expect(lineOf(kiko, "Kiko")).toHaveText(/· new best\s*120$/);
+  await expect(lineOf(kiko, "Kiko")).toHaveText(/· new best here\s*120$/);
 
   online = false;
   await open!.close({ code: 4000, reason: "lost" });
@@ -112,4 +118,77 @@ test("a run that ends while the connection is lost counts once it is back, and o
   await kiko.waitForTimeout(1_500);
   const spoken = await kiko.evaluate<string[]>("globalThis.spoken");
   expect(spoken.filter((text) => text.includes("Game over"))).toEqual([]);
+});
+
+/** What the leaderboard shows in each frame from now on, and every arrival on it, in `globalThis.frames` and `arrivals`. */
+const WATCH_BOARD = `(() => {
+  const board = document.querySelector("main section[aria-labelledby]");
+  globalThis.frames = [];
+  globalThis.arrivals = [];
+  const game = globalThis.__dino;
+  let ended = null;
+  board.addEventListener("animationstart", (event) => globalThis.arrivals.push(event.target.tagName + event.pseudoElement));
+  const look = () => {
+    if (!board.isConnected) return;
+    if (game.crashed) {
+      ended ??= performance.now();
+      const seen = getComputedStyle(board).visibility === "visible";
+      globalThis.frames.push({ after: performance.now() - ended, text: seen ? board.innerText.replace(/\\s+/g, " ") : null });
+    } else ended = null;
+    requestAnimationFrame(look);
+  };
+  look();
+})()`;
+
+test("your old line does not show for a run that is a new best while the instance is answering, nor for long when no answer comes", async ({
+  browser,
+  baseURL,
+}) => {
+  const { invite } = await ownerWithInvite(browser, baseURL, "Zeno");
+  const zeno = await newPage(browser, baseURL);
+  // The instance's word of the leaderboard takes `delay` to come, or waits for `answer`.
+  let delay: number | null = 0;
+  let answer = () => {};
+  await zeno.routeWebSocket(/\/api\/socket/, (page) => {
+    const instance = page.connectToServer();
+    instance.onMessage((message) => {
+      if (!String(message).startsWith('{"type":"leaderboard"') || delay === 0) return page.send(message);
+      if (delay === null) answer = () => page.send(message);
+      else setTimeout(() => page.send(message), delay);
+    });
+  });
+  await zeno.goto(invite);
+  await zeno.getByRole("button", { name: "Join as Zeno" }).click();
+  await expect(zeno.getByRole("heading", { name: "First room" })).toBeVisible();
+  await zeno.keyboard.press("Space");
+  await endRun(zeno, 100);
+  await expect(lineOf(zeno, "Zeno")).toHaveText(/· new best here\s*100$/);
+  await zeno.evaluate(WATCH_BOARD);
+  type Frame = { after: number; text: string | null };
+  const frames = () => zeno.evaluate<Frame[]>("globalThis.frames");
+  const reset = () => zeno.evaluate("globalThis.frames.length = globalThis.arrivals.length = 0");
+
+  // An answer in time: the first the board shows is the new best. On a machine so busy that the
+  // answer is late after all, the old line may show, but only once the wait is over.
+  delay = 120;
+  await zeno.keyboard.press("Enter");
+  await zeno.waitForFunction("!globalThis.__dino.crashed");
+  await reset();
+  await endRun(zeno, 200);
+  await expect(lineOf(zeno, "Zeno")).toHaveText(/· new best here\s*200$/);
+  const old = (await frames()).filter((frame) => frame.text?.includes("you 100") && frame.after < 280);
+  expect(old).toEqual([]);
+
+  // No answer: what there is shows, and when the answer comes the line changes where it is,
+  // rather than going and arriving again.
+  delay = null;
+  await zeno.keyboard.press("Enter");
+  await zeno.waitForFunction("!globalThis.__dino.crashed");
+  await reset();
+  await endRun(zeno, 300);
+  await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*200$/);
+  expect((await frames()).filter((frame) => frame.text !== null && frame.after < 280)).toEqual([]);
+  answer();
+  await expect(lineOf(zeno, "Zeno")).toHaveText(/· new best here\s*300$/);
+  await expect.poll(() => zeno.evaluate("globalThis.arrivals")).toEqual(["LI::before"]);
 });
