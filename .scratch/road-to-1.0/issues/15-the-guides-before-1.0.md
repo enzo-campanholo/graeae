@@ -18,4 +18,7 @@ The words in findings 1 to 6 of [The first impression](../../../docs/research/th
 - [ ] The out-of-date sentences on logs and on deleting a TURN key are right, each checked against
       Cloudflare's own page today.
 - [ ] "Rotating a secret" says how to check that the new one works.
+- [ ] The README's Limits give the download a watcher needs beside the upload a sharer needs (about 15 Mbps for
+      each 1080p60 share, [measured](../../../docs/research/put-off-media-work.md): a link just short of the
+      share's rate freezes the picture).
 - [ ] Every link resolves, and the anchors other files point at still exist.

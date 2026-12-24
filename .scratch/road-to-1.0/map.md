@@ -38,15 +38,28 @@ winning. Words: `better-writing`, `good-writing`, and both languages (`en.ts`, `
 
 ## Decisions so far
 
-- [03, what can still break](issues/03-what-can-still-break.md): three small defects to fix before 1.0
-  (answers lost in a dead socket, device invites that outlive the device, a connection stuck after a
-  failed close) and two after. See [the findings](../../docs/research/what-can-still-break.md).
+All **[orchestrator]**, 24 December 2026.
+
+- [What can still break](issues/03-what-can-still-break.md): five defects, all fixed before 1.0. The token
+  check is closed; splitting `shares.ts` and unique journey names come after.
+- [A member's evening](issues/02-a-members-evening.md): five small fixes, and the "after" notes of tickets 32
+  and 33 that carry no risk. Choosing the camera and changing what you share are built too, though the
+  finding put them after 1.0. A share that floats over a game is left: whether it stays over one in
+  fullscreen is unknown.
+- [The first impression](issues/04-the-first-impression.md): a name for the owner, a version line, and the
+  guides mended. No automatic call to GitHub.
+- [The media work put off from 0.1](issues/01-the-put-off-media-work.md): neither ticket is built as written.
+  29 is closed: it would work, and every sharer would pay for a watcher nobody has seen. 30's sign now
+  exists, and its code goes back on after one Windows check by the owner.
+
+## Build order
+
+One agent at a time, most harm first: 05, 06, 07, 08, 09, 10, 11, 14, 15, 12, 13, then 16 if there is time.
+17 and 18 are after 1.0. Then a review by an agent that wrote none of it, the gates, and the real media.
 
 ## Not yet specified
 
-- The build tickets: which findings of tickets 01 to 04 pass the bar, and in what order.
-- What "1.0" promises that 0.1 does not, and whether anything only the owner can check stands
-  before it.
+- What "1.0" promises that 0.1 does not, and whether anything only the owner can check stands before it.
 
 ## Out of scope
 
