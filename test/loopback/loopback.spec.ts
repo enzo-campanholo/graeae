@@ -220,8 +220,8 @@ test("a webcam share goes to another camera with no negotiation, its viewers' pi
   expect(seen.ended).toEqual({ before: false, now: true });
 });
 
-test("a webcam share is scaled for the camera it is on, and one switched between two connections goes out from the new one", async ({ page }) => {
+test("a webcam share is scaled for the camera it is on, and one switched between two connections, or before an offer's answer, goes out from the new one", async ({ page }) => {
   const seen = await scenario<CameraScalesSeen>(page, "cameraScales()");
 
-  expect(seen).toEqual({ scales: [1, 1.5, 2], arrived: true });
+  expect(seen).toEqual({ scales: [1, 1.5, 2, 1], arrived: true });
 });

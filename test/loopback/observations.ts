@@ -47,9 +47,9 @@ export interface CameraSeen {
 
 /** The scale a webcam share's picture is sent at, from camera to camera. */
 export interface CameraScalesSeen {
-  /** On a camera of 720 lines, on one of 1080, and on a new sending connection after a third of 1440, chosen between the two. */
+  /** On a camera of 720 lines, on one of 1080, on a new sending connection after a third of 1440, chosen between the two, and on another after one of 720, chosen between its offer and the answer. */
   scales: number[];
-  /** Whether that last share arrived. */
+  /** Whether the share arrived on the first new connection. */
   arrived: boolean;
 }
 

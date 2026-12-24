@@ -586,14 +586,14 @@ export async function cameraSwitched(): Promise<CameraSeen> {
  * while the tab has no sending connection, as after a restart that failed, and sent again on a new one.
  */
 export async function cameraScales(): Promise<CameraScalesSeen> {
-  const sizes = [[1280, 720], [1080, 1920], [2560, 1440]] as const;
+  const sizes = [[1280, 720], [1080, 1920], [2560, 1440], [1280, 720]] as const;
   const next = sizes.values();
   navigator.mediaDevices.getUserMedia = async () => {
     const [width, height] = next.next().value!;
     return moving(width, height);
   };
   const client = new BrowserMediaClient();
-  const servers = [new StandInMediaServer(), new StandInMediaServer()] as const;
+  const servers = [new StandInMediaServer(), new StandInMediaServer(), new StandInMediaServer()] as const;
   const scale = () => {
     const sender = sendingOf(client).getSenders().find(({ track }) => track !== null)!;
     return sender.getParameters().encodings[0]!.scaleResolutionDownBy!;
@@ -614,6 +614,14 @@ export async function cameraScales(): Promise<CameraScalesSeen> {
   const again = await client.offer(shared);
   await client.accept(await servers[1].answer(again.sdp));
   const arrived = await servers[1].decodes(again.video);
+  scales.push(scale());
+
+  client.reset("sending");
+  client.connect("sending", [], () => undefined);
+  const last = await client.offer(shared);
+  await client.switchCamera(shared, { id: "smaller" });
+  await client.accept(await servers[2].answer(last.sdp));
+  await servers[2].decodes(last.video);
   scales.push(scale());
   client.stop(shared);
   client.close();
