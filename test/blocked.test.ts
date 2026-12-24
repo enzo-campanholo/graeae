@@ -504,6 +504,26 @@ describe("an answer the media server fails", () => {
     await bothOnANewConnection(setup, ownerTab);
   });
 
+  it("has the next watch refused as blocked when the offer was a hand-over's too", async () => {
+    const setup = await watchingBiasScreen();
+    const { instance, bia, room, ownerTab, biasWebcam, biasScreen } = setup;
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    await settle(ownerTab);
+    await watch(ownerTab, biasWebcam);
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await until(ownerTab, isMedia("moved"));
+    instance.media.fail("renegotiate");
+    ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "answered", failed: true } });
+    stopWatching(ownerTab, biasWebcam);
+    await settle(ownerTab);
+
+    expect(await watchPastTheBlock(ownerTab, biasWebcam)).toEqual([biasScreen]);
+    expect(refusedPulls(instance)).toEqual([]);
+  });
+
   it("stops the replacement it was a step of, which loses no share, and the next one pulls them all", async () => {
     const setup = await watchingBiasScreen();
     const { instance, ownerTab, biasWebcam, biasScreen } = setup;

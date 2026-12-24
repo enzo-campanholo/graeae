@@ -1131,6 +1131,8 @@ export class Shares {
     this.answering.set(id, answering);
     const taken = await answering;
     if (this.answering.get(id) === answering) this.answering.delete(id);
+    // The tab has had the offer, a hand-over's too, and will not answer it again.
+    if (!taken) this.movedTo.delete(id);
     // Not an offer made since, once the media server had the answer but before it said so.
     if (taken && this.offers()[id] === offer) this.settled(id);
     return taken;
