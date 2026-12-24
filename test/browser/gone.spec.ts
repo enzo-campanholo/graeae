@@ -4,7 +4,7 @@
 // Davi, Duda, Dora and Dina, whom no other journey uses.
 
 import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import type { CreateInviteAnswer, UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { HEARTBEAT, LOST_CLOSE_CODE as LOST } from "../../src/shared/socket/heartbeat.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
@@ -307,4 +307,30 @@ test("a share on its way as the connection is lost is back with it, and is never
   line.cut = false;
   await expect(picture("Dora")).toBeVisible({ timeout: 20_000 });
   expect(await words()).not.toMatch(DIDNT_OPEN);
+});
+
+test("what the usage budget stops is not said to have failed to open", async ({ browser, baseURL }) => {
+  const { context, owner, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, stage } = roomOf(owner);
+  await join("Dina");
+  await owner.addInitScript(() => {
+    (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { reportEvery: 1_000 };
+  });
+  await owner.reload();
+  await watch("Dina").click();
+  await expect(picture("Dina")).toBeVisible();
+  const words = await heard(owner);
+  const budget = async (gigabytes: number) =>
+    expect((await context.request.put("/api/owner/usage/budget", { data: { gigabytes } })).status()).toBe(200);
+  const used = ((await (await context.request.get("/api/owner/usage")).json()) as UsageAnswer).used;
+  try {
+    // Just above what earlier journeys used, which one report then goes past.
+    const limit = Math.ceil(used / 1e9) + 1;
+    await budget(limit);
+    await owner.evaluate(`graeaeFakeMedia.bytes = ${limit * 1e9 - used + 1e8}; undefined`);
+    await expect(stage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+    expect(await words()).not.toMatch(DIDNT_OPEN);
+  } finally {
+    await budget(1_000);
+  }
 });

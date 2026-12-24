@@ -209,8 +209,8 @@ function whereCovered(covered: Covered): Where {
 
 /** What the instance hears of watching as it changes, to tell the tabs concerned. */
 export interface WatchingListener {
-  /** The tab `tabId` no longer watches `share`: its pull is closed. */
-  unwatched(tabId: string, share: LiveShare): void;
+  /** The tab `tabId` no longer watches `share`: its pull is closed. `failed`: the media server could not go on with it, though the share is live. */
+  unwatched(tabId: string, share: LiveShare, how?: { failed: boolean }): void;
   /** The members watching `share`, live in the room `room`, are now `members`. */
   watchers(room: string, share: LiveShare, members: string[]): void;
   /** The watch `watch` put a share sent at up to `maxBitrate` bits per second on the tab `tabId`'s stage. */
@@ -687,7 +687,7 @@ export class Shares {
    */
   private leave(watch: WatchRecord) {
     this.changeWatchers(watch, () => this.sql.exec("UPDATE watch SET left_at = ? WHERE id = ?", Date.now(), watch.id));
-    this.listener.unwatched(watch.tab, watch.share);
+    this.listener.unwatched(watch.tab, watch.share, { failed: true });
   }
 
   /**
@@ -1101,7 +1101,7 @@ export class Shares {
       try {
         const pulled = await this.pull(record, watcherMediaId, sharerMediaId, to);
         if (!pulled) {
-          this.listener.unwatched(watch.tab, watch.share);
+          this.listener.unwatched(watch.tab, watch.share, { failed: true });
           return;
         }
         if (!connected(watch.tab) || this.gone(to.id)) {
@@ -1462,7 +1462,7 @@ export class Shares {
     if (told) drop();
     else this.changeWatchers(watch, drop);
     this.listener.ended(watch.id, watch.tab);
-    if (!told) this.listener.unwatched(watch.tab, watch.share);
+    if (!told) this.listener.unwatched(watch.tab, watch.share, { failed: gone });
     return true;
   }
 

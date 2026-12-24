@@ -107,7 +107,8 @@ export class Instance extends DurableObject<Env> {
       ctx.storage.kv,
       media,
       {
-        unwatched: (tab, share) => this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share } }),
+        unwatched: (tab, share, how) =>
+          this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share, ...(how?.failed ? { failed: true as const } : {}) } }),
       // Only the sharer learns who is watching.
         watchers: (address, share, members) =>
           this.signaling.toMemberIn(address, share.member, { type: "watching", change: { type: "watchers", share, members } }),

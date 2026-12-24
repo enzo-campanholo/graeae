@@ -385,7 +385,7 @@ describe("a hand-over during a replacement of the watcher's receiving connection
     // The replacement carried nothing in the end: no browser ever joins it, so it is let go of.
     heard.push(...(await until(ownerTab, isMedia("dropped"))));
     expect(heard.at(-1)).toEqual({ type: "media", change: { type: "dropped", connection: "receiving" } });
-    expect(heard).toContainEqual({ type: "watching", change: { type: "unwatched", share } });
+    expect(heard).toContainEqual({ type: "watching", change: { type: "unwatched", share, failed: true } });
     expect(heard.filter(isMedia("replaced"))).toEqual([]);
     await ownerTab.drop();
     const { state } = await openRoom(owner, room, { tab: ownerTab.id });

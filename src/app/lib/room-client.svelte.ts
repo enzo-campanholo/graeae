@@ -718,8 +718,9 @@ export class RoomClient {
       const named = this.gone?.why === "ended" && sameShare(this.gone.share, ended);
       if (!named) this.gone = { share: ended, name: this.nameOf(ended), why: "ended" };
     }
-    // Let go of by the instance, as when it could not be carried to a new connection.
-    else if (message.type === "watching" && message.change.type === "unwatched") {
+    // Let go of by the instance, as when it could not be carried to a new connection. Without
+    // `failed`, what took it says so itself: a stop of all watching, or its end here.
+    else if (message.type === "watching" && message.change.type === "unwatched" && message.change.failed) {
       const { share } = message.change;
       if (staged.some((on) => sameShare(on, share)) && !this.wants(share)) this.unopened(share);
     }
