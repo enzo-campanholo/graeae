@@ -524,15 +524,19 @@ export async function cameraSwitched(): Promise<CameraSeen> {
   const offer = await client.offer(shared);
   await client.accept(await server.answer(offer.sdp));
   if (!(await server.decodes(offer.video))) throw new Error("the share never arrived");
-  let notes = -1; // Told once as it begins to listen.
+  // Chromium encodes this in software, which its first reading tells the sharer.
+  let notes = 0;
+  await new Promise<void>((resolve) => client.notes(shared, ({ software }) => (software ? resolve() : undefined)));
   client.notes(shared, () => notes++);
+  notes = 0; // Told once as it begins to listen.
 
   const connection = sendingOf(client);
   const negotiations: string[] = [];
   for (const event of ["negotiationneeded", "signalingstatechange"]) connection.addEventListener(event, () => negotiations.push(event));
   const before = shared.camera!.id;
   const old = shared.stream!.getVideoTracks()[0]!;
-  const wanted = cameras.find((camera) => camera.id !== before)!.id;
+  // The last: Chromium's second test camera shows in a <video>, but a sender gets no frame of it.
+  const wanted = cameras.at(-1)!.id;
   const decoded = [await server.framesDecoded(offer.video)];
   await client.switchCamera(shared, { id: wanted });
   decoded.push(await server.framesDecoded(offer.video));

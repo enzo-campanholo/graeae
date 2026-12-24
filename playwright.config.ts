@@ -68,7 +68,13 @@ export default defineConfig({
           executablePath: process.env.GRAEAE_CHROMIUM || undefined,
           // Host candidates by address, so the stand-in in the same page reaches them; and a
           // watch played with its sound on and no click (test/loopback/page/scenarios.ts).
-          args: ["--disable-features=WebRtcHideLocalIpsWithMdns", "--autoplay-policy=no-user-gesture-required"],
+          // Three cameras of Chromium's own, which it asks nobody about.
+          args: [
+            "--disable-features=WebRtcHideLocalIpsWithMdns",
+            "--autoplay-policy=no-user-gesture-required",
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream=device-count=3",
+          ],
         },
       },
     },

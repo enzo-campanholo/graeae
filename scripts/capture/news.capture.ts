@@ -6,7 +6,7 @@
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer, UsageAnswer } from "../../src/shared/api.ts";
 import { GIGABYTE } from "../../src/shared/api.ts";
-import type { FakeError, FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
+import type { FakeCamera, FakeError, FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { NO_CAPTURE, PHONE, SETUP_SECRET } from "../../test/browser/app.ts";
 import { PHONE_SIZES, shoot, SIZES } from "./shoot.ts";
 
@@ -229,4 +229,83 @@ test("a fullscreen picture, its controls shown and gone", async ({ page }) => {
   } });
   await page.waitForTimeout(3_500);
   await shoot(page, "news--fullscreen-still", { sizes: [SIZES[0]] });
+});
+
+// Your own webcam's unit while the device has more than one camera (road-to-1.0 ticket 12).
+test("the way to another camera, its menu, and one that did not start", async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const two: FakeCamera[] = [
+    { id: "id-lid", name: "Integrated Camera", facing: null },
+    { id: "id-desk", name: "HD Pro Webcam C920", facing: null },
+  ];
+  const three: FakeCamera[] = [...two, { id: "id-obs", name: "OBS Virtual Camera", facing: null }];
+  const phone: FakeCamera[] = [
+    { id: "id-front", name: "camera2 1, facing front", facing: "front" },
+    { id: "id-back", name: "camera2 0, facing back", facing: "back" },
+  ];
+  const tooltip = (page: Page) => page.locator('[data-slot="tooltip-content"]');
+  // The camera switch, the control before Stop.
+  const swap = (page: Page) => page.locator("aside figure:has(#stop-webcam) .controls button").first();
+
+  for (const [locale, mark] of [["en-US", ""], ["pt-BR", "-pt-BR"]] as const) {
+    const owner = await newPage(browser, { baseURL, locale });
+    await owner.goto(`/setup#${SETUP_SECRET}`);
+    await expect(owner.locator("#share-webcam")).toBeVisible();
+    const plug = (page: Page, cameras: FakeCamera[]) => page.evaluate((cameras) => (globalThis as unknown as Fake).graeaeFakeMedia.plug(cameras), cameras);
+    await plug(owner, two);
+    await owner.locator("#share-webcam").click();
+    await expect(owner.locator("#stop-webcam")).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `camera--two${mark}`);
+    await shoot(owner, `camera--two-hover${mark}`, {
+      redo: async (page) => {
+        await page.mouse.move(0, 0);
+        await swap(page).hover();
+        await expect(tooltip(page)).toBeVisible();
+      },
+    });
+    await fails(owner, "camera", HELD);
+    await swap(owner).click();
+    await expect(owner.locator("aside figure svg.lucide-circle-alert")).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `camera--failed${mark}`);
+    await fails(owner, "camera", null);
+
+    await plug(owner, three);
+    await owner.mouse.move(0, 0);
+    await swap(owner).click();
+    await expect(owner.getByRole("menu")).toBeVisible();
+    await shoot(owner, `camera--menu${mark}`, {
+      // A resize closes nothing, but the menu follows its button on the next frame.
+      redo: async (page) => {
+        await page.waitForTimeout(100);
+      },
+    });
+    await owner.keyboard.press("Escape");
+    // Both of yours live, which step down on the smaller window.
+    await owner.evaluate(() => (globalThis as unknown as { localStorage: { setItem(key: string, value: string): void } }).localStorage.setItem("graeae:screen-notice", "seen"));
+    await owner.locator("#share-screen").click();
+    await expect(owner.locator("#stop-screen")).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `camera--both-live${mark}`);
+    await owner.locator("#stop-screen").click();
+    await owner.locator("#stop-webcam").click();
+    await owner.context().close();
+
+    const held = await newPage(browser, { baseURL, ...PHONE, locale });
+    await held.addInitScript({ content: NO_CAPTURE });
+    await held.goto(`/setup#${SETUP_SECRET}`);
+    await expect(held.locator("#share-webcam")).toBeVisible();
+    await plug(held, phone);
+    await held.locator("#share-webcam").tap();
+    await expect(held.locator("#stop-webcam")).toBeVisible();
+    const down = { sizes: PHONE_SIZES, redo: (page: Page) => page.locator("#stop-webcam").evaluate((button) => button.scrollIntoView({ block: "center" })) };
+    await shoot(held, `phone--camera${mark}`, down);
+    // The back one alone: with neither left, the share would end.
+    await plug(held, phone.map((camera) => (camera.facing === "back" ? { ...camera, fails: HELD } : camera)));
+    await swap(held).tap();
+    await expect(held.locator("aside figure svg.lucide-circle-alert")).toBeVisible();
+    await shoot(held, `phone--camera-failed${mark}`, down);
+    await held.context().close();
+  }
 });

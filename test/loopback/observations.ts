@@ -22,6 +22,37 @@ export interface RunSeen {
   ufrags: { sending: string[]; receiving: string[] };
 }
 
+/** A live webcam share taken to another camera, and what each step left. */
+export interface CameraSeen {
+  /** The cameras the client lists. */
+  cameras: number;
+  /** What the tab's sending connection did of its own over the switch: a negotiation asked for or begun. */
+  negotiations: string[];
+  /** The frames the stand-in decoded: before the switch, just after it, and a second later. */
+  decoded: number[];
+  /** The camera the share was on, the one asked for, and the one it is on then. */
+  ids: { before: string | null; wanted: string; after: string | null };
+  /** Whether the camera before is let go of, and the sender sends the new one's track. */
+  released: boolean;
+  sendsNew: boolean;
+  /** How many times the sharer's notes changed over the switch, one on software encoding showing. */
+  notes: number;
+  /** Whether the `stats` lines after it give the new track's size, with a bitrate going on. */
+  statsFollow: boolean;
+  /** The error of a switch to a camera that is not there, and whether the share kept its camera. */
+  missing: { error: string | null; kept: boolean };
+  /** Whether the capture ended when the browser ended the camera before, and then the one it is on. */
+  ended: { before: boolean; now: boolean };
+}
+
+/** The scale a webcam share's picture is sent at, from camera to camera. */
+export interface CameraScalesSeen {
+  /** On a camera of 720 lines, on one of 1080, and on a new sending connection after a third of 1440, chosen between the two. */
+  scales: number[];
+  /** Whether that last share arrived. */
+  arrived: boolean;
+}
+
 /** One watch of another member's share. */
 export interface Watched {
   /** The mid the stand-in put the watch's picture on. */
@@ -70,6 +101,8 @@ export interface StatsLineSeen {
   kind: string;
   mid?: string;
   bitrate?: number;
+  /** Whether the line gives the captured picture's size. */
+  sized?: boolean;
 }
 
 /**
