@@ -199,7 +199,7 @@ Four deep modules carry the design. Each is described by what it does, not where
 ### The setup secret
 
 - The setup address is `/setup#<secret>`. The part after `#` is never sent in the request; the page sends it to the backend itself.
-- While an instance has no owner, every page address leads to `/setup`, which asks for the setup secret in one field, and a setup that fails says why: the secret is wrong, or the instance's own is missing or too short, with where to change it. So a stranger who finds the address then learns that a graeae instance is waiting to be set up, and still needs the secret. Everything that is not a page is refused as ever.
+- While an instance has no owner, every page address leads to `/setup`, which asks for the setup secret and the owner's name (left empty, "Owner": road to 1.0, ticket 14), and a setup that fails says why: the secret is wrong, or the instance's own is missing or too short, with where to change it. So a stranger who finds the address then learns that a graeae instance is waiting to be set up, and still needs the secret. Everything that is not a page is refused as ever.
 - On a fresh instance, using it makes that browser the owner's first device and creates the first room.
 - Using it again later makes that browser an owner device and forgets all the owner's other devices.
 - An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely. Spaces around the secret are ignored, in the one deployed and the one sent.
@@ -223,7 +223,7 @@ Four deep modules carry the design. Each is described by what it does, not where
 - A page that reconnects within its grace period is the same tab, with its shares, watching and media connections, even while the backend still holds the old connection open, as it does after most real network drops. A page opened afresh (a reload, the tab opened again) is a new tab.
 - After about 10 seconds of silence, other members see a "reconnecting" mark: on the member's name when they have no connected device left in the room, on a share's icon when the lost device is the one sending it. A second device dropping while another stays connected shows nothing.
 - When a grace period runs out, the backend closes that tab's shares and watching.
-- A backend restart treats everyone as in their grace period. Shares and watching survive it.
+- A backend restart treats everyone as in their grace period. Shares and watching survive it. A tab that had left before is not among them: what was left of its cut-off is finished, and it is present to nobody (road to 1.0, ticket 05).
 - Removal and the usage budget stop apply during a grace period exactly as otherwise.
 
 ### Shares
@@ -311,7 +311,7 @@ One routine serves every case:
 
 - A share whose end has begun no longer counts: it is not listed (nor in a fresh state), cannot be watched, is on nobody's stage, and is not in the way of a new share of its kind by the same member, so that one starts with no refusal and no hand-over. Its record stays until its close returns, and the mark that it is ending is kept in storage with it, so it is never listed again while retried, across a restart too.
 - Every close is forced, ordinary stops and clean leaves included. There is one close path and none that depends on a browser cooperating. The browser tidies its own side when told a share or watch has ended.
-- A failed forced close keeps its record and is retried on a backoff (1s, 2s, 4s, up to 30s between tries) until it succeeds or a sweep shows the track gone.
+- A failed forced close keeps its record and is retried on a backoff (1s, 2s, 4s, up to 30s between tries, then every 5 minutes once it has failed for about ten: road to 1.0, ticket 05) until it succeeds or a sweep shows the track gone. No cut-off waits for the close of a share that had ended before, which the media server may never answer: that is tried beside it, and so is each share's close beside the others'.
 - The owner's page shows a removal as done at once. If closes are still failing after 1 minute it warns: "Still trying to stop what <name> was sharing and watching."
 - **Sweep.** At each cut-off and after a backend restart, the backend asks the media server which tracks the affected media connections, sending and receiving, really have and force-closes anything its records do not account for. There is no timed sweep.
 - A cut-off browser may keep its empty media connections open. It carries no tracks and cannot gain any, so it is left alone and its record dropped.

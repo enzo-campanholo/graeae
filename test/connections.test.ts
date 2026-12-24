@@ -216,8 +216,8 @@ describe("a replacement of the receiving connection", () => {
     }
     expect(heard).toEqual(
       expect.arrayContaining([
-        { type: "watching", change: { type: "unwatched", share: biasWebcam } },
-        { type: "watching", change: { type: "unwatched", share: biasScreen } },
+        { type: "watching", change: { type: "unwatched", share: biasWebcam, failed: true } },
+        { type: "watching", change: { type: "unwatched", share: biasScreen, failed: true } },
       ]),
     );
     await vi.waitFor(() => expect(names(instance)[2]).toEqual([]));
@@ -363,7 +363,7 @@ describe("a receiving connection given up while it carries nothing", () => {
 
     ownerTab.send({ type: "media", request: { type: "replace" } });
     expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "connected", connection: "receiving" } });
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: biasWebcam } });
+    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: biasWebcam, failed: true } });
     expect(await ownerTab.next()).toEqual(dropped);
     instance.media.disconnectUnjoined();
 

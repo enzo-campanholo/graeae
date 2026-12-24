@@ -18,6 +18,7 @@ import {
   setUpOwner,
   shareWebcam,
   startScreen,
+  stopWatching,
   stopWebcam,
   watch,
 } from "./steps.ts";
@@ -384,7 +385,7 @@ describe("a hand-over during a replacement of the watcher's receiving connection
     // The replacement carried nothing in the end: no browser ever joins it, so it is let go of.
     heard.push(...(await until(ownerTab, isMedia("dropped"))));
     expect(heard.at(-1)).toEqual({ type: "media", change: { type: "dropped", connection: "receiving" } });
-    expect(heard).toContainEqual({ type: "watching", change: { type: "unwatched", share } });
+    expect(heard).toContainEqual({ type: "watching", change: { type: "unwatched", share, failed: true } });
     expect(heard.filter(isMedia("replaced"))).toEqual([]);
     await ownerTab.drop();
     const { state } = await openRoom(owner, room, { tab: ownerTab.id });
@@ -491,6 +492,28 @@ describe("an instance evicted during a replacement", () => {
     await ownerTab.drop();
     const { state } = await openRoom(owner, room, { tab: ownerTab.id });
     expect(state.watching.stage).toEqual(expect.arrayContaining([webcam, screen]));
+  });
+});
+
+describe("an instance that stops as a replacement closes the old pulls", () => {
+  it("closes the rest of them once it is back, so what the tab watches is charged once", async () => {
+    const { instance, owner, room, ownerTab, webcam, screen } = await watchingTwoOfBias();
+    const answer = { type: "media" as const, request: { type: "answer" as const, answer: FAKE_ANSWER } };
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await until(ownerTab, isMedia("pulled"));
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("pulled"));
+    const close = instance.media.hold("close");
+    ownerTab.send(answer);
+    await close.reached;
+    await instance.restart();
+
+    const { tab: back, state } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(state.watching.stage).toEqual([webcam, screen]);
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 2]));
+    // Each old pull's watch is over for the count too, and its connection off the record.
+    expect(instance.logs().filter((line) => line.event === "watch.ended")).toHaveLength(2);
+    await back.close();
   });
 });
 
@@ -634,6 +657,38 @@ describe("a replacement given up for another on the tab's next socket", () => {
     const { returned, goOn } = await askedForAnother("close");
     expect(await returned()).toEqual([]);
     await goOn();
+  });
+});
+
+describe("a share the tab stops watching as its replacement finishes", () => {
+  it.each([false, true])("is off the stage once its close returns, and can be watched again (the close fails first: %s)", async (fail) => {
+    const { instance, owner, room, ownerTab, webcam, screen } = await watchingTwoOfBias();
+    instance.media.oneOfferAtATime();
+    const answer = { type: "media" as const, request: { type: "answer" as const, answer: FAKE_ANSWER } };
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await until(ownerTab, isMedia("pulled"));
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("pulled"));
+    // Both are on the new connection, and the old pull's close is under way as the last answer comes.
+    const close = instance.media.hold("close", { fail });
+    stopWatching(ownerTab, webcam);
+    await close.reached;
+    if (fail) {
+      close.release();
+      await vi.waitFor(() => expect(instance.logs().some((line) => line.event === "watch.close-failed")).toBe(true));
+    }
+    ownerTab.send(answer);
+    await until(ownerTab, isMedia("replaced"));
+    close.release();
+    // Told once: before the replacement is done, where its end tries the failed close again.
+    const unwatched = { type: "watching", change: { type: "unwatched", share: webcam } };
+    await vi.waitFor(() => expect(ownerTab.received().filter((message) => message.type === "watching").slice(-1)).toEqual([unwatched]));
+    await settle(ownerTab);
+
+    await watch(ownerTab, webcam);
+    await ownerTab.drop();
+    expect((await openRoom(owner, room, { tab: ownerTab.id })).state.watching.stage).toEqual([screen, webcam]);
+    await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 2]));
   });
 });
 

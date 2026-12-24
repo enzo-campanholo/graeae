@@ -106,14 +106,15 @@ sections.
   connection whose first share or watch failed. *Ticket 66,
   `scripts/real-media/repro-66.ts`.* The stand-in never drops a session; the fake media
   server of Seam 1 plays it when a test calls `disconnectUnjoined`.
-- **Not seen yet: the same on a sending connection.** The runs above were all on receiving
-  ones. A browser joins a sending session by taking the media server's answer to its first
-  offer. A page that lost its socket before that answer came never joins, and has stopped
-  the capture. The instance and the page let go of such a connection when it carries nothing
-  else, so nothing depends on the answer (road to 1.0, ticket 05). The check: with real media,
-  publish a track with a browser's offer, drop the answer, close the track, then publish a new
-  offer into the same session after 3, 10, 20 and 30 s. `410 Session appears to be
-  disconnected` means it goes the same way. The stand-in never drops a session.
+- **A sending session no browser joins answers nothing.** A browser joins a sending session by
+  taking the media server's answer to its first offer; a page that lost its socket before that
+  answer came never does. The first close of the track published there, 8 s after it was
+  published, had no answer within the instance's 10 seconds, and neither did listing its
+  tracks, nor any try of either since, about every 40 s for ten minutes. It is not the 410 a
+  receiving one gives. The retries slow to one every 5 minutes for it (`retries.ts`). So a tab leaves such a connection at once and makes another
+  (`shares.ts`, `leaveSending`), and never waits for a close. *Road to 1.0, ticket 05, on
+  `graeae-test`, 2026-12-24, `scripts/real-media/repro-lost-answer.ts`: two sessions of two.* The
+  stand-in answers every close; Seam 1 shows it by holding one (`test/retries.test.ts`).
 
 ## Closing
 

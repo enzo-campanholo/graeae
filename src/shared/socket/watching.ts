@@ -47,8 +47,11 @@ export interface WatchingState {
 export type WatchingChange =
   /** This tab now watches `share`: it is on the tab's stage, at "Auto". */
   | { type: "watched"; share: LiveShare }
-  /** This tab no longer watches `share`: the pull is closed at the media server. */
-  | { type: "unwatched"; share: LiveShare }
+  /**
+   * This tab no longer watches `share`: the pull is closed at the media server. With `failed`,
+   * the media server could not go on with it, though the share is live and nobody let it go.
+   */
+  | { type: "unwatched"; share: LiveShare; failed?: true }
   /** Who watches one of your own shares now. No members: nobody does, or the share ended. */
   | { type: "watchers"; share: LiveShare; members: string[] }
   /**

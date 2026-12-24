@@ -1,11 +1,12 @@
 // What the empty stage says of a share that left it, or never came to it, though its viewer did
 // not let it go. The media is fake, and the owner's sockets go through the test where a journey
-// loses an answer. Journeys share one instance; the members here are Queli, Raul, Tito and Ruth, whom no
-// other journey uses.
+// loses an answer. Journeys share one instance; the members here are Queli, Raul, Tito, Ruth,
+// Davi, Duda, Dora and Dina, whom no other journey uses.
 
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import type { CreateInviteAnswer } from "../../src/shared/api.ts";
+import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
+import type { CreateInviteAnswer, UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
+import { HEARTBEAT, LOST_CLOSE_CODE as LOST } from "../../src/shared/socket/heartbeat.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 const opened: BrowserContext[] = [];
@@ -18,11 +19,24 @@ interface Line {
   cut: boolean;
   /** What becomes of the next requests to watch. */
   watch: "reaches the instance" | "is refused" | "is lost";
+  /** How long each of the next offers takes to arrive, in milliseconds. */
+  late: number[];
+  /** The next such message is lost, and with it the network, or only the socket it was on. */
+  loses: { message: "pulled" | "answer"; and: "the network" | "its socket" } | null;
 }
 
 /** Puts `page`'s sockets through a line the test can cut. */
 async function routed(page: Page): Promise<Line> {
-  const line: Line = { cut: false, watch: "reaches the instance" };
+  const line: Line = { cut: false, watch: "reaches the instance", late: [], loses: null };
+  /** Whether `type` is the message the line loses, which takes the line or `socket` with it. */
+  const lost = (type: string | undefined, socket: WebSocketRoute, instance: WebSocketRoute) => {
+    if (!line.loses || type !== line.loses.message) return false;
+    if (line.loses.and === "the network") line.cut = true;
+    else void socket.close({ code: LOST });
+    line.loses = null;
+    void instance.close({ code: LOST });
+    return true;
+  };
   await page.routeWebSocket(/\/api\/socket/, (socket) => {
     if (line.cut) return;
     const instance = socket.connectToServer();
@@ -33,10 +47,21 @@ async function routed(page: Page): Promise<Line> {
         if (line.watch === "is refused") socket.send(JSON.stringify({ type: "media", change: { type: "pull-refused", share: request.share } }));
         return;
       }
+      if (type === "media" && lost(request?.type, socket, instance)) return;
       instance.send(message);
     });
+    let turn = Promise.resolve();
     instance.onMessage((message) => {
-      if (!line.cut) socket.send(message);
+      if (line.cut) return;
+      const { type, change } = JSON.parse(String(message)) as { type: string; change?: { type: string } };
+      // A late offer holds up what comes after it, but the page still hears that the line is up.
+      if (type === HEARTBEAT.answer.type) return socket.send(message);
+      if (lost(change?.type, socket, instance)) return;
+      const wait = change?.type === "pulled" ? line.late.shift() : undefined;
+      if (wait !== undefined) turn = turn.then(() => new Promise((resolve) => setTimeout(resolve, wait)));
+      void turn.then(() => {
+        if (!line.cut) socket.send(message);
+      });
     });
     socket.onClose((code, reason) => {
       if (!line.cut) void instance.close({ code, reason });
@@ -232,4 +257,88 @@ test("a share the instance refuses, or that brings no picture in 15 seconds, is 
   await expect(blank.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Ruth’s webcam" })).toBeVisible();
   expect(Date.now() - since).toBeGreaterThan(15_000);
   await expect(picture("Ruth")).toBeVisible();
+});
+
+const DIDNT_OPEN = /didn’t open/;
+
+test("“Watch everything” gives each share its time from its own turn, and a watch never answered holds up the next no more than 25 seconds", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const { owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, stage } = roomOf(owner);
+  await join("Davi");
+  await join("Duda");
+  const words = await heard(owner);
+
+  // Within its 15 seconds each, though the second comes 21 seconds after the click.
+  line.late = [11_000, 10_000];
+  await owner.getByRole("button", { name: "Watch everything" }).first().click();
+  await expect(picture("Davi")).toBeVisible({ timeout: 13_000 });
+  await expect(picture("Duda")).toBeVisible({ timeout: 13_000 });
+  expect(await words()).not.toMatch(DIDNT_OPEN);
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(0);
+
+  line.watch = "is lost";
+  await watch("Davi").click();
+  await expect(stage.getByRole("figure")).toHaveCount(1);
+  line.watch = "reaches the instance";
+  await watch("Duda").click();
+  await expect(picture("Duda")).toBeVisible({ timeout: 28_000 });
+});
+
+test("a share on its way as the connection is lost is back with it, and is never said not to have opened", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const { owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, stage } = roomOf(owner);
+  await join("Dora");
+  const words = await heard(owner);
+
+  // Its socket alone, with the offer: the next one is there at once.
+  line.loses = { message: "pulled", and: "its socket" };
+  await watch("Dora").click();
+  await expect.poll(() => line.loses).toBe(null);
+  await expect(picture("Dora")).toBeVisible({ timeout: 15_000 });
+  expect(await words()).not.toMatch(DIDNT_OPEN);
+  await owner.getByRole("button", { name: "Watch nothing" }).click();
+  await expect(stage.getByRole("figure")).toHaveCount(0);
+
+  // The network, for longer than a share has to open.
+  const shows = (stream: boolean) =>
+    owner.evaluate(`graeaeFakeMedia.picture = ${stream ? "() => new MediaStream()" : "undefined"}; undefined`);
+  await shows(true);
+  line.loses = { message: "answer", and: "the network" };
+  await watch("Dora").click();
+  await expect(owner.getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  await owner.waitForTimeout(13_000);
+  await expect(stage.getByRole("figure")).toHaveCount(1);
+  await shows(false);
+  line.cut = false;
+  await expect(picture("Dora")).toBeVisible({ timeout: 20_000 });
+  expect(await words()).not.toMatch(DIDNT_OPEN);
+});
+
+test("what the usage budget stops is not said to have failed to open", async ({ browser, baseURL }) => {
+  const { context, owner, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, stage } = roomOf(owner);
+  await join("Dina");
+  await owner.addInitScript(() => {
+    (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { reportEvery: 1_000 };
+  });
+  await owner.reload();
+  await watch("Dina").click();
+  await expect(picture("Dina")).toBeVisible();
+  const words = await heard(owner);
+  const budget = async (gigabytes: number) =>
+    expect((await context.request.put("/api/owner/usage/budget", { data: { gigabytes } })).status()).toBe(200);
+  const used = ((await (await context.request.get("/api/owner/usage")).json()) as UsageAnswer).used;
+  try {
+    // Just above what earlier journeys used, which one report then goes past.
+    const limit = Math.ceil(used / 1e9) + 1;
+    await budget(limit);
+    await owner.evaluate(`graeaeFakeMedia.bytes = ${limit * 1e9 - used + 1e8}; undefined`);
+    await expect(stage.getByText("This month’s usage budget is used up.")).toBeVisible({ timeout: 15_000 });
+    expect(await words()).not.toMatch(DIDNT_OPEN);
+  } finally {
+    await budget(1_000);
+  }
 });

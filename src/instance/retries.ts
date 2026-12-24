@@ -1,6 +1,6 @@
 // The failed forced closes the instance tries again (ADR 0003): each on a backoff of
-// 1 s, 2 s, 4 s, up to 30 s between tries, until it succeeds or a sweep shows the track
-// gone. The tries to come are kept in the instance's key-value storage, all under one key
+// 1 s, 2 s, 4 s, up to 30 s between tries, then every 5 minutes, until it succeeds or a
+// sweep shows the track gone. The tries to come are kept in the instance's key-value storage, all under one key
 // (there are few, and briefly), so they outlast a restart.
 
 import type { Track } from "./media/index.ts";
@@ -12,9 +12,18 @@ const RETRIES_KEY = "shares:retries";
 /** How long closes may go on failing before the owner hears a cut-off could not be confirmed. */
 export const UNCONFIRMED_AFTER_MS = 60_000;
 
-/** The wait before the next try once `tries` tries have failed: 1 s, then doubling, at most 30 s. */
+/** How many tries fail, over some ten minutes, before the next ones come only every `SLOW_RETRY_MS`. */
+const SLOW_AFTER_TRIES = 24;
+const SLOW_RETRY_MS = 5 * 60_000;
+
+/**
+ * The wait before the next try once `tries` tries have failed: 1 s, then doubling, at most
+ * 30 s for the first ten minutes or so, and 5 minutes from then on. The media server never
+ * answers for a session no browser joined (`docs/media-server.md`), and a try every 30 s for
+ * ever, each waiting 10 s, would keep the instance awake all day, on the free plan's hours.
+ */
 export function retryDelay(tries: number): number {
-  return Math.min(1000 * 2 ** (tries - 1), 30_000);
+  return tries > SLOW_AFTER_TRIES ? SLOW_RETRY_MS : Math.min(1000 * 2 ** (tries - 1), 30_000);
 }
 
 /**
@@ -72,9 +81,10 @@ export class Retries {
   }
 
   /**
-   * The try of `id` is due while another close of the same thing is under way: it waits as
-   * long again, and counts as no try, since that close settles it either way. Left due, it
-   * would have the alarm run again at once until that close returned.
+   * The try of `id` is due, and is made now or finds another close of the same thing under
+   * way: the next waits as long again, and this counts as no try, since the close under way
+   * settles it either way. Left due, it would have the alarm run again at once until that
+   * close returned.
    */
   putOff(id: string) {
     this.save(this.all().map((retry) => (retry.id === id ? { ...retry, next: Date.now() + retryDelay(retry.tries) } : retry)));
@@ -87,6 +97,11 @@ export class Retries {
     if (!retry) return;
     log.info("retry.confirmed", { kind: retry.kind, id, tries: retry.tries });
     this.save(retries.filter((other) => other.id !== id));
+  }
+
+  /** Whether a close of `id` has failed and waits to be tried again. */
+  waits(id: string): boolean {
+    return this.all().some((retry) => retry.id === id);
   }
 
   /** The closes of tracks no record names, on the media connection `connection`, that wait to be tried again. */

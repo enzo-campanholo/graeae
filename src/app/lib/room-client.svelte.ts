@@ -113,6 +113,13 @@ const REPLACE_AGAIN_MAX_MS = 30_000;
  */
 const OPENS_WITHIN_MS = 15_000;
 
+/**
+ * How long the instance has to answer a watch before it holds up the next no more: it waits up
+ * to 10 seconds each for the last answer and the pull. A pull that comes later still has the
+ * connection replaced (`unanswered`).
+ */
+const ANSWERED_WITHIN_MS = 25_000;
+
 /** The two purposes of the tab's media connections, in the order a rebuild makes them again. */
 const PURPOSES: readonly MediaPurpose[] = ["sending", "receiving"];
 
@@ -252,7 +259,7 @@ export class RoomClient {
   /** Captures the browser ended by itself while their share was starting, to stop once it is live. */
   private readonly over = new WeakSet<Capture>();
   /** Requests waiting for their answer in the media area, oldest first. */
-  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: () => void }[] = [];
+  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: (why?: string) => void }[] = [];
   /** Shares being asked for that the tab no longer wants: each is stopped once it is watched. */
   private unwanted = $state.raw<LiveShare[]>([]);
   /** Shares on the stage the tab has asked to stop watching, until the instance has closed their pull. */
@@ -267,6 +274,8 @@ export class RoomClient {
   /** The shares on their way to the stage, by key, each with the end of its time to bring a picture (`expect`). */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
   private readonly expected = new Map<string, () => void>();
+  /** Shares whose watch the lost socket cut short: the room's state on the next one says whether each is on the stage. */
+  private missed: LiveShare[] = [];
   /** The qualities a stage rebuilt after the grace period was watched at: each is chosen again once its share is watched. */
   private restoring: { share: LiveShare; quality: QualityChoice }[] = [];
   /** How to stop listening for the quality each watched share arrives at, by its key. Nothing renders from it. */
@@ -559,7 +568,7 @@ export class RoomClient {
    * shows at once (`wants`).
    */
   toggle(share: LiveShare) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     if (this.wants(share)) this.drop(share);
     else void this.watch(share);
@@ -570,7 +579,7 @@ export class RoomClient {
    * the member already watched alone changes nothing.
    */
   follow(member: string) {
-    this.gone = null;
+    this.chosen();
     this.following = member;
     this.only((share) => share.member === member);
   }
@@ -580,7 +589,7 @@ export class RoomClient {
    * nothing. The stage becomes exactly that, and the tab follows nobody.
    */
   pick(what: Shortcut) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     this.only(this.chooses(what));
   }
@@ -619,7 +628,6 @@ export class RoomClient {
   private async watch(share: LiveShare) {
     if (this.unwanted.some((candidate) => sameShare(candidate, share))) {
       this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
-      this.expect(share);
     }
     // Still leaving: watched afresh once the instance has closed its pull.
     if (this.leaving.some((candidate) => sameShare(candidate, share))) {
@@ -636,7 +644,8 @@ export class RoomClient {
     tabLog.info("watch.asked", { share });
     this.asking = [...this.asking, share];
     this.gone = null;
-    this.expect(share);
+    // Its time begins with its turn: "Watch everything" asks for one share after another.
+    this.opened(share);
     const timing = this.timings.start(keyOf(share));
     let lost = false;
     try {
@@ -647,6 +656,7 @@ export class RoomClient {
       timing.step("media connection");
       await this.negotiate("receiving", async () => {
         timing.step("turn");
+        this.expect(share);
         // Let go of while this waited its turn, behind a replacement that carried nothing
         // or had nothing to replace: a new one first.
         if (!this.sides.receiving.made && !(await this.connected("receiving"))) {
@@ -657,6 +667,7 @@ export class RoomClient {
           this.request(
             { type: "watching", request: { type: "watch", share } },
             (change) => (change.type === "pulled" || change.type === "pull-refused") && sameShare(change.share, share),
+            ANSWERED_WITHIN_MS,
           );
         let pulled = await ask();
         if (pulled.type === "pull-refused" && pulled.blocked) {
@@ -701,20 +712,30 @@ export class RoomClient {
       const unwanted = this.unwanted.some((candidate) => sameShare(candidate, share));
       this.asking = this.asking.filter((asked) => !sameShare(asked, share));
       if (!this.pictures.some((picture) => sameShare(picture.share, share))) this.timings.clear(keyOf(share));
-      if (!lost || !unwanted) {
+      const away = lost && !this.synced;
+      if (!away || !unwanted) {
         this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
         if (unwanted) this.drop(share);
       }
-      if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
+      if (away && !unwanted) this.missed = [...this.missed, share];
+      else if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
     }
   }
 
-  /** Gives `share`, just chosen, its time to bring a picture. Only a page that is seen counts it: the browser may draw no frame of one that is not. */
+  /**
+   * Gives `share`, whose turn it is or whose pull has come, its time to bring a picture. It has
+   * it again while it cannot come: the network is away, a replacement is to pull it, or it was let
+   * go of and is still being asked for. Only a page that is seen counts it: the browser may draw
+   * no frame of one that is not.
+   */
   private expect(share: LiveShare) {
     this.opened(share);
     const timer = setTimeout(() => {
       this.expected.delete(keyOf(share));
-      if (!this.wants(share)) return;
+      const replacing = this.sides.receiving.unanswered || this.replaceAgain;
+      const unwanted = !this.wants(share);
+      if (unwanted ? this.asking.some((asked) => sameShare(asked, share)) : !this.synced || replacing) return this.expect(share);
+      if (unwanted) return;
       if (document.hidden) {
         const again = () => this.expect(share);
         document.addEventListener("visibilitychange", again, { once: true });
@@ -726,6 +747,12 @@ export class RoomClient {
       this.unopened(share);
     }, OPENS_WITHIN_MS);
     this.expected.set(keyOf(share), () => clearTimeout(timer));
+  }
+
+  /** The viewer has chosen again: what became of the last choice is said no more. */
+  private chosen() {
+    this.gone = null;
+    this.missed = [];
   }
 
   /** `share` has its picture, or the media client has none to give it: it is waited for no more. */
@@ -759,8 +786,9 @@ export class RoomClient {
       const named = this.gone?.why === "ended" && sameShare(this.gone.share, ended);
       if (!named) this.gone = { share: ended, name: this.nameOf(ended), why: "ended" };
     }
-    // Let go of by the instance, as when it could not be carried to a new connection.
-    else if (message.type === "watching" && message.change.type === "unwatched") {
+    // Let go of by the instance, as when it could not be carried to a new connection. Without
+    // `failed`, what took it says so itself: a stop of all watching, or its end here.
+    else if (message.type === "watching" && message.change.type === "unwatched" && message.change.failed) {
       const { share } = message.change;
       if (staged.some((on) => sameShare(on, share)) && !this.wants(share)) this.unopened(share);
     }
@@ -773,7 +801,7 @@ export class RoomClient {
    * It leaves the stage once the instance has closed its pull.
    */
   unwatch(share: LiveShare) {
-    this.gone = null;
+    this.chosen();
     this.following = null;
     this.drop(share);
   }
@@ -847,6 +875,7 @@ export class RoomClient {
     if (message.type === "state" && before) this.rejoined(before, message.media);
     if (message.type === "state") {
       this.synced = true;
+      for (const share of this.missed.splice(0)) if (!this.wants(share)) this.unopened(share);
       this.tab = message.tab;
     }
     if (message.type === "shares" && message.change.type === "ended") this.ended(message.change.share);
@@ -1164,6 +1193,8 @@ export class RoomClient {
     const { answer, stream, pulled } = await this.media.pull(offer, share.kind, video, audio);
     this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, pulled, received: null }];
     this.listen(share, video);
+    // Its picture may come now, however long its pull took. One that has shown a frame is waited for no more.
+    if (this.expected.has(keyOf(share))) this.expect(share);
     if (!stream) this.opened(share);
     const answered = await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
     const taken = !(answered.type === "answered" && answered.failed);
@@ -1426,17 +1457,27 @@ export class RoomClient {
           resolve(change);
           return true;
         },
-        lost: () => reject(new Error("the connection was lost")),
+        lost: (why = "the connection was lost") => reject(new Error(why)),
       });
     });
   }
 
   /**
    * Sends `message` and gives the next change in the media area that `matches`, which
-   * answers it. Fails at once when the connection is lost and the message could not go.
+   * answers it. Fails at once when the connection is lost and the message could not go, and
+   * after `withinMs` with no answer, if given.
    */
-  private request(message: ClientMessage, matches: (change: MediaChange) => boolean): Promise<MediaChange> {
+  private request(message: ClientMessage, matches: (change: MediaChange) => boolean, withinMs?: number): Promise<MediaChange> {
     const reply = this.awaitChange(matches);
+    const asked = this.waiting.at(-1);
+    if (withinMs !== undefined) {
+      const timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(asked!), 1);
+        asked!.lost("no answer came");
+      }, withinMs);
+      const answered = () => clearTimeout(timer);
+      reply.then(answered, answered);
+    }
     if (!this.socket.send(message)) this.waiting.pop()?.lost();
     return reply;
   }

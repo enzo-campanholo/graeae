@@ -136,17 +136,15 @@ export class Signaling {
   /**
    * Run as the instance starts. Every room tab that was open when the instance last ran,
    * and whose socket is gone without its close being heard, was dropped by a restart: it
-   * becomes a lost tab heard now, in its grace period like everyone else. So do the tabs
-   * in `recorded`, which the instance's records of shares and watching name, if they are
-   * neither open nor lost: a restart in the middle of their leaving. Returns the tabs that
-   * became lost, none when the instance only woke from sleep with its sockets still open.
+   * becomes a lost tab heard now, in its grace period like everyone else. Returns the tabs
+   * that became lost, none when the instance only woke from sleep with its sockets still open.
    */
-  restore(recorded: readonly Omit<Tab, "heardAt">[] = []): Tab[] {
+  restore(): Tab[] {
     const open = this.ctx.storage.kv.get<Tab[]>(OPEN_KEY) ?? [];
     const lost = this.lost();
     const known = new Set(lost.map((tab) => tab.id));
     const restored: Tab[] = [];
-    for (const tab of [...open, ...recorded]) {
+    for (const tab of open) {
       if (known.has(tab.id) || this.hasSocket(tab.id)) continue;
       known.add(tab.id);
       restored.push({ id: tab.id, member: tab.member, device: tab.device, room: tab.room, heardAt: Date.now() });

@@ -107,7 +107,8 @@ export class Instance extends DurableObject<Env> {
       ctx.storage.kv,
       media,
       {
-        unwatched: (tab, share) => this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share } }),
+        unwatched: (tab, share, how) =>
+          this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share, ...(how?.failed ? { failed: true as const } : {}) } }),
       // Only the sharer learns who is watching.
         watchers: (address, share, members) =>
           this.signaling.toMemberIn(address, share.member, { type: "watching", change: { type: "watchers", share, members } }),
@@ -151,19 +152,22 @@ export class Instance extends DurableObject<Env> {
 
   /**
    * As the instance starts: the tabs a restart dropped become lost tabs, in their grace
-   * period, so their shares and watching carry on while their browsers reconnect.
+   * period, so their shares and watching carry on while their browsers reconnect. A tab on
+   * record that is neither open nor lost had left before: the room heard so then, and what
+   * is left of its cut-off is done now. It is never present again, as a share whose close
+   * never goes through keeps its record for days (`docs/media-server.md`).
    */
   private restored() {
     // An instance that wakes from sleep still holds its sockets. One that holds none has
     // started afresh, after a restart or a long rest, and its records are swept.
     const woke = this.ctx.getWebSockets().length > 0;
-    const recorded = this.shares.recordedTabs().flatMap((tab) => {
-      const member = tab.member ?? this.people.deviceMember(tab.device)?.id;
-      return member ? [{ ...tab, member }] : [];
-    });
-    const dropped = this.signaling.restore(recorded);
-    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id) });
-    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart());
+    const dropped = this.signaling.restore();
+    const recorded = this.shares.recordedTabs();
+    const left = recorded.filter((tab) => !this.signaling.holds(tab) && this.shares.carries(tab));
+    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id), ...(left.length > 0 ? { left } : {}) });
+    const cutOff = Promise.all(left.map((tab) => this.cutOff({ tabId: tab })));
+    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart(cutOff));
+    else if (left.length > 0) this.inBackground(cutOff);
     // A stop a restart broke off runs again; a month that reset while asleep is told.
     this.checkBudget();
   }
@@ -171,13 +175,15 @@ export class Instance extends DurableObject<Env> {
   /**
    * The sweep after a restart: every media connection on record is checked against the
    * media server, and anything the records do not account for is closed. Shares whose
-   * tracks turn out to be gone end, and their rooms hear so as they do.
+   * tracks turn out to be gone end, and their rooms hear so as they do. `cutOff` is what
+   * was left to do of the cut-offs a restart broke off, which sweeps their own first.
    */
-  private async afterRestart() {
+  private async afterRestart(cutOff: Promise<unknown>) {
     const failed = (during: string) => (error: unknown) => {
       log.error("error", error, { during });
       return [];
     };
+    await cutOff.catch(failed("finishing cut-offs after a restart"));
     const ended: Ended[] = await this.shares
       .sweep((tab) => this.signaling.holds(tab))
       .catch(failed("the sweep after a restart"));
@@ -719,14 +725,18 @@ export class Instance extends DurableObject<Env> {
    */
   private async reconnectMedia(tab: Tab) {
     log.info("media.reconnect", tagsOf(tab));
+    // The shares' end has begun once this returns its promise, before the first close. The tab
+    // is told at once, and may share again: the media server may take 10 seconds over a close,
+    // or never answer it, and the closes are tried until they go through, on a connection
+    // that is no longer the tab's.
+    const closed = this.shares.cutOff({ sendingFrom: tab.id });
+    this.shares.leaveSending(tab.id);
+    log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
+    this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     try {
-      await this.shares.cutOff({ sendingFrom: tab.id });
+      this.inBackground((await closed).before);
     } finally {
       this.checkBudget();
-      // A close that failed keeps the connection on record, and is tried again. Until it has
-      // gone through, the tab's next `connect` is answered `unavailable`.
-      log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     }
   }
 
@@ -736,18 +746,20 @@ export class Instance extends DurableObject<Env> {
    * request from what is covered is refused from that instant; `cut` holds the tabs it
    * cut off. The room and the lists hear which shares ended as their closes begin. This
    * force-closes the covered shares' tracks, then everyone else's pulls of them, then the
-   * covered pulls; and last, the cut-off tabs are told they are gone and closed. `subject`
+   * covered pulls; and last, the cut-off tabs are told they are gone and closed. A share
+   * whose end had begun before is closed again beside it, and nothing waits for that. `subject`
    * is the member the owner hears about if a close is still failing after a minute: the
    * one removed, or whose device was forgotten.
    */
   private async cutOff(covered: Covered, cut?: Cut, subject?: Member) {
     log.info("cutoff.start", { covered, tabs: cut?.tabs.map((tab) => tab.id) ?? [], ...(subject ? { subject: subject.id } : {}) });
     try {
-      const ended = await this.shares.cutOff(
+      const { ended, before } = await this.shares.cutOff(
         covered,
         cut?.tabs.map((tab) => tab.id),
         subject && { member: subject.id, name: subject.name, at: Date.now() },
       );
+      this.inBackground(before);
       log.info("cutoff.done", { covered, ended: ended.map(({ share }) => share) });
     } finally {
       // The tabs cut off report no more: what they watched since their last report is charged.
@@ -821,7 +833,7 @@ export class Instance extends DurableObject<Env> {
    * Lets `work` carry on after the answer has gone, as a cut-off's closes do once the
    * owner has their answer. A failure there is already kept as a record to try again.
    */
-  private inBackground(work: Promise<void>) {
+  private inBackground(work: Promise<unknown>) {
     this.ctx.waitUntil(work.catch((error: unknown) => log.error("error", error, { during: "work after the answer" })));
   }
 
@@ -847,12 +859,14 @@ export class Instance extends DurableObject<Env> {
   }
 
   private async alarmed() {
-    for (const tab of this.signaling.alarm()) await this.left(tab);
-    await this.shares.retry((tab) => this.signaling.holds(tab));
-    for (const tab of await this.shares.faltered()) {
+    // Each tab's cut-off on its own, and the tries of old closes beside them: the alarm waits
+    // for none of those, or the next tab's cut-off would wait for it.
+    this.inBackground(this.shares.retry((tab) => this.signaling.holds(tab)));
+    await Promise.all(this.signaling.alarm().map((tab) => this.left(tab)));
+    await this.shares.faltered((tab) => {
       log.info("media.dropped", { tab, connection: "sending", why: "faltered" });
       this.signaling.toTab(tab, { type: "media", change: { type: "dropped", connection: "sending" } });
-    }
+    });
     await this.relay.renew((tab, connection, iceServers) =>
       this.signaling.toTab(tab, { type: "media", change: { type: "renewed", connection, iceServers } }),
     );

@@ -78,7 +78,7 @@ import { Falterings } from "./faltering.ts";
 import { HandOvers } from "./hand-overs.ts";
 import { log } from "./log.ts";
 import type { MediaLayer, Pulled, Track } from "./media/index.ts";
-import { Retries, type Subject } from "./retries.ts";
+import { Retries, type Retry, type Subject } from "./retries.ts";
 import { tagsOf, type Tab } from "./signaling.ts";
 
 /** A share as the instance recorded it. */
@@ -209,8 +209,8 @@ function whereCovered(covered: Covered): Where {
 
 /** What the instance hears of watching as it changes, to tell the tabs concerned. */
 export interface WatchingListener {
-  /** The tab `tabId` no longer watches `share`: its pull is closed. */
-  unwatched(tabId: string, share: LiveShare): void;
+  /** The tab `tabId` no longer watches `share`: its pull is closed. `failed`: the media server could not go on with it, though the share is live. */
+  unwatched(tabId: string, share: LiveShare, how?: { failed: boolean }): void;
   /** The members watching `share`, live in the room `room`, are now `members`. */
   watchers(room: string, share: LiveShare, members: string[]): void;
   /** The watch `watch` put a share sent at up to `maxBitrate` bits per second on the tab `tabId`'s stage. */
@@ -293,6 +293,8 @@ export class Shares {
   private readonly closingShares = new Set<string>();
   /** Watches whose forced close is under way, likewise. */
   private readonly closingWatches = new Set<string>();
+  /** The failed closes being tried again (`retry`), by their retry's id. */
+  private readonly trying = new Set<string>();
   /**
    * The hand-overs under way, by the id of the share each replaces: from the close of its
    * tracks until each of its watchers is moved or closed. `tabs` are those that watched
@@ -384,20 +386,23 @@ export class Shares {
       .filter((entry) => entry.members.length > 0);
   }
 
-  /**
-   * Every tab with a media connection on record, with the member its shares or watching
-   * name: null for a connection that carries neither.
-   */
-  recordedTabs(): { id: string; device: string; room: string; member: string | null }[] {
+  /** Every tab with a media connection on record. */
+  recordedTabs(): string[] {
     return this.sql
-      .exec<{ tab_id: string; device_id: string; room_address: string; member_id: string | null }>(
-        `SELECT tab_id, MIN(device_id) AS device_id, MIN(room_address) AS room_address,
-           COALESCE((SELECT member_id FROM share WHERE share.tab_id = media_connection.tab_id LIMIT 1),
-                    (SELECT member_id FROM watch WHERE watch.tab_id = media_connection.tab_id LIMIT 1)) AS member_id
-         FROM media_connection GROUP BY tab_id`,
-      )
+      .exec<{ tab_id: string }>("SELECT DISTINCT tab_id FROM media_connection")
       .toArray()
-      .map((row) => ({ id: row.tab_id, device: row.device_id, room: row.room_address, member: row.member_id }));
+      .map((row) => row.tab_id);
+  }
+
+  /**
+   * Whether the tab `tabId` still sends or watches a share whose end has not begun: its
+   * cut-off has not, if it has left. One with nothing but closes to be tried again has none.
+   */
+  carries(tabId: string): boolean {
+    return (
+      this.records("WHERE tab_id = ? AND live_at IS NOT NULL AND ending_at IS NULL", tabId).length > 0 ||
+      this.watches("WHERE tab_id = ? AND watching_at IS NOT NULL AND left_at IS NULL", tabId).length > 0
+    );
   }
 
   /** The media connections the tab `tabId` has on record, made or being made: sending first. */
@@ -414,17 +419,41 @@ export class Shares {
    * Makes `tab`'s `purpose` connection and, at the same time, has `mint` mint the relay
    * credential for it. A tab asks only when it has none, so one on record that carries
    * nothing is one the tab never heard of, its answer lost with a socket, or has let go of:
-   * it is forgotten, and needs no close, having no tracks. "carrying" while the one on
-   * record still carries something, as after a close that failed, which is tried again.
+   * it is forgotten, and needs no close, having no tracks. A sending one with nothing on it
+   * but shares that are ending is left behind (`leaveSending`). "carrying" while the one on
+   * record carries anything else.
    * "already" while one is being made, whose answer goes to the tab, whatever socket it is
    * on by then; null when the media server or the relay fails.
    */
   async connect(tab: Tab, purpose: MediaPurpose, mint: () => Promise<IceServer[]>): Promise<IceServer[] | "already" | "carrying" | null> {
     const existing = this.connectionOf(tab.id, purpose);
     if (existing && this.inFlight.has(existing.id)) return "already";
-    if (existing && !this.forgetIfEmpty(existing.id)) return "carrying";
+    if (existing && !(purpose === "sending" ? this.leaveSending(tab.id) : this.forgetIfEmpty(existing.id))) return "carrying";
+    // One before it may have been let go of while it faltered: the new one has not.
+    if (purpose === "sending") this.recovered(tab.id);
     const made = await this.makeConnection(tab, purpose, "current", mint);
     return made === "stale" ? "already" : made && made.iceServers;
+  }
+
+  /**
+   * Has the tab `tabId` leave its sending connection, so that its next share makes a new
+   * one: forgotten if nothing is on it, and otherwise `replaced`, once only shares that are
+   * ending are on it, until their closes go through. A tab never waits for those: the media
+   * server may say nothing to one for as long as it is asked, as on a session no browser ever
+   * joined (`docs/media-server.md`). False, and nothing changed, while the connection is
+   * being made, or carries a share that is starting, or is live and not being closed, as a
+   * hand-over closes the one it replaces.
+   */
+  leaveSending(tabId: string): boolean {
+    const sending = this.connectionOf(tabId, "sending");
+    if (!sending || this.forgetIfEmpty(sending.id)) return true;
+    const on = this.records("WHERE connection_id = ?", sending.id);
+    if (this.inFlight.has(sending.id) || on.some((share) => (share.live ? !share.ending && !this.closingShares.has(share.id) : this.inFlight.has(share.id)))) {
+      return false;
+    }
+    this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", sending.id);
+    log.info("media.left-behind", { tab: tabId, connection: sending.id, shares: on.map((share) => share.id) });
+    return true;
   }
 
   /**
@@ -528,7 +557,8 @@ export class Shares {
     // Off the record first, so nothing more goes onto it while its pulls close.
     this.sql.exec("UPDATE media_connection SET role = 'replaced' WHERE id = ?", id);
     this.unblock(id);
-    for (const watch of watches) await this.closeWatch(watch);
+    // One still being pulled finds the replacement gone when its pull returns, and closes itself.
+    for (const watch of watches) if (!this.inFlight.has(watch.id)) await this.closeWatch(watch);
     this.forgetIfEmpty(id);
   }
 
@@ -573,7 +603,8 @@ export class Shares {
         // The tab's socket closed while the media server was making it: the tab is in its
         // grace period and asks again on its next socket, or it left. Its leaving could not
         // forget a connection still being made. With nothing on it, it needs no close.
-        if (!holds()) this.forgetIfEmpty(replacementId);
+        if (holds()) this.cutShort(replacementId);
+        else this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // The tab has answered the last step: a pull of a share that went meanwhile is closed now.
@@ -586,7 +617,7 @@ export class Shares {
         ? this.watches(
             "WHERE connection_id = ? AND watching_at IS NOT NULL AND left_at IS NULL ORDER BY watching_at, rowid",
             current.id,
-          ).find((watch) => !carried.has(watch.shareId) && !this.closingWatches.has(watch.id) && !passedOver.has(watch.id))
+          ).find((watch) => !carried.has(watch.shareId) && !this.stopping(watch.id) && !passedOver.has(watch.id))
         : undefined;
       if (!next) {
         const handOvers = [...this.handingOver.values()].filter(({ tabs }) => tabs.has(tab.id)).map(({ over }) => over);
@@ -627,7 +658,8 @@ export class Shares {
       }
       if (!stillOpen() || this.replacing(tab.id) !== replacementId) {
         await this.closeWatch(record);
-        if (!holds()) this.forgetIfEmpty(replacementId);
+        if (holds()) this.cutShort(replacementId);
+        else this.forgetIfEmpty(replacementId);
         return "stale";
       }
       // A share that went while its pull was made is still the tab's step: the media server
@@ -655,7 +687,22 @@ export class Shares {
    */
   private leave(watch: WatchRecord) {
     this.changeWatchers(watch, () => this.sql.exec("UPDATE watch SET left_at = ? WHERE id = ?", Date.now(), watch.id));
-    this.listener.unwatched(watch.tab, watch.share);
+    this.listener.unwatched(watch.tab, watch.share, { failed: true });
+  }
+
+  /**
+   * The replacement `id` has no next step, its tab having lost the socket it was asked on:
+   * blocked until the tab asks for another. The tab may never have heard of it, and be on the
+   * connection before it still, or have missed an offer on it: either way a watch pulled
+   * there would show nothing.
+   */
+  private cutShort(id: string) {
+    if (this.connectionById(id)?.role === "replacement") this.setBlocked(id);
+  }
+
+  /** Whether the pull of the watch `id` is being closed, or its close failed and is tried again: a replacement carries it no further. */
+  private stopping(id: string): boolean {
+    return this.closingWatches.has(id) || this.retries.waits(id);
   }
 
   /** The end of a replacement: see `replaceNext`. */
@@ -672,8 +719,9 @@ export class Shares {
     // In one go, so the stage never shows a share twice, or loses one in between.
     for (const watch of carried) {
       const before = stage.find((other) => other.shareId === watch.shareId);
-      // A pull of a share that went, whose close failed: not for the stage.
-      if (!before || this.gone(watch.shareId)) {
+      // A pull of a share that went, whose close failed, or that the tab has stopped
+      // watching since: not for the stage. The old pull's close tells the tab.
+      if (!before || this.stopping(before.id) || this.gone(watch.shareId)) {
         stray.push(watch);
         continue;
       }
@@ -697,6 +745,8 @@ export class Shares {
       // returns, and closes itself. One of a share being closed is left to that close: a
       // hand-over begun as this one ended then moves it onto the replacement, and an end
       // closes it.
+      // One the instance stopped in the middle of names no track to close: the sweep finds it.
+      if (this.halfMade(old.id)) await this.sweep(() => true, [old.id]);
       const leftToClose = (watch: WatchRecord) => this.closingShares.has(watch.shareId) || this.handingOver.has(watch.shareId);
       for (const watch of this.watches("WHERE connection_id = ?", old.id)) {
         if (!this.inFlight.has(watch.id) && !leftToClose(watch)) await this.closeWatch(watch);
@@ -816,8 +866,9 @@ export class Shares {
   /**
    * Watches `share` from `tab`, pulling its tracks to the tab's receiving connection. Refused
    * unless the tab's receiving connection is made, the share is live in the tab's room and not
-   * ending, and the tab is not the one sending it. Null when the tab already watches it,
-   * or is starting to. `stillOpen` says whether the tab is still there once the media
+   * ending, and the tab is neither the one sending it nor watching it already. Null, and no
+   * answer of its own, while a pull of it the tab asked for is under way, whose answer is
+   * this one's too. `stillOpen` says whether the tab is still there once the media
    * server has answered.
    *
    * Refused as `blocked`, asking the media server nothing, while the tab's receiving
@@ -848,10 +899,12 @@ export class Shares {
     if (watched.tab === tab.id) return refused("the tab sends it");
     const sharerMediaId = this.connectionById(watched.connection)?.media_id;
     if (typeof sharerMediaId !== "string") return refused("the sharer has no sending connection");
-    // One carried onto a replacement cut short is not on the stage by that alone: its watch may have been stopped since.
-    if (this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id).some((watch) => !this.carried(watch))) return null;
-    if (this.isBlocked(connection.id) || this.awaitsAnswer(connection.id)) {
-      const why = this.isBlocked(connection.id) ? "the receiving connection is blocked" : "the receiving connection's last offer was never answered";
+    // One carried onto a replacement cut short, or left half-made by a restart, is not on the stage by that alone.
+    const same = this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id);
+    if (same.some((watch) => this.inFlight.has(watch.id))) return null;
+    if (same.some((watch) => watch.watching)) return refused("on the tab's stage already");
+    const why = this.takesNoPull(connection.id);
+    if (why) {
       log.warn("watch.refused", { ...tagsOf(tab), share, why, blocked: true });
       return { watching: false, blocked: true };
     }
@@ -1048,7 +1101,7 @@ export class Shares {
       try {
         const pulled = await this.pull(record, watcherMediaId, sharerMediaId, to);
         if (!pulled) {
-          this.listener.unwatched(watch.tab, watch.share);
+          this.listener.unwatched(watch.tab, watch.share, { failed: true });
           return;
         }
         if (!connected(watch.tab) || this.gone(to.id)) {
@@ -1228,18 +1281,24 @@ export class Shares {
    * covered ones, until a try succeeds; `subject` is who the owner hears about if none
    * has after a minute.
    *
+   * A covered share whose end had begun before is closed again too, on its own (`before`):
+   * the media server may say nothing to that close for as long as it is asked, as on a
+   * session no browser joined (`docs/media-server.md`), and nothing here waits for it.
+   *
    * The caller has already changed storage, so no request of the covered tabs is granted
    * any more, and the covered tabs are no longer open: a share or pull of theirs still
    * waiting for the media server closes itself when it returns.
    */
-  async cutOff(covered: Covered, tabIds: readonly string[] = [], subject?: Subject): Promise<Ended[]> {
+  async cutOff(covered: Covered, tabIds: readonly string[] = [], subject?: Subject): Promise<{ ended: Ended[]; before: Promise<unknown> }> {
     const where = whereCovered(covered);
     if ("tabId" in covered) this.recovered(covered.tabId);
     if ("sendingFrom" in covered) this.recovered(covered.sendingFrom);
     // The usage budget stop ends no share, and its watchers' tabs carry on with their media
     // connections, ready to watch again once the budget allows it.
     const stop = "everyWatch" in covered;
-    const shares = stop ? [] : this.records(`WHERE ${where.where} AND live_at IS NOT NULL`, ...where.bindings);
+    const all = stop ? [] : this.records(`WHERE ${where.where} AND live_at IS NOT NULL`, ...where.bindings);
+    const shares = all.filter((share) => !share.ending);
+    const earlier = all.filter((share) => share.ending);
     const ofTabs = (tabs: readonly string[]) => tabs.flatMap((tab) => this.connectionsOf(tab).map((row) => row.id));
     const touched = new Set([
       ...ofTabs(tabIds),
@@ -1249,11 +1308,15 @@ export class Shares {
       ...this.watches(`WHERE ${where.where}`, ...where.bindings).map((watch) => watch.connection),
     ]);
     touched.delete("");
-    const ended = await this.end(shares, where, subject);
+    const left = new Set(earlier.map((share) => share.connection).filter((id) => !shares.some((share) => share.connection === id)));
+    for (const connection of left) touched.delete(connection);
+    const ending = this.end(shares, where, subject);
+    const before = this.end(earlier, null, subject).then(() => this.sweep(() => true, [...left]));
+    const ended = await ending;
     // It forgets the connections it touched itself, below: the usage budget stop none.
     ended.push(...(await this.sweep(() => true, [...touched])));
     if (!stop) for (const connection of touched) this.forgetIfEmpty(connection);
-    return ended;
+    return { ended, before: before.then(() => left.forEach((connection) => this.forgetIfEmpty(connection))) };
   }
 
   /** The cut-off's closes, in order, for `shares` and the pulls `covered` takes in. See `cutOff`. */
@@ -1281,21 +1344,15 @@ export class Shares {
     if (begun.length > 0) this.listener.ending(begun.map(({ ended }) => ended));
     for (const { share, ended } of begun) this.leaveStages(share, ended.replacedIn);
 
-    const closed: ShareRecord[] = [];
-    const ended: Ended[] = [];
-    for (const share of ours) {
+    const others = covered ? `AND NOT (${covered.where})` : "";
+    // Each share on its own, then its pulls: one the media server says nothing to holds up no other's.
+    const closes = ours.map(async (share) => {
       try {
-        if (await this.closeTracks(share, { subject, gone })) {
-          closed.push(share);
-          ended.push(endedOf(share));
-        }
+        if (!(await this.closeTracks(share, { subject, gone }))) return [];
       } finally {
         this.closingShares.delete(share.id);
       }
-    }
-
-    const others = covered ? `AND NOT (${covered.where})` : "";
-    for (const share of closed) {
+      const ended = endedOf(share);
       // A pull still waiting for the media server closes itself once it sees the share is gone.
       const pulls = this.watches(
         `WHERE share_id = ? AND watching_at IS NOT NULL ${others}`,
@@ -1303,7 +1360,9 @@ export class Shares {
         ...(covered?.bindings ?? []),
       );
       for (const watch of pulls) await this.closeWatch(watch, { subject });
-    }
+      return [ended];
+    });
+    const ended = (await Promise.all(closes)).flat();
 
     if (covered) {
       // With what a replacement under way has pulled again, which is not on the stage yet.
@@ -1353,6 +1412,8 @@ export class Shares {
     }
     log.info("share.ended", { ...shareFields(share), wasLive: share.live, gone });
     this.sql.exec("DELETE FROM share WHERE id = ?", share.id);
+    // A sending connection its tab has left goes once its last share is closed.
+    if (this.connectionById(share.connection)?.role === "replaced") this.forgetIfEmpty(share.connection);
     // A hand-over it was part of is over: done when it is the old share, failed when it is the new.
     this.handOvers.forget(share.id);
     this.retries.confirmed(share.id);
@@ -1401,7 +1462,7 @@ export class Shares {
     if (told) drop();
     else this.changeWatchers(watch, drop);
     this.listener.ended(watch.id, watch.tab);
-    if (!told) this.listener.unwatched(watch.tab, watch.share);
+    if (!told) this.listener.unwatched(watch.tab, watch.share, { failed: gone });
     return true;
   }
 
@@ -1486,7 +1547,12 @@ export class Shares {
       if (!before.has(watch.id) || busy(watch.id)) continue;
       const track = openTrack(watch.video.name);
       const audio = watch.audio && openTrack(watch.audio.name);
-      if (watch.watching) {
+      if (watch.watching && watch.left && track) {
+        // A replacement carried it over, and the instance stopped before the old pull was closed.
+        // One of a share being closed, or whose own close failed, is left to that close.
+        const closing = this.closingShares.has(watch.shareId) || this.handingOver.has(watch.shareId) || this.retries.waits(watch.id);
+        if (!closing) await this.closeWatch(watch);
+      } else if (watch.watching) {
         if (!track) log.warn("sweep.gone", { ...watchFields(watch), connection: mediaId });
         if (!track) await this.closeWatch(watch, { gone: true });
       } else {
@@ -1532,50 +1598,55 @@ export class Shares {
   }
 
   /**
-   * Tries again every failed close whose time has come, but puts off one whose share or
-   * watch is being closed now. The room heard of a share as its end began, so a try that
+   * Tries again every failed close whose time has come, each on its own, but puts off one
+   * whose share, watch or track is being closed now. The room heard of a share as its end began, so a try that
    * ends one tells it nothing. `present` says whether a tab is still open or in its grace
    * period: the media connection of one that is not is forgotten once nothing is left on it.
    */
   async retry(present: (tabId: string) => boolean): Promise<void> {
     // The connections, and their tabs, a try closed something on.
     const touched = new Map<string, string>();
-    for (const due of this.retries.due()) {
-      if (this.closingShares.has(due.id) || this.closingWatches.has(due.id)) {
-        this.retries.putOff(due.id);
-        continue;
-      }
+    const tryAgain = async (due: Retry) => {
       if (due.kind === "track") {
         try {
           await this.media.close(due.connection, [due.track]);
           this.retries.confirmed(due.id);
         } catch {
           this.retries.failed(due);
-          continue;
+          return;
         }
         const connection = this.connectionByMediaId(due.connection);
         if (connection) touched.set(connection.id, connection.tab_id);
-        continue;
+        return;
       }
       if (due.kind === "share") {
         const share = this.records("WHERE id = ?", due.id)[0];
         if (!share) {
           this.retries.confirmed(due.id);
-          continue;
+          return;
         }
         touched.set(share.connection, share.tab);
         if (share.live) await this.end([share], null, due.subject);
         else await this.closeTracks(share, { subject: due.subject });
-        continue;
+        return;
       }
       const watch = this.watches("WHERE id = ?", due.id)[0];
       if (!watch) {
         this.retries.confirmed(due.id);
-        continue;
+        return;
       }
       touched.set(watch.connection, watch.tab);
       await this.closeWatch(watch, { subject: due.subject });
-    }
+    };
+    await Promise.all(
+      this.retries.due().map(async (due) => {
+        // Not due again while this try is under way, or the alarm would run again at once for it.
+        this.retries.putOff(due.id);
+        if (this.trying.has(due.id) || this.closingShares.has(due.id) || this.closingWatches.has(due.id)) return;
+        this.trying.add(due.id);
+        await tryAgain(due).finally(() => this.trying.delete(due.id));
+      }),
+    );
     for (const [connection, tab] of touched) if (!present(tab)) this.forgetIfGone(connection);
   }
 
@@ -1602,18 +1673,21 @@ export class Shares {
    * Ends the shares of every tab whose sending connection has faltered for 30 seconds, by
    * the same forced close as an ordinary stop. What the tab watches is left as it is, on
    * its own connection. A sending connection left carrying nothing is forgotten, since it
-   * failed: the tab makes a new one the next time it shares. Returns the tabs whose sending
-   * connection was forgotten.
+   * failed, or left behind while a close on it has yet to go through: the tab makes a new one
+   * the next time it shares. `dropped` hears each tab whose sending connection went so, before
+   * the first close returns: by then the tab may have made another, which is not this one.
    */
-  async faltered(): Promise<string[]> {
-    const dropped: string[] = [];
-    for (const tab of this.falterings.takeDue()) {
-      log.warn("falter.due", { tab });
-      await this.end(this.records("WHERE tab_id = ? AND live_at IS NOT NULL", tab), null);
-      const sending = this.connectionOf(tab, "sending");
-      if (sending && this.forgetIfEmpty(sending.id)) dropped.push(tab);
-    }
-    return dropped;
+  async faltered(dropped: (tabId: string) => void): Promise<void> {
+    await Promise.all(
+      this.falterings.takeDue().map(async (tab) => {
+        log.warn("falter.due", { tab });
+        const sending = this.connectionOf(tab, "sending");
+        if (!sending) return;
+        const ended = this.end(this.records("WHERE connection_id = ? AND live_at IS NOT NULL", sending.id), null);
+        if (this.leaveSending(tab)) dropped(tab);
+        await ended;
+      }),
+    );
   }
 
   /** When the shares of a tab whose sending connection falters are next due to end, or null when none are. */
@@ -1759,6 +1833,20 @@ export class Shares {
    */
   private awaitsAnswer(id: string): boolean {
     return this.offers()[id] !== undefined && !this.movedTo.has(id);
+  }
+
+  /** Why a pull onto the receiving connection `id` would be refused, or null when it would not. */
+  private takesNoPull(id: string): string | null {
+    if (this.isBlocked(id)) return "the receiving connection is blocked";
+    if (this.awaitsAnswer(id)) return "the receiving connection's last offer was never answered";
+    // The instance stopped in the middle of a pull, whose offer may wait for an answer: the sweep has yet to look.
+    return this.halfMade(id) ? "the instance stopped in the middle of a pull onto the receiving connection" : null;
+  }
+
+  /** Whether the instance stopped in the middle of a pull onto the connection `id`, which the media server may have made. */
+  private halfMade(id: string): boolean {
+    const unreturned = this.watches("WHERE connection_id = ? AND watching_at IS NULL AND video_mid IS NULL", id);
+    return unreturned.some((watch) => !this.inFlight.has(watch.id));
   }
 
   /** The connection `id` is replaced or forgotten: blocked no more, and no answer is waited for. */
