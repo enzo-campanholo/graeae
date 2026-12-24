@@ -23,8 +23,9 @@
 //   --pick <source>      what the browser's picker chooses by itself: "Entire screen", a
 //                        window's title ("<page title> - Chromium" for a Chromium window),
 //                        or tab:<title> for a tab. The picker opens otherwise.
-//   --webcam real|fake|<file.y4m>   the camera: the real one (default), or a generated
-//                        640x480 (4:3) test picture, or a .y4m file
+//   --webcam real|fake|<file.y4m>|<number>   the camera: the real one (default), a generated
+//                        640x480 (4:3) test picture, a .y4m file, or that many of Chromium's
+//                        own test cameras, to switch between
 //   --every <seconds>    how often it prints its streams (default 5; 0 for never)
 //   --shots <dir>        where `shot` saves (default .review/real-media)
 //   --position X,Y       where its window opens
@@ -58,6 +59,8 @@
 //   share screen|webcam          press Share screen (and the first-time notice) or Share webcam
 //   handover screen|webcam       "Share from here" in the offer a share of yours live elsewhere brings
 //   stop screen|webcam           graeae's Stop
+//   camera [name]                the camera button on your own webcam: takes the other of two, or
+//                                turns a phone; with more, picks <name> from its menu
 //   stopbar                      the browser's own "Stop sharing" bar, clicked as a person
 //                                would (needs xdotool: XDO=<path>)
 //   audio on|off                 your screen share's audio switch
@@ -221,7 +224,8 @@ async function launch(): Promise<BrowserContext> {
   const args = [`--window-position=${options.position}`, `--window-size=${viewport.width},${viewport.height + 90}`];
   if (options.pick?.startsWith("tab:")) args.push(`--auto-select-tab-capture-source-by-title=${options.pick.slice(4)}`);
   else if (options.pick) args.push(`--auto-select-desktop-capture-source=${options.pick}`);
-  if (options.webcam !== "real") {
+  if (/^\d+$/.test(options.webcam)) args.push(`--use-fake-device-for-media-stream=device-count=${options.webcam}`);
+  else if (options.webcam !== "real") {
     const file = options.webcam === "fake" ? fakeWebcam(join(profile, "webcam-640x480.y4m")) : resolve(options.webcam);
     args.push("--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${file}`);
   }
@@ -348,6 +352,11 @@ async function run(line: string) {
     }
     case "stop":
       return page.getByRole("button", { name: `Stop sharing your ${kind(0)}` }).click();
+    case "camera": {
+      await bar.getByRole("button", { name: /^Switch (to|camera)/ }).click();
+      const [name] = rest;
+      return name === undefined ? undefined : page.getByRole("menuitemradio", { name }).click();
+    }
     case "stopbar":
       return clickStopBar();
     case "audio":

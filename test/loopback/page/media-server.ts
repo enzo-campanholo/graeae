@@ -93,6 +93,13 @@ export class StandInMediaServer {
     return false;
   }
 
+  /** How many frames of the picture on `mid` of the tab's sending connection have decoded here. */
+  async framesDecoded(mid: string): Promise<number> {
+    const receiver = this.sending.getTransceivers().find((one) => one.mid === mid)!.receiver;
+    for (const report of (await receiver.getStats()).values()) if (report.type === "inbound-rtp") return Number(report.framesDecoded);
+    return 0;
+  }
+
   close() {
     this.sending.close();
     this.receiving.close();

@@ -11,7 +11,10 @@ import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-de
 import { tabLog } from "../../../src/app/lib/log.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
 import type { LogRequest, TabEvent } from "../../../src/shared/socket/log.ts";
+import type { Camera } from "../../../src/app/lib/media/camera.ts";
 import type {
+  CameraScalesSeen,
+  CameraSeen,
   StatsAcrossSeen,
   StatsLineSeen,
   StatsReplacedSeen,
@@ -25,11 +28,11 @@ import type {
 } from "../observations.ts";
 import { directionOf, liveSections, StandInMediaServer, ufragOf } from "./media-server.ts";
 
-/** A moving 720p picture, as a webcam share's capture. */
-function capture(): Capture {
+/** A moving picture of `width` by `height`. */
+function moving(width: number, height: number): MediaStream {
   const canvas = document.createElement("canvas");
-  canvas.width = 1280;
-  canvas.height = 720;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d")!;
   let frame = 0;
   const draw = () => {
@@ -40,7 +43,13 @@ function capture(): Capture {
   const timer = setInterval(draw, 33);
   const stream = canvas.captureStream(30);
   stream.getVideoTracks()[0]!.addEventListener("ended", () => clearInterval(timer));
-  return { kind: "webcam", stream, audio: false, ended: new Promise(() => undefined) };
+  return stream;
+}
+
+/** A moving 720p picture, as a webcam share's capture. */
+function capture(): Capture {
+  const stream = moving(1280, 720);
+  return { kind: "webcam", stream, audio: false, camera: null, ended: new Promise(() => undefined) };
 }
 
 /** A steady tone, as a screen share's screen audio. */
@@ -415,8 +424,8 @@ function statsLines(): () => Promise<StatsLineSeen[]> {
   const socket = {
     sendLog(request: LogRequest) {
       sent++;
-      for (const { event, direction, kind, mid, bitrate } of request.events as Array<TabEvent & StatsLineSeen>) {
-        if (event === "stats") lines.push({ direction, kind, ...(mid === undefined ? {} : { mid }), ...(bitrate === undefined ? {} : { bitrate }) });
+      for (const { event, direction, kind, mid, bitrate, capture } of request.events as Array<TabEvent & StatsLineSeen & Pick<StreamSummary, "capture">>) {
+        if (event === "stats") lines.push({ direction, kind, ...(mid === undefined ? {} : { mid }), ...(bitrate === undefined ? {} : { bitrate }), ...(capture?.height === undefined ? {} : { sized: true }) });
       }
       return true;
     },
@@ -495,4 +504,127 @@ export async function statsAcrossAReplacement(): Promise<StatsReplacedSeen> {
   run.retire();
   run.close();
   return { mids: { before: before.mid, after: after.mid }, lines };
+}
+
+/** The client's sending connection, which it keeps to itself: a sender's track and scale are read back only here. */
+function sendingOf(client: BrowserMediaClient): RTCPeerConnection {
+  return (client as unknown as { peers: Record<MediaPurpose, { connection: RTCPeerConnection } | null> }).peers.sending!.connection;
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A webcam share live on one of Chromium's own cameras, taken to another, then to one that is not there. */
+export async function cameraSwitched(): Promise<CameraSeen> {
+  const client = new BrowserMediaClient({ statsEvery: STATS_TICK_MS });
+  const server = new StandInMediaServer();
+  const taken = statsLines();
+  client.connect("sending", [], () => undefined);
+  const shared = await client.captureWebcam(null);
+  const cameras = await new Promise<Camera[]>((resolve) => client.cameras(resolve));
+  const offer = await client.offer(shared);
+  await client.accept(await server.answer(offer.sdp));
+  if (!(await server.decodes(offer.video))) throw new Error("the share never arrived");
+  // Chromium encodes this in software, which its first reading tells the sharer.
+  let notes = 0;
+  await new Promise<void>((resolve) => client.notes(shared, ({ software }) => (software ? resolve() : undefined)));
+  client.notes(shared, () => notes++);
+  notes = 0; // Told once as it begins to listen.
+
+  const connection = sendingOf(client);
+  const negotiations: string[] = [];
+  for (const event of ["negotiationneeded", "signalingstatechange"]) connection.addEventListener(event, () => negotiations.push(event));
+  const before = shared.camera!.id;
+  const old = shared.stream!.getVideoTracks()[0]!;
+  // The last: Chromium's second test camera shows in a <video>, but a sender gets no frame of it.
+  const wanted = cameras.at(-1)!.id;
+  const decoded = [await server.framesDecoded(offer.video)];
+  await client.switchCamera(shared, { id: wanted });
+  decoded.push(await server.framesDecoded(offer.video));
+  await taken();
+  await pause(1500);
+  decoded.push(await server.framesDecoded(offer.video));
+  const lines = (await taken()).filter(({ direction }) => direction === "out");
+  const now = shared.stream!.getVideoTracks()[0]!;
+  const after = shared.camera?.id ?? null;
+  const sendsNew = connection.getSenders().some((sender) => sender.track === now) && now !== old;
+
+  // None of these faces a way.
+  const error = await client.switchCamera(shared, { facing: "back" }).then(
+    () => null,
+    (error: unknown) => (error as Error).name,
+  );
+  const missing = { error, kept: shared.camera?.id === after && now.readyState === "live" };
+
+  let over = false;
+  void shared.ended.then(() => (over = true));
+  old.dispatchEvent(new Event("ended"));
+  await pause(0);
+  const ended = { before: over, now: false };
+  now.dispatchEvent(new Event("ended"));
+  await pause(0);
+  ended.now = over;
+  const released = old.readyState === "ended";
+  client.stop(shared);
+  client.close();
+  server.close();
+  return {
+    cameras: cameras.length,
+    negotiations,
+    decoded,
+    ids: { before, wanted, after },
+    released,
+    sendsNew,
+    notes,
+    statsFollow: lines.length > 0 && lines.every(({ sized, bitrate }) => sized === true && (bitrate ?? 0) > 0),
+    missing,
+    ended,
+  };
+}
+
+/**
+ * A webcam share on a camera of 720 lines, taken to an upright one of 1080, then to one of 1440
+ * while the tab has no sending connection, as after a restart that failed, and sent again on a new one.
+ */
+export async function cameraScales(): Promise<CameraScalesSeen> {
+  const sizes = [[1280, 720], [1080, 1920], [2560, 1440], [1280, 720]] as const;
+  const next = sizes.values();
+  navigator.mediaDevices.getUserMedia = async () => {
+    const [width, height] = next.next().value!;
+    return moving(width, height);
+  };
+  const client = new BrowserMediaClient();
+  const servers = [new StandInMediaServer(), new StandInMediaServer(), new StandInMediaServer()] as const;
+  const scale = () => {
+    const sender = sendingOf(client).getSenders().find(({ track }) => track !== null)!;
+    return sender.getParameters().encodings[0]!.scaleResolutionDownBy!;
+  };
+  client.connect("sending", [], () => undefined);
+  const shared = await client.captureWebcam(null);
+  const first = await client.offer(shared);
+  await client.accept(await servers[0].answer(first.sdp));
+  await servers[0].decodes(first.video);
+  const scales = [scale()];
+  await client.switchCamera(shared, { id: "upright" });
+  await pause(200);
+  scales.push(scale());
+
+  client.reset("sending");
+  await client.switchCamera(shared, { id: "larger" });
+  client.connect("sending", [], () => undefined);
+  const again = await client.offer(shared);
+  await client.accept(await servers[1].answer(again.sdp));
+  const arrived = await servers[1].decodes(again.video);
+  scales.push(scale());
+
+  client.reset("sending");
+  client.connect("sending", [], () => undefined);
+  const last = await client.offer(shared);
+  await client.switchCamera(shared, { id: "smaller" });
+  await client.accept(await servers[2].answer(last.sdp));
+  await servers[2].decodes(last.video);
+  scales.push(scale());
+  client.stop(shared);
+  client.close();
+  for (const server of servers) server.close();
+  return { scales, arrived };
 }

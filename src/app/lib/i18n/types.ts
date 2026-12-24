@@ -3,6 +3,7 @@
 
 import type { MediaPart } from "../../../shared/api.ts";
 import type { ShareKind } from "../../../shared/socket/shares.ts";
+import type { Facing } from "../media/camera.ts";
 import type { Blocked } from "../media/capture.ts";
 
 /** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
@@ -192,6 +193,19 @@ export interface Messages {
       previewLabel: (kind: ShareKind, hasPicture: boolean) => string;
       handedOver: string;
       failed: (kind: ShareKind, why: Blocked | null) => string;
+      camera: {
+        /** To the other side of a phone. */
+        turn: (to: Facing) => string;
+        /** To the other of two cameras, by its name. */
+        switchTo: (name: string) => string;
+        switch: string;
+        /** Over the list of cameras. */
+        title: string;
+        /** A camera the browser gives no name. */
+        numbered: (number: number) => string;
+        /** The other camera did not start, and the share goes on. */
+        failed: (why: Blocked | null) => string;
+      };
       note48Dismiss: string;
       note48: string;
       noteUploadDismiss: string;

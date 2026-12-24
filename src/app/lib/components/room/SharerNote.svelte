@@ -54,7 +54,7 @@
     ]}
   >
     {#if problem}
-      <Problem class={["flex-1", centred]} text={problem} />
+      <Problem class={["flex-1", !inShare && centred]} text={problem} />
     {:else}
       <p class={["text-soft flex-1 text-xs text-start text-pretty", !inShare && centred]}>{@render children?.()}</p>
     {/if}

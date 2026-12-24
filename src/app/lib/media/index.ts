@@ -7,6 +7,7 @@ import { FakeMediaClient } from "./fake.ts";
 import type { MediaClient } from "./client.ts";
 
 export type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
+export { cameraChoice, keptCamera, wantedCamera, type Camera, type CameraChoice, type CameraWanted, type LiveCamera } from "./camera.ts";
 export { blockedBy, type Blocked, type BrowserFamily } from "./capture.ts";
 
 export function createMediaClient(): MediaClient {

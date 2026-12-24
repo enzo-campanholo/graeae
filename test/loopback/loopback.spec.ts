@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type ViteDevServer } from "vite";
 import { SOUND_AFTER_MS, SOUND_OVER_MOST_MS, SOUND_UNDER_MOST_MS, WATCH_DELAY_MS } from "../../src/app/lib/media/watch-delay.ts";
-import type { StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
+import type { CameraScalesSeen, CameraSeen, StatsAcrossSeen, StatsLineSeen, StatsReplacedSeen, WatchesSeen, RunSeen, SteeredSeen, WatchSeen } from "./observations.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -197,4 +197,31 @@ test("a watch that ends while the receiving connection is replaced leaves the st
 
   expect(seen.mids.after).toBe(seen.mids.before);
   expect([...new Set(seen.lines.map(({ direction, mid }) => `${direction} ${mid}`))]).toEqual([`in ${seen.mids.after}`]);
+});
+
+// Choosing the camera (road-to-1.0 ticket 12): a live webcam share goes from one camera to
+// another on the transceiver it has, and everything read off its track goes with it.
+
+test("a webcam share goes to another camera with no negotiation, its viewers' picture, stats, notes and ending following", async ({ page }) => {
+  const seen = await scenario<CameraSeen>(page, "cameraSwitched()");
+
+  expect(seen.cameras).toBe(3);
+  expect(seen.ids.after).toBe(seen.ids.wanted);
+  expect(seen.ids.before).not.toBe(seen.ids.wanted);
+  expect(seen.sendsNew).toBe(true);
+  expect(seen.released, "the camera before is let go of").toBe(true);
+  expect(seen.negotiations).toEqual([]);
+  const [before, then, later] = seen.decoded as [number, number, number];
+  expect(before).toBeGreaterThan(0);
+  expect(later).toBeGreaterThan(then + 10);
+  expect(seen.statsFollow).toBe(true);
+  expect(seen.notes).toBe(0);
+  expect(seen.missing).toEqual({ error: "OverconstrainedError", kept: true });
+  expect(seen.ended).toEqual({ before: false, now: true });
+});
+
+test("a webcam share is scaled for the camera it is on, and one switched between two connections, or before an offer's answer, goes out from the new one", async ({ page }) => {
+  const seen = await scenario<CameraScalesSeen>(page, "cameraScales()");
+
+  expect(seen).toEqual({ scales: [1, 1.5, 2, 1], arrived: true });
 });

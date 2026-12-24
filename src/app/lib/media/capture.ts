@@ -10,6 +10,7 @@
 // request: a hint it does not know is ignored. Audio its picker gives is sent only when
 // `isScreenAudio` keeps it.
 
+import { isGone } from "./camera.ts";
 import { encodingPlan, type BrowserFamily } from "../../../shared/encoding.ts";
 
 export type { BrowserFamily };
@@ -88,11 +89,12 @@ const DISMISSED = "Permission dismissed";
 
 /** What kept a capture of `kind` that failed with `error` from starting, if it is one of `Blocked`. */
 export function blockedBy(kind: "screen" | "webcam", error: unknown): Blocked | null {
+  // As one asked for by its id fails too, in some browsers with no `DOMException`.
+  if (kind === "webcam" && isGone(error)) return "missing";
   if (!(error instanceof DOMException)) return null;
   if (error.name === "NotAllowedError" && error.message === DENIED_BY_SYSTEM) return "system";
   if (kind === "screen" || (error.name === "NotAllowedError" && error.message === DISMISSED)) return null;
   if (error.name === "NotAllowedError") return "refused";
-  if (error.name === "NotFoundError") return "missing";
   if (error.name === "NotReadableError") return "held";
   return null;
 }
