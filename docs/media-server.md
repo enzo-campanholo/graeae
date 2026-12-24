@@ -162,6 +162,11 @@ sections.
   waits for an answer as above is unknown: the instance never had the offer, and does
   not block the connection for it. Unlike the refusal above, the track was made. The sweep closes the track. *Ticket 68.* The stand-in
   fails no pull, so a real-media run is the only check.
+- **Not seen yet: a track that gets no packets.** Cloudflare's docs say it is dropped after 30
+  seconds (`docs/research/media-server-access.md`). So a screen share changed to something
+  without sound goes on sending silence in its sound's place, and one whose window closed with
+  the picker open waits 20 seconds for a pick, then ends (`browser.ts`, road to 1.0, ticket 13).
+  The stand-in drops nothing: the loopback checks that packets go on arriving.
 - **Not seen yet: closing a pull whose offer was never answered, on a session let go
   of.** A hand-over's `moved` that reaches a tab just as its receiving connection is
   replaced is left unanswered (ticket 62): the replacement pulls the new share onto the

@@ -310,3 +310,65 @@ test("the way to another camera, its menu, and one that did not start", async ({
     await held.context().close();
   }
 });
+
+// Your own screen's unit, whose share changes to another source (road-to-1.0 ticket 13).
+test("changing what a live screen share shows, and what its unit then says", async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const BY_SYSTEM = { name: "NotAllowedError", message: "Permission denied by system" };
+  const cameras: FakeCamera[] = [
+    { id: "id-lid", name: "Integrated Camera", facing: null },
+    { id: "id-desk", name: "HD Pro Webcam C920", facing: null },
+  ];
+  // The control before Stop.
+  const change = (page: Page) => page.locator("aside figure:has(#stop-screen) .controls button:nth-last-child(2)");
+  for (const [locale, mark] of [["en-US", ""], ["pt-BR", "-pt-BR"]] as const) {
+    const owner = await newPage(browser, { baseURL, locale });
+    await owner.addInitScript('localStorage.setItem("graeae:screen-notice", "seen")');
+    await owner.goto(`/setup#${SETUP_SECRET}`);
+    const picks = (pick: FakeMediaControl["picker"]) => owner.evaluate((pick) => void ((globalThis as unknown as Fake).graeaeFakeMedia.picker = pick), pick);
+    const note = owner.locator("aside figure:has(#stop-screen) [data-notes] > *");
+    await owner.locator("#share-screen").click();
+    await expect(owner.locator("#stop-screen")).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--sound${mark}`);
+    await shoot(owner, `change--hover${mark}`, {
+      redo: async (page) => {
+        await page.mouse.move(0, 0);
+        await change(page).hover();
+        await expect(page.locator('[data-slot="tooltip-content"]')).toBeVisible();
+      },
+    });
+    await picks(BY_SYSTEM);
+    await change(owner).click();
+    await expect(note).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--refused${mark}`);
+    await picks({ surface: "tab", audio: true });
+    await change(owner).click();
+    await expect(note).toHaveCount(0);
+    // Both of yours live, each with every button it can have: on the smaller window they step down.
+    await owner.evaluate((cameras) => (globalThis as unknown as Fake).graeaeFakeMedia.plug(cameras), cameras);
+    await owner.locator("#share-webcam").click();
+    await expect(owner.locator("#stop-webcam")).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--both-live${mark}`);
+    await picks(BY_SYSTEM);
+    await change(owner).click();
+    await expect(note).toBeVisible();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--refused-both${mark}`);
+    await owner.locator("#stop-screen").click();
+    await picks({ surface: "screen", audio: false });
+    await owner.locator("#share-screen").click();
+    await expect(note).toBeVisible();
+    await picks({ surface: "tab", audio: true });
+    await change(owner).click();
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--unsent-both${mark}`);
+    await owner.locator("#stop-webcam").click();
+    await expect(owner.locator("#stop-webcam")).toHaveCount(0);
+    await owner.mouse.move(0, 0);
+    await shoot(owner, `change--unsent${mark}`);
+    await owner.context().close();
+  }
+});
