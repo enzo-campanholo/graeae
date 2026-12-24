@@ -1,7 +1,7 @@
 # 01: The media work put off from 0.1
 
 Type: research
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 ## Question
@@ -22,3 +22,24 @@ and 20, watching from a phone (74), and Chrome 159.
 - If neither is worth building: should the switched-off code stay? Say what removing it touches.
 
 Findings: `docs/research/put-off-media-work.md`.
+
+## Answer
+
+[The findings](../../../docs/research/put-off-media-work.md), on paper and from two experiments.
+
+- **29: not as written.** Nobody has been seen on a link too weak to watch. It would work: the media
+  server does not pad a track of one quality, and 720p at 4 Mbps played whole on a 6 Mbit link where
+  1080p stood still **[measured]**. After 1.0, first tell such a watcher that their own connection is the
+  reason, since today nothing does. Before 1.0, only a README line on the download a watcher needs. The
+  freeze of a move between tracks was not measured directly; a watch takes 1.0 to 4.2 s to show.
+- **30: in a smaller form, after 1.0.** Since Chrome 158 "bandwidth" means dropped frames. It held in 18
+  of 18 readings at 3 Mbit and in 5 of 863 on real evenings **[measured, the caps on a software
+  encoder]**. The built rule still steps back up under a cap, which has to be fixed first.
+- **The code:** remove `TWO_QUALITIES` after 1.0, keep `STEP_DOWN`. The findings list what each touches.
+
+## Not yet known
+
+Only the owner can check these; the steps are in the findings under "What only the owner could check".
+
+- Whether "bandwidth" holds under a cap, and stays away in a whole match, with a Windows hardware encoder.
+- What a phone on mobile data gets when it watches a share.
