@@ -1,0 +1,21 @@
+# 15: The guides, before a newcomer walks through them
+
+Type: task
+Status: ready-for-agent
+Blocked by: 14
+
+The words in findings 1 to 6 of [The first impression](../../../docs/research/the-first-impression.md). Docs only.
+`good-writing` for both languages; the Portuguese is written, not translated word by word.
+
+## Done when, in English and Portuguese
+
+- [ ] A newcomer can make the setup secret in the browser: a page that makes one is linked in the guide, the
+      README and the button's form (`deploy/package.json`), and what is refused (under 32) is said.
+- [ ] The guide's setup step says to look at the address before sharing it, and how to change the subdomain.
+- [ ] It says to rename "First room" before inviting anyone, and that the owner's name is asked at setup (14).
+- [ ] After "Invite people", and under "Updating", it says how to have GitHub tell you about releases (Watch ›
+      Custom › Releases). `deploy/README.md` says it too, and points to `INSTALL.md`.
+- [ ] The out-of-date sentences on logs and on deleting a TURN key are right, each checked against
+      Cloudflare's own page today.
+- [ ] "Rotating a secret" says how to check that the new one works.
+- [ ] Every link resolves, and the anchors other files point at still exist.
