@@ -10,6 +10,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 - graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#deploying), and updated by editing a file on github.com. The command line works as before.
 - The full steps to deploy, update and look after an instance moved from the README to [INSTALL.md](INSTALL.md).
+- A page opened just after a deploy gets its styles and scripts. While a new version was spreading, one could load without them until it was reloaded.
 
 No manual step.
 

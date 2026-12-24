@@ -26,7 +26,7 @@ import { checkRequest, requestNameOf, type Checked, type CheckedRequest, type Re
 import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/socket/list.ts";
 import { LOG_PATH } from "../shared/socket/log.ts";
 import { routeOf } from "../shared/log.ts";
-import { BUILT_FILES, done, json, nothingHere, page, redirect } from "./answers.ts";
+import { BUILT_FILES, builtFile, done, json, nothingHere, page, redirect } from "./answers.ts";
 import { log } from "./log.ts";
 import { refusedParts } from "./media/check.ts";
 import { mediaLayer, type MediaLayer } from "./media/index.ts";
@@ -220,6 +220,12 @@ export class Instance extends DurableObject<Env> {
     const { route, room, member: subject, device: subjectDevice } = routeOf(new URL(request.url).pathname);
     let visitor: Visitor | null = null;
     try {
+      // A file the Worker's version lacks. It goes out as the Worker would send it: to anyone, and with no cookie.
+      const file = await builtFile(this.env.ASSETS, request);
+      if (file) {
+        log.info("http", { method, route, status: file.status, ms: Date.now() - started });
+        return file;
+      }
       visitor = await this.people.recognise(request);
       // Every visit from a remembered device renews it, whatever the address.
       if (visitor) this.people.visited(visitor);

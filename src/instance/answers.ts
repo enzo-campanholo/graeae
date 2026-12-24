@@ -8,6 +8,18 @@ import { REFUSED_MARK } from "../shared/api.ts";
 export const BUILT_FILES = "/assets/";
 
 /**
+ * The file of the build in `assets` that `request` asks for, as the asset binding answers it, or
+ * null. The Worker asks its own build first, then the instance asks its own: while a deploy
+ * spreads, or a busy instance keeps its old code after one, the two can be of different versions,
+ * and each version holds its own files alone. The page is the instance's, so its files are too.
+ */
+export async function builtFile(assets: Fetcher, request: Request): Promise<Response | null> {
+  if (!new URL(request.url).pathname.startsWith(BUILT_FILES)) return null;
+  const file = await assets.fetch(request);
+  return file.ok || file.status === 304 ? file : null;
+}
+
+/**
  * The one answer for every refused address: the app's page, marked refused, which shows
  * "nothing here" at once. Its status, headers and body carry nothing from the request, so
  * no two refusals can be told apart.
