@@ -11,7 +11,7 @@
   "cloudflare": {
     "bindings": {
       "SETUP_SECRET": {
-        "description": "Makes a browser the owner's. Let your password manager make **64 letters and numbers, with no symbols**, and keep it there: it is also your way back in if you lose every device."
+        "description": "Makes a browser the owner's. Use **64 letters and numbers, with no symbols**; graeae refuses one under 32 characters. If your password manager cannot make one that long, [Bitwarden's free generator](https://bitwarden.com/password-generator/) can. Keep it in your password manager: it is also your way back in if you lose every device."
       },
       "SFU_APP_ID": {
         "description": "Open [Realtime › Serverless SFU](https://dash.cloudflare.com/?to=/:account/realtime/sfu), create an application, and copy its **App ID**."

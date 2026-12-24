@@ -38,7 +38,7 @@ Copie o App Secret e o API Token antes de sair das páginas deles: talvez não a
 
 1. Entre na Cloudflare. Se ela pedir, conecte sua conta do GitHub e instale o aplicativo dela lá: ele precisa de acesso ao repositório que cria, para fazer o build a partir dele. O graeae foi testado com o aplicativo em **All repositories**, que dá a ele acesso a todos os seus repositórios; **Only select repositories** não foi testado. **Se depois disso aparecer uma lista chamada "Select a repository", não escolha nada: volte aqui e clique no botão de novo.**
 2. O formulário (em inglês) tem o título **Set up your application**. Em **Project name**, digite um nome para a instância, com letras minúsculas e números. Ele dá nome ao Worker e ao repositório e faz parte do endereço da instância: `https://<nome>.<seu subdomínio>.workers.dev`.
-3. Preencha os cinco segredos e deixe o resto do formulário como está. Cada campo diz de onde vem o valor. Para o `SETUP_SECRET`, peça ao seu gerenciador de senhas **64 letras e números, sem símbolos**, e **guarde o segredo lá**: ele é o jeito de voltar a entrar se você perder todos os dispositivos.
+3. Preencha os cinco segredos e deixe o resto do formulário como está. Cada campo diz de onde vem o valor. Para o `SETUP_SECRET`, crie um segredo de **64 letras e números, sem símbolos**, e **guarde no seu gerenciador de senhas**: ele é o jeito de voltar a entrar se você perder todos os dispositivos. Se o seu gerenciador não cria senhas tão longas, use o [gerador gratuito do Bitwarden](https://bitwarden.com/pt-br/password-generator/): escolha 64 caracteres, deixe desmarcada a opção de símbolos (`!@#$%^&*`) e clique em **Copiar senha**. O formulário aceita um segredo mais curto, mas depois o graeae não deixa configurar a instância se ele tiver menos de 32 caracteres.
 4. Clique em **Deploy** e espere o build terminar, em cerca de um minuto e meio. Ele busca a versão mais recente do graeae e faz o deploy dela.
 
 **Se a página do Worker disser "Hello World"**, ou o repositório novo tiver só dois arquivos, a Cloudflare não copiou tudo, e ela não avisa. Em uma semana de repositórios públicos, cerca de 6% terminaram assim. Exclua o Worker e o repositório e clique no botão de novo.
@@ -49,7 +49,9 @@ Se um build falhar, as últimas linhas do log dizem qual passo falhou. Para tent
 
 ### 3. Configurar
 
-Abra o endereço da instância, que está na página do Worker. Ele pede o segredo de configuração: cole e clique em **Configurar**. Esse navegador vira o primeiro dispositivo do dono, a primeira sala é criada e você entra direto nela. Faça isso logo: até lá, quem achar o endereço vê que há uma instância do graeae esperando para ser configurada, mas não entra sem o segredo.
+Abra o endereço da instância, que está na página do Worker, e **confira esse endereço antes de passar para alguém**. Ele é `https://<nome>.<seu subdomínio>.workers.dev`, e todo mundo que você convidar vai ver. Se o subdomínio mostrar algo que você prefere não divulgar, como o seu nome, troque agora: no painel da Cloudflare, abra [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) e clique em **Change** ao lado de **Your subdomain**. Isso muda o endereço de todos os Workers da sua conta. Faça a troca antes de convidar alguém: o navegador é reconhecido por endereço, então, se você trocar depois, ninguém mais será reconhecido, nem você.
+
+A página pede o segredo de configuração e o seu nome de exibição. Cole o segredo, digite o nome que todo mundo vai ver nas suas salas e clique em **Configurar**. Se você deixar o nome vazio, ele fica "Owner"; dá para mudar depois na página Você. Esse navegador vira o primeiro dispositivo do dono, a primeira sala é criada e você entra direto nela. Faça isso logo: até lá, quem achar o endereço vê que há uma instância do graeae esperando para ser configurada, mas não entra sem o segredo.
 
 Se a Cloudflare recusar um valor de mídia, ou se faltar algum, a página mostra qual é e onde corrigir. Um aplicativo de servidor de mídia recém-criado pode levar um minuto para funcionar: espere e clique em **Verificar de novo**.
 
@@ -59,7 +61,13 @@ Abra o ícone de engrenagem na barra da sala e vá em **Uso**. Defina o **Dia da
 
 ### 5. Convidar pessoas
 
-Na página do dono, em **Convites**: digite o nome de exibição, marque as salas e clique em **Criar e copiar link**. Envie o link para a pessoa, no Discord por exemplo. O convite funciona uma vez e vale por 7 dias. Ele só é gasto quando a pessoa clica no botão da página, então a prévia de links de um aplicativo de chat não consome o convite.
+Primeiro, mude o nome da sala: enquanto você não mudar, seus amigos vão entrar em uma sala chamada "First room". Na página do dono, em **Salas**, escolha essa sala e clique no lápis (**Renomear**).
+
+Depois, em **Convites**: digite o nome de exibição, marque as salas e clique em **Criar e copiar link**. Envie o link para a pessoa, no Discord por exemplo. O convite funciona uma vez e vale por 7 dias. Ele só é gasto quando a pessoa clica no botão da página, então a prévia de links de um aplicativo de chat não consome o convite.
+
+### 6. Ficar sabendo de novas versões
+
+O graeae não se atualiza sozinho nem avisa quando sai uma versão nova. O GitHub pode avisar. Entre na sua conta do GitHub, abra a [página do graeae](https://github.com/enzo-campanholo/graeae), clique em **Watch**, no canto superior direito, escolha **Custom** e marque **Releases**. Para receber os avisos por e-mail, confira se o e-mail está ativado nas suas [configurações de notificação do GitHub](https://github.com/settings/notifications).
 
 ## Pela linha de comando
 
@@ -125,15 +133,15 @@ rm .secrets
 
 Para rodar uma segunda instância na mesma conta da Cloudflare, passe um nome próprio em todo deploy dela, incluindo atualizações e trocas de segredos: `pnpm run deploy --name <outro nome>`. O endereço fica `https://<outro nome>.<seu subdomínio>.workers.dev`. Um deploy sem `--name` vai para o Worker `graeae`.
 
-A instância guarda 3 dias de logs (7 dias a partir de 1º de dezembro de 2026) no Workers Logs da sua conta da Cloudflare, para depuração. Esses logs registram o que cada página e a instância fizeram, com os nomes de exibição dos membros, mas nunca um segredo, um endereço IP ou qualquer conteúdo compartilhado.
+A instância grava logs para depuração no Workers Logs da sua conta da Cloudflare, que os guarda por até 7 dias. Esses logs registram o que cada página e a instância fizeram, com os nomes de exibição dos membros, mas nunca um segredo, um endereço IP ou qualquer conteúdo compartilhado.
 
 ### 5. Configurar a instância
 
-Abra o endereço que o deploy mostrou e [configure a instância](#3-configurar). Você também pode colar o segredo no endereço, como `https://graeae.<seu subdomínio>.workers.dev/setup#<seu segredo de configuração>`: a parte depois de `#` nunca é enviada pelo navegador em um endereço.
+Abra o endereço que o deploy mostrou e [configure a instância](#3-configurar). Você também pode colar o segredo no endereço, como `https://graeae.<seu subdomínio>.workers.dev/setup#<seu segredo de configuração>`: a parte depois de `#` nunca é enviada pelo navegador em um endereço. Por esse caminho, a página não pede o seu nome de exibição: você fica como "Owner" até mudar o nome na página Você.
 
 Se a página mostrar um segredo que falta ou que foi recusado, altere no painel, ou coloque em um novo `.secrets` e faça o deploy de novo: [Trocar um segredo](#trocar-um-segredo) tem os passos dos dois jeitos.
 
-Depois, [defina o dia da virada](#4-definir-o-dia-da-virada) e [convide pessoas](#5-convidar-pessoas).
+Depois, [defina o dia da virada](#4-definir-o-dia-da-virada), [convide pessoas](#5-convidar-pessoas) e [peça ao GitHub para avisar das novas versões](#6-ficar-sabendo-de-novas-versões).
 
 ## Opcional: domínio próprio
 
@@ -143,7 +151,11 @@ O endereço `workers.dev` continua funcionando em paralelo. O navegador é recon
 
 ## Atualizar
 
-Nada se atualiza sozinho. Leia primeiro a entrada da versão no [CHANGELOG.md](CHANGELOG.md): quando uma atualização exige algum passo manual, isso aparece lá. Membros, salas e segredos são mantidos dos dois jeitos.
+Nada se atualiza sozinho. Para ficar sabendo de uma versão nova, [peça ao GitHub para avisar](#6-ficar-sabendo-de-novas-versões): na página do graeae, **Watch › Custom › Releases**.
+
+A versão que a sua instância está rodando aparece no fim do menu da página do dono. Clique nela para ver todas as versões, com a mais nova primeiro. Se não aparecer nenhuma, a sua é a v0.1.3 ou uma anterior.
+
+Antes de atualizar, leia a entrada da versão no [CHANGELOG.md](CHANGELOG.md): quando uma atualização exige algum passo manual, isso aparece lá. Membros, salas e segredos são mantidos dos dois jeitos.
 
 **Pelo navegador**, se você fez o deploy com o botão:
 
@@ -192,13 +204,20 @@ rm .secrets
 
 Os segredos que ficam de fora do arquivo mantêm os valores no Worker. Para uma segunda instância, adicione `--name <outro nome>` ao deploy.
 
-- **`SETUP_SECRET`**: crie um novo no seu gerenciador de senhas (64 letras e números, sem símbolos) ou com o comando do [passo 3](#3-preencher-o-arquivo-de-segredos). O antigo para de funcionar na hora. Os dispositivos do dono continuam reconhecidos.
-- **`SFU_APP_ID` e `SFU_APP_SECRET`**: crie um novo aplicativo de servidor de mídia em **Realtime › Serverless SFU**, faça o deploy dos dois valores juntos e depois exclua o aplicativo antigo. Faça isso quando ninguém estiver com uma sala aberta: tudo o que estiver sendo compartilhado e assistido no aplicativo antigo termina quando ele é excluído.
-- **`TURN_KEY_ID` e `TURN_KEY_TOKEN`**: crie uma nova chave TURN em **Realtime › TURN**, faça o deploy dos dois valores juntos e depois exclua a chave antiga. As abas abertas recebem uma credencial da nova chave na próxima renovação, em até 11 horas, ou antes se reconectarem.
+- **`SETUP_SECRET`**: crie um novo como o [formulário do botão](#2-clicar-no-botão) pede (64 letras e números, sem símbolos) ou com o comando do [passo 3](#3-preencher-o-arquivo-de-segredos). O antigo para de funcionar quando o novo chega à instância. Os dispositivos do dono continuam reconhecidos.
+- **`SFU_APP_ID` e `SFU_APP_SECRET`**: crie um novo aplicativo de servidor de mídia em **Realtime › Serverless SFU**, faça o deploy dos dois valores juntos, confira se funcionam, como explicado abaixo, e depois exclua o aplicativo antigo. Faça isso quando ninguém estiver com uma sala aberta: tudo o que estiver sendo compartilhado e assistido no aplicativo antigo termina quando ele é excluído.
+- **`TURN_KEY_ID` e `TURN_KEY_TOKEN`**: crie uma nova chave TURN em **Realtime › TURN**, faça o deploy dos dois valores juntos e confira se funcionam, como explicado abaixo. Exclua a chave antiga no dia seguinte. As abas abertas recebem uma credencial da nova chave na próxima renovação, em até 11 horas, ou antes se reconectarem. Até lá, excluir a chave antiga pode derrubar quem estiver usando o retransmissor.
+
+**Depois, confira se o novo valor funciona.** Ele pode levar até 5 minutos para chegar a uma instância com alguma sala aberta, então espere esse tempo antes de testar.
+
+- **O segredo de configuração:** abra `/setup#<o novo segredo>` no endereço da instância. Se você entrar, ele funciona. Se aparecer "Nada por aqui", o valor que está no Worker é outro ou tem menos de 32 caracteres: troque de novo.
+- **Os outros quatro:** abra uma sala, ou recarregue a página se ela já estiver aberta, e clique em **Compartilhar webcam**. Se a sua webcam ficar ao vivo, os quatro funcionam. Se a página disser que o compartilhamento não começou, abra `/setup#<seu segredo de configuração>`: ela mostra quais valores a Cloudflare recusa.
+
+Abrir `/setup#…` também faz a instância esquecer os seus outros dispositivos. Para trazer um de volta, use **Adicionar dispositivo** na página Você.
 
 ### Parada de emergência para abuso do retransmissor
 
-O graeae não consegue ver o tráfego do retransmissor, e o navegador de um membro removido pode manter uma credencial do retransmissor por até 12 horas. Se os números do retransmissor no painel subirem sem ninguém assistindo, troque a chave do retransmissor: crie uma nova, faça o deploy como em [Trocar um segredo](#trocar-um-segredo) e exclua a antiga. **Não foi verificado se excluir a chave cancela na hora as credenciais já emitidas por ela.** De qualquer forma, cada credencial expira 12 horas depois de ser emitida.
+O graeae não consegue ver o tráfego do retransmissor, e o navegador de um membro removido pode manter uma credencial do retransmissor por até 12 horas. Se os números do retransmissor no painel subirem sem ninguém assistindo, troque a chave do retransmissor: crie uma nova, faça o deploy como em [Trocar um segredo](#trocar-um-segredo) e exclua a antiga na hora, sem esperar o dia seguinte. A Cloudflare passa a recusar as credenciais emitidas pela chave antiga, mas [não imediatamente](https://developers.cloudflare.com/realtime/turn/generate-credentials/): os retransmissores ainda podem aceitar uma delas até verificarem se a chave existe. De qualquer forma, cada credencial expira 12 horas depois de ser emitida.
 
 ### Excluir uma instância
 

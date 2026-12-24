@@ -21,6 +21,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - A new instance asks its owner for a display name with the setup secret, so friends don't meet someone called "Owner". Left empty, or set up with `/setup#<secret>`, it is "Owner" as before, and the You page changes it. Getting back in with the secret renames nobody.
 - The owner page names the release your instance runs, at the foot of its navigation, and links to graeae's releases, where the newest is first. graeae itself asks GitHub nothing.
 - Where a secret needs fixing, the setup page now says to press Rotate, as Cloudflare's dashboard does.
+- The [install guide](INSTALL.md) says how to make the setup secret in the browser, how to change your instance's address before you share it, how to have GitHub tell you about new releases, and how to check a secret you changed. After changing the TURN key, delete the old one the next day, not at once.
 
 No manual step.
 

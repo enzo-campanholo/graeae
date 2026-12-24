@@ -56,6 +56,7 @@ Na estimativa usada no projeto do graeae, 30 horas por mês com uma tela e uma w
 - Feito para um grupo de cerca de 4 a 6 pessoas, com no máximo 8 membros presentes em uma sala ao mesmo tempo. Não há limite para a quantidade de salas nem para as listas de acesso.
 - A meta é ter quatro telas ao vivo ao mesmo tempo em 1080p60, mas a carga no computador de quem assiste ao decodificar três ou quatro compartilhamentos de jogos ainda não foi medida.
 - Conte com pelo menos 20 Mbps de upload para compartilhar uma tela em 1080p60. O navegador se adapta a uma conexão mais fraca; o graeae não reduz o compartilhamento para 720p nem avisa sobre upload baixo.
+- Conte com cerca de 15 Mbps de download para cada tela em 1080p60 que você assistir. Em uma conexão mais lenta, a imagem trava em vez de perder qualidade.
 - A janela compartilhada de um jogo envia apenas o áudio desse jogo, mesmo com o launcher aberto ao lado. Isso foi testado uma vez, com um jogo e um launcher no Chrome no Windows.
 - A codificação por hardware em 1080p60 foi comprovada apenas em duas placas de vídeo NVIDIA recentes. O impacto do compartilhamento sobre o desempenho de um jogo não foi medido em máquinas mais fracas.
 - **Ressalva dos 144 Hz:** no Windows, quem compartilha com um monitor em 144 Hz captura a 48 fps em vez de 60, até sair a correção do Chrome. O graeae percebe e avisa quem está compartilhando. Mudar o monitor para 120 Hz dá 60 fps.
@@ -86,8 +87,8 @@ De uma conta nova da Cloudflare até uma instância funcionando leva cerca de me
 **É a sua primeira vez? Siga o [guia completo](INSTALL.pt-BR.md).** Ele explica cada passo e o que fazer quando algum falha. Em resumo:
 
 1. No painel da Cloudflare, ative o **Realtime**. Crie um [aplicativo de servidor de mídia](https://dash.cloudflare.com/?to=/:account/realtime/sfu) e uma [chave TURN](https://dash.cloudflare.com/?to=/:account/realtime/turn) e copie os dois valores que cada um mostra.
-2. Clique no botão abaixo. Preencha o formulário com esses quatro valores e um segredo de configuração: 64 letras e números, criados e guardados no seu gerenciador de senhas.
-3. Quando o build terminar, abra o endereço da instância e cole o segredo de configuração.
+2. Clique no botão abaixo. Preencha o formulário com esses quatro valores e um segredo de configuração: 64 letras e números, guardados no seu gerenciador de senhas. Se ele não cria senhas tão longas, o [gerador gratuito do Bitwarden](https://bitwarden.com/pt-br/password-generator/) cria. O graeae recusa um segredo com menos de 32 caracteres.
+3. Quando o build terminar, abra o endereço da instância, cole o segredo de configuração e digite o nome que seus amigos vão ver.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/main/deploy)
 
@@ -97,6 +98,7 @@ Também dá para fazer o deploy [pela linha de comando](INSTALL.pt-BR.md#pela-li
 
 Nada se atualiza sozinho. O guia tem os passos para:
 
+- [ficar sabendo de novas versões](INSTALL.pt-BR.md#6-ficar-sabendo-de-novas-versões)
 - [atualizar para uma nova versão](INSTALL.pt-BR.md#atualizar)
 - [voltar a entrar como dono](INSTALL.pt-BR.md#voltar-a-entrar-como-dono)
 - [trocar um segredo](INSTALL.pt-BR.md#trocar-um-segredo)

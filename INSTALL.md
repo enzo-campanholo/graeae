@@ -38,7 +38,7 @@ Copy the App Secret and the API Token before you leave their pages: they may not
 
 1. Sign in to Cloudflare. If it asks, link your GitHub account and install its app there: it needs access to the repository it makes, to build from it. graeae was tried with the app given **All repositories**, which lets it into every repository you have; **Only select repositories** has not been tried. **If you then land on a list called "Select a repository", pick nothing: come back here and press the button again.**
 2. The form is headed **Set up your application**. Under **Project name**, type a name for your instance, in lowercase letters and numbers. It names the Worker and the repository, and becomes part of your instance's address: `https://<name>.<your subdomain>.workers.dev`.
-3. Fill in the five secrets, and leave the rest of the form as it is. Each field says where its value comes from. For `SETUP_SECRET`, have your password manager make **64 letters and numbers, with no symbols**, and **keep it there**: it is your way back in after losing every device.
+3. Fill in the five secrets, and leave the rest of the form as it is. Each field says where its value comes from. For `SETUP_SECRET`, make **64 letters and numbers, with no symbols**, and **keep it in your password manager**: it is your way back in after losing every device. If your password manager cannot make one that long, use [Bitwarden's free generator](https://bitwarden.com/password-generator/): set 64 characters, leave the box for symbols (`!@#$%^&*`) empty, and press **Copy password**. The form takes a shorter one, but graeae then refuses to be set up with anything under 32 characters.
 4. Press **Deploy**, and wait for the build to finish, about a minute and a half. It fetches graeae's newest release and deploys it.
 
 **If the Worker's page says "Hello World"**, or the new repository holds only two files, Cloudflare did not copy everything, which it does not tell you. In a week of public repositories, about 6% ended this way. Delete the Worker and the repository, and press the button again.
@@ -49,7 +49,9 @@ If a build fails, the last lines of its log say which step failed. To try again,
 
 ### 3. Set it up
 
-Open your instance's address, from the Worker's page. It asks for the setup secret: paste it and press **Set up**. That browser becomes the owner's first device, the first room is made, and you land in it. Do this right away: until you do, anyone who finds the address can see that a graeae instance is waiting to be set up, though not get in without the secret.
+Open your instance's address, from the Worker's page, and **look at it before you share it**. It is `https://<name>.<your subdomain>.workers.dev`, and everyone you invite sees it. If the subdomain shows something you would rather keep to yourself, such as your name, change it now: in the Cloudflare dashboard, open [**Workers & Pages**](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and press **Change** next to **Your subdomain**. This changes the address of every Worker in your account. Do it before you invite anyone: browsers are remembered per address, so a later change makes everyone a stranger, you included.
+
+The page asks for the setup secret and your display name. Paste the secret, type the name everyone in your rooms will see, and press **Set up**. If you leave the name empty, it is "Owner"; you can change it later on the You page. That browser becomes the owner's first device, the first room is made, and you land in it. Do this right away: until you do, anyone who finds the address can see that a graeae instance is waiting to be set up, though not get in without the secret.
 
 If Cloudflare refuses a media value, or one is missing, the page names it and says where to fix it. A media server application you have just created can take a minute to work: wait, then press **Check again**.
 
@@ -59,7 +61,13 @@ Open the gear in the room's bar, then **Usage**. Set **Reset day** to the day yo
 
 ### 5. Invite people
 
-On the owner page, under **Invites**: type a display name, tick the rooms, and press **Create and copy link**. Paste the link to that person, in Discord for example. An invite works once, for 7 days; it is only used up when they press the button on its page, so a chat app's link preview cannot spend it.
+First, rename the room: until you do, your friends land in "First room". On the owner page, under **Rooms**, pick it and press the pencil (**Rename**).
+
+Then, under **Invites**: type a display name, tick the rooms, and press **Create and copy link**. Paste the link to that person, in Discord for example. An invite works once, for 7 days; it is only used up when they press the button on its page, so a chat app's link preview cannot spend it.
+
+### 6. Hear about new releases
+
+graeae does not update itself, and it does not tell you when a new release is out. GitHub can. Sign in to GitHub, open [graeae's page](https://github.com/enzo-campanholo/graeae), press **Watch** near the top right, choose **Custom** and select **Releases**. To get these notices by email, check that email is on in your [GitHub notification settings](https://github.com/settings/notifications).
 
 ## On the command line
 
@@ -125,15 +133,15 @@ rm .secrets
 
 To run a second instance on the same Cloudflare account, give it its own name every time you deploy it, updates and secret changes included: `pnpm run deploy --name <other name>`. Its address is `https://<other name>.<your subdomain>.workers.dev`. A deploy without the name goes to the `graeae` Worker.
 
-The instance keeps 3 days of logs (7 from 1 December 2026), for debugging, in your Cloudflare account's Workers Logs: what each page and the instance did, with members' display names but never a secret, an IP address or anything shared.
+The instance writes logs, for debugging, to your Cloudflare account's Workers Logs, which keeps them for up to 7 days: what each page and the instance did, with members' display names but never a secret, an IP address or anything shared.
 
 ### 5. Set it up
 
-Open the address the deploy printed and [set it up](#3-set-it-up). You can also paste the secret into the address, as `https://graeae.<your subdomain>.workers.dev/setup#<your setup secret>`: the part after `#` never leaves your browser in an address.
+Open the address the deploy printed and [set it up](#3-set-it-up). You can also paste the secret into the address, as `https://graeae.<your subdomain>.workers.dev/setup#<your setup secret>`: the part after `#` never leaves your browser in an address. This way does not ask for your display name, so you are "Owner" until you change it on the You page.
 
 If the page names a secret that is missing or refused, change it in the dashboard, or put it in a new `.secrets` and deploy again: [Rotating a secret](#rotating-a-secret) has the steps for both.
 
-Then [set the reset day](#4-set-the-reset-day) and [invite people](#5-invite-people).
+Then [set the reset day](#4-set-the-reset-day), [invite people](#5-invite-people) and [have GitHub tell you about new releases](#6-hear-about-new-releases).
 
 ## Optional: a custom hostname
 
@@ -143,7 +151,11 @@ The `workers.dev` address keeps working beside it. Browsers are remembered per a
 
 ## Updating
 
-Nothing updates by itself. Read the release's entry in [CHANGELOG.md](CHANGELOG.md) first: a release that needs a step by hand says so there. Members, rooms and secrets are kept either way.
+Nothing updates by itself. To hear about a new release, [have GitHub tell you](#6-hear-about-new-releases): on graeae's page, **Watch › Custom › Releases**.
+
+The release your instance runs is named at the foot of the owner page's navigation. Press it to see all releases, the newest first. If no release is named there, yours is v0.1.3 or older.
+
+Before you update, read the release's entry in [CHANGELOG.md](CHANGELOG.md): a release that needs a step by hand says so there. Members, rooms and secrets are kept either way.
 
 **In your browser**, if you deployed with the button:
 
@@ -192,13 +204,20 @@ rm .secrets
 
 Secrets left out of the file keep their values on the Worker. For a second instance, add `--name <other name>` to the deploy.
 
-- **`SETUP_SECRET`**: make a new one with your password manager (64 letters and numbers, no symbols), or with the command under [step 3](#3-fill-in-the-secrets-file). The old one stops working at once. Owner devices stay remembered.
-- **`SFU_APP_ID` and `SFU_APP_SECRET`**: create a new media server application under Realtime › Serverless SFU, deploy both of its values together, then delete the old application. Do this when nobody has a room open: shares and watching on the old application end when it goes.
-- **`TURN_KEY_ID` and `TURN_KEY_TOKEN`**: create a new TURN key under Realtime, TURN, deploy both of its values together, then delete the old key. Open tabs get a credential from the new key at their next renewal, within 11 hours, or sooner if they reconnect.
+- **`SETUP_SECRET`**: make a new one as [the button's form](#2-press-the-button) needs it (64 letters and numbers, no symbols), or with the command under [step 3](#3-fill-in-the-secrets-file). The old one stops working when the new one reaches your instance. Owner devices stay remembered.
+- **`SFU_APP_ID` and `SFU_APP_SECRET`**: create a new media server application under Realtime › Serverless SFU, deploy both of its values together, check them as below, then delete the old application. Do this when nobody has a room open: shares and watching on the old application end when it goes.
+- **`TURN_KEY_ID` and `TURN_KEY_TOKEN`**: create a new TURN key under Realtime › TURN, deploy both of its values together, and check them as below. Delete the old key the next day. Open tabs get a credential from the new key at their next renewal, within 11 hours, or sooner if they reconnect. Until then, deleting the old key can cut off whoever is using the relay.
+
+**Then check that the new value works.** It can take up to 5 minutes to reach an instance with a room open, so wait that long first.
+
+- **The setup secret:** open `/setup#<the new secret>` on your instance's address. If it lets you in, it works. If it says "Nothing here", the Worker holds a different value, or one under 32 characters: rotate it again.
+- **The other four:** open a room, or reload it if it is open, and press **Share webcam**. If your webcam goes live, all four work. If the page says the share didn't start, open `/setup#<your setup secret>`: it names the values Cloudflare refuses.
+
+Opening `/setup#…` also forgets your other devices. To bring one back, use **Add a device** on the You page.
 
 ### Emergency stop for relay abuse
 
-graeae cannot see relay traffic, and a removed member's browser may hold a relay credential for up to 12 hours. If the relay figures in the dashboard climb with nobody watching, replace the relay key: create a new one, deploy it as under [Rotating a secret](#rotating-a-secret), and delete the old one. **It is unverified whether deleting the key ends the credentials already issued from it.** Each one expires 12 hours after it was issued in any case.
+graeae cannot see relay traffic, and a removed member's browser may hold a relay credential for up to 12 hours. If the relay figures in the dashboard climb with nobody watching, replace the relay key: create a new one, deploy it as under [Rotating a secret](#rotating-a-secret), and delete the old one at once, without waiting for the next day. Cloudflare then refuses the credentials issued from the old key, but [not immediately](https://developers.cloudflare.com/realtime/turn/generate-credentials/): its relays may accept one until they check that its key still exists. Each one expires 12 hours after it was issued in any case.
 
 ### Deleting an instance
 

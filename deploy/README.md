@@ -2,11 +2,13 @@
 
 Cloudflare's button made this repository. It holds no copy of [graeae](https://github.com/enzo-campanholo/graeae): each build fetches graeae's newest release and deploys it to your Worker. Your secrets are in Cloudflare, not here. Never write one in this repository.
 
-How to set up and look after an instance is in [graeae's README](https://github.com/enzo-campanholo/graeae#readme).
+How to set up and look after an instance is in graeae's [install guide](https://github.com/enzo-campanholo/graeae/blob/main/INSTALL.md) (em português: [guia de instalação](https://github.com/enzo-campanholo/graeae/blob/main/INSTALL.pt-BR.md)).
 
 ## Updating
 
-Nothing updates by itself. Before you update, read the [changelog](https://github.com/enzo-campanholo/graeae/blob/main/CHANGELOG.md): a release that needs a step by hand says so there. You cannot go back to an older release.
+Nothing updates by itself. To hear about new releases, open [graeae's page](https://github.com/enzo-campanholo/graeae) (not this repository's), press **Watch**, choose **Custom** and select **Releases**: GitHub then notifies you of each one.
+
+Before you update, read the [changelog](https://github.com/enzo-campanholo/graeae/blob/main/CHANGELOG.md): a release that needs a step by hand says so there. You cannot go back to an older release.
 
 Start a build from here, on github.com:
 
