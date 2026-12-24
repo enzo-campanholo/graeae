@@ -7,9 +7,11 @@
 // head their columns as a page's heading does, under a row of tools (ticket 43).
 
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import type { CreateInviteAnswer } from "../../src/shared/api.ts";
 import { leave, SETUP_SECRET } from "./app.ts";
 
-// Journeys share one instance. This one only looks, as the owner, who has one room here:
+// Journeys share one instance. This one looks, as the owner, who has one room here, and adds
+// only the member Livia, whom no other uses:
 // the journeys that give the owner a second room run after it (see playwright.config.ts).
 
 const opened: BrowserContext[] = [];
@@ -97,6 +99,66 @@ test("a move that outlasts the hold-back shows the next page with its loading ma
   release();
   await expect(form).toBeVisible();
   await expect(mark).toHaveCount(0);
+});
+
+test("the owner page asks who you are and for what it shows together, each once, and a member who gets there learns nothing", async ({ browser, baseURL }) => {
+  const { owner, room } = await asOwner(browser, baseURL);
+  const made = await owner.request.post("/api/owner/invites", { data: { name: "Livia" } });
+  const { invite } = (await made.json()) as CreateInviteAnswer;
+  /** The owner page's own requests from `page`, in order, each with its status once answered. */
+  const asks = (page: Page) => {
+    const asked: { path: string; status: number | null }[] = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/owner/")) asked.push({ path, status: null });
+    });
+    page.on("response", (response) => {
+      const ask = asked.find((ask) => ask.path === new URL(response.url()).pathname && ask.status === null);
+      if (ask) ask.status = response.status();
+    });
+    return asked;
+  };
+
+  const lists = { people: ["people"], invites: ["invites"], rooms: ["people", "rooms"], usage: [] };
+  for (const [section, needs] of Object.entries(lists)) {
+    const page = await owner.context().newPage();
+    const asked = asks(page);
+    // Who this is stays unanswered until all of it has been asked for.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/me", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`/owner/${section}`);
+    const wanted = [...needs, "usage"].map((name) => `/api/owner/${name}`).toSorted();
+    await expect.poll(() => asked.map((ask) => ask.path).toSorted(), section).toEqual(wanted);
+    await expect(page.getByRole("navigation", { name: "Owner page" })).toHaveCount(0);
+    release();
+    await expect(page.getByRole("dialog", { name: "Owner" }).getByRole("heading", { level: 1 })).toHaveText(new RegExp(section, "i"));
+    // Shown, it has not asked again.
+    expect(asked.map((ask) => ask.path).toSorted(), section).toEqual(wanted);
+    await page.close();
+  }
+
+  // From inside the app, as the instance never serves a member the page.
+  const context = await browser.newContext({ baseURL });
+  opened.push(context);
+  const livia = await context.newPage();
+  await livia.goto(`/invite/${invite.code}`);
+  await livia.getByRole("button", { name: "Join as Livia" }).click();
+  await expect(livia).toHaveURL(room);
+  await expect(livia.getByRole("heading", { name: "First room" })).toBeVisible();
+  const asked = asks(livia);
+  await livia.evaluate(`document.body.insertAdjacentHTML("beforeend", '<a href="/owner/people" style="position:fixed;inset:0;z-index:99">there</a>')`);
+  await livia.getByRole("link", { name: "there" }).click();
+  await expect(livia.getByRole("heading", { name: "Nothing here" })).toBeVisible();
+  await expect.poll(() => asked.toSorted((a, b) => a.path.localeCompare(b.path))).toEqual([
+    { path: "/api/owner/people", status: 404 },
+    { path: "/api/owner/usage", status: 404 },
+  ]);
+  const [refused, nowhere] = [await context.request.get("/api/owner/people"), await context.request.get("/api/no-such-address")];
+  expect(await refused.text()).toBe(await nowhere.text());
 });
 
 test("an owner page or \"You\" opened fresh goes over a member's one room, never the list of rooms", async ({
