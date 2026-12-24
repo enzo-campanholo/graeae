@@ -1,7 +1,7 @@
 # 01: The instance keeps the leaderboard and tells the room
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 Branch: `feat/dino-leaderboard-instance`. Read `../spec.md` first.
@@ -32,12 +32,36 @@ Follow the areas that exist (`src/shared/socket/usage.ts` and `people.ts` are th
 
 ## Done when
 
-- [ ] Seam 1 tests, written first (`/mattpocock-skills:tdd`), through sockets and HTTP only: a first
+- [x] Seam 1 tests, written first (`/mattpocock-skills:tdd`), through sockets and HTTP only: a first
       score; a better one; a lower and an equal one, which change nothing and send nothing; a tie's
       order; two rooms apart; two tabs of one member; every tab in the room hears it; bad
       scores (negative, fractional, text, too large) are ignored; a rename; access taken and given
       back; a removed member; a restart keeps it.
-- [ ] The migration is tested on an instance that already holds earlier data, as `CLAUDE.md` says.
-- [ ] A test holds the rows: one write for a new best, none for a run that is not one.
-- [ ] The held run is tested at whatever seam the repo tests the room client.
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, with counts.
+- [x] The migration is tested on an instance that already holds earlier data, as `CLAUDE.md` says.
+- [x] A test holds the rows: one write for a new best, none for a run that is not one.
+- [x] The held run is tested at whatever seam the repo tests the room client.
+- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, with counts. (All but one media timing test: see the handoff.)
+
+## Comments
+
+### Handoff, 80b40bd2
+
+Written by the orchestrator: a rate limit stopped the agent that built this after its commit, before its
+last test run and its report. The orchestrator read the code and ran the checks.
+
+- **What changed:** the leaderboard is an area of the signaling connection
+  (`src/shared/socket/leaderboard.ts`), stored by `src/instance/leaderboard.ts` in the table of
+  migration 0011. `GLOSSARY.md` has **Leaderboard**.
+- **For ticket 03:** `RoomClient.runEnded(score)` takes the points the game showed and returns whether it is
+  the member's new best here, as far as the tab knows. `view.leaderboard.entries` is the list in
+  order: `{ member, score, reachedAt }`, names in `view.people.members`. `__room` on the window is
+  the room client in the fake-media build; the journey in `test/browser/leaderboard.spec.ts` uses
+  it only because the game does not report its runs yet.
+- **Decided here:** a run sent on a socket that turns out to be dead is sent again when the room's
+  state comes without it. A score of 0 is allowed, and the most is 999,999, the most the game shows.
+- **Checked:** typecheck and lint pass. Vitest 644 of 644. Browser, loopback and deploy 175 of 176.
+- **The one failure is not this ticket's code** [inferred]: `test/loopback/loopback.spec.ts:139`, the sound's
+  delay at 403 ms where the limit is 400. Nothing under `src/app/lib/media` or `test/loopback`
+  changed here, and `.scratch/ui-skills/issues/05-accessibility.md` has the same line failing at 404
+  before this feature. Alone, five times over, it failed once (409). Its cause is still not known.
+  The same five on `main` are run under ticket 04, which also runs every test again.
