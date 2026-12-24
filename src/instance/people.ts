@@ -147,7 +147,8 @@ export class People {
   ): Promise<{ owner: Member; cookie: string; forgotten: Forgotten[] }> {
     const remember = await this.newDevice(request, current);
 
-    let owner = this.owner();
+    const known = this.owner();
+    let owner = known;
     if (!owner) {
       owner = { id: crypto.randomUUID(), name: toDisplayName(name) ?? OWNER_DISPLAY_NAME, owner: true };
       this.sql.exec(
@@ -158,7 +159,8 @@ export class People {
       );
       this.createRoom(FIRST_ROOM_NAME);
     }
-    return { owner, ...remember(owner, { forgetOthers: true }) };
+    // An owner made just now has no other device, and no link, to forget.
+    return { owner, ...remember(owner, { forgetOthers: known !== null }) };
   }
 
   /**
