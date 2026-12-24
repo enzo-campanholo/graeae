@@ -38,6 +38,16 @@ export interface SampleRoom {
   stage: SampleShare[];
   /** The watch shortcut the stage holds, lit in the "Here" heading. */
   picked: Shortcut | null;
+  leaderboard: SampleLeaderboard;
+}
+
+/** The dino game's leaderboard, made up, on which a run played in the sample counts. */
+export interface SampleLeaderboard {
+  you: string;
+  /** Highest score first. */
+  readonly entries: { member: string; name: string; score: number }[];
+  /** A run ended with this score: whether it is your new best. */
+  ended(score: number): boolean;
 }
 
 export interface Sample {

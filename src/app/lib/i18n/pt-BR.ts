@@ -1,7 +1,7 @@
 // Brazilian Portuguese catalog for graeae.
 // Follows the app's voice (plain, warm, literal, no exclamation marks) and GLOSSARY.md
 // domain vocabulary (instância, dono, membro, dispositivo, convite, sala, acesso,
-// presente, compartilhamento, ao vivo, assistir, palco, uso, orçamento de uso).
+// presente, compartilhamento, ao vivo, assistir, palco, uso, orçamento de uso, classificação).
 
 import { fill, plain } from "./parts.ts";
 import type { Messages, Part } from "./types.ts";
@@ -281,6 +281,14 @@ export const ptBR: Messages = {
         down: "Seta para baixo",
         jump: "Pular",
         duck: "Abaixar",
+        leaderboard: "Classificação",
+        newBest: "novo recorde",
+        over: (score, newBest, yours) =>
+          [
+            `Fim de jogo. ${score}\u00A0${score === 1 ? "ponto" : "pontos"}${newBest ? ", seu novo recorde nesta sala" : yours ? "" : ", sem novo recorde nesta sala"}.`,
+            ...(yours && !newBest ? [`Seu recorde nesta sala é ${yours.score}.`] : []),
+            ...(yours ? [`Seu lugar na classificação: ${yours.place} de ${yours.of}.`] : []),
+          ].join(" "),
       },
       budgetStrip: {
         past: (level) => `O uso passou de ${level} do orçamento de uso deste mês.`,

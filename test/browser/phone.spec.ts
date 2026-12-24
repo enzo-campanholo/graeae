@@ -7,7 +7,7 @@
 
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
+import { endRun, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
 
 const SMALL = { width: 360, height: 560 };
 
@@ -120,6 +120,34 @@ test.describe("held upright", () => {
     expect(close.y + close.height).toBeLessThanOrEqual(box.y + box.height);
     expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
   });
+});
+
+test.describe("the dino game's leaderboard", () => {
+  test.use(PHONE);
+  // Your first run in the room, a new best on a leaderboard that fits upright, and one on a
+  // leaderboard that does not.
+  for (const [variant, lines] of [["quiet-first", 1], ["quiet", 5], ["quiet-crowd", 5]] as const) {
+    test(`comes with nothing moving, upright and sideways: ${variant}`, async ({ page }) => {
+      for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(4, lines)]] as const) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/r/den?sample=${variant}`);
+        const stage = stageOf(page);
+        await stage.getByRole("button", { name: "Surprise me" }).tap();
+        const game = stage.getByRole("img", { name: "Dinosaur game" });
+        const board = stage.getByRole("region", { name: "Leaderboard" });
+        await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro");
+        await expect(board).toBeHidden();
+        const look = async () => [(await game.boundingBox())!.y, (await stage.boundingBox())!.height];
+        const during = await look();
+        await endRun(page, 1300);
+        await expect(board.getByText("· new best")).toBeVisible();
+        await expect(board.getByRole("listitem")).toHaveCount(count);
+        await settled(page);
+        expect(await look()).toEqual(during);
+        expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
+      }
+    });
+  }
 });
 
 test("turning the phone sideways and back keeps every picture playing, in the same video", async ({ browser, baseURL }) => {

@@ -7,8 +7,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
-import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot } from "./shoot.ts";
+import { endRun, inBar, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "../../test/browser/app.ts";
+import { shoot, SIZES } from "./shoot.ts";
 
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
@@ -125,9 +125,24 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     return page;
   }
 
-  // Four members: Bia and Caio share screens with sound, Bia and Duda webcams.
+  // The dino game, with a share gone live meanwhile: it is offered at the end of the run, and the
+  // leaderboard, which has Bia's best too, gives way to it.
   const bia = await join("Bia");
+  await bia.keyboard.press("Space");
+  await endRun(bia, 4820);
+  await bia.keyboard.press("Escape");
+  await owner.keyboard.press("Space");
+  await owner.waitForFunction("globalThis.__dino?.activated");
+  await owner.evaluate("globalThis.__dino.checkForCollision = () => null");
   await shareScreen(bia);
+  await endRun(owner, 3187);
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Bia, screen" })).toBeVisible();
+  await owner.waitForTimeout(2_000);
+  await shoot(owner, "room--dino-share-live", { sizes: [...SIZES, { width: 1024, height: 700 }, UPRIGHT, SIDEWAYS] });
+  await owner.setViewportSize(SIZES[0]);
+  await owner.keyboard.press("Escape");
+
+  // Four members: Bia and Caio share screens with sound, Bia and Duda webcams.
   await shareWebcam(bia);
   const caio = await join("Caio");
   await shareScreen(caio);

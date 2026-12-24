@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, SETUP_SECRET } from "./app.ts";
+import { endRun, inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The dino game on the empty stage: what opens and closes it, what a share going live does to
 // a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
-// what graeae changed in it is covered. Journeys share one instance; these name their members
-// Iggy and Jonah, whom no other journey uses.
+// what graeae changed in it is covered, and the room's leaderboard, which the end of a run shows.
+// Journeys share one instance, and so its leaderboard; these name their members Iggy, Jonah,
+// Lena and Mirko, whom no other journey uses.
 
 /** What the journeys read and set in the running game, which the fake-media build leaves on the window. */
 interface Game {
@@ -53,6 +54,14 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 const surprise = (page: Page) => stageOf(page).getByRole("button", { name: "Surprise me" });
 const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur game" });
+
+/** The leaderboard on `page`'s stage, which only the end of a run shows. */
+const boardOf = (page: Page) => stageOf(page).getByRole("region", { name: "Leaderboard" });
+const lineOf = (page: Page, name: string) => boardOf(page).getByRole("listitem").filter({ hasText: name });
+/** What a screen reader hears at the end of a run. */
+const heard = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "Game over" });
+/** The points the game itself shows. */
+const digits = (page: Page) => page.evaluate<number>("Number(globalThis.__dino.distanceMeter.digits.join(''))");
 
 const read = <K extends keyof Game>(page: Page, what: K) =>
   page.evaluate((what) => (globalThis as unknown as { __dino: Game }).__dino[what], what) as Promise<Game[K]>;
@@ -170,8 +179,17 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await crash(owner);
   await expect(offered).toBeVisible();
   expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was").toBeCloseTo(before.y, 0);
-  // On a stage too short for that, it gives way upwards, and all of the offer still shows.
+  // On a stage too narrow for the leaderboard beside the keys, the offer comes first and it goes
+  // under it; on one too short for both, the offer alone shows.
   const size = owner.viewportSize()!;
+  await expect(boardOf(owner)).toBeVisible();
+  await owner.setViewportSize({ width: 1024, height: 700 });
+  const last = (await stageOf(owner).getByRole("button", { name: "Watch everything" }).boundingBox())!;
+  expect((await boardOf(owner).boundingBox())!.y).toBeGreaterThan(last.y + last.height);
+  await owner.setViewportSize({ width: 750, height: 342 });
+  await expect(boardOf(owner)).toHaveCount(0);
+  await expect(offered).toBeVisible();
+  // Where they do not fit under the game, it gives way upwards, and all of the offer still shows.
   await owner.setViewportSize({ width: 1280, height: 560 });
   await expect(stageOf(owner).getByRole("button", { name: "Watch everything" })).toBeInViewport({ ratio: 1 });
   await owner.setViewportSize(size);
@@ -195,6 +213,85 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await owner.keyboard.press("Space");
   await owner.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   await expect(gameOf(owner)).toHaveCount(0);
+});
+
+test("the end of a run shows the room's leaderboard: each member's best, and a new one at once", async ({ browser, baseURL }) => {
+  const { join } = await ownerInRoom(browser, baseURL);
+  const lena = await join("Lena");
+  const mirko = await join("Mirko");
+  for (const page of [lena, mirko]) {
+    await page.keyboard.press("Space");
+    await running(page);
+    await untouchable(page, true);
+  }
+  await expect(boardOf(lena)).toBeHidden();
+  const before = (await gameOf(lena).boundingBox())!;
+
+  // Lena's first run here is a new best. Mirko is still running, and sees no leaderboard.
+  await endRun(lena, 512);
+  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· new best\s*512$/);
+  await expect(heard(lena)).toHaveText(/^Game over\. 512\u00A0points, your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/);
+  expect((await gameOf(lena).boundingBox())!.y, "the game stays where it was").toBe(before.y);
+  expect(await read(mirko, "playing")).toBe(true);
+  await expect(boardOf(mirko)).toBeHidden();
+
+  // Mirko's run passes hers: his line goes over hers on both tabs.
+  await endRun(mirko, 900);
+  await expect(lineOf(mirko, "Mirko")).toContainText("· new best");
+  const order = async (page: Page) => (await boardOf(page).getByRole("listitem").allTextContents()).flatMap((line) => /Lena|Mirko/.exec(line) ?? []);
+  for (const page of [lena, mirko]) await expect.poll(() => order(page)).toEqual(["Mirko", "Lena"]);
+  await expect(lineOf(lena, "Mirko")).toHaveText(/^\d+\s*Mirko\s*900$/);
+
+  // Lena's next run takes the leaderboard away, the game where it was. It is not her best, so
+  // her line keeps the one before.
+  await expect(async () => {
+    await lena.keyboard.press("Enter");
+    expect(await read(lena, "crashed")).toBe(false);
+  }).toPass();
+  await expect(boardOf(lena)).toBeHidden();
+  expect((await gameOf(lena).boundingBox())!.y).toBe(before.y);
+  await endRun(lena, 1);
+  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· you\s*512$/);
+  await expect(heard(lena)).toHaveText(/^Game over\. 1\u00A0point\. Your best in this room is 512\. Your place on the leaderboard: \d+ of \d+\.$/);
+
+  // A run that ends in a frame of its own, as a player's does, counts the points on the screen.
+  await expect(async () => {
+    await mirko.keyboard.press("Enter");
+    expect(await read(mirko, "crashed")).toBe(false);
+  }).toPass();
+  await untouchable(mirko, false);
+  await mirko.evaluate("globalThis.__dino.distanceRan = 1234.4 / 0.025");
+  await expect.poll(() => read(mirko, "crashed"), { timeout: 15_000 }).toBe(true);
+  const shown = await digits(mirko);
+  expect(shown).toBeGreaterThan(1234);
+  await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· new best\\s*${shown}$`));
+  await expect(lineOf(lena, "Mirko")).toHaveText(new RegExp(`Mirko\\s*${shown}$`));
+});
+
+test("a name cut short on the leaderboard opens whole, for the pointer and the keyboard, and the game keeps its Space", async ({ page }) => {
+  await page.goto("/r/den?sample=quiet-long");
+  await expect(surprise(page)).toBeVisible();
+  await page.keyboard.press("Space");
+  await endRun(page, 10432);
+  const name = "AlexandrinaVasconcelosCavalcantiNogueira";
+  const tip = (text: string) => page.locator('[data-slot="tooltip-content"]').filter({ hasText: text });
+  await lineOf(page, name).getByText(name).hover();
+  await expect(tip(name)).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(tip(name)).toHaveCount(0);
+
+  // The keyboard goes from Close to the two names that are cut.
+  await stageOf(page).getByRole("button", { name: "Close" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(tip(name)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(tip("Constança")).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    expect(await read(page, "crashed")).toBe(false);
+  }).toPass();
+  await expect(boardOf(page)).toBeHidden();
+  await expect(tip("Constança")).toHaveCount(0);
 });
 
 test("a share pressed in the bar mid-run closes the game at once", async ({ browser, baseURL }) => {

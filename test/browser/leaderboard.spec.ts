@@ -1,11 +1,10 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import type { RoomView } from "../../src/shared/socket/index.ts";
-import { leave, SETUP_SECRET } from "./app.ts";
+import { endRun, leave, SETUP_SECRET } from "./app.ts";
 
-// The room client's side of the leaderboard, over a connection that is lost and comes back.
-// The game does not report its runs yet, so the journey hands them to the room client, which
-// the fake-media build leaves on the window. It names its member Kiko, whom no other uses.
+// The dino game's leaderboard over a connection that is lost and comes back: what it shows is
+// what the instance has said, and a run it has not heard of waits. The rest of what it does is in
+// `dino.spec.ts`. It names its member Kiko, whom no other journey uses.
 
 const opened: BrowserContext[] = [];
 
@@ -19,14 +18,19 @@ async function newPage(browser: Browser, baseURL: string | undefined): Promise<P
   return context.newPage();
 }
 
-type Room = { __room: { runEnded(score: number): boolean; view: RoomView | null } };
+const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
+const lineOf = (page: Page, name: string) =>
+  stageOf(page).getByRole("region", { name: "Leaderboard" }).getByRole("listitem").filter({ hasText: name });
+const heard = (page: Page, text: string) => stageOf(page).getByRole("status").filter({ hasText: text });
 
-const runEnded = (page: Page, score: number) =>
-  page.evaluate((score) => (globalThis as unknown as Room).__room.runEnded(score), score);
-
-/** The scores on the leaderboard as `page` has it. */
-const scores = (page: Page) =>
-  page.evaluate(() => (globalThis as unknown as Room).__room.view?.leaderboard.entries.map((entry) => entry.score));
+/** Another run on `page`, over at once with `score`. */
+async function runAgain(page: Page, score: number) {
+  await expect(async () => {
+    await page.keyboard.press("Enter");
+    expect(await page.evaluate("globalThis.__dino.crashed")).toBe(false);
+  }).toPass();
+  await endRun(page, score);
+}
 
 test("a run that ends while the connection is lost counts once it is back, and only the best of them is sent", async ({
   browser,
@@ -56,22 +60,29 @@ test("a run that ends while the connection is lost counts once it is back, and o
   await kiko.goto(`/invite/${invite.code}`);
   await kiko.getByRole("button", { name: "Join as Kiko" }).click();
   await expect(kiko.getByRole("heading", { name: "First room" })).toBeVisible();
-  await expect.poll(() => scores(kiko)).toEqual([]);
 
-  expect(await runEnded(kiko, 120)).toBe(true);
-  await expect.poll(() => scores(owner)).toEqual([120]);
-  await expect.poll(() => scores(kiko)).toEqual([120]);
+  // The owner's own run is over, so the leaderboard stays on their stage throughout.
+  for (const [page, score] of [[owner, 5], [kiko, 120]] as const) {
+    await page.keyboard.press("Space");
+    await endRun(page, score);
+  }
+  await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*120$/);
+  await expect(lineOf(kiko, "Kiko")).toHaveText(/· new best\s*120$/);
 
   online = false;
   await open!.close({ code: 4000, reason: "lost" });
-  await expect.poll(() => kiko.evaluate("globalThis.__room.synced")).toBe(false);
-  expect(await runEnded(kiko, 200)).toBe(true);
-  expect(await runEnded(kiko, 300)).toBe(true);
-  expect(await runEnded(kiko, 250)).toBe(false);
-  expect(await scores(owner)).toEqual([120]);
+  await expect(stageOf(kiko).getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  await runAgain(kiko, 200);
+  await runAgain(kiko, 300);
+  // His new best is said, but not his place, which the instance has not said; his line waits too.
+  await expect(heard(kiko, "300")).toHaveText("Game over. 300\u00A0points, your new best in this room.");
+  await expect(lineOf(kiko, "Kiko")).toHaveText(/· you\s*120$/);
+  await runAgain(kiko, 250);
+  await expect(heard(kiko, "250")).toHaveText("Game over. 250\u00A0points, not a new best in this room.");
+  await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*120$/);
 
   online = true;
-  await expect.poll(() => scores(owner), { timeout: 10_000 }).toEqual([300]);
-  await expect.poll(() => scores(kiko)).toEqual([300]);
+  await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*300$/, { timeout: 10_000 });
+  await expect(lineOf(kiko, "Kiko")).toHaveText(/· you\s*300$/);
   expect(sent.map((message) => JSON.parse(message).request.score)).toEqual([120, 300]);
 });

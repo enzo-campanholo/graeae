@@ -4,6 +4,7 @@
 // Each is a state the room can really be in: only members here share, and a followed
 // member's shares are all that is watched.
 
+import { MadeUpLeaderboard } from "./leaderboard.svelte.ts";
 import SampleScene from "./SampleScene.svelte";
 import type { Sample, SampleModule, SampleShare } from "./types.ts";
 
@@ -78,6 +79,7 @@ function build(): Sample {
         : [{ kind: "webcam", watchers: ["Bia", "Caio"], scene: "webcam-2" }],
       stage: onStage,
       picked: variant === "none" ? "nothing" : variant === "busy" ? "everything" : null,
+      leaderboard: new MadeUpLeaderboard("Marta", [], null),
     },
     // `?sample=no-rooms`: a member whose last room was taken away.
     // `?sample=long-rooms`: long room names, 6 long present names, and 8 long present names
@@ -178,20 +180,56 @@ function crowd(base: Sample): Sample {
   };
 }
 
+/** Who else is in the quiet den's leaderboard, highest score first, each one of its members. */
+const QUIET_SCORES = [
+  ["Caio", 12480],
+  ["Bia", 4820],
+  ["Duda", 2966],
+  ["Edu", 1533],
+  ["Fê", 340],
+] as const;
+
+/**
+ * The boards the quiet den can have for the dino game: by `?sample=`, who is away, everyone
+ * else's best runs and yours.
+ */
+const BOARDS: Partial<Record<string, { away: string[]; scores: (readonly [string, number])[]; best: number | null }>> = {
+  quiet: { away: ["Edu", "Fê"], scores: [...QUIET_SCORES], best: 1204 },
+  // Nobody has run yet.
+  "quiet-first": { away: ["Edu", "Fê"], scores: [], best: null },
+  // Eight, as many as show beside the keys at 1366x768.
+  "quiet-eight": { away: ["Edu", "Fê", "Gabi", "Hugo"], scores: [...QUIET_SCORES, ["Gabi", 2104], ["Hugo", 871]], best: 96 },
+  // Twenty, you among the last.
+  "quiet-crowd": {
+    away: CROWD.slice(3),
+    scores: CROWD.map((name, i) => [name, 12480 - i * 640] as const),
+    best: 455,
+  },
+  // Names as long as they may be, with a space in them and without.
+  "quiet-long": {
+    away: ["Edu", "Fê", UNBROKEN, "Constança Medeiros Peixoto de Albuquerqu"],
+    scores: [[UNBROKEN, 98765], ["Constança Medeiros Peixoto de Albuquerqu", 45210], ...QUIET_SCORES],
+    best: 9020,
+  },
+};
+
 // `?sample=quiet`: the den with no one else sharing and nothing of yours live, so the empty
-// stage offers sharing beside a full bar.
-function quiet(base: Sample): Sample {
+// stage offers sharing beside a full bar, and the dino game, whose leaderboard is one of `BOARDS`.
+function quiet(base: Sample, { away, scores, best }: NonNullable<(typeof BOARDS)[string]>): Sample {
   return {
     ...base,
     room: {
       ...base.room,
       people: base.room.people.map((person) => ({ ...person, followed: false, reconnecting: false, screen: null, webcam: null })),
+      away,
       mine: [],
       stage: [],
       picked: null,
+      leaderboard: new MadeUpLeaderboard(base.room.me, scores, best),
     },
   };
 }
 
+const board = BOARDS[variant ?? ""];
 export const sample: SampleModule["sample"] =
-  variant === null ? null : variant === "crowd" ? crowd(build()) : variant === "quiet" ? quiet(build()) : build();
+  variant === null ? null : variant === "crowd" ? crowd(build()) : board ? quiet(build(), board) : build();

@@ -31,8 +31,8 @@ export interface RunnerOptions {
   highScore: number;
   onHighScore: (score: number) => void;
   onNight: (night: boolean) => void;
-  /** A run ended (true), or the next one began. */
-  onOver: (over: boolean) => void;
+  /** A run ended, with the points the game shows for it, or (null) the next one began. */
+  onOver: (score: number|null) => void;
 }
 
 enum A11yStrings {
@@ -1275,7 +1275,9 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       this.saveHighScore(this.distanceRan);
     }
 
-    this.options.onOver(true);
+    // graeae: what the distance meter shows once this frame is drawn.
+    this.options.onOver(
+        this.distanceMeter.getActualDistance(Math.ceil(this.distanceRan)));
 
     // Reset the time clock.
     this.time = getTimeStamp();
@@ -1344,7 +1346,7 @@ export class Runner implements ImageSpriteProvider, GameStateProvider,
       this.toggleSpeed();
       this.paused = false;
       this.crashed = false;
-      this.options.onOver(false);
+      this.options.onOver(null);
       this.distanceRan = 0;
       this.setSpeed(this.config.speed);
       this.time = getTimeStamp();

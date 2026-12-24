@@ -263,6 +263,14 @@ export const en: Messages = {
         down: "Down arrow",
         jump: "Jump",
         duck: "Duck",
+        leaderboard: "Leaderboard",
+        newBest: "new best",
+        over: (score, newBest, yours) =>
+          [
+            `Game over. ${score}\u00A0${score === 1 ? "point" : "points"}${newBest ? ", your new best in this room" : yours ? "" : ", not a new best in this room"}.`,
+            ...(yours && !newBest ? [`Your best in this room is ${yours.score}.`] : []),
+            ...(yours ? [`Your place on the leaderboard: ${yours.place} of ${yours.of}.`] : []),
+          ].join(" "),
       },
       budgetStrip: {
         past: (level) => `Usage is past ${level} of this month’s usage budget.`,
