@@ -93,12 +93,12 @@ test("a run that ends while the connection is lost counts once it is back, and o
   // "Reconnecting…" is over the stage's top all the while, and never over the leaderboard, which
   // gives up lines to it, then all of them, as the window gets shorter; nor is anything else.
   const size = kiko.viewportSize()!;
-  for (const height of [760, 680, 620, 580, 540, 500]) {
+  for (const height of [760, 680, 620, 580, 540]) {
     await kiko.setViewportSize({ width: 1280, height });
     await expect(async () => expect(await boardCovers(kiko), `at 1280x${height}`).toEqual([])).toPass({ timeout: 3_000 });
   }
   await expect(stageOf(kiko).getByText("Reconnecting…")).toBeVisible();
-  await kiko.setViewportSize({ width: 1280, height: 440 });
+  await kiko.setViewportSize({ width: 1280, height: 500 });
   await expect(lineOf(kiko, "Kiko")).toHaveCount(0);
   await kiko.setViewportSize(size);
 

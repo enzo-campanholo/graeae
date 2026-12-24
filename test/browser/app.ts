@@ -122,12 +122,17 @@ export async function endRun(page: Page, score: number) {
   }`);
 }
 
+/** Two frames: what a scroll or a resize sets on the next one has landed. */
+export const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
+
 /**
  * What the leaderboard on `page`'s stage lies over, or is cut by: nothing, wherever it goes and
- * whatever else is on the stage. It is measured as drawn, with your arrow and the names' marks.
+ * whatever else is on the stage. It is measured as drawn, with your arrow and the names' marks,
+ * once a resize just before has landed: until then the lines are those of the last size.
  */
 export const boardCovers = (page: Page) =>
-  page.evaluate<string[]>(`(() => {
+  page.evaluate<string[]>(`(async () => {
+    await ${FRAMES};
     const main = document.querySelector("main");
     const others = [...main.querySelectorAll("[data-licence], .keys, button, .note, :scope > :first-child > *")];
     const holds = main.querySelector(".empty").getBoundingClientRect();

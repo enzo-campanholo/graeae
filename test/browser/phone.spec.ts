@@ -7,12 +7,10 @@
 
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { boardCovers, endRun, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
+import { boardCovers, endRun, FRAMES, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
 
 const SMALL = { width: 360, height: 560 };
 
-/** Two frames: what a scroll or a resize sets on the next one has landed. */
-const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
 /** How far the page, or a box in it, scrolls sideways. */
 const SIDEWAYS_SCROLL = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
 /** Every tile's arrival is over, so what is measured holds still. */
