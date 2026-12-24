@@ -240,12 +240,18 @@ export const en: Messages = {
           return "That camera didn’t start. Try again.";
         },
       },
+      change: "Change what you share",
+      changeFailed: (why) =>
+        why === "system"
+          ? "Your system doesn’t let this browser capture the screen. Allow it in the system settings, then change again."
+          : "That didn’t start, so you’re still sharing the same thing. Try again.",
       note48Dismiss: "Dismiss the note on 48\u00A0fps",
       note48: "Capturing at 48\u00A0fps. Windows limits capture on a 144\u00A0Hz monitor. Set it to 120\u00A0Hz for 60\u00A0fps.",
       noteUploadDismiss: "Dismiss the note on your upload",
       noteUpload: (quality) =>
         `Your upload is too slow for 1080p, so this share is at ${quality === "720p30" ? "720p and 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Video only. No one hears this share.",
+      noteUnsent: "Video only, as this share started without sound. Stop and share again to send its sound.",
       noteSoftware: "Encoded in software, which uses more CPU and can slow your game.",
     },
     screenNotice: {

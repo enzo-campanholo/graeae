@@ -181,8 +181,8 @@
   // short notice comes first, once; going on from it is the click that opens the picker.
   const NOTICE_KEY = "graeae:screen-notice";
   let notice = $state(false);
-  /** Whether the screen share the notice leads to hands over one live elsewhere. */
-  let handingOver = false;
+  /** What the notice leads to: a new screen share, one that hands over the one live elsewhere, or a change of the live one. */
+  let picksFor: "share" | "handover" | "change" = "share";
 
   // The notice and the offer open where the button pressed was: in the bar (or beside the
   // rail), or on the empty stage while it offers sharing. A key press asks in the bar.
@@ -200,7 +200,14 @@
     if (liveElsewhere("screen")) {
       notice = false;
       offer = "screen";
-    } else pickScreen(false);
+    } else pickScreen("share");
+  }
+
+  /** Change was pressed on your live screen share: the picker again, asked as for a new one. */
+  function changeScreen() {
+    pressed("bar");
+    offer = null;
+    pickScreen("change");
   }
 
   function shareWebcam(from: "bar" | "stage" = "bar") {
@@ -212,24 +219,28 @@
     } else void client.shareWebcam();
   }
 
-  function pickScreen(handOver: boolean) {
-    if (readStored(NOTICE_KEY) === "seen") void client?.shareScreen({ handOver });
-    else {
-      handingOver = handOver;
-      notice = true;
-    }
+  function pickScreen(what: typeof picksFor) {
+    picksFor = what;
+    if (readStored(NOTICE_KEY) === "seen") openPicker();
+    else notice = true;
+  }
+
+  function openPicker() {
+    // Stopped with the notice open, there is nothing left to change: what is picked is a new share.
+    if (picksFor === "change" && liveHere("screen")) void client?.changeScreen();
+    else void client?.shareScreen({ handOver: picksFor === "handover" });
   }
 
   function noticeRead() {
     notice = false;
     writeStored(NOTICE_KEY, "seen");
-    void client?.shareScreen({ handOver: handingOver });
+    openPicker();
   }
 
   function handOver() {
     const kind = offer;
     offer = null;
-    if (kind === "screen") pickScreen(true);
+    if (kind === "screen") pickScreen("handover");
     else if (kind === "webcam") void client?.shareWebcam({ handOver: true });
   }
 
@@ -430,12 +441,12 @@
   const shown = viewShown();
   function onkeydown(event: KeyboardEvent) {
     if (!shown() || !keyShortcuts.on || pictureFullscreen()) return;
-    // In an open menu a letter goes to the item it starts.
-    if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
     if (event.key === "[" && !narrow.current && isShortcut(event)) {
       event.preventDefault();
       void fold(!folded, "key");
     } else if (event.key.toLowerCase() === "s" && capturesScreens && !event.altKey && !event.repeat && isShortcut(event)) {
+      // In an open menu a letter goes to the item it starts.
+      if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
       event.preventDefault();
       shareScreen();
     } else if (event.key === " " && !event.altKey && !event.repeat && isShortcut(event) && stageOffers && !asking && !gameOn) {
@@ -738,13 +749,14 @@
               switching={share.switching}
               unswitched={share.unswitched}
               oncamera={(wanted) => client?.switchCamera(wanted)}
-              onunswitched={() => client?.dismissUnswitched()}
+              onchange={share.kind === "screen" ? changeScreen : undefined}
+              onunswitched={() => client?.dismissUnswitched(share.kind)}
               notes={share.notes}
               stopping={share.state === "stopping"}
               onstop={() => client?.stop(share.kind)}
               onaudio={(on) => client?.setScreenAudio(on)}
             >
-              <SharePreview kind={share.kind} stream={share.capture?.stream ?? null} camera={share.camera} />
+              <SharePreview kind={share.kind} stream={share.capture?.stream ?? null} camera={share.camera} switching={share.switching} />
             </OwnShare>
           {/each}
         {/snippet}

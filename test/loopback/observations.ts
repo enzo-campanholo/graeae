@@ -53,6 +53,62 @@ export interface CameraScalesSeen {
   arrived: boolean;
 }
 
+/** A live screen share after one change of what it shares. */
+export interface ScreenChange {
+  changed: boolean;
+  /** Its sound, as its sharer is told of it, and what arrives of it: any packets, and anything to hear. */
+  audio: string | null;
+  packets: boolean;
+  heard: boolean;
+  /** Whether the picture goes on arriving. */
+  goesOn: boolean;
+  /** How the new picture is sent. */
+  scale: number;
+  hint: string;
+  degradation: string | undefined;
+  /** Whether the tracks before were live when the new ones began to be sent, and are let go of since. */
+  liveUntilThen: boolean;
+  released: boolean;
+  /** Whether a sound picked that is not sent is let go of too. */
+  unsentReleased: boolean;
+}
+
+/** A live screen share, changed from one source to another. */
+export interface ScreenSeen {
+  changes: Record<string, ScreenChange>;
+  /** What the tab's sending connection did of its own meanwhile. */
+  negotiations: string[];
+  /** After a picker closed, and one the system refused: whether the share is on what it was. */
+  closed: { changed: boolean; same: boolean };
+  refused: { error: string; same: boolean };
+  /** How many times the sharer's notes changed over a change, and whether the `stats` lines go on. */
+  notes: number;
+  statsFollow: boolean;
+  /** Whether the capture ended when the browser ended the source before, and then the one it is on. */
+  ended: { before: boolean; now: boolean };
+}
+
+/** A screen share that started without sound, or changed where something fails. */
+export interface ScreenCornersSeen {
+  /** Its sound told, how many senders it has, and whether the sound picked is let go of. */
+  silentStart: { audio: string | null; senders: number; released: boolean; negotiations: string[] };
+  /** Changed between two sending connections: whether its picture and sound go out on the new one, and its scale there. */
+  between: { arrived: boolean; heard: boolean; scale: number };
+  /** The browser refusing the new sound's track: its error, and whether the share sends what it did. */
+  halfway: { error: string; same: boolean; released: boolean };
+}
+
+/** A screen share whose source goes, or that is stopped, while the picker is open. */
+export interface ScreenGoneSeen {
+  /** Picked in time: whether the share is over, the new picture arrives, and its own preview plays it. */
+  inTime: { over: boolean; arrives: boolean; preview: string; playing: boolean };
+  /** The picker then closed: whether it was over before, and after. */
+  closed: { before: boolean; after: boolean };
+  /** Picked too late, or after Stop: whether the change was made, and what was picked is let go of. */
+  late: { over: boolean; changed: boolean; released: boolean };
+  stopped: { changed: boolean; released: boolean };
+}
+
 /** One watch of another member's share. */
 export interface Watched {
   /** The mid the stand-in put the watch's picture on. */

@@ -255,6 +255,11 @@ export const ptBR: Messages = {
           return "Essa câmera não ligou. Tente de novo.";
         },
       },
+      change: "Trocar o que você compartilha",
+      changeFailed: (why) =>
+        why === "system"
+          ? "Seu sistema não deixa este navegador capturar a tela. Libere nas configurações do sistema e troque de novo."
+          : "Não começou, então você continua compartilhando a mesma coisa. Tente de novo.",
       note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
         "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",
@@ -262,6 +267,7 @@ export const ptBR: Messages = {
       noteUpload: (quality) =>
         `Seu upload está lento demais para 1080p, então este compartilhamento está em ${quality === "720p30" ? "720p a 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Só vídeo. Ninguém ouve este compartilhamento.",
+      noteUnsent: "Só vídeo, porque este compartilhamento começou sem som. Pare e compartilhe de novo para enviar o som.",
       noteSoftware: "Codificado por software, o que usa mais CPU e pode deixar seu jogo mais lento.",
     },
     screenNotice: {

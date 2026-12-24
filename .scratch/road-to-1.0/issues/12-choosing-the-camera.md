@@ -45,7 +45,7 @@ Chromium's second test camera shows in a `<video>`, but a sender gets no frame o
 - **What is kept** is the way it faces on a phone and the camera's id elsewhere. A camera that is gone falls back in silence and is taken again once it is back. One that is there but does not start is not swapped for another, which might show what it was chosen to hide.
 - **The old camera is let go first** only after the new one was refused, and only where the live one faces a way (a phone). On a desktop the picture never drops.
 - **A phone turns between front and back** however many lenses its back has. The browser picks the lens.
-- **The room's one-key shortcuts** do not fire from inside an open menu, where a letter goes to a name. This holds for the You menu too.
+- **The S key** does not ask for a screen from inside an open menu, where a letter goes to a name. This holds for the You menu too. (First merged with `[` held back as well, which stopped it folding the bar from the You menu and failed a journey of `screen.spec.ts` that was not run for this ticket. Put right in ticket 13's branch.)
 - **Stepped down** beside the screen's unit, "Your webcam" takes two lines next to its two buttons. The unit is no taller for it.
 
 **Left.**

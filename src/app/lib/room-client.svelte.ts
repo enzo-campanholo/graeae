@@ -79,6 +79,7 @@ import {
   type CameraWanted,
   type Capture,
   type LiveCamera,
+  type ScreenSound,
   type MediaClient,
   type MediaHealth,
   type Offer,
@@ -185,18 +186,15 @@ export interface OwnShare {
   state: "starting" | "live" | "stopping";
   /** What is captured, once the browser has it. */
   capture: Capture | null;
-  /**
-   * A screen share's screen audio: on, or turned off by the sharer. Null when the share
-   * has no sound: a webcam, or a screen share that ended up video only.
-   */
-  audio: "on" | "off" | null;
+  /** A screen share's screen audio (`ScreenSound`). Null for a webcam. */
+  audio: ScreenSound;
   /** What only the sharer is told of it, from its statistics, once it is live. */
   notes: SharerNotes | null;
   /** The camera a webcam is on. */
   camera: LiveCamera | null;
-  /** It is going to another camera. */
+  /** It is going to another camera, or its sharer is picking another screen. */
   switching: boolean;
-  /** The last switch did not work, though the share goes on: what kept the camera from starting, until dismissed or the next. */
+  /** The last such change did not work, though the share goes on: what kept the new source from starting, until dismissed or the next. */
   unswitched: { why: Blocked | null } | null;
 }
 
@@ -374,9 +372,9 @@ export class RoomClient {
     }
   }
 
-  /** The page has said that the webcam did not go to another camera: it says so no more. */
-  dismissUnswitched() {
-    this.update("webcam", { unswitched: null });
+  /** The page has said that the share of `kind` did not change its source: it says so no more. */
+  dismissUnswitched(kind: ShareKind) {
+    this.update(kind, { unswitched: null });
   }
 
   /**
@@ -385,6 +383,28 @@ export class RoomClient {
    */
   shareScreen({ handOver = false } = {}) {
     return this.share("screen", () => this.media.captureScreen(), handOver);
+  }
+
+  /**
+   * Changes what this tab's live screen share shows, inside the share: the browser's picker
+   * again, and whoever watches goes on watching. Closing the picker changes nothing and says
+   * nothing.
+   */
+  async changeScreen() {
+    const own = this.mine.find((share) => share.kind === "screen");
+    const capture = own?.capture;
+    if (!capture || own.state !== "live" || own.switching) return;
+    const tell = (patch: Partial<OwnShare>) => (this.mine = this.mine.map((share) => (share.capture === capture ? { ...share, ...patch, audio: capture.audio } : share)));
+    tabLog.info("screen.asked");
+    tell({ switching: true, unswitched: null });
+    try {
+      const changed = await this.media.changeScreen(capture);
+      if (changed) tabLog.info("screen.changed", { audio: capture.audio });
+      tell({ switching: false });
+    } catch (error) {
+      tabLog.warn("screen.refused", { error });
+      tell({ switching: false, unswitched: { why: blockedBy("screen", error) } });
+    }
   }
 
   /** The page has said that this tab's shares were handed over: it says so no more. */
@@ -400,9 +420,9 @@ export class RoomClient {
   /** Turns the sound of this tab's live screen share on or off, without stopping it. */
   setScreenAudio(on: boolean) {
     const share = this.mine.find((own) => own.kind === "screen");
-    if (!share?.capture || share.audio === null) return;
+    if (!share?.capture) return;
     this.media.setAudio(share.capture, on);
-    this.update("screen", { audio: on ? "on" : "off" });
+    this.update("screen", { audio: share.capture.audio });
   }
 
   /**
@@ -433,7 +453,7 @@ export class RoomClient {
       this.mine = this.mine.filter((share) => share.kind !== kind);
       return;
     }
-    tabLog.info("capture.granted", { kind, audio: capture.audio });
+    tabLog.info("capture.granted", { kind, audio: capture.audio !== null });
     const own = capture;
     void own.ended.then(() => {
       tabLog.info("capture.ended", { kind, by: "the browser" });
@@ -441,7 +461,7 @@ export class RoomClient {
       if (share?.state === "live") this.stop(kind);
       else if (share) this.over.add(own);
     });
-    this.update(kind, { capture, audio: capture.audio ? "on" : null, camera: capture.camera });
+    this.update(kind, { capture, audio: capture.audio, camera: capture.camera });
     if (kind === "webcam") {
       this.unhearCameras();
       this.unhearCameras = this.media.cameras((cameras) => (this.cameras = cameras));

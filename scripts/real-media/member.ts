@@ -61,6 +61,13 @@
 //   stop screen|webcam           graeae's Stop
 //   camera [name]                the camera button on your own webcam: takes the other of two, or
 //                                turns a phone; with more, picks <name> from its menu
+//   change <kind> [WxH] [X,Y] [fps] [tone Hz]   opens other content (as `content` does) under the title of
+//                                what is shared, which gives it up, then presses "Change what you share":
+//                                the picker, given `--pick`, takes the new one. With no kind, only the press.
+//                                The content shared before stays open, and closes with `closebefore`
+//   closebefore                  closes the content shared before the last `change`
+//   picksound off|on             off: what the picker takes from now on has no sound track, as a window with no
+//                                sound has none. A tab has one even when it plays nothing. Until a reload
 //   stopbar                      the browser's own "Stop sharing" bar, clicked as a person
 //                                would (needs xdotool: XDO=<path>)
 //   audio on|off                 your screen share's audio switch
@@ -189,6 +196,8 @@ let page = listen(context.pages()[0] ?? (await context.newPage()));
 tabs.push(page);
 let content: Page | null = null;
 let contentTitle: string | null = null;
+/** The content shared before the last `change`, still open. */
+let contentBefore: Page | null = null;
 let hovered: { name: string; kind: string } | null = null;
 let cdp: CDPSession | null = null;
 
@@ -435,6 +444,27 @@ async function run(line: string) {
       await content.mouse.click(10, 10);
       return say(`content "${contentTitle}" shows ${rest[0] ?? "game"}`);
     }
+    case "change": {
+      if (rest[0]) {
+        if (!content || !contentTitle) throw new Error("no content open");
+        const title = contentTitle;
+        await contentBefore?.close();
+        contentBefore = content;
+        // The picker chooses by title, so only the new content may have it.
+        await contentBefore.evaluate("document.title = 'before'");
+        content = null;
+        await openContent([rest[0], title, ...rest.slice(1)]);
+        await page.bringToFront();
+      }
+      return bar.getByRole("button", { name: "Change what you share" }).click();
+    }
+    case "picksound":
+      await page.evaluate(`window.__realMedia.soundless = ${rest[0] === "off"}`);
+      return;
+    case "closebefore":
+      await contentBefore?.close();
+      contentBefore = null;
+      return;
     case "raise":
       return raiseContent();
     case "closecontent":

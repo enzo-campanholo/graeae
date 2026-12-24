@@ -3,7 +3,7 @@
 // the spec's Screen audio section and Chromium's own track labels, not from the code.
 
 import { describe, expect, it } from "vitest";
-import { blockedBy, browserFamily, isScreenAudio, pickDisplay, screenCapture, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
+import { blockedBy, browserFamily, isScreenAudio, pickDisplay, screenCapture, screenSound, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
 import { logLine } from "../src/shared/log.ts";
 
 describe("a screen capture on Chromium", () => {
@@ -196,5 +196,21 @@ describe("opening the screen picker", () => {
         error: { name: "NotSupportedError", message: "Screen sharing is not supported in this browser" },
       });
     }
+  });
+});
+
+describe("the sound of a live screen share whose source changes", () => {
+  const sound = (carries: boolean, found: boolean, off = false) => screenSound({ carries, found, off });
+
+  it("follows the source of a share that started with some", () => {
+    expect([sound(true, true), sound(true, false)]).toEqual(["on", null]);
+  });
+
+  it("stays off on every source once its sharer turned it off", () => {
+    expect([sound(true, true, true), sound(true, false, true)]).toEqual(["off", null]);
+  });
+
+  it("cannot be sent by a share that started without, which says so only where there is some", () => {
+    expect([sound(false, true), sound(false, true, true), sound(false, false)]).toEqual(["unsent", "unsent", null]);
   });
 });
