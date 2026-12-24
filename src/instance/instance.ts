@@ -27,6 +27,7 @@ import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/soc
 import { LOG_PATH } from "../shared/socket/log.ts";
 import { routeOf } from "../shared/log.ts";
 import { BUILT_FILES, done, json, nothingHere, page, redirect } from "./answers.ts";
+import { Leaderboard } from "./leaderboard.ts";
 import { log } from "./log.ts";
 import { refusedParts } from "./media/check.ts";
 import { mediaLayer, type MediaLayer } from "./media/index.ts";
@@ -67,6 +68,7 @@ export class Instance extends DurableObject<Env> {
   private readonly signaling: Signaling;
   private readonly shares: Shares;
   private readonly usage: Usage;
+  private readonly leaderboard: Leaderboard;
   private readonly relay: Relay;
   private readonly media: MediaLayer;
   /**
@@ -82,6 +84,7 @@ export class Instance extends DurableObject<Env> {
     log.knowSecrets(env);
     this.people = new People(ctx.storage.sql);
     this.usage = new Usage(ctx.storage.sql);
+    this.leaderboard = new Leaderboard(ctx.storage.sql);
     const media = mediaLayer(env);
     this.media = media;
     // Made first, since the signaling may set the alarm as it starts; it reads the tabs only when asked.
@@ -632,6 +635,14 @@ export class Instance extends DurableObject<Env> {
     },
     // Stopping needs no check: it only ever takes something away.
     "shares.stop": (tab, { kind }) => this.shares.stop(tab, kind),
+    // A run that is no new best is not answered: it changes nothing any tab shows.
+    "leaderboard.ended": (tab, { score }, allowed) => {
+      if (!allowed) return;
+      const entry = this.leaderboard.ended(tab.room, tab.member, score);
+      if (!entry) return;
+      log.info("leaderboard.best", { ...tagsOf(tab), score });
+      this.signaling.toRoom(tab.room, { type: "leaderboard", change: { type: "best", entry } });
+    },
   };
 
   /**
@@ -844,11 +855,12 @@ export class Instance extends DurableObject<Env> {
 
   /** The whole room as `member`'s tab sees it: what a tab gets on connecting. */
   private roomView(member: Member, room: RoomSummary, tab: string): RoomView {
+    const members = this.people.membersOf(room.address);
     return {
       room,
       people: {
         you: { id: member.id, owner: member.owner, rooms: this.people.rooms(member).length },
-        members: this.people.membersOf(room.address).map(({ id, name }) => ({ id, name })),
+        members: members.map(({ id, name }) => ({ id, name })),
       },
       presence: {
         present: [...this.signaling.present(room.address)],
@@ -862,6 +874,7 @@ export class Instance extends DurableObject<Env> {
         qualities: this.shares.qualities(tab),
       },
       usage: usageFor(this.usage.level(), member.owner),
+      leaderboard: { entries: this.leaderboard.of(room.address, members) },
     };
   }
 
@@ -1072,6 +1085,9 @@ export class Instance extends DurableObject<Env> {
   /** `member` has just been given access to the room at `address`: every tab that shows it hears so. */
   private accessGranted(member: Member, address: string) {
     this.signaling.toRoom(address, { type: "people", change: { type: "added", person: { id: member.id, name: member.name } } });
+    // A score from before access was taken away is on the leaderboard again: a tab opened since has never heard it.
+    const entry = this.leaderboard.best(address, member.id);
+    if (entry) this.signaling.toRoom(address, { type: "leaderboard", change: { type: "best", entry } });
     this.signaling.toMember(member.id, {
       type: "people",
       change: { type: "access", rooms: this.people.rooms(member).length },

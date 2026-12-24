@@ -226,6 +226,26 @@ describe("the rows a steady room writes", () => {
   });
 });
 
+describe("the dino game's leaderboard", () => {
+  it("writes one row for a new best, a member's first or a better one, and none for a run that is not one", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    const room = await setUpOwner(owner);
+    const { tab } = await openRoom(owner, room);
+    const rowsFor = async (score: number) => {
+      const rowsWritten = await countRowsWritten();
+      tab.send({ type: "leaderboard", request: { type: "ended", score } });
+      await tab.heartbeat();
+      return rowsWritten();
+    };
+
+    expect(await rowsFor(312)).toBe(1);
+    expect(await rowsFor(400)).toBe(1);
+    expect(await rowsFor(400)).toBe(0);
+    expect(await rowsFor(90)).toBe(0);
+  });
+});
+
 /**
  * Counts the rows the instance writes from now on, as the free plan bills them: the rows
  * each SQL statement writes, each key-value write or delete, and each alarm set. Not an

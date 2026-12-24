@@ -33,6 +33,13 @@
 //   instance closes its socket. Its page becomes "nothing here", saying nothing more.
 
 import type { Heard, Heartbeat } from "./heartbeat.ts";
+import {
+  applyLeaderboard,
+  withoutMember,
+  type LeaderboardChange,
+  type LeaderboardRequest,
+  type LeaderboardState,
+} from "./leaderboard.ts";
 import type { LogRequest } from "./log.ts";
 import type { MediaChange, MediaRequest, MediaState } from "./media.ts";
 import { applyPeople, type PeopleChange, type PeopleState } from "./people.ts";
@@ -42,6 +49,7 @@ import { applyShares, type SharesChange, type SharesRequest, type SharesState } 
 import { applyUsage, type UsageChange, type UsageRequest, type UsageState } from "./usage.ts";
 import { applyWatching, type WatchingChange, type WatchingRequest, type WatchingState } from "./watching.ts";
 
+export type * from "./leaderboard.ts";
 export type * from "./log.ts";
 export type * from "./media.ts";
 export type * from "./people.ts";
@@ -68,6 +76,7 @@ export interface RoomView {
   shares: SharesState;
   watching: WatchingState;
   usage: UsageState;
+  leaderboard: LeaderboardState;
 }
 
 /** A message from the instance to a tab. */
@@ -83,6 +92,7 @@ export type ServerMessage =
   | { type: "shares"; change: SharesChange }
   | { type: "watching"; change: WatchingChange }
   | { type: "usage"; change: UsageChange }
+  | { type: "leaderboard"; change: LeaderboardChange }
   | { type: "media"; change: MediaChange };
 
 /** A message from a tab to the instance. */
@@ -92,6 +102,7 @@ export type ClientMessage =
   | { type: "shares"; request: SharesRequest }
   | { type: "watching"; request: WatchingRequest }
   | { type: "usage"; request: UsageRequest }
+  | { type: "leaderboard"; request: LeaderboardRequest }
   | { type: "media"; request: MediaRequest }
   /** The tab's own record of what it did, for the instance's logs (`log.ts`). Never answered. */
   | { type: "log"; request: LogRequest };
@@ -104,7 +115,12 @@ export function applyMessage(view: RoomView | null, message: ServerMessage): Roo
     case "room":
       return { ...view, room: applyRoom(view.room, message.change) };
     case "people":
-      return { ...view, people: applyPeople(view.people, message.change) };
+      return {
+        ...view,
+        people: applyPeople(view.people, message.change),
+        // The one change that reaches into another area: a line is only ever a member's with access.
+        ...(message.change.type === "removed" ? { leaderboard: withoutMember(view.leaderboard, message.change.member) } : {}),
+      };
     case "presence":
       return { ...view, presence: applyPresence(view.presence, message.change) };
     case "shares":
@@ -113,6 +129,8 @@ export function applyMessage(view: RoomView | null, message: ServerMessage): Roo
       return { ...view, watching: applyWatching(view.watching, message.change) };
     case "usage":
       return { ...view, usage: applyUsage(view.usage, message.change) };
+    case "leaderboard":
+      return { ...view, leaderboard: applyLeaderboard(view.leaderboard, message.change) };
     case "media":
       // About this tab's own media connection, not the room: the room client hands it on.
       return view;

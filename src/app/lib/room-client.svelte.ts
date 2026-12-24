@@ -24,6 +24,9 @@
 // the grace period sends none: the instance has already charged it, and the tab is a new
 // one there.
 //
+// A run of the dino game that ends goes to the instance when it may be the member's best in
+// the room, and is held while the socket is lost (`leaderboard-runs.ts`).
+//
 // The browser giving up a connection is answered per connection: the sending one is
 // restarted in place, keeping every share, again 2 seconds after each restart that finds
 // no path; the receiving one is replaced by a new one, onto which the instance pulls
@@ -64,6 +67,7 @@ import {
 import { qualityOf, sameShare } from "../../shared/socket/watching.ts";
 import { getJson } from "./api.ts";
 import { Connection } from "./connection.svelte.ts";
+import { LeaderboardRuns } from "./leaderboard-runs.ts";
 import { tabLog } from "./log.ts";
 import {
   createMediaClient,
@@ -226,6 +230,12 @@ export class RoomClient {
     () => this.synced,
     () => this.media.reportEvery,
   );
+  /** The member's runs of the dino game, for the leaderboard (`view.leaderboard`). */
+  private readonly runs = new LeaderboardRuns(
+    () => this.view?.leaderboard.entries.find((entry) => entry.member === this.view?.people.you.id)?.score ?? null,
+    (request) => this.send({ type: "leaderboard", request }),
+    () => this.synced,
+  );
   /**
    * Whether this socket has brought the room's state. Until it has, the tab may be a new
    * one on the instance, its grace period run out, and a report of the old receiving
@@ -239,6 +249,8 @@ export class RoomClient {
   private readonly carrying = new Set<Capture>();
 
   constructor(address: string) {
+    // The journeys reach the room client here, for what no control on the page asks of it yet.
+    if (__GRAEAE_FAKE_MEDIA__) (window as unknown as { __room: RoomClient }).__room = this;
     this.socket = new Connection<ServerMessage>({
       kind: "room",
       path: () => roomSocketPath(address, this.tab),
@@ -286,6 +298,16 @@ export class RoomClient {
    */
   shareScreen({ handOver = false } = {}) {
     return this.share("screen", () => this.media.captureScreen(), handOver);
+  }
+
+  /**
+   * A run of the dino game ended by a crash with `score`, the points the game showed.
+   * Whether it is the member's new best in this room, as far as this tab knows: if so it
+   * goes to the instance, at once or once a lost connection is back, and shows in
+   * `view.leaderboard` when the instance answers. Any other run is forgotten.
+   */
+  runEnded(score: number): boolean {
+    return this.runs.ended(score);
   }
 
   /** The page has said that this tab's shares were handed over: it says so no more. */
@@ -663,6 +685,7 @@ export class RoomClient {
     if (message.type === "state") {
       this.synced = true;
       this.tab = message.tab;
+      this.runs.rejoined();
     }
     if (message.type === "shares" && message.change.type === "ended") this.ended(message.change.share);
     if (message.type === "watching" && message.change.type === "unwatched") this.unwatched(message.change.share);

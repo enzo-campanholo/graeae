@@ -64,6 +64,7 @@
 // - `usage.gap-charged`, `budget.told`, `budget.stop`, `budget.stopped`,
 //   `usage.reset-day`, `usage.budget`; what each tab received is its `usage.received`
 //   in `ws.in`
+// - `leaderboard.best` (`score`): a member's run of the dino game is their new best in the room
 // - `relay.minted`, `relay.renewed`, `relay.failed`
 // - `owner.setup`, `owner.media-check` (the secrets `missing`, and the parts `refused` by
 //   Cloudflare), `invite.made`, `invite.used`, `invite.cancelled`, `device.remembered`,
