@@ -103,7 +103,8 @@ test("a run that ends while the connection is lost counts once it is back, and o
   await expect(heard(kiko, "400")).toHaveText(/your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/, { timeout: 10_000 });
 
   // The game's own region, the one that has just said his place.
-  await heard(kiko, "400").evaluate(`(region) => {
+  await kiko.evaluate(`{
+    const region = [...document.querySelectorAll("main [role=status]")].find((region) => region.textContent.includes("400"));
     globalThis.spoken = [];
     new MutationObserver(() => globalThis.spoken.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
   }`);
