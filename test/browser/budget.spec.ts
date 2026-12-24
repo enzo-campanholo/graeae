@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
-import { inBar, leave, SETUP_SECRET } from "./app.ts";
+import { boardCovers, endRun, inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The usage budget: the owner's warning strip at 80%, everyone's at 95%, the stopped
 // stage at the limit, and the confirm that raises the budget again. The media is fake: the
@@ -112,6 +112,18 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await expect(ownerStrip).toHaveText(/past 95%/);
     await expect(picture).toBeVisible();
     await screenshot(rui, "budget-95");
+
+    // Over a finished run of the dino game, the strip never lies over the leaderboard.
+    const size = rui.viewportSize()!;
+    await ruiStage.getByRole("button", { name: "Surprise me" }).click();
+    await endRun(rui, 77);
+    await expect(ruiStage.getByRole("region", { name: "Leaderboard" })).toBeVisible();
+    for (const height of [720, 640, 580, 520]) {
+      await rui.setViewportSize({ width: 1280, height });
+      await expect(async () => expect(await boardCovers(rui), `at 1280x${height}`).toEqual([])).toPass({ timeout: 3_000 });
+    }
+    await rui.setViewportSize(size);
+    await rui.keyboard.press("Escape");
 
     // The limit: the watching stops, the stage says why, and Rui's share stays live.
     await reach(1.02);

@@ -125,8 +125,20 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     return page;
   }
 
-  // The dino game, with a share gone live meanwhile: it is offered at the end of the run, and the
-  // leaderboard, which has Bia's best too, gives way to it.
+  // The dino game, with "Reconnecting…" over the end of a run.
+  const eliLine = { online: true };
+  const eli = await join("Eli", eliLine);
+  await eli.keyboard.press("Space");
+  await endRun(eli, 1977);
+  eliLine.online = false;
+  await expect(stageOf(eli).getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
+  await shoot(eli, "room--dino-reconnecting", { sizes: [...SIZES, { width: 1366, height: 660 }, { width: 1024, height: 700 }, UPRIGHT] });
+  eliLine.online = true;
+  await expect(stageOf(eli).getByText("Reconnecting…")).toHaveCount(0, { timeout: 15_000 });
+  await eli.keyboard.press("Escape");
+
+  // With a share gone live meanwhile: it is offered at the end of the run, under the keys, and the
+  // leaderboard, which has Bia's best and Eli's too, is over the game.
   const bia = await join("Bia");
   await bia.keyboard.press("Space");
   await endRun(bia, 4820);
@@ -150,7 +162,6 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   const dudaLine = { online: true };
   const duda = await join("Duda", dudaLine);
   await shareWebcam(duda);
-  await join("Eli");
   // The empty stage offers each live share.
   await expect(stageOf(owner).getByRole("button", { name: "Watch Duda, webcam" })).toBeVisible();
   await shoot(owner, "room--choices");

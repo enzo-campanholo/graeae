@@ -23,8 +23,8 @@ const DIR = join(ROOT, LABEL);
 export interface ShootOptions {
   /** Puts back a state that resizing loses, such as the pointer over a tile. */
   redo?: (page: Page) => Promise<void>;
-  /** The sizes it is taken at: a desktop's (`SIZES`) unless told otherwise. */
-  sizes?: readonly { width: number; height: number }[];
+  /** The sizes it is taken at: a desktop's (`SIZES`) unless told otherwise. "as it is" leaves a window of its own as large as it is. */
+  sizes?: readonly { width: number; height: number }[] | "as it is";
   /** The themes it is taken in: both, unless the page's own state goes with one (the dino game's night). */
   themes?: readonly (typeof THEMES)[number][];
 }
@@ -36,8 +36,10 @@ export interface ShootOptions {
  */
 export async function shoot(page: Page, name: string, { redo, sizes = SIZES, themes = THEMES }: ShootOptions = {}) {
   mkdirSync(DIR, { recursive: true });
-  for (const size of sizes) {
-    await page.setViewportSize(size);
+  const own = sizes === "as it is";
+  const taken = own ? [await page.evaluate<{ width: number; height: number }>("({ width: innerWidth, height: innerHeight })")] : sizes;
+  for (const size of taken) {
+    if (!own) await page.setViewportSize(size);
     for (const theme of themes) {
       // index.html reads the same class before first paint; toggling it keeps the page's state.
       await page.evaluate(`document.documentElement.classList.toggle("dark", ${theme === "dark"})`);
@@ -53,7 +55,7 @@ export async function shoot(page: Page, name: string, { redo, sizes = SIZES, the
       });
     }
   }
-  await page.setViewportSize(sizes[0]!);
+  if (!own) await page.setViewportSize(taken[0]!);
   await page.evaluate(`document.documentElement.classList.toggle("dark", true)`);
   if (redo) await redo(page);
 }

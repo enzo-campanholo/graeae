@@ -122,6 +122,27 @@ export async function endRun(page: Page, score: number) {
   }`);
 }
 
+/**
+ * What the leaderboard on `page`'s stage lies over, or is cut by: nothing, wherever it goes and
+ * whatever else is on the stage. It is measured as drawn, with your arrow and the names' marks.
+ */
+export const boardCovers = (page: Page) =>
+  page.evaluate<string[]>(`(() => {
+    const main = document.querySelector("main");
+    const others = [...main.querySelectorAll("[data-licence], .keys, button, .note, :scope > :first-child > *")];
+    const holds = main.querySelector(".empty").getBoundingClientRect();
+    const drawn = [...main.querySelectorAll("section li path:last-child")].filter((path) => path.checkVisibility({ visibilityProperty: true }));
+    const found = drawn.length ? [] : ["no lines"];
+    for (const line of drawn.map((path) => path.getBoundingClientRect())) {
+      if (line.top < holds.top || line.left < holds.left || line.right > holds.right || (innerWidth >= 640 && line.bottom > holds.bottom)) found.push("the stage's edge");
+      for (const other of others) {
+        const box = other.getBoundingClientRect();
+        if (line.left < box.right && line.right > box.left && line.top < box.bottom && line.bottom > box.top) found.push(other.className || other.textContent);
+      }
+    }
+    return [...new Set(found)];
+  })()`);
+
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 

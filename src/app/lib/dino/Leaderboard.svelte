@@ -33,14 +33,13 @@
   };
 </script>
 
-<section aria-labelledby={heading}>
+<section aria-labelledby={heading} style:padding-inline="{fit.before * fit.cell}px {fit.after * fit.cell}px">
   <h2 id={heading} class="sr-only">{t().room.stage.dino.leaderboard}</h2>
   <!-- With no markers a list is none to some screen readers (Safari's), unless it says so. -->
   <ol
     role="list"
     style:grid-template-rows="repeat({Math.min(fit.rows, lines.length)}, {fit.line}rem)"
     style:column-gap="{COLUMN_GAP * fit.cell}px"
-    style:padding-inline-start="{fit.inset * fit.cell}px"
     style:min-height="{least * fit.line}rem"
   >
     {#each lines as line, i (line.member)}
@@ -51,6 +50,13 @@
 </section>
 
 <style>
+  /* What a line is drawn in is larger than the line (`LeaderboardLine.svelte`), and is cut here,
+     clear of the arrow and of the highest marks. */
+  section {
+    margin-block: -8px;
+    padding-block: 8px;
+    overflow: clip;
+  }
   ol {
     display: grid;
     align-content: start;

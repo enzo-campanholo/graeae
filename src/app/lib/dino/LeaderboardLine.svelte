@@ -33,7 +33,15 @@
   const drawn = $derived(nameIn(line.name, room));
   /** In pixels, of a name that is written. */
   let written = $state(0);
-  const width = (letters: number) => (letters * PITCH - (PITCH - LETTER)) * fit.cell;
+  const wide = (letters: number) => letters * PITCH - (PITCH - LETTER);
+  const width = (letters: number) => wide(letters) * fit.cell;
+  /**
+   * How much larger the drawing's box is than what is in it. Chromium moves the box's edges to
+   * whole pixels of the screen and scales what it holds to match, up to a pixel over its whole
+   * length: with a box as wide as the line, a cell somewhere lost that pixel. Over this many
+   * times the line it is too little to move any cell's edge.
+   */
+  const BOX = 8;
   const dotsAt = $derived(nameAt + (drawn ? drawn.letters.length : Math.min(room, Math.ceil(written / (PITCH * fit.cell)))));
   const dots = $derived(pathOf(lettersOf(".".repeat(Math.max(0, scoreAt - dotsAt)))!, dotsAt));
   const words = $derived(
@@ -44,12 +52,19 @@
   );
 </script>
 
-<li class={{ yours, flashes }}>
-  <svg aria-hidden="true" width={width(fit.letters)} height={LETTER * fit.cell} viewBox="0 0 {fit.letters * PITCH - (PITCH - LETTER)} {LETTER}">
+<li class={{ yours, flashes }} style:--width="{width(fit.letters)}px">
+  <svg
+    aria-hidden="true"
+    width={BOX * width(fit.letters)}
+    height={BOX * LETTER * fit.cell}
+    viewBox="0 0 {BOX * wide(fit.letters)} {BOX * LETTER}"
+    preserveAspectRatio="none"
+    style:top="calc(50% - {(LETTER / 2) * fit.cell}px)"
+  >
     <path class="dots" d={dots} /><path d={words} />
   </svg>
   <span class="sr-only">{place}</span>
-  <ClippedTip side="top" cut={drawn?.cut}>
+  <ClippedTip side="top" cut={drawn?.cut} taps>
     {#snippet trigger(props, measure)}
       {#if drawn}
         <span {...props} class="name rounded-sm" style:left="{nameAt * PITCH * fit.cell}px" style:width="{width(drawn.letters.length)}px">
@@ -62,6 +77,7 @@
           class="name written rounded-sm font-medium"
           dir="auto"
           style:left="{nameAt * PITCH * fit.cell}px"
+          style:top="{fit.cell / 2}px"
           style:max-width="{width(room)}px"
           style:font-size="{PITCH * fit.cell}px"
           bind:offsetWidth={written}
@@ -78,8 +94,7 @@
   /* Its colours go over to the night with the ground under them, as the keys' do (`Stage.svelte`). */
   li {
     position: relative;
-    display: flex;
-    align-items: center;
+    width: var(--width);
     color: var(--muted-text);
     transition: color var(--night);
   }
@@ -87,6 +102,9 @@
     color: var(--fg);
   }
   svg {
+    position: absolute;
+    left: 0;
+    pointer-events: none;
     overflow: visible; /* the marks over and under the letters, and the arrow */
     fill: currentColor;
     shape-rendering: crispEdges;

@@ -8,12 +8,14 @@
   // A trigger that is not focusable by itself (a span) becomes so while the text is cut.
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { noHover } from "$lib/abilities.svelte.js";
   import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
   let {
     side = "right",
     anchor = null,
     cut,
+    taps = false,
     content,
     trigger,
   }: {
@@ -22,11 +24,20 @@
     anchor?: HTMLElement | null;
     /** Whether the text is cut, where it is drawn rather than laid out: `measure` cannot tell there. */
     cut?: boolean;
+    /** A tap opens it where the pointer cannot hover, for a trigger that does nothing else when pressed. */
+    taps?: boolean;
     content: Snippet;
     trigger: Snippet<[props: Record<string, unknown>, measure: Attachment<HTMLElement>]>;
   } = $props();
 
   let clipped = $state(false);
+  const off = $derived(!(cut ?? clipped));
+  let open = $state(false);
+  /** After the tooltip's own, which closes it. */
+  const tapped = (props: Record<string, unknown>) => (event: MouseEvent) => {
+    (props.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+    if (noHover.current && !off) open = true;
+  };
 
   const measure: Attachment<HTMLElement> = (element) => {
     const check = () => {
@@ -45,12 +56,12 @@
   };
 </script>
 
-<Tooltip.Root disabled={!(cut ?? clipped)}>
+<Tooltip.Root bind:open disabled={off}>
   <Tooltip.Trigger>
     {#snippet child({ props })}
       <!-- Not described by the tooltip (it is for the eye alone), and with no `type`: the
            trigger is a span or a link as often as a button. -->
-      {@render trigger({ ...props, "aria-describedby": undefined, type: undefined }, measure)}
+      {@render trigger({ ...props, "aria-describedby": undefined, type: undefined, ...(taps && { onclick: tapped(props) }) }, measure)}
     {/snippet}
   </Tooltip.Trigger>
   <Tooltip.Content {side} customAnchor={anchor}>{@render content()}</Tooltip.Content>

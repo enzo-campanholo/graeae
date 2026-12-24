@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { endRun, inBar, leave, SETUP_SECRET } from "./app.ts";
+import { boardCovers, endRun, inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The dino game on the empty stage: what opens and closes it, what a share going live does to
 // a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
@@ -58,6 +58,8 @@ const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur 
 /** The leaderboard on `page`'s stage, which only the end of a run shows. */
 const boardOf = (page: Page) => stageOf(page).getByRole("region", { name: "Leaderboard" });
 const lineOf = (page: Page, name: string) => boardOf(page).getByRole("listitem").filter({ hasText: name });
+/** `name`'s line flashes, as it does for the new best a run has just ended with. */
+const flashes = (page: Page, name: string) => expect(lineOf(page, name)).toHaveCSS("animation-name", /flash$/);
 /** What a screen reader hears at the end of a run. */
 const heard = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "Game over" });
 /** The points the game itself shows. */
@@ -179,24 +181,29 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await crash(owner);
   await expect(offered).toBeVisible();
   expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was").toBeCloseTo(before.y, 0);
-  // On a stage too narrow for the leaderboard beside the keys, the offer comes first and it goes
-  // under it; on one too short for both, the offer alone shows.
+  // The leaderboard is over the game, clear of the offer under it, on a narrower stage too; on
+  // one too short for both, held sideways as a phone is, the offer alone shows.
   const size = owner.viewportSize()!;
   await expect(boardOf(owner)).toBeVisible();
+  const clear = () => expect(async () => expect(await boardCovers(owner)).toEqual([])).toPass({ timeout: 3_000 });
+  await clear();
   await owner.setViewportSize({ width: 1024, height: 700 });
-  await expect(async () => {
-    const last = (await stageOf(owner).getByRole("button", { name: "Watch everything" }).boundingBox())!;
-    expect((await boardOf(owner).boundingBox())!.y).toBeGreaterThan(last.y + last.height);
-  }).toPass();
-  // Its heading shows there, so it does not read as more shares, and the game stays put for it.
-  expect((await boardOf(owner).getByRole("heading").boundingBox())!.height).toBeGreaterThan(10);
+  await clear();
   const small = (await gameOf(owner).boundingBox())!;
   await owner.setViewportSize({ width: 750, height: 342 });
   await expect(boardOf(owner)).toHaveCount(0);
   await expect(offered).toBeVisible();
-  // Where they do not fit under the game, it gives way upwards, and all of the offer still shows.
+  // Where the offer does not fit under the game, the game gives way upwards, all of the offer
+  // still shows, and the leaderboard goes before the game would cover it.
+  for (const height of [620, 600, 580]) {
+    await owner.setViewportSize({ width: 1280, height });
+    await expect(async () => {
+      if (await boardOf(owner).count()) expect(await boardCovers(owner), `at 1280x${height}`).toEqual([]);
+    }).toPass({ timeout: 3_000 });
+  }
   await owner.setViewportSize({ width: 1280, height: 560 });
   await expect(stageOf(owner).getByRole("button", { name: "Watch everything" })).toBeInViewport({ ratio: 1 });
+  await expect(boardOf(owner)).toHaveCount(0);
   await owner.setViewportSize(size);
 
   // Space plays again, and the offer goes for as long as the run lasts.
@@ -237,7 +244,8 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
   // Lena's first run here is a new best. Mirko is still running, and sees no leaderboard.
   await endRun(lena, 512);
-  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· new best here\s*512$/);
+  await expect(lineOf(lena, "Lena")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Lena\s*· you\s*512$/);
+  await flashes(lena, "Lena");
   await expect(heard(lena)).toHaveText(/^Game over\. 512\u00A0points, your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/);
   expect((await gameOf(lena).boundingBox())!.y, "the game stays where it was").toBe(before.y);
   expect(await read(mirko, "playing")).toBe(true);
@@ -245,10 +253,12 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
   // Mirko's run passes hers: his line goes over hers on both tabs.
   await endRun(mirko, 900);
-  await expect(lineOf(mirko, "Mirko")).toContainText("· new best here");
+  await expect(lineOf(mirko, "Mirko")).toHaveText(/· you\s*900$/);
+  await flashes(mirko, "Mirko");
   const order = async (page: Page) => (await boardOf(page).getByRole("listitem").allTextContents()).flatMap((line) => /Lena|Mirko/.exec(line) ?? []);
   for (const page of [lena, mirko]) await expect.poll(() => order(page)).toEqual(["Mirko", "Lena"]);
-  await expect(lineOf(lena, "Mirko")).toHaveText(/^\d+\s*Mirko\s*900$/);
+  await expect(lineOf(lena, "Mirko")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Mirko\s*900$/);
+  await expect(lineOf(lena, "Mirko")).toHaveCSS("animation-name", "none");
 
   // Lena's next run takes the leaderboard away, the game where it was. It is not her best, so
   // her line keeps the one before.
@@ -259,7 +269,8 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   await expect(boardOf(lena)).toBeHidden();
   expect((await gameOf(lena).boundingBox())!.y).toBe(before.y);
   await endRun(lena, 1);
-  await expect(lineOf(lena, "Lena")).toHaveText(/^\d+\s*Lena\s*· you\s*512$/);
+  await expect(lineOf(lena, "Lena")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Lena\s*· you\s*512$/);
+  await expect(lineOf(lena, "Lena")).toHaveCSS("animation-name", "none");
   await expect(heard(lena)).toHaveText(/^Game over\. 1\u00A0point\. Your best in this room is 512\. Your place on the leaderboard: \d+ of \d+\.$/);
 
   // A run that ends in a frame of its own, as a player's does, counts the points on the screen.
@@ -272,18 +283,125 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   await expect.poll(() => read(mirko, "crashed"), { timeout: 15_000 }).toBe(true);
   const shown = await digits(mirko);
   expect(shown).toBeGreaterThan(1234);
-  await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· new best here\\s*${shown}$`));
+  await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· you\\s*${shown}$`));
   await expect(lineOf(lena, "Mirko")).toHaveText(new RegExp(`Mirko\\s*${shown}$`));
 });
 
-test("a name cut short on the leaderboard opens whole, for the pointer and the keyboard, and the game keeps its Space", async ({ page }) => {
-  await page.goto("/r/den?sample=quiet-long");
+/** Opens the dino game in the quiet den's sample `variant` and ends its first run with `score`. */
+async function sampleOver(page: Page, variant: string, score: number) {
+  await page.goto(`/r/den?sample=${variant}`);
   await expect(surprise(page)).toBeVisible();
   await page.keyboard.press("Space");
-  await endRun(page, 10432);
+  await endRun(page, score);
+  await expect(boardOf(page)).toBeVisible();
+}
+
+test("one to four members make one column over the game, five to eight a second, and yours is the last line from the ninth on", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  for (const [variant, score, columns, yours] of [
+    ["quiet-first", 842, [1], /^\s*1st\s*Marta\s*· you\s*842$/],
+    ["quiet-four", 3187, [4], /^\s*3rd\s*Marta\s*· you\s*3187$/],
+    ["quiet", 1300, [4, 2], /^\s*5th\s*Marta\s*· you\s*1300$/],
+    ["quiet-eight", 61, [4, 4], /^\s*8th\s*Marta\s*· you\s*96$/],
+    ["quiet-crowd", 612, [4, 4], /^\s*20th\s*Marta\s*· you\s*612$/],
+  ] as const) {
+    await sampleOver(page, variant, score);
+    const boxes = await Promise.all((await boardOf(page).getByRole("listitem").all()).map(async (line) => (await line.boundingBox())!));
+    const starts = [...new Set(boxes.map((box) => box.x))];
+    expect(starts.map((x) => boxes.filter((box) => box.x === x).length), variant).toEqual(columns);
+    // Read down, then across; a line every 28px, the last 28px over the game.
+    const rows = columns[0]!;
+    boxes.forEach((box, i) => expect(box.y - boxes[0]!.y, variant).toBeCloseTo((i % rows) * 28, 0));
+    const game = (await gameOf(page).boundingBox())!;
+    expect(game.y - (boxes[rows - 1]!.y + 28), variant).toBeCloseTo(28, 0);
+    // Centred over it, the arrow apart.
+    const middle = (boxes[0]!.x + boxes.at(-1)!.x + boxes.at(-1)!.width) / 2;
+    const stage = (await stageOf(page).boundingBox())!;
+    expect(middle, variant).toBeCloseTo(stage.x + stage.width / 2, 0);
+    await expect(lineOf(page, "Marta")).toHaveText(yours);
+    expect(await boardCovers(page), variant).toEqual([]);
+  }
+});
+
+test("a new best flashes three times, twice a second, and not at all under reduced motion", async ({ page }) => {
+  await sampleOver(page, "quiet", 3187);
+  await flashes(page, "Marta");
+  await expect(lineOf(page, "Marta")).toHaveCSS("animation-iteration-count", "3");
+  await expect(lineOf(page, "Marta")).toHaveCSS("animation-duration", "0.5s");
+  await expect(boardOf(page).locator(":scope li").first()).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sampleOver(page, "quiet", 3187);
+  await expect(lineOf(page, "Marta")).toHaveCSS("animation-name", "none");
+  await expect(lineOf(page, "Marta")).toHaveCSS("opacity", "1");
+});
+
+/** In a picture of your line: how many colours it has, and how many pixels long the runs of the letters' own are, along the rows and down the columns. */
+const runsIn = (page: Page, shot: Buffer) =>
+  page.evaluate<{ colours: number; runs: number[] }>(`(async () => {
+    const image = new Image();
+    image.src = "data:image/png;base64,${shot.toString("base64")}";
+    await image.decode();
+    const { width, height } = image;
+    const context = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+    context.drawImage(image, 0, 0);
+    const pixels = new Uint32Array(context.getImageData(0, 0, width, height).data.buffer);
+    const [r, g, b] = getComputedStyle(document.querySelector("main .yours")).color.match(/\\d+/g).map(Number);
+    const own = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    const runs = new Set();
+    const walk = (lines, length, at) => {
+      for (let line = 0; line < lines; line++)
+        for (let i = 0, run = 0; i <= length; i++) {
+          if (i < length && pixels[at(line, i)] === own) run++;
+          else if (run) runs.add(run), run = 0;
+        }
+    };
+    walk(height, width, (y, x) => y * width + x);
+    walk(width, height, (x, y) => y * width + x);
+    return { colours: new Set(pixels).size, runs: [...runs] };
+  })()`);
+
+// In a Chromium of its own, on a screen as dense as that: Playwright's `deviceScaleFactor` puts
+// boxes on whole pixels of the page and only then scales them, which no real screen does.
+for (const density of [1, 1.25, 1.5, 1.75]) {
+  test(`on a screen of ${density}x every cell of the lettering is as large as the others, with no blur`, async ({ playwright, baseURL }) => {
+    const dense = await playwright.chromium.launch({
+      executablePath: process.env.GRAEAE_CHROMIUM || undefined,
+      args: [`--force-device-scale-factor=${density}`, "--window-size=1500,800"],
+    });
+    try {
+      const page = await (await dense.newContext({ baseURL, viewport: null, locale: "en-US" })).newPage();
+      await sampleOver(page, "quiet-eight", 3187);
+      expect(await page.evaluate("devicePixelRatio")).toBe(density);
+      const line = lineOf(page, "Marta");
+      await expect(line).toHaveCSS("opacity", "1");
+      await page.evaluate("Promise.all(document.querySelector('main .yours').getAnimations().map((one) => one.finished)).then(() => undefined)");
+      const cell = Math.round(2 * density);
+      expect((await line.locator("path").last().boundingBox())!.height * density).toBeCloseTo(7 * cell, 0);
+      // Wherever on the screen's pixels it starts: a centred line may start anywhere between two.
+      for (let by = 0; by < 1; by += 0.1) {
+        await boardOf(page).evaluate((board, by) => {
+          board.style.position = "relative";
+          board.style.left = board.style.top = `${by}px`;
+        }, by);
+        // With room around it, so that no letter is cut by the picture's edge.
+        const box = (await line.boundingBox())!;
+        const clip = { x: Math.floor(box.x) - 4, y: Math.floor(box.y), width: Math.ceil(box.width) + 8, height: Math.ceil(box.height) };
+        const { colours, runs } = await runsIn(page, await page.screenshot({ clip }));
+        expect(colours, "the stage, the letters and the dots, and nothing between them").toBe(3);
+        expect(runs.length).toBeGreaterThan(3);
+        expect(runs.filter((run) => run % cell), `moved by ${by}px`).toEqual([]);
+      }
+    } finally {
+      await dense.close();
+    }
+  });
+}
+
+test("a name cut short on the leaderboard opens whole, for the pointer and the keyboard, and the game keeps its Space", async ({ page }) => {
+  await sampleOver(page, "quiet-long", 10432);
   const name = "AlexandrinaVasconcelosCavalcantiNogueira";
   const tip = (text: string) => page.locator('[data-slot="tooltip-content"]').filter({ hasText: text });
-  await lineOf(page, name).getByText(name).hover();
+  await lineOf(page, name).locator(".name").hover();
   await expect(tip(name)).toBeVisible();
   await page.mouse.move(0, 0);
   await expect(tip(name)).toHaveCount(0);
@@ -300,6 +418,26 @@ test("a name cut short on the leaderboard opens whole, for the pointer and the k
   }).toPass();
   await expect(boardOf(page)).toBeHidden();
   await expect(tip("Constança")).toHaveCount(0);
+});
+
+test("a name the lettering cannot draw is written whole on its line, or cut to it, with the dots after it", async ({ page }) => {
+  await sampleOver(page, "quiet-scripts", 96);
+  // Drawn: nothing is written. Written: in the app's own face, as it was typed.
+  for (const name of ["Çağrı Şen", "Nguyễn Tuấn", "Marta"]) await expect(lineOf(page, name).locator(".written")).toHaveCount(0);
+  for (const name of ["Владимир", "محمد عبد الرحمن الشريف", "山田太郎", "Zé 🦖"]) await expect(lineOf(page, name).locator(".written")).toHaveText(name);
+  for (const line of await boardOf(page).getByRole("listitem").all()) {
+    const { height, clear } = await line.evaluate((line) => {
+      const written = line.querySelector(".written");
+      const dots = line.querySelector(".dots")!.getBoundingClientRect();
+      return { height: line.getBoundingClientRect().height, clear: !written || (written.getBoundingClientRect().right <= dots.left && dots.width > 0) };
+    });
+    expect(height).toBe(28);
+    expect(clear, "the dots start after the name").toBe(true);
+  }
+  const long = "Александра Константинопольская-Мира";
+  await lineOf(page, long).locator(".name").hover();
+  await expect(page.locator('[data-slot="tooltip-content"]').filter({ hasText: long })).toBeVisible();
+  expect(await boardCovers(page)).toEqual([]);
 });
 
 test("a share pressed in the bar mid-run closes the game at once", async ({ browser, baseURL }) => {

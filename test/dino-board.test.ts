@@ -53,7 +53,7 @@ describe("where the leaderboard goes", () => {
             const room = { ...stage(0, 900), width: narrow ? width - 68 : width, rem, density, narrow };
             const fit = boardFit(room);
             const columns = fit.lines > fit.rows ? 2 : 1;
-            const cells = columns * (fit.letters * 8 - 1) + (columns - 1) * 36 + (narrow ? fit.hang : 2 * fit.hang);
+            const cells = columns * (fit.letters * 8 - 1) + (columns - 1) * 36 + fit.before + fit.after;
             expect(cells * fit.cell, JSON.stringify(room)).toBeLessThanOrEqual(Math.min(1200, room.width) + 0.01);
             expect(fit.letters).toBeGreaterThanOrEqual(15);
           }

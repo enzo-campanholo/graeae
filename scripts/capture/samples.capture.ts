@@ -36,7 +36,7 @@ async function gameOver(page: Page, variant: string, score: number) {
   await expect(page.getByRole("main").getByRole("list")).toBeVisible();
   await page.waitForTimeout(2_000);
 }
-/** A window the leaderboard only just has room for beside the game's keys, and one where it goes under them. */
+/** A window where the leaderboard's two columns have fewer dots, and one where they are one. */
 const SMALL: ShootOptions = { sizes: [{ width: 1280, height: 720 }, { width: 1024, height: 700 }] };
 
 test("the room, with pictures", async ({ page }) => {
@@ -113,7 +113,7 @@ test("the room, with pictures", async ({ page }) => {
 
 // The dino game at the end of a run, with the room's leaderboard.
 test("the dino game", async ({ page }) => {
-  // A new best, third of six; then a run that is not one.
+  // A new best, third of six; then a run that is not one; then one that is on.
   await gameOver(page, "quiet", 3187);
   await shoot(page, "room--sample-dino");
   await shoot(page, "room--sample-dino-small", SMALL);
@@ -121,31 +121,59 @@ test("the dino game", async ({ page }) => {
   await endRun(page, 412);
   await page.waitForTimeout(2_000);
   await shoot(page, "room--sample-dino-again");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("list")).toBeHidden();
+  await page.evaluate("globalThis.__dino.checkForCollision = () => null");
+  await shoot(page, "room--sample-dino-run");
 
   await gameOver(page, "quiet-first", 842);
   await shoot(page, "room--sample-dino-first");
-  await gameOver(page, "quiet-eight", 61);
+  await gameOver(page, "quiet-four", 3187);
+  await shoot(page, "room--sample-dino-four");
+  await gameOver(page, "quiet-eight", 3187);
   await shoot(page, "room--sample-dino-eight");
   await gameOver(page, "quiet-crowd", 612);
   await shoot(page, "room--sample-dino-crowd");
   await shoot(page, "room--sample-dino-crowd-small", SMALL);
   await gameOver(page, "quiet-long", 10432);
   await shoot(page, "room--sample-dino-long");
+  await shoot(page, "room--sample-dino-long-small", SMALL);
+  await gameOver(page, "quiet-scripts", 3187);
+  await shoot(page, "room--sample-dino-scripts");
+  // A browser whose font is a quarter larger.
+  await page.addStyleTag({ content: ":root { font-size: 20px }" });
+  await shoot(page, "room--sample-dino-font");
 });
 
 // What a member's system asks for, and the longer words.
 for (const { name, media, locale } of [
   { name: "contrast", media: { contrast: "more" } },
   { name: "forced-colours", media: { forcedColors: "active" } },
+  { name: "still", media: { reducedMotion: "reduce" } },
   { name: "pt-BR", media: {}, locale: "pt-BR" },
 ] as const) {
   test.describe(`the dino game: ${name}`, () => {
     if (locale) test.use({ locale });
     test("at the end of a run", async ({ page }) => {
       await page.emulateMedia(media);
-      await gameOver(page, "quiet", 3187);
+      await gameOver(page, "quiet-eight", 3187);
       await shoot(page, `room--sample-dino-${name}`);
     });
+  });
+}
+
+// A 1080p monitor whose system draws everything larger, in a Chromium of its own (see
+// `dino.spec.ts`), so the lettering's cells are as such a screen has them.
+for (const density of [1.25, 1.5]) {
+  test(`the dino game: ${density}x`, async ({ playwright, baseURL }) => {
+    const dense = await playwright.chromium.launch({
+      executablePath: process.env.GRAEAE_CHROMIUM || undefined,
+      args: [`--force-device-scale-factor=${density}`, `--window-size=${Math.round(1920 / density)},${Math.round(953 / density)}`],
+    });
+    const page = await (await dense.newContext({ baseURL, viewport: null, locale: "en-US" })).newPage();
+    await gameOver(page, "quiet-eight", 3187);
+    await shoot(page, `room--sample-dino-${density}x`, { sizes: "as it is" });
+    await dense.close();
   });
 }
 
@@ -206,6 +234,10 @@ test.describe("on a phone", () => {
     await shoot(page, "phone--dino-crowd", phones);
     await gameOver(page, "quiet-long", 10432);
     await shoot(page, "phone--dino-long", phones);
+    await gameOver(page, "quiet-scripts", 3187);
+    await shoot(page, "phone--dino-scripts", phones);
+    await gameOver(page, "quiet-four", 3187);
+    await shoot(page, "phone--dino-four", phones);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("main").getByRole("list")).toBeHidden();
     await shoot(page, "phone--dino-run", phones);

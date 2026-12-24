@@ -7,7 +7,7 @@
 
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { endRun, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
+import { boardCovers, endRun, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
 
 const SMALL = { width: 360, height: 560 };
 
@@ -128,7 +128,7 @@ test.describe("the dino game's leaderboard", () => {
   // that fits upright, one on a leaderboard that does not, and one among long names.
   for (const [variant, lines, score] of [["quiet-first", 1, 1300], ["quiet-last", 5, 1300], ["quiet", 5, 1300], ["quiet-crowd", 5, 1300], ["quiet-long", 5, 10432]] as const) {
     test(`comes with nothing moving, upright and sideways: ${variant}`, async ({ page }) => {
-      for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(4, lines)]] as const) {
+      for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(2, lines)]] as const) {
         await page.setViewportSize(viewport);
         await page.goto(`/r/den?sample=${variant}`);
         const stage = stageOf(page);
@@ -140,24 +140,34 @@ test.describe("the dino game's leaderboard", () => {
         const look = async () => [(await game.boundingBox())!.y, (await stage.boundingBox())!.height];
         const during = await look();
         await endRun(page, score);
-        await expect(board.getByText("· new best here")).toBeVisible();
+        await expect(board.getByRole("listitem").filter({ hasText: "Marta" })).toHaveText(new RegExp(`· you\\s*${score}$`));
         await expect(board.getByRole("listitem")).toHaveCount(count);
         await settled(page);
         expect(await look()).toEqual(during);
-        // Your own name is whole beside however long a one, and the tone 8px out behind your line is
-        // clear of the edge that cuts it: the stage's, or 12px in where what the stage holds scrolls.
-        const own = await board.getByText("Marta").evaluate((name) => {
-          const line = name.closest("li")!.getBoundingClientRect();
-          const edges = name.closest("main")!.getBoundingClientRect();
-          const cut = name.closest(".name");
-          return { whole: !cut || cut.scrollWidth <= cut.clientWidth, start: line.left - edges.left, end: edges.right - line.right };
-        });
-        expect(own.whole).toBe(true);
-        expect(Math.min(own.start, own.end)).toBeGreaterThanOrEqual(viewport === SIDEWAYS ? 12 + 8 : 8);
+        expect(await boardCovers(page)).toEqual([]);
         expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
       }
     });
   }
+});
+
+test.describe("a name cut short on the leaderboard", () => {
+  test.use(PHONE);
+  test("opens whole at a tap, drawn or written, and closes at one elsewhere", async ({ page }) => {
+    for (const [variant, name] of [["quiet-long", "AlexandrinaVasconcelosCavalcantiNogueira"], ["quiet-scripts", "محمد عبد الرحمن الشريف"]] as const) {
+      await page.goto(`/r/den?sample=${variant}`);
+      const stage = stageOf(page);
+      await stage.getByRole("button", { name: "Surprise me" }).tap();
+      await endRun(page, 10432);
+      await settled(page);
+      const line = stage.getByRole("listitem").filter({ hasText: name });
+      const tip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: name });
+      await line.locator(".name").tap();
+      await expect(tip).toBeVisible();
+      await page.getByRole("heading", { name: "The den" }).tap();
+      await expect(tip).toHaveCount(0);
+    }
+  });
 });
 
 test("turning the phone sideways and back keeps every picture playing, in the same video", async ({ browser, baseURL }) => {

@@ -42,10 +42,10 @@ export interface BoardFit {
   cell: number;
   /** The letters a line is long, from its place to its score. */
   letters: number;
-  /** How far out of its column your arrow hangs, in cells. */
+  /** How far out of its column your arrow hangs, in cells, and what is clear before and after the columns for it. */
   hang: number;
-  /** What a column is moved in for it on an upright phone, whose stage has no margin to hang in, in cells. */
-  inset: number;
+  before: number;
+  after: number;
   /** A line's height, in rem. */
   line: number;
   /** The game starts at the stage's top, as too little would fit under it from its usual place. */
@@ -91,18 +91,19 @@ const MOST_UNDER = 5;
 export function boardFit({ width, height, rem, density, keys, shares, narrow, count }: StageRoom): BoardFit {
   const across = Math.min(GAME_WIDTH, width);
   const line = narrow ? 1.625 : 1.75;
-  const hang = narrow ? 12 : 16;
+  // An upright phone has no margin to spare: there the arrow hangs closer, and is not balanced at the other end.
+  const arrow = narrow ? { hang: 12, before: 11, after: 1 } : { hang: 16, before: 16, after: 16 };
   const most = narrow ? LETTERS_NARROW : LETTERS;
   const linesIn = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / rem / line + 0.01)));
-  /** The letters each of `columns` has with a cell `size` of the screen's pixels: a phone's one column has no margin for the arrow at its other end. */
+  /** The letters each of `columns` has with a cell `size` of the screen's pixels. */
   const lettersIn = (columns: number, size: number) => {
-    const cells = (across * density) / size - (narrow ? hang : 2 * hang) - (columns - 1) * COLUMN_GAP;
+    const cells = (across * density) / size - arrow.before - arrow.after - (columns - 1) * COLUMN_GAP;
     return Math.min(most, Math.floor((cells / columns + 1) / PITCH));
   };
   let size = Math.max(1, Math.round(CELL * rem * density));
   while (size > 1 && lettersIn(1, size) < LEAST) size--;
   const cell = size / density;
-  const one = { cell, letters: Math.max(0, lettersIn(1, size)), hang, inset: narrow ? 10 : 0, line };
+  const one = { cell, letters: Math.max(0, lettersIn(1, size)), ...arrow, line };
 
   const spare = Math.max(0, height - across / 4);
   const keyed = KEYS_TOP + keys + FOOT;
