@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { DeviceInviteAnswer } from "../src/shared/api.ts";
 import type { LiveShare, ServerMessage } from "../src/shared/socket/index.ts";
 import { SETUP_SECRET, startInstance, type TestBrowser } from "./harness.ts";
 import { openRoom, type Tab } from "./sockets.ts";
-import { addMember, answer, connectMedia, setUpOwner, shareWebcam, useSetupSecret, watch } from "./steps.ts";
+import { addDevice, addMember, answer, connectMedia, pressJoin, setUpOwner, shareWebcam, useSetupSecret, watch } from "./steps.ts";
 
 /** Reads `tab`'s messages until `wanted` arrives, and returns every message read on the way, `wanted` last. */
 async function until(tab: Tab, wanted: (message: ServerMessage) => boolean): Promise<ServerMessage[]> {
@@ -101,6 +102,23 @@ describe("the setup secret", () => {
     expect((await second.fetch(to)).status).toBe(200);
     expect((await first.fetch(to)).status).toBe(404);
     expect((await copied.fetch("/")).status).toBe(404);
+  });
+
+  it("used again ends the owner's unused \"Add a device\" links, and leaves the members' alone", async () => {
+    const instance = await startInstance();
+    const stolen = instance.browser();
+    await setUpOwner(stolen);
+    const { browser: bia } = await addMember(instance, stolen, "Bia");
+    const { invite: kept } = await (await addDevice(stolen)).json<DeviceInviteAnswer>();
+    const { invite: bias } = await (await addDevice(bia)).json<DeviceInviteAnswer>();
+    const owner = instance.browser();
+
+    await setUpOwner(owner);
+
+    expect((await pressJoin(stolen, kept.code)).status).toBe(404);
+    expect((await stolen.fetch("/api/owner/people")).status).toBe(404);
+    const { invite: later } = await (await addDevice(owner)).json<DeviceInviteAnswer>();
+    for (const code of [bias.code, later.code]) expect((await pressJoin(instance.browser(), code)).status).toBe(200);
   });
 
   it("used again cuts off every other owner device: its tabs close, and its shares and watching end", async () => {

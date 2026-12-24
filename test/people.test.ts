@@ -457,6 +457,24 @@ describe("the owner forgetting a member's device", () => {
     expect((await entryOf(owner, "Bia")).devices).toHaveLength(1);
   });
 
+  it("ends the member's unused \"Add a device\" links", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    await setUpOwner(owner);
+    const { browser: bia } = await addMember(instance, owner, "Bia");
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const { invite: kept } = await (await addDevice(laptop)).json<DeviceInviteAnswer>();
+    const entry = await entryOf(owner, "Bia");
+
+    for (const device of entry.devices) expect((await forgetDevice(owner, entry.id, device.id)).status).toBe(204);
+
+    expect((await pressJoin(laptop, kept.code)).status).toBe(404);
+    expect((await entryOf(owner, "Bia")).devices).toEqual([]);
+    // The owner's own invite for them is not one of those links.
+    const { invite: back } = await (await letBackIn(owner, entry.id)).json<CreateInviteAnswer>();
+    expect((await pressJoin(bia, back.code)).status).toBe(200);
+  });
+
   it("works on the owner's own devices, the one asking included", async () => {
     const instance = await startInstance();
     const owner = instance.browser();
@@ -546,6 +564,23 @@ describe("letting a member back in", () => {
     expect(entry).toMatchObject({ id: state.people.you.id, rooms: [second], letBackIn: null });
     expect(entry.devices).toHaveLength(1);
     expect((await owner.fetch("/api/owner/invites").then((r) => r.json<InvitesAnswer>())).invites).toEqual([]);
+  });
+
+  it("ends their unused \"Add a device\" links at the press, and one made afterwards works", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    await setUpOwner(owner);
+    const { browser: lost } = await addMember(instance, owner, "Bia");
+    const { invite: kept } = await (await addDevice(lost)).json<DeviceInviteAnswer>();
+    const { invite: back } = await (await letBackIn(owner, (await entryOf(owner, "Bia")).id)).json<CreateInviteAnswer>();
+    const fresh = instance.browser();
+
+    expect((await pressJoin(fresh, back.code)).status).toBe(200);
+
+    expect((await pressJoin(lost, kept.code)).status).toBe(404);
+    expect((await entryOf(owner, "Bia")).devices).toHaveLength(1);
+    const { invite: later } = await (await addDevice(fresh)).json<DeviceInviteAnswer>();
+    expect((await pressJoin(instance.browser(), later.code)).status).toBe(200);
   });
 
   it("replaces an earlier one that is still pending, and can be cancelled like any invite", async () => {

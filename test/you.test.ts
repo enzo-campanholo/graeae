@@ -240,6 +240,32 @@ describe("forgetting a device", () => {
     expect((await me(laptop)).devices).toHaveLength(1);
   });
 
+  it("ends the member's unused \"Add a device\" links, whichever device made them, and nobody else's", async () => {
+    const instance = await startInstance();
+    const owner = instance.browser();
+    const room = await setUpOwner(owner);
+    const { browser: bia } = await addMember(instance, owner, "Bia");
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const linkFrom = async (browser: TestBrowser) => (await (await addDevice(browser)).json<DeviceInviteAnswer>()).invite.code;
+    const ended = [await linkFrom(laptop), await linkFrom(bia)];
+    const ownersLink = await linkFrom(owner);
+    const laptopId = (await me(laptop)).devices.find((device) => device.current)!.id;
+
+    // One that forgets nothing ends nothing.
+    await forget(bia, "not-a-device");
+    expect((await instance.fetch(`/invite/${ended[0]}`)).status).toBe(200);
+    expect((await forget(bia, laptopId)).status).toBe(204);
+
+    const refused = await answer(await instance.fetch("/a-refused-address"));
+    for (const code of ended) {
+      expect(await answer(await instance.fetch(`/invite/${code}`))).toEqual(refused);
+      expect(await answer(await pressJoin(laptop, code))).toEqual(refused);
+    }
+    expect((await laptop.fetch(room)).status).toBe(404);
+    expect((await pressJoin(instance.browser(), await linkFrom(bia))).status).toBe(200);
+    expect((await pressJoin(instance.browser(), ownersLink)).status).toBe(200);
+  });
+
   it("is refused for another member's device, which stays remembered", async () => {
     const instance = await startInstance();
     const owner = instance.browser();

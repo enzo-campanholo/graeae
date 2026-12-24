@@ -126,7 +126,7 @@
     }
     if (response?.ok) {
       forgetting = null;
-      you.devices = you.devices.filter((d) => d.id !== device.id);
+      devicesAre(you.devices.filter((d) => d.id !== device.id));
     } else {
       // Still pending until the page knows whether it went, so another press sends nothing.
       await refresh();
@@ -194,8 +194,17 @@
       window.location.reload();
       return;
     }
-    known.data.devices = answer.devices;
-    if (made && answer.devices.some((d) => !made!.devices.includes(d.id))) made = null;
+    devicesAre(answer.devices);
+  }
+
+  /**
+   * The devices as the instance has them now. The link shown was used if one is new, and has
+   * ended if one is gone (forgetting any ends every unused link), so it leaves the page.
+   */
+  function devicesAre(devices: DeviceSummary[]) {
+    if (!you) return;
+    you.devices = devices;
+    if (made && (devices.length !== made.devices.length || devices.some((d) => !made!.devices.includes(d.id)))) made = null;
   }
 
   function onvisibilitychange() {

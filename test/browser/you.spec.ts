@@ -124,8 +124,12 @@ test("a member renames themselves, adds a second browser, then forgets it while 
   await fiaRoom.unroute("**/api/me/devices/*");
   await fiaRoom.unroute("**/api/me");
 
+  // A link made meanwhile ends with the device, so it leaves the page too.
+  await fia.getByRole("button", { name: "Add a device" }).click();
+  await expect(linkPanel).toBeVisible();
   await forget.click();
   await expect(devices).toHaveCount(1);
+  await expect(linkPanel).toHaveCount(0);
   await expect(laptop.getByRole("heading", { name: "Nothing here" })).toBeVisible();
   await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Fia R." })).toHaveCount(1);
   await laptop.reload();

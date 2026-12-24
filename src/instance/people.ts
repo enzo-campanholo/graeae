@@ -483,19 +483,31 @@ export class People {
   }
 
   /**
-   * Forgets `member`'s device `deviceId`: its browser is a stranger from now on. False,
-   * and nothing changed, when the member has no such device.
+   * Forgets `member`'s device `deviceId`: its browser is a stranger from now on, and
+   * their unused "Add a device" links end. False, and nothing changed, when the member has
+   * no such device.
    */
   forgetDevice(member: Member, deviceId: string): boolean {
     const { rowsWritten } = this.sql.exec("DELETE FROM device WHERE id = ? AND member_id = ?", deviceId, member.id);
-    return rowsWritten > 0;
+    if (rowsWritten === 0) return false;
+    this.endDeviceInvites(member);
+    return true;
+  }
+
+  /**
+   * Ends `member`'s unused "Add a device" links, so a forgotten device cannot come back
+   * with one it kept. An invite does not record which device made it, so all of them go.
+   */
+  private endDeviceInvites(member: Member) {
+    this.sql.exec("DELETE FROM invite WHERE member_id = ? AND kind = 'device'", member.id);
   }
 
   /**
    * Gets ready to remember the browser behind `request` as a new device. This is the
    * one step that waits, so callers take it before they check or change anything. The
    * function it returns forgets the device this browser held before, whoever's it was,
-   * and with `forgetOthers` every other device of `member`'s. It records the new one as
+   * and with `forgetOthers` every other device of `member`'s, whose unused "Add a device"
+   * links end. It records the new one as
    * `member`'s, and returns the cookie that remembers it and the devices it forgot.
    */
   private async newDevice(
@@ -518,6 +530,7 @@ export class People {
           .toArray()) {
           forgotten.push({ device: id, member });
         }
+        this.endDeviceInvites(member);
       }
       const device = crypto.randomUUID();
       log.info("device.remembered", { device, member: member.id, browser, os });
