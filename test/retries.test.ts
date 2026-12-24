@@ -356,4 +356,19 @@ describe("a removal whose closes fail", () => {
     expect((await people(owner)).unconfirmed).toEqual([]);
     expect(instance.media.connections().flat()).toEqual([]);
   });
+
+  it("warns the owner too when the close was being tried as the removal came", async () => {
+    const { instance, owner, ownerTab, biaTab, biaId } = await ownerWatchingBia();
+    const close = instance.media.hold("close", { fail: true });
+    stopWebcam(biaTab);
+    await close.reached;
+
+    expect((await removeFromInstance(owner, biaId)).status).toBe(204);
+    for (let i = 0; i < 20; i++) instance.media.fail("close");
+    close.release();
+    await until(() => instance.logs().some((line) => line.event === "share.close-failed"));
+    await pass(instance, 70 * SECOND, [ownerTab]);
+
+    expect((await people(owner)).unconfirmed).toEqual([{ member: biaId, name: "Bia" }]);
+  });
 });

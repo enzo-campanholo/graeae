@@ -724,17 +724,19 @@ export class RoomClient {
 
   /**
    * Gives `share`, whose turn it is or whose pull has come, its time to bring a picture. It has
-   * it again while it cannot come: the network is away, a replacement is to pull it, or it was let
-   * go of and is still being asked for. Only a page that is seen counts it: the browser may draw
-   * no frame of one that is not.
+   * it again while it cannot come: the network is away, or it was let go of and is still being
+   * asked for. It has it once more when a replacement is to pull it (`replaced`), no longer, as the
+   * media server may be failing every one. Only a page that is seen counts it: the browser may
+   * draw no frame of one that is not.
    */
-  private expect(share: LiveShare) {
+  private expect(share: LiveShare, { replaced = false } = {}) {
     this.opened(share);
     const timer = setTimeout(() => {
       this.expected.delete(keyOf(share));
-      const replacing = this.sides.receiving.unanswered || this.replaceAgain;
+      const replacing = !replaced && (this.sides.receiving.unanswered || this.replaceAgain);
       const unwanted = !this.wants(share);
-      if (unwanted ? this.asking.some((asked) => sameShare(asked, share)) : !this.synced || replacing) return this.expect(share);
+      if (unwanted ? this.asking.some((asked) => sameShare(asked, share)) : !this.synced) return this.expect(share);
+      if (!unwanted && replacing) return this.expect(share, { replaced: true });
       if (unwanted) return;
       if (document.hidden) {
         const again = () => this.expect(share);
@@ -1153,6 +1155,8 @@ export class RoomClient {
    * this offer, for the old one, is not taken.
    */
   private moved({ share, offer, video, audio }: Extract<MediaChange, { type: "moved" }>) {
+    // The state of a socket opened while the watch was moved left it out.
+    if (!this.watches(share)) this.view = applyMessage(this.view, { type: "watching", change: { type: "watched", share } });
     const replacements = this.replacements;
     void this.negotiate("receiving", async () => {
       if (this.replacements !== replacements) {

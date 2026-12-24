@@ -293,6 +293,8 @@ export class Shares {
   private readonly closingShares = new Set<string>();
   /** Watches whose forced close is under way, likewise. */
   private readonly closingWatches = new Set<string>();
+  /** Whom the owner hears about if the close under way of a share, by its id, that a cut-off found so fails. */
+  private readonly subjects = new Map<string, Subject>();
   /** The failed closes being tried again (`retry`), by their retry's id. */
   private readonly trying = new Set<string>();
   /**
@@ -652,6 +654,8 @@ export class Shares {
       }
       if (!pulled) {
         log.warn("watch.refused", { ...tagsOf(tab), share: next.share, why: "the media server failed the pull again" });
+        // Not this step's to take off the stage any more: the tab is on another socket, or replacement.
+        if (!stillOpen() || this.replacing(tab.id) !== replacementId) continue;
         if (this.gone(watched.id)) passedOver.add(next.id);
         else this.leave(next);
         continue;
@@ -900,8 +904,9 @@ export class Shares {
     const sharerMediaId = this.connectionById(watched.connection)?.media_id;
     if (typeof sharerMediaId !== "string") return refused("the sharer has no sending connection");
     // One carried onto a replacement cut short, or left half-made by a restart, is not on the stage by that alone.
+    // One still being pulled onto a replacement given up closes itself, and answers nobody.
     const same = this.watches("WHERE tab_id = ? AND share_id = ? AND left_at IS NULL", tab.id, watched.id);
-    if (same.some((watch) => this.inFlight.has(watch.id))) return null;
+    if (same.some((watch) => this.inFlight.has(watch.id) && watch.connection === connection.id)) return null;
     if (same.some((watch) => watch.watching)) return refused("on the tab's stage already");
     const why = this.takesNoPull(connection.id);
     if (why) {
@@ -1327,6 +1332,8 @@ export class Shares {
     { gone = false } = {},
   ): Promise<Ended[]> {
     const ours = shares.filter((share) => !this.closingShares.has(share.id));
+    // One whose close is under way already is the cut-off's to confirm too.
+    if (subject) for (const share of shares) if (!ours.includes(share)) this.subjects.set(share.id, subject);
     // From this instant none of them can gain a watcher, though their closes come one by one.
     for (const share of ours) this.closingShares.add(share.id);
     // A share a hand-over replaced, whose close comes late: the replacement says where it went.
@@ -1385,7 +1392,8 @@ export class Shares {
     if (pulls.length === 0) return;
     const watched = this.watcherIds(share.id, share.member).length > 0;
     this.sql.exec("UPDATE watch SET left_at = ? WHERE share_id = ? AND watching_at IS NOT NULL", Date.now(), share.id);
-    for (const watch of pulls) this.listener.unwatched(watch.tab, watch.share);
+    // Replaced in this room, it is live still, under the same name, and could only not go on.
+    for (const watch of pulls) this.listener.unwatched(watch.tab, watch.share, { failed: replacedIn === share.room });
     if (watched && replacedIn !== share.room) this.listener.watchers(share.room, toLiveShare(share), []);
   }
 
@@ -1407,8 +1415,10 @@ export class Shares {
       if (typeof mediaId === "string" && !gone) await this.media.close(mediaId, tracksOf(share));
     } catch {
       log.warn("share.close-failed", { ...shareFields(share), ...(subject ? { subject: subject.member } : {}) });
-      this.retries.failed({ kind: "share", id: share.id }, subject);
+      this.retries.failed({ kind: "share", id: share.id }, subject ?? this.subjects.get(share.id));
       return false;
+    } finally {
+      this.subjects.delete(share.id);
     }
     log.info("share.ended", { ...shareFields(share), wasLive: share.live, gone });
     this.sql.exec("DELETE FROM share WHERE id = ?", share.id);

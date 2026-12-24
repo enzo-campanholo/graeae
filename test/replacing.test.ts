@@ -18,6 +18,7 @@ import {
   setUpOwner,
   shareWebcam,
   startScreen,
+  startWatching,
   stopWatching,
   stopWebcam,
   watch,
@@ -689,6 +690,58 @@ describe("a share the tab stops watching as its replacement finishes", () => {
     await ownerTab.drop();
     expect((await openRoom(owner, room, { tab: ownerTab.id })).state.watching.stage).toEqual([screen, webcam]);
     await vi.waitFor(() => expect(names(instance).slice(1).map((tracks) => tracks.length)).toEqual([0, 2]));
+  });
+});
+
+describe("a replacement given up while the media server pulls onto it", () => {
+  const answer = { type: "media" as const, request: { type: "answer" as const, answer: FAKE_ANSWER } };
+
+  /** The owner's tab, back on another socket and asking again, with the first replacement's pull held: it fails, or returns, on `release`. */
+  async function givenUp({ fail }: { fail: boolean }) {
+    const { instance, owner, room, ownerTab, share } = await watchingBiaOnTwoDevices();
+    const pull = instance.media.hold("pull", { fail });
+    ownerTab.send({ type: "media", request: { type: "replace" } });
+    await pull.reached;
+    const { tab: back } = await openRoom(owner, room, { tab: ownerTab.id });
+    const ends = instance.logs().filter(({ event }) => event === "watch.refused" || event === "watch.ended").length;
+    /** The held pull is over, and the instance has done what it does of it. */
+    const over = async () => {
+      pull.release();
+      await vi.waitFor(() => expect(instance.logs().filter(({ event }) => event === "watch.refused" || event === "watch.ended").length).toBeGreaterThan(ends));
+      await back.heartbeat();
+    };
+    return { instance, owner, room, back, share, over };
+  }
+
+  it.each([{ second: "done" }, { second: "under way" }] as const)("takes nothing off the stage when that pull fails late, the second replacement $second", async ({ second }) => {
+    const { owner, room, back, share, over } = await givenUp({ fail: true });
+    back.send({ type: "media", request: { type: "replace" } });
+    await until(back, isMedia("pulled"));
+    if (second === "under way") await over();
+    back.send(answer);
+    await until(back, isMedia("replaced"));
+    if (second === "done") await over();
+    await settle(back);
+    expect(back.received().filter((message) => message.type === "watching")).toEqual([]);
+    expect((await openRoom(owner, room, { tab: back.id })).state.watching.stage).toEqual([share]);
+  });
+
+  it.each([{ fail: true }, { fail: false }])("answers a watch of the share it was pulling (that pull fails: $fail)", async ({ fail }) => {
+    const { instance, back, share, over } = await givenUp({ fail });
+    back.send({ type: "watching", request: { type: "unwatch", share } });
+    await until(back, (message) => message.type === "watching" && message.change.type === "unwatched");
+    back.send({ type: "media", request: { type: "replace" } });
+    await until(back, isMedia("replaced"));
+
+    startWatching(back, share);
+    await until(back, isMedia("pulled"));
+    back.send(answer);
+    await until(back, (message) => message.type === "watching" && message.change.type === "watched");
+    await over();
+    await settle(back);
+    expect(back.received().filter((message) => message.type === "watching").map((message) => message.change.type)).toEqual(["unwatched", "watched"]);
+    // The owner's one pull, and Bia's track.
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toHaveLength(2));
   });
 });
 

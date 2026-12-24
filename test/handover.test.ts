@@ -349,9 +349,10 @@ describe("a failed hand-over", () => {
       type: "media",
       change: { type: "handed-over", kind: "webcam" },
     });
+    // Live still, under the same name: the page says it did not open, and to pick it again.
     expect(await until(ownerTab, (message) => message.type === "watching")).toEqual({
       type: "watching",
-      change: { type: "unwatched", share },
+      change: { type: "unwatched", share, failed: true },
     });
     await settle(ownerTab);
     expect(ownerTab.received().filter((message) => message.type === "shares" && message.change.type === "ended")).toEqual([]);

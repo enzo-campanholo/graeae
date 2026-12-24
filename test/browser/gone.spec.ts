@@ -1,10 +1,10 @@
 // What the empty stage says of a share that left it, or never came to it, though its viewer did
 // not let it go. The media is fake, and the owner's sockets go through the test where a journey
 // loses an answer. Journeys share one instance; the members here are Queli, Raul, Tito, Ruth,
-// Davi, Duda, Dora and Dina, whom no other journey uses.
+// Davi, Duda, Dora, Dina, Rute and Rick, whom no other journey uses.
 
 import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
-import type { CreateInviteAnswer, UsageAnswer } from "../../src/shared/api.ts";
+import type { CreateInviteAnswer, PeopleAnswer, UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { HEARTBEAT, LOST_CLOSE_CODE as LOST } from "../../src/shared/socket/heartbeat.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
@@ -23,11 +23,17 @@ interface Line {
   late: number[];
   /** The next such message is lost, and with it the network, or only the socket it was on. */
   loses: { message: "pulled" | "answer"; and: "the network" | "its socket" } | null;
+  /** Tells the page of `share` moved to its new share by a hand-over, with an offer of its pull. */
+  moves: (share: { member: string; kind: string }) => void;
+  /** The next state has nothing on the stage, as one told while a hand-over moves its watch does. */
+  movesWatch: boolean;
+  /** No replacement connection can be made, as while the media server is failing. */
+  noReplacement: boolean;
 }
 
 /** Puts `page`'s sockets through a line the test can cut. */
 async function routed(page: Page): Promise<Line> {
-  const line: Line = { cut: false, watch: "reaches the instance", late: [], loses: null };
+  const line: Line = { cut: false, watch: "reaches the instance", late: [], loses: null, moves: () => {}, movesWatch: false, noReplacement: false };
   /** Whether `type` is the message the line loses, which takes the line or `socket` with it. */
   const lost = (type: string | undefined, socket: WebSocketRoute, instance: WebSocketRoute) => {
     if (!line.loses || type !== line.loses.message) return false;
@@ -40,6 +46,7 @@ async function routed(page: Page): Promise<Line> {
   await page.routeWebSocket(/\/api\/socket/, (socket) => {
     if (line.cut) return;
     const instance = socket.connectToServer();
+    line.moves = (share) => socket.send(JSON.stringify({ type: "media", change: { type: "moved", share, offer: "v=0 an offer", video: "9" } }));
     socket.onMessage((message) => {
       if (line.cut) return;
       const { type, request } = JSON.parse(String(message)) as { type: string; request?: { type: string; share?: unknown } };
@@ -48,12 +55,22 @@ async function routed(page: Page): Promise<Line> {
         return;
       }
       if (type === "media" && lost(request?.type, socket, instance)) return;
+      if (type === "media" && request?.type === "replace" && line.noReplacement) {
+        socket.send(JSON.stringify({ type: "media", change: { type: "unavailable", connection: "receiving", reason: "failed" } }));
+        return;
+      }
       instance.send(message);
     });
     let turn = Promise.resolve();
     instance.onMessage((message) => {
       if (line.cut) return;
       const { type, change } = JSON.parse(String(message)) as { type: string; change?: { type: string } };
+      if (type === "state" && line.movesWatch) {
+        line.movesWatch = false;
+        const told = JSON.parse(String(message)) as { state: { watching: { stage: unknown[] } } };
+        told.state.watching.stage = [];
+        return socket.send(JSON.stringify(told));
+      }
       // A late offer holds up what comes after it, but the page still hears that the line is up.
       if (type === HEARTBEAT.answer.type) return socket.send(message);
       if (lost(change?.type, socket, instance)) return;
@@ -341,4 +358,41 @@ test("what the usage budget stops is not said to have failed to open", async ({ 
   } finally {
     await budget(1_000);
   }
+});
+
+test("a share a hand-over moves as its watcher's socket opens again is on the stage", async ({ browser, baseURL }) => {
+  const { context, owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, heading } = roomOf(owner);
+  await join("Rute");
+  await watch("Rute").click();
+  await expect(picture("Rute")).toBeVisible();
+  const { people } = (await (await context.request.get("/api/owner/people")).json()) as PeopleAnswer;
+  const share = { member: people.find(({ name }) => name === "Rute")!.id, kind: "webcam" };
+
+  line.movesWatch = true;
+  line.loses = { message: "answer", and: "its socket" };
+  line.moves(share);
+  await expect(heading(NOTHING)).toBeVisible({ timeout: 10_000 });
+  line.moves(share);
+  await expect(picture("Rute")).toBeVisible();
+});
+
+test("a share waiting for a connection the media server cannot make is said not to have opened, and opens once it can", async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const { owner, line, join } = await ownerInRoom(browser, baseURL);
+  const { picture, watch, heading, stage } = roomOf(owner);
+  await join("Rick");
+  await owner.evaluate("graeaeFakeMedia.picture = () => new MediaStream(); undefined");
+  line.noReplacement = true;
+  line.loses = { message: "answer", and: "its socket" };
+  await watch("Rick").click();
+  await owner.waitForTimeout(16_000);
+  // Its replacement had its time too: it may only have been slow.
+  await expect(stage.getByRole("figure")).toHaveCount(1);
+  await expect(heading("Rick’s webcam didn’t open.")).toBeVisible({ timeout: 25_000 });
+
+  await owner.evaluate("graeaeFakeMedia.picture = undefined; undefined");
+  line.noReplacement = false;
+  await watch("Rick").click();
+  await expect(picture("Rick")).toBeVisible({ timeout: 15_000 });
 });
