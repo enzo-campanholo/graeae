@@ -613,7 +613,7 @@ export class Instance extends DurableObject<Env> {
               details.offer,
               details.mids,
               encodingPlan(family, kind, { twoQualities: details.twoQualities }),
-              () => this.signaling.isOpen(tab.id),
+              () => this.signaling.heardOn(tab),
               { handOver: details.handOver },
             )
           : { live: false as const };
@@ -621,7 +621,8 @@ export class Instance extends DurableObject<Env> {
         log.warn("share.refused", { ...tagsOf(tab), kind, why: !allowed ? "not allowed" : !details ? "malformed" : "no browser family" });
       }
       if (!started.live) {
-        this.signaling.toTab(tab.id, { type: "media", change: { type: "refused", kind } });
+        // Its page on a newer socket gave this one up, and would take `refused` for the answer to its next.
+        if (this.signaling.heardOn(tab)) this.signaling.toTab(tab.id, { type: "media", change: { type: "refused", kind } });
         this.letGoOfMedia(tab, "sending", "a share did not go live");
         return;
       }

@@ -681,7 +681,8 @@ export class Shares {
    * other share of that kind anywhere in the instance, live or starting. A webcam share
    * is video only. `plan` is how the browser sends it, which says how many qualities a
    * watcher can choose between and its maximum bitrate for the usage count. `stillOpen`
-   * says whether the tab is still there once the media server has answered.
+   * says whether the tab is still there once the media server has answered, on the socket
+   * it asked on. The caller lets go of the connection of a refused one (`letGo`).
    *
    * With `handOver`, a member whose share of that kind is live from another tab may start
    * one here all the same: the new share is recorded as replacing the old one, and
@@ -767,10 +768,10 @@ export class Shares {
       }
       if (!stillOpen()) {
         // The tab left while the media server was answering, and its leaving could not
-        // close a track that did not exist yet.
+        // close a track that did not exist yet; or it is on a newer socket, and its page,
+        // which stopped capturing when it lost the last one, would send nothing.
         await this.closeTracks(share);
-        this.forgetIfEmpty(connection.id);
-        return refused("the tab left meanwhile");
+        return refused("the tab left or lost its socket meanwhile");
       }
       this.sql.exec("UPDATE share SET live_at = ? WHERE id = ?", Date.now(), share.id);
       log.info("share.live", { ...tagsOf(tab), kind, share: share.id, tracks: tracksOf(share), qualities: share.qualities });

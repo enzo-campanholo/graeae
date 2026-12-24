@@ -11,6 +11,8 @@ import {
   addMember,
   addSecondBrowser,
   connectMedia,
+  FAKE_OFFER,
+  FAKE_VIDEO_MID,
   setUpOwner,
   shareWebcam,
   startWebcam,
@@ -46,6 +48,18 @@ async function biaSharing() {
   await watch(ownerTab, webcam);
   await biaTab.next(); // the owner is watching
   return { instance, owner, room, bia, biaId, webcam, ownerTab, biaTab };
+}
+
+/** The owner and Bia in the first room, she on her laptop, with nothing shared or watched. */
+async function ownerAndBiasLaptop() {
+  const instance = await startInstance();
+  const owner = instance.browser();
+  const room = await setUpOwner(owner);
+  const { browser: bia } = await addMember(instance, owner, "Bia");
+  const { tab: ownerTab } = await openRoom(owner, room);
+  const { tab: laptop } = await openRoom(bia, room);
+  await ownerTab.next(); // Bia arrived
+  return { instance, owner, room, bia, ownerTab, laptop };
 }
 
 describe("a sharer whose connection drops", () => {
@@ -267,6 +281,64 @@ describe("a tab's media connection across a reconnect", () => {
 
     expect(instance.media.connections()).toEqual(open);
     expect((await openRoom(owner, room, { tab: ownerTab.id })).state).toMatchObject({ shares: { live: [webcam] }, watching: { stage: [webcam] } });
+  });
+});
+
+describe("a share still starting when its tab loses its socket", () => {
+  /** Bia's laptop, back on a new socket while the media server still registers the webcam it asked to share on the last one. */
+  async function startingAcrossSockets({ fail = false } = {}) {
+    const setup = await ownerAndBiasLaptop();
+    const { instance, bia, room, laptop } = setup;
+    await connectMedia(laptop, "sending");
+    const publish = instance.media.hold("publish", { fail });
+    startWebcam(laptop);
+    await publish.reached;
+    const { tab: back } = await openRoom(bia, room, { tab: laptop.id });
+    expect(back.received()[0]).toMatchObject({ type: "state", media: { connected: ["sending"], sending: [] } });
+    return { ...setup, publish, back };
+  }
+
+  it("never goes live, since its page gave it up, and the tab can share again on a new connection", async () => {
+    for (const fail of [false, true]) {
+      const { instance, ownerTab, publish, back } = await startingAcrossSockets({ fail });
+      publish.release();
+
+      // Not `refused`, which the page would take for the answer to a press since.
+      expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+      await ownerTab.heartbeat();
+      expect(ownerTab.received().filter((message) => message.type === "shares")).toEqual([]);
+      await vi.waitFor(() => expect(instance.media.connections().flat()).toEqual([]));
+
+      await shareWebcam(back);
+      expect(await ownerTab.next()).toMatchObject({ type: "shares", change: { type: "started" } });
+    }
+  });
+
+  it("refuses a press made meanwhile, and nothing goes live by that name", async () => {
+    const { instance, ownerTab, publish, back } = await startingAcrossSockets();
+    startWebcam(back);
+    expect(await back.next()).toEqual({ type: "media", change: { type: "refused", kind: "webcam" } });
+    publish.release();
+    expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    await ownerTab.heartbeat();
+    expect(ownerTab.received().filter((message) => message.type === "shares")).toEqual([]);
+    expect(instance.media.connections().flat()).toEqual([]);
+  });
+
+  it("leaves the member's other device sharing when it was to take over from there", async () => {
+    const { instance, owner, room, webcam, bia, biaTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    const publish = instance.media.hold("publish");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await publish.reached;
+    const { tab: back } = await openRoom(other, room, { tab: phone.id });
+    publish.release();
+
+    expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    expect(biaTab.received().filter((message) => message.type === "media" && message.change.type === "handed-over")).toEqual([]);
+    expect((await openRoom(owner, room)).state.shares.live).toEqual([webcam]);
   });
 });
 
