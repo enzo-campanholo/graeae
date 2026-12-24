@@ -41,6 +41,9 @@ export interface Messages {
   nothingHere: {
     title: string;
     body: string;
+    /** Before the link to `/`, on the same line. The same for every visitor. */
+    before: string;
+    goToGraeae: string;
   };
   invite: {
     title: string;

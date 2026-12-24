@@ -71,6 +71,8 @@ export const en: Messages = {
   nothingHere: {
     title: "Nothing here",
     body: "If someone sent you a link, ask them for a new one.",
+    before: "Been here before?",
+    goToGraeae: "Go to graeae",
   },
   invite: {
     title: "Invite",

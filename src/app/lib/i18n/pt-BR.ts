@@ -82,6 +82,8 @@ export const ptBR: Messages = {
   nothingHere: {
     title: "Nada por aqui",
     body: "Se alguém te mandou um link, peça um novo.",
+    before: "Já esteve aqui antes?",
+    goToGraeae: "Ir para o graeae",
   },
   invite: {
     title: "Convite",

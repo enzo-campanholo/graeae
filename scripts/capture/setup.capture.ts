@@ -1,14 +1,14 @@
 // The setup page, on an instance with no owner yet and then as the owner's browser with
-// media values to fix, in both languages. See capture.config.ts.
+// media values to fix, and then "nothing here", in both languages. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
 import type { MediaCheckAnswer } from "../../src/shared/api.ts";
 import { SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot } from "./shoot.ts";
+import { PHONE_SIZES, shoot } from "./shoot.ts";
 
 const LANGUAGES = [
-  { locale: "en-US", suffix: "", field: "Setup secret", submit: "Set up", again: "Check again" },
-  { locale: "pt-BR", suffix: "-pt-BR", field: "Segredo de configuração", submit: "Configurar", again: "Verificar de novo" },
+  { locale: "en-US", suffix: "", field: "Setup secret", submit: "Set up", again: "Check again", refused: "Nothing here" },
+  { locale: "pt-BR", suffix: "-pt-BR", field: "Segredo de configuração", submit: "Configurar", again: "Verificar de novo", refused: "Nada por aqui" },
 ] as const;
 
 /** Has every check of the media values answer `found`: this instance runs on the fakes, which refuse nothing. */
@@ -51,6 +51,18 @@ for (const { locale, suffix, again } of LANGUAGES) {
     await button.click();
     await expect(page.getByRole("alert")).not.toBeEmpty();
     await shoot(page, `setup--media-refused-and-missing${suffix}`);
+    await page.context().close();
+  });
+}
+
+// The address holds no invite: what a member who opens their used one sees too.
+for (const { locale, suffix, refused } of LANGUAGES) {
+  test(`nothing here, ${locale}`, async ({ browser, baseURL }) => {
+    const page = await (await browser.newContext({ baseURL, locale })).newPage();
+    await page.goto("/invite/not-a-real-invite");
+    await expect(page.getByRole("heading", { name: refused })).toBeVisible();
+    await shoot(page, `nothing-here--invite${suffix}`);
+    await shoot(page, `nothing-here--phone${suffix}`, { sizes: PHONE_SIZES });
     await page.context().close();
   });
 }

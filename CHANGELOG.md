@@ -17,6 +17,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - After Cloudflare's media server fails to close a share, you can share again as soon as a later try has closed it. Until then the page says to try again.
 - Forgetting a device also ends the "Add a device" links its member has not used yet. So does letting them back in, and so does the setup secret for the owner's. Before, a link kept from a lost or stolen browser could sign it back in for up to 10 minutes. A link made afterwards works.
 - A request far larger than any the app sends is refused without being read. Before, a stranger could make the instance hold all of one in memory, which might have restarted the room for everyone.
+- "Nothing here" links to graeae. If you open the invite you joined with, one press takes you to your room, and you don't need a new invite.
 
 No manual step.
 
