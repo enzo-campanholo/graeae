@@ -16,7 +16,7 @@ Finding 1 of [A member's evening](../../../docs/research/a-members-evening.md): 
 - [x] In the grid, a mouse press on a control no longer holds the pill once the pointer leaves the picture.
       The keyboard's focus still does.
 - [x] Touch behaves as before.
-- [ ] While a picture is fullscreen, no key opens something behind it (`S`, `[`). `F` and Escape still work.
+- [x] While a picture is fullscreen, no key opens something behind it (`S`, `[`). Escape still works. (This line also named an `F` key, which graeae never had: the orchestrator's mistake.)
 - [ ] A journey or test for each line above, seen to fail without the change. `pnpm test`, `pnpm typecheck` and `pnpm lint` pass, and the surfaces that changed are captured and looked at, dark and light, in both sizes and on the phone.
 - [x] `DESIGN.md` says what is now true, both catalogs have the words, and `CHANGELOG.md` has a line in a member's words.
 

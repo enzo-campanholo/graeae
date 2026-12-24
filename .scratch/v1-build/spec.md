@@ -199,7 +199,7 @@ Four deep modules carry the design. Each is described by what it does, not where
 ### The setup secret
 
 - The setup address is `/setup#<secret>`. The part after `#` is never sent in the request; the page sends it to the backend itself.
-- While an instance has no owner, every page address leads to `/setup`, which asks for the setup secret in one field, and a setup that fails says why: the secret is wrong, or the instance's own is missing or too short, with where to change it. So a stranger who finds the address then learns that a graeae instance is waiting to be set up, and still needs the secret. Everything that is not a page is refused as ever.
+- While an instance has no owner, every page address leads to `/setup`, which asks for the setup secret and the owner's name (left empty, "Owner": road to 1.0, ticket 14), and a setup that fails says why: the secret is wrong, or the instance's own is missing or too short, with where to change it. So a stranger who finds the address then learns that a graeae instance is waiting to be set up, and still needs the secret. Everything that is not a page is refused as ever.
 - On a fresh instance, using it makes that browser the owner's first device and creates the first room.
 - Using it again later makes that browser an owner device and forgets all the owner's other devices.
 - An instance whose setup secret is missing or shorter than 32 characters refuses setup entirely. Spaces around the secret are ignored, in the one deployed and the one sent.
