@@ -38,6 +38,10 @@ winning. Words: `better-writing`, `good-writing`, and both languages (`en.ts`, `
 
 ## Decisions so far
 
+- [03, what can still break](issues/03-what-can-still-break.md): three small defects to fix before 1.0
+  (answers lost in a dead socket, device invites that outlive the device, a connection stuck after a
+  failed close) and two after. See [the findings](../../docs/research/what-can-still-break.md).
+
 ## Not yet specified
 
 - The build tickets: which findings of tickets 01 to 04 pass the bar, and in what order.
