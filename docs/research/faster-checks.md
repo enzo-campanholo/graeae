@@ -273,3 +273,23 @@ went, what covers each and what was folded where is in ticket 76.
 - **[source]** A journey that said a tab that only shares reports no usage waited 43 s for what the fake
   media client makes certain: it answers null without a receiving connection, and a report is made
   only from an answer. Another journey asserts that such a tab has no receiving connection.
+
+## 2026-12-24, last: a pool of its own, and two copies of the app
+
+Branch `perf/own-memory`, on top of `perf/trim-tests`. The 2.5 GB a heavy run could take, above, was
+what fits beside the agents in the memory they share; a run now has its own 3.5 GB (`scripts/heavy.sh`).
+
+| `pnpm test` | Whole run | Playwright half | Peak tree PSS |
+| --- | --- | --- | --- |
+| One copy, two workers | 432 and 442 s | 6.7 and 6.8 min | 2545 and 2600 MB |
+| Two copies, three workers | 328 and 308 s, one loopback failure | 4.8 and 4.6 min | 3160 and 3379 MB |
+| **Two copies, two workers** | 357, 351 and 343 s | 5.4, 5.3 and 5.1 min | 3447, 3521 and 3277 MB |
+
+- **[measured]** The scope never reached its limit in the run watched for it, where its anonymous memory
+  peaked at 1844 MB; much of the
+  PSS is mapped files. The machine kept about 2.4 GB available throughout.
+- **[measured]** With three workers a loopback test missed its 10 ms by 0.4 ms once in two runs, and never
+  in ten full runs with two workers. That the extra journey caused it is **[inferred]**.
+- **[source]** Each copy is a `vite preview` process with its own in-memory instance. Vite stops a second
+  preview of a project unless it is given `--bypass-lock`; the check only guards against starting the same
+  one twice.

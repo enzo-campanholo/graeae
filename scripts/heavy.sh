@@ -5,9 +5,29 @@
 # already inside the lock (a brief's own `flock` on the same file, or the pre-push hook
 # under a locked `git push`) runs straight through. Where there is no flock (macOS), it
 # runs unlocked. Extra args are appended to the command, as pnpm appends them to a script.
+#
+# Its memory is its own: agents share a small slice that systemd-oomd watches, and a run inside
+# it can take its agent down. So the command runs in a scope under graeae-heavy.slice, limited to
+# 3.5 GB, and first in line for the kernel's out-of-memory killer. Where no user manager can
+# start a scope, it runs where it is.
+#
+# It then waits its turn with the other projects on this machine that take the same second lock
+# (artifactory's `scripts/heavy`), so two such runs never add up. Always after its own lock, never
+# before, so the two queues cannot wait for each other.
 set -euo pipefail
-lock="${GRAEAE_HEAVY_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/graeae-heavy.lock}"
+runtime="${XDG_RUNTIME_DIR:-/tmp}"
+lock="${GRAEAE_HEAVY_LOCK:-$runtime/graeae-heavy.lock}"
+machine="${HEAVY_COMMANDS_LOCK:-$runtime/heavy-commands.lock}"
 run() { if [ $# -eq 1 ]; then exec bash -c "$1"; else exec bash -c "$1 \"\$@\"" heavy "${@:2}"; fi; }
+
+# The second pass: the lock is ours, and this shell is in the scope.
+if [ "${1:-}" = --locked ]; then
+  shift
+  exec 9>>"$machine"
+  flock -n 9 || { echo "heavy.sh: waiting for another project's heavy command ($machine)" >&2; flock 9; }
+  run "$@"
+fi
+
 { command -v flock >/dev/null && [ -r /proc/locks ]; } || run "$@"
 : >>"$lock"
 inode=$(stat -c %i "$lock")
@@ -18,4 +38,9 @@ while [ "$p" -gt 1 ]; do
   p=$(awk '/^PPid:/ { print $2 }' "/proc/$p/status")
 done
 flock -n "$lock" true || echo "heavy.sh: waiting for $lock (held by PID ${holders:-?})" >&2
-exec flock "$lock" bash "$0" "$@"
+scope=()
+if systemd-run --user --scope --quiet true 2>/dev/null; then
+  scope=(systemd-run --user --scope --quiet --collect --slice=graeae-heavy.slice -p MemoryMax=3500M)
+  echo 1000 2>/dev/null >/proc/self/oom_score_adj || true
+fi
+exec flock "$lock" "${scope[@]}" bash "$0" --locked "$@"
