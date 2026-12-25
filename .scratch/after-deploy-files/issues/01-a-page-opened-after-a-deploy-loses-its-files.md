@@ -1,7 +1,7 @@
 # 01: A page opened just after a deploy can load without its stylesheet
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 Seen once, on a deployed test instance. The new version's instance started at 14:46:13.9 and served `/invite/…`. At 14:46:19.920 it logged `GET /assets/index-BvFoWhrw.css` 404, "not a remembered device", though the file is the new build's own. The page ran with its script and without its main stylesheet until it was reloaded [measured: the instance's logs, a window of 20 minutes].
@@ -17,7 +17,7 @@ graeae's code, set off by how Cloudflare spreads a deploy. The Worker looks for 
 
 **The other explanation that fits:** the Worker was new, and its assets failed to give the file. The asset service answers 500 when a file in the manifest is not yet readable from its store [source: miniflare's copy of `asset-worker`], and the Worker passes that on as a miss too. It is less likely, as the documented case matches every fact. The fix gives that file a second try, which may also fail.
 
-**The same fault the other way round,** not seen: a busy instance keeps its old code for up to 5 minutes after a deploy [doc: [code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)], and serves the old page. Every Worker is new by then and lacks the files that page names, so a page opened in those minutes could get neither script nor styles [inferred].
+**The same fault the other way round,** seen later on the test instance (see Comments): a busy instance keeps its old code for up to 5 minutes after a deploy [doc: [code updates](https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/)], and serves the old page. Every Worker is new by then and lacks the files that page names, so a page opened in those minutes could get neither script nor styles [inferred].
 
 ## Change
 
@@ -42,10 +42,28 @@ graeae's code, set off by how Cloudflare spreads a deploy. The Worker looks for 
 | `pnpm typecheck`, `pnpm lint` | Both pass |
 | `pnpm test`, both fixes of `fix/after-deploy-files` in | Vitest 634 passed in 43 files; Playwright 173 passed in 11.2 min; none failed |
 
-- [ ] Checked on the test instance.
+- [x] Checked on the test instance.
 
 ## What is left
 
 - **A page from the old instance whose files are asked for after that instance has moved to the new version.** No version running holds them. It needs the update to fall between the page and its files, and a reload puts it right.
 - **A page left open across a deploy** can no longer load the dinosaur game if it had not been opened yet: it is the one part of the app fetched later (`Room.svelte`), and the new version lacks the old file.
 - Both would need each release to carry the last one's files.
+
+## Comments
+
+### Handoff
+
+Checked on `graeae-test` over two deploys. During each, a script opened the page as a stranger twice a second for 100 seconds and asked at once for every file it named: 140 pages, 700 files [measured].
+
+| Deploy | The instance in place before it | Files missed |
+|---|---|---|
+| The first with this change, version `23f51ec8-b499-4edf-9065-a8b0ab3d11a9` | Without it | 32, all 404, over 18 seconds |
+| The next, version `0b3b5bc4-06ac-47e0-9282-ab1cb213d40c` | With it | None |
+
+- The 32 were the old build's files, named by the old page: the old instance still served that page while the Workers were new. So the fault the other way round is not rare: it came up for 18 seconds of the first deploy.
+- In the second deploy the old instance gave 43 of the old build's files itself, each with 200 [measured: the instance's logs, `http` lines under `/assets/`]. Before this change it would have refused them.
+- The direction first reported (new instance, old Worker) did not come up in either deploy as far as the logs and the script show. Its proof is the tests: the instance's answer does not depend on which version the Worker is.
+- An instance without this change shows the fault once more, on the deploy that brings it.
+
+What is left is as above.
