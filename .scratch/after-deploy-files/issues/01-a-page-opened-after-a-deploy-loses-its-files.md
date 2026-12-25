@@ -54,7 +54,7 @@ graeae's code, set off by how Cloudflare spreads a deploy. The Worker looks for 
 
 ### Handoff
 
-Checked on `graeae-test` over two deploys. During each, a script opened the page as a stranger twice a second for 100 seconds and asked at once for every file it named: 140 pages, 700 files [measured].
+Checked on `graeae-test` over two deploys. During each, a script opened the page as a stranger twice a second for 100 seconds and asked at once for every file it named: 140 pages and 700 files a deploy [measured].
 
 | Deploy | The instance in place before it | Files missed |
 |---|---|---|
@@ -63,7 +63,7 @@ Checked on `graeae-test` over two deploys. During each, a script opened the page
 
 - The 32 were the old build's files, named by the old page: the old instance still served that page while the Workers were new. So the fault the other way round is not rare: it came up for 18 seconds of the first deploy.
 - In the second deploy the old instance gave 43 of the old build's files itself, each with 200 [measured: the instance's logs, `http` lines under `/assets/`]. Before this change it would have refused them.
-- The direction first reported (new instance, old Worker) did not come up in either deploy as far as the logs and the script show. Its proof is the tests: the instance's answer does not depend on which version the Worker is.
+- The direction first reported (new instance, old Worker) came up in the first deploy: the new instance gave 13 of its own new files itself, each with 200 [measured: the same lines]. A Worker of the same version would have had them, so without this change those would have been refused as well.
 - An instance without this change shows the fault once more, on the deploy that brings it.
 
 What is left is as above.
