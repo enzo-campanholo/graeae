@@ -19,13 +19,13 @@ Blocked by: none
 
 **Taken out**
 
-- `usage.spec.ts`, "a tab that only shares reports nothing" (43 s of waiting): the fake media client reports nothing without a receiving connection, whatever the app does, so this could not fail for what it names. `dropped.spec.ts` asserts that a tab that only shares has no receiving connection.
+- `usage.spec.ts`, "a tab that only shares reports nothing" (43 s of waiting): the fake media client reports nothing without a receiving connection, so this could fail only if the app opened one, and `dropped.spec.ts` asserts that a tab that only shares has none.
 - `quality.spec.ts`, "a Firefox screen share has one quality": it never asked for two, so it was the Chromium journey after it over again. `test/encoding.test.ts` and `test/quality.test.ts` hold the Firefox rule, the second even when the sharer asks for two.
-- `dropped.spec.ts`, "falters and recovers": the restart journey after it sends and asserts the same two messages.
 
 **Folded, with every assertion kept**
 
-- `reconnecting.spec.ts` into the silent drop in `dropped.spec.ts`: the row unmarked for the first 4 seconds, then "· reconnecting", the folded bar's name for it, and both gone once the network is back.
+- `dropped.spec.ts`, "falters and recovers", into the restart journey after it: the tab says a connection recovered by itself, with no restart.
+- `reconnecting.spec.ts` into the silent drop in `dropped.spec.ts`: the row unmarked for the first 4 seconds, then "· reconnecting", the folded bar's name for it, and both gone once the network is back. Hana, who shares nothing, still drops too, beside Rhea, who shares.
 - `dropped.spec.ts`, "replaces a receiving connection", into the first journey of `replacing.spec.ts`, whose clock is the test's: no word on a faltering receiving connection, one replacement at the first try and no second one, both sides still watching.
 - **In its own commit, so it can go without the rest:** the 30 seconds after which a faltering share ends now pass during the 30 seconds of grace, in one journey with two members. A failure there names the line, but the journey tells two stories.
 
@@ -34,3 +34,5 @@ Blocked by: none
 - The journeys that wait on a usage report have the fake media client report every second rather than every 5. Only the fake can do that.
 - The doubling waits are followed to the first 30 seconds rather than the second; the next step already asserts that another 30 follow.
 - Two polls look every 50 ms.
+
+**2026-12-24, review:** an independent review of the diff found two gaps, both closed: the first version had dropped "falters and recovers" altogether, though the restart journey reaches "recovered" only through a restart; and the folded reconnecting journey had only a member who shares.

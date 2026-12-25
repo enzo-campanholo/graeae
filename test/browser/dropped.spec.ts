@@ -5,7 +5,8 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Media through dropped connections. A member's socket is routed through the test, which
 // can hold its opening or stop passing anything either way, as on a dropped network. The
-// media on both sides is fake. Members Kim, Ines, Rhea, Tove and Wren are this file's alone.
+// media on both sides is fake. Members Kim, Hana, Ines, Rhea, Tove and
+// Wren are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -228,23 +229,39 @@ test("a sharer whose network drops silently shows as reconnecting after about 10
   const rheaRow = ownerHere.getByRole("button", { name: /^Rhea/ });
   await expect(rheaRow).not.toContainText("reconnecting");
 
+  // Hana is there too and shares nothing, and drops with her.
+  const { member: hana, code: hanasCode } = await invited(browser, baseURL, owner, "Hana");
+  const hanasNetwork = await routed(hana);
+  await hana.goto(`/invite/${hanasCode}`);
+  await hana.getByRole("button", { name: "Join as Hana" }).click();
+  await expect(hana).toHaveURL(room);
+  const hanaRow = ownerHere.getByRole("button", { name: /^Hana/ });
+  await expect(hanaRow).not.toContainText("reconnecting");
+
   // Her network drops the way a real one does: the instance never hears her socket close.
   // She is present and unmarked for the first few seconds; marked about 10 seconds after
   // the last heartbeat heard, which came up to 5 seconds before the drop.
   network.online = false;
+  hanasNetwork.online = false;
   await rhea.waitForTimeout(4_000);
   await expect(rheaRow).not.toContainText("reconnecting");
+  await expect(hanaRow).not.toContainText("reconnecting");
   await expect(rheaRow).toContainText("· reconnecting", { timeout: 15_000 });
+  await expect(hanaRow).toContainText("· reconnecting", { timeout: 15_000 });
   await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam, reconnecting" })).toBeVisible();
 
   // The folded bar shows the mark too, in the avatar's name. Her tab keeps trying by
   // itself; once the network is back, the mark goes.
   await owner.getByRole("button", { name: "Hide the bar" }).click();
   await expect(owner.getByRole("button", { name: "Follow Rhea, sharing, reconnecting" })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Follow Hana, reconnecting" })).toBeVisible();
   network.online = true;
+  hanasNetwork.online = true;
   await expect(owner.getByRole("button", { name: "Follow Rhea, sharing", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(owner.getByRole("button", { name: "Follow Hana", exact: true })).toBeVisible({ timeout: 15_000 });
   await owner.getByRole("button", { name: "Show the bar" }).click();
   await expect(rheaRow).not.toContainText("reconnecting");
+  await expect(hanaRow).not.toContainText("reconnecting");
   await expect(rhea.getByRole("region", { name: "Here" }).getByRole("button", { name: "Owner" })).toBeVisible();
 
   // Back in time, she is the same tab: the share, its connection and its viewer are as they were.
@@ -256,11 +273,12 @@ test("a sharer whose network drops silently shows as reconnecting after about 10
   await expect(picture).toBeVisible();
   expect(await fake(rhea)).toMatchObject({ connections: { sending: 1, receiving: 0 } });
 
+  await hana.close();
   await rhea.close();
   await owner.close();
 });
 
-test("a sharer's tab restarts a media connection the browser gave up on, until a restart finds a path", async ({ browser, baseURL }) => {
+test("a sharer's tab leaves a media connection that recovers by itself alone, and restarts one the browser gave up on, until a restart finds a path", async ({ browser, baseURL }) => {
   const { owner, room, member: tove, code } = await ownerAndInvited(browser, baseURL, "Tove");
   const sent: string[] = [];
   tove.on("websocket", (socket) => socket.on("framesent", (frame) => sent.push(String(frame.payload))));
@@ -283,8 +301,17 @@ test("a sharer's tab restarts a media connection the browser gave up on, until a
   await tove.waitForTimeout(1_500);
   expect(await restarts()).toBe(0);
 
-  // The browser gives up: the tab restarts the connection, and tries again while no restart finds a path.
+  // It finds one: the tab says so by itself, with nothing restarted, and the share is as it was.
+  await media((control) => control.recover("sending"));
+  await expect.poll(() => sent).toContainEqual(recovered);
+  expect(await restarts()).toBe(0);
+  await expect(inBar(tove).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+
+  // It falters again, and this time the browser gives up: the tab restarts the connection, and tries again while no restart finds a path.
+  sent.length = 0;
   await media((control) => (control.restartFails = true));
+  await media((control) => control.falter("sending"));
+  await expect.poll(() => sent).toContainEqual(faltering);
   await media((control) => control.fail("sending"));
   await expect.poll(restarts, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
   expect(sent).not.toContainEqual(recovered);

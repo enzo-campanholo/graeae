@@ -270,5 +270,6 @@ went, what covers each and what was folded where is in ticket 76.
 
 - **[measured]** Peak tree PSS 2545 MB, as before. The changed journey files had passed twice in a
   row, 84 of 84.
-- **[source]** A journey that said a tab that only shares reports no usage could not fail: the fake
-  media client answers null without a receiving connection, and a report is made only from an answer.
+- **[source]** A journey that said a tab that only shares reports no usage waited 43 s for what the fake
+  media client makes certain: it answers null without a receiving connection, and a report is made
+  only from an answer. Another journey asserts that such a tab has no receiving connection.
