@@ -91,3 +91,26 @@ The leaderboard is in the game's own lettering, over the game on a computer and 
 - Chinese, Japanese, Korean and emoji names: this machine has no font for them, so the captures show boxes. Cyrillic and Arabic do show.
 - A real 1.25x or 1.5x screen: Chromium was started at 1, 1.25, 1.5 and 1.75, and the cells counted in its pictures.
 - A deployed instance.
+
+### After the review
+
+A fresh reviewer read `f86e0269` and asked for changes. Each finding was checked and is right. What changed:
+
+1. **Marks piled on a letter:** a letter whose marks would go more than 6 rows up is not drawn, so its name is written in Geist. Two marks fit, as in Vietnamese; three do not.
+2. **The flash is once a run.** The script starts it and remembers the run, so a pass, a window with no room and back, or reduced motion turned on and off does not start it again. A pass during it lets it go on to its third. Reduced motion turned on during it ends it.
+3. **A line is its height as before or 13 cells, whichever is more:** 31.2px at 1.25x. At 1x and a 16px font nothing changes. No mark reaches a letter of the next line. Right under a letter with a cedilla, a comma or a dot under it, a ring or a hook still shares one row with that mark, and the marks of a letter with two share up to three.
+4. **The page's gaps are in rem** in the room for lines. The rule for a game that starts at the stage's top keeps its own numbers: with rem there too, a larger font would have sent the game up by as much as 285px in some narrow windows.
+5. **With a larger browser font** the game may sit lower than before this ticket (decision 6). With a 16px one it does not move.
+6. **Two to four members in two columns** stays (decision 12), and `DESIGN.md` says so.
+7. **Tests:** flashes are counted frame by frame; the leaderboard has to show at each height under the strip and over a share; `boardCovers` measures written names; a new journey has one member pass another after and during the flash.
+
+**Rows with eight members at 1.25x,** before and after: 1536x730 has 4 and 4, 1536x650 has 3 and 3. 1366x650 has 4 and 3 by the sums, where the fourth had just room; Chromium's nearest window (it says 1367x650) had 3 already. A 20px font at 1366x768 goes from 4 lines to 3.
+
+**Checks**
+
+- Typecheck and lint pass. `pnpm test`: 676 of 676 in the Workers runtime, 191 of 191 in Playwright. The full run before it had one failure, a name the new journey shared with one of the People journeys; it has its own now.
+- Each new or changed check was seen red without its fix, the pass after the flash and the pass during it each by itself.
+- The dino states captured again, 14 of 14, beside `dino-leaderboard-06`. Of the 140 pictures at 1x (2x on a phone) with a 16px font, 139 are the same to the pixel outside the game's own drawing, whose clouds and ground are random. The other differs by 2 levels of 255 on a member's avatar in the bar. Those at 1.25x and with a 20px font have the taller lines.
+- The reviewer's sums of the page's layout, with its gaps in rem: 7,091,040 sizes, none wrong.
+
+**Not proved:** that the flash ends when reduced motion is turned on during it, by a test; and the larger fonts with a share live in a browser, which only the sums cover.
