@@ -25,12 +25,17 @@ async function ownerAndInvited(browser: Browser, baseURL: string | undefined, na
   const owner = await ownerContext.newPage();
   await owner.goto(`/setup#${SETUP_SECRET}`);
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
-  const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
+  return { owner, room: owner.url(), ...(await invited(browser, baseURL, owner, name)) };
+}
+
+/** `name` invited by `owner`, and about to join from a page of their own. */
+async function invited(browser: Browser, baseURL: string | undefined, owner: Page, name: string) {
+  const made = await owner.context().request.post("/api/owner/invites", { data: { name } });
   expect(made.status(), "the invite was refused").toBe(200);
   const { invite } = (await made.json()) as CreateInviteAnswer;
   const memberContext = await newBrowser(browser, baseURL);
   const member = await memberContext.newPage();
-  return { owner, room: owner.url(), member, code: invite.code };
+  return { member, code: invite.code };
 }
 
 /**
@@ -87,7 +92,9 @@ function fake(page: Page): Promise<Pick<FakeMediaControl, "asked" | "connections
   });
 }
 
-test("a member whose connection drops keeps watching and sharing, and gets both back after the grace period", async ({
+// Two waits of 30 seconds, the grace period and the end of a faltering share, pass at once:
+// Ines's network drops as Wren's media connection fails. Neither watches the other.
+test("a member whose connection drops keeps watching and sharing, and gets both back after the grace period; a sharer's tab stops restarting a failed media connection once the instance has ended its share", async ({
   browser,
   baseURL,
 }) => {
@@ -128,6 +135,22 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   await expect(ines.getByText("Owner watching")).toBeVisible();
   expect(await fake(ines)).toMatchObject({ connections: { sending: 1, receiving: 1 }, asked: [expect.anything()] });
 
+  // Wren shares a webcam too.
+  const { member: wren, code: wrensCode } = await invited(browser, baseURL, owner, "Wren");
+  await wren.goto(`/invite/${wrensCode}`);
+  await wren.getByRole("button", { name: "Join as Wren" }).click();
+  await expect(wren).toHaveURL(room);
+  await inBar(wren).getByRole("button", { name: "Share webcam" }).click();
+  await expect(inBar(wren).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
+  const media = (act: (control: FakeMediaControl) => unknown) =>
+    wren.evaluate(`(${act.toString()})(globalThis.graeaeFakeMedia)`) as Promise<unknown>;
+  const restarts = () => media((control) => control.restarts) as Promise<number>;
+
+  // Wren's media connection fails and stays down: no restart finds a path.
+  await media((control) => (control.restartFails = true));
+  await media((control) => control.fail("sending"));
+  await expect(ownerHere.getByRole("button", { name: "Watch Wren’s webcam" })).toBeVisible();
+
   // Ines's network drops. Her stage keeps what it shows, and says so within a few seconds.
   network.online = false;
   const reconnecting = inesStage.getByText("Reconnecting…");
@@ -154,6 +177,13 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   await expect(ownerHere.getByRole("button", { name: /^Ines/ })).toHaveCount(0, { timeout: 30_000 });
   await expect(inesPicture).toHaveCount(0);
 
+  // After 30 seconds without a path, the instance has ended Wren's share. The connection is
+  // gone, so nothing is restarted any more: counted here, and again at the end.
+  await expect(inBar(wren).getByRole("button", { name: "Share webcam" })).toBeEnabled({ timeout: 45_000 });
+  await expect(ownerHere.getByRole("button", { name: "Watch Wren’s webcam" })).toHaveCount(0);
+  const tried = await restarts();
+  expect(tried).toBeGreaterThanOrEqual(2);
+
   // Ines's network is back. Her stage is as it was, and her shares start again with no picker.
   network.online = true;
   await expect(reconnecting).toHaveCount(0, { timeout: 15_000 });
@@ -170,6 +200,10 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   await expect(ines.getByText("Owner watching")).toHaveCount(0);
   await expect(ines.getByText("No one watching").first()).toBeVisible();
 
+  await wren.waitForTimeout(5_000);
+  expect(await restarts()).toBe(tried);
+
+  await wren.close();
   await ines.close();
   await owner.close();
 });
@@ -266,34 +300,5 @@ test("a sharer's tab restarts a media connection the browser gave up on, until a
   expect(await restarts()).toBe(settled);
 
   await tove.close();
-  await owner.close();
-});
-
-test("a sharer's tab stops restarting a failed media connection once the instance has ended its share", async ({ browser, baseURL }) => {
-  test.setTimeout(90_000);
-  const { owner, room, member: wren, code } = await ownerAndInvited(browser, baseURL, "Wren");
-  await wren.goto(`/invite/${code}`);
-  await wren.getByRole("button", { name: "Join as Wren" }).click();
-  await expect(wren).toHaveURL(room);
-  await inBar(wren).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(wren).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
-  const media = (act: (control: FakeMediaControl) => unknown) =>
-    wren.evaluate(`(${act.toString()})(globalThis.graeaeFakeMedia)`) as Promise<unknown>;
-  const restarts = () => media((control) => control.restarts) as Promise<number>;
-
-  // The network stays down: no restart finds a path, and after 30 seconds the instance ends the share.
-  await media((control) => (control.restartFails = true));
-  await media((control) => control.fail("sending"));
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Wren’s webcam" })).toBeVisible();
-  await expect(inBar(wren).getByRole("button", { name: "Share webcam" })).toBeEnabled({ timeout: 45_000 });
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Wren’s webcam" })).toHaveCount(0);
-
-  // The connection is gone, so nothing is restarted any more.
-  const tried = await restarts();
-  expect(tried).toBeGreaterThanOrEqual(2);
-  await wren.waitForTimeout(5_000);
-  expect(await restarts()).toBe(tried);
-
-  await wren.close();
   await owner.close();
 });
