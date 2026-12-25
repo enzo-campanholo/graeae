@@ -31,7 +31,7 @@ Node, pnpm and `GRAEAE_CHROMIUM` (the Chromium any Playwright script launches, a
 - `deploy/`: what Cloudflare's "Deploy to Cloudflare" button copies into a deployer's own repo. A copy is never updated, so its `deploy.mjs` only fetches the newest release and runs that release's `pnpm run deploy --name <Worker>`, which every release must keep working.
 - `pnpm real-media`: one member of a deployed instance in a real Chromium, on the real media server, driven by typed or piped commands; not a test. See `scripts/real-media/member.ts`. Every owner action (signing this machine in, rooms, invites, removing members) goes through `pnpm as-owner` (`scripts/owner.ts`); `/setup` signs the owner out of every other device.
 
-This machine has 7.5 GB of RAM: at most two agents run at once, subagents and delegates included. `pnpm test`, `test:browser`, `capture` and `perf` queue behind each other by themselves (`scripts/heavy.sh`).
+This machine has 7.5 GB of RAM: at most two agents run at once, subagents and delegates included. `pnpm test`, `test:browser`, `capture` and `perf` queue behind each other by themselves (`scripts/heavy.sh`), then behind artifactory's heavy commands. Each runs in a memory pool of its own, up to 3.5 GB, outside the one the agents share, so stopping an agent may leave its run going.
 
 While working a ticket, ask the owner only for what no agent on this machine can do (a second machine, a Windows browser, a secret), all of it in one message with each step written out. For webrtc-internals numbers, ask for the saved dump file (`scripts/real-media/webrtc-dump.ts` reads it).
 
