@@ -22,6 +22,9 @@ page is ready just after that. For `/owner` and `/you` the check calls the page 
 runs, so the mark is probably that of the page under it. **[inferred]** The branch's script is 5% larger (498 kB
 against 476 kB before compression), which may be the 30 ms or so on setup → room. **[inferred]**
 
+The branch was measured while `/owner` still asked for its figures and its list together with who you are. That was taken
+out afterwards (ticket 11), so its `/owner` line is now likely as `main`'s. **[inferred]**
+
 ## Done when
 
 - [ ] What is still loading when the mark shows is known, on a quiet machine and a busy one.

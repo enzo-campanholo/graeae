@@ -31,7 +31,6 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - `Esc` goes from a focused share back to all of them. It still leaves fullscreen first, and closes a panel or a menu before that.
 - When the month's usage budget runs out, the stage says which day watching comes back. The bar's icons that would watch something are dimmed until then. They used to look ready and do nothing.
 - A screen reader reads a name in the bar as "Follow Bia", so it says what pressing it does.
-- The owner page opens a little sooner in a new tab.
 - `S` and `[` do nothing while a picture is fullscreen. `S` could open the notice before the picker behind the film, where nobody saw it.
 - The [install guide](INSTALL.md) says how to make the setup secret in the browser, how to change your instance's address before you share it, how to have GitHub tell you about new releases, and how to check a secret you changed. After changing the TURN key, delete the old one the next day, not at once.
 

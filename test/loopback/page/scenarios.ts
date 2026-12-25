@@ -870,7 +870,22 @@ export async function screenGone(): Promise<ScreenGoneSeen> {
   four.pick(four.to);
   const stopped = { changed: await four.changing, released: gone(four.picked) };
   four.close();
-  return { inTime, closed, late, stopped };
+
+  const five = await run();
+  endedByBrowser(five.shared.stream!);
+  five.pick(five.to);
+  await five.changing;
+  await pause(150);
+  picker(new Promise(() => undefined));
+  void five.client.changeScreen(five.shared);
+  await pause(0);
+  endedByBrowser(five.shared.stream!);
+  await pause(200);
+  const again = { before: five.over(), after: false }; // Past the first one's time, and within the second's.
+  await pause(250);
+  again.after = five.over();
+  five.close();
+  return { inTime, closed, late, stopped, again };
 }
 
 /** Three edges of a change of source: see `SourceEdgesSeen`. */

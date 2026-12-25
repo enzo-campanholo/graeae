@@ -4,33 +4,8 @@
 
 import { tabLog } from "./log.ts";
 
-/** What `askAhead` asked for and no page has taken yet. */
-const ahead = new Map<string, Promise<unknown>>();
-
-/**
- * Asks for `paths` now, for a page that will want them once it knows something else: the next
- * `getJson` of each takes that answer. The function it returns forgets those nobody took, whose
- * answers would only grow old.
- */
-export function askAhead(paths: readonly string[]): () => void {
-  const asked = paths.map((path) => [path, getJson(path)] as const);
-  for (const [path, answered] of asked) {
-    // Taken or not: a failure is its taker's to handle.
-    answered.catch(() => {});
-    ahead.set(path, answered);
-  }
-  return () => {
-    for (const [path, answered] of asked) if (ahead.get(path) === answered) ahead.delete(path);
-  };
-}
-
 /** What the instance answers, or null when it refused. */
 export async function getJson<T>(path: string): Promise<T | null> {
-  const asked = ahead.get(path);
-  if (asked) {
-    ahead.delete(path);
-    return asked as Promise<T | null>;
-  }
   return answer<T>(path, await logged(path, "GET", fetch(path, { headers: { Accept: "application/json" } })));
 }
 

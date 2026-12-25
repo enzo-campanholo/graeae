@@ -726,6 +726,8 @@ export class RoomClient {
           return;
         }
         tabLog.info("watch.pulled", { share, offer: pulled.offer, video: pulled.video, ...(pulled.audio ? { audio: pulled.audio } : {}) });
+        // Again: given up on and picked again while its offer was on its way, it has no time left.
+        this.expect(share);
         const { answer, taken } = await this.takePull(share, pulled);
         if (!taken) {
           tabLog.warn("watch.failed", { share, why: "the media server failed the answer" });

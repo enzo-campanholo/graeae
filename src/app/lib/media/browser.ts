@@ -709,6 +709,8 @@ abstract class Source implements Capture {
   end: () => void = () => undefined;
   /** While it goes to another source, a picture that ends is the switch's to answer. */
   switching = false;
+  /** Ends the share once it has been without a picture for too long. */
+  private losing: ReturnType<typeof setTimeout> | undefined;
   /** graeae stopped it. */
   stopped = false;
 
@@ -737,6 +739,7 @@ abstract class Source implements Capture {
 
   /** It is on the source of `tracks` from now on, and the one before is let go of. */
   take(tracks: MediaStreamTrack[]) {
+    clearTimeout(this.losing);
     const before = this.tracks;
     // Added first: a stream left with nothing live in it ends what plays it.
     for (const track of tracks) this.stream.addTrack(track);
@@ -749,7 +752,7 @@ abstract class Source implements Capture {
 
   /** The source ended while the share goes to another: it waits for that one, but not for ever. */
   private lost() {
-    setTimeout(() => {
+    this.losing = setTimeout(() => {
       if (this.over && !this.stopped) this.end();
     }, this.pictureless);
   }

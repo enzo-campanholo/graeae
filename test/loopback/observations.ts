@@ -107,6 +107,8 @@ export interface ScreenGoneSeen {
   /** Picked too late, or after Stop: whether the change was made, and what was picked is let go of. */
   late: { over: boolean; changed: boolean; released: boolean };
   stopped: { changed: boolean; released: boolean };
+  /** Closed during one change and again during the next: whether it is over once the first one's time is up, and once the second's is. */
+  again: { before: boolean; after: boolean };
 }
 
 /** One watch of another member's share. */

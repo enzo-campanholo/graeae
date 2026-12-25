@@ -14,13 +14,13 @@
   import Users from "@lucide/svelte/icons/users";
   import DoorOpen from "@lucide/svelte/icons/door-open";
   import X from "@lucide/svelte/icons/x";
-  import { tick, type Component } from "svelte";
+  import type { Component } from "svelte";
   import { sample } from "$sample";
   import IconButton from "$lib/components/IconButton.svelte";
   import { overlayClose } from "$lib/components/Overlay.svelte";
   import UsageMeter from "$lib/components/UsageMeter.svelte";
   import Loading from "$lib/components/Loading.svelte";
-  import { askAhead, load, type Load } from "$lib/api.js";
+  import { load, type Load } from "$lib/api.js";
   import { focusHeading } from "$lib/focus-heading.js";
   import { heldBack } from "$lib/hold-back.js";
   import { holdUntil } from "$lib/swap.svelte.js";
@@ -70,24 +70,7 @@
   if (!sample) load<MeAnswer>("/api/me", (value) => (me = value));
   const owner = $derived(me.state === "loaded" && me.data.owner);
 
-  // What the page shows first, the meter's figures and the section's list, is asked for with it,
-  // rather than after it. The instance refuses both to anyone but the owner, as it does any
-  // address, so a member still sees "Nothing here" and learns nothing.
-  const LISTS: Record<OwnerSection, readonly string[]> = {
-    people: ["/api/owner/people"],
-    invites: ["/api/owner/invites"],
-    rooms: ["/api/owner/rooms", "/api/owner/people"],
-    usage: [],
-  };
-  // svelte-ignore state_referenced_locally
-  const forget = sample ? () => {} : askAhead(["/api/owner/usage", ...LISTS[section]]);
-  $effect(() => {
-    // By then the section on screen has taken its own.
-    if (me.state !== "loading") void tick().then(forget);
-  });
-  $effect(() => forget);
-
-  // Kept fresh only once the instance has said this is the owner.
+  // Asked for only once the instance has said this is the owner.
   const usage = new OwnerUsage();
   $effect(() => {
     if (owner && !sample) return usage.watch();

@@ -233,7 +233,7 @@ test("a sharer whose connection is lost for good is named too, and with both you
 });
 
 test("a share the instance refuses, or that brings no picture in 15 seconds, is named with what to do", async ({ browser, baseURL }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const { context, owner, line, room, join } = await ownerInRoom(browser, baseURL);
   const { heading, watch, follow, picture, said, stage } = roomOf(owner);
   await join("Ruth");
@@ -254,25 +254,35 @@ test("a share the instance refuses, or that brings no picture in 15 seconds, is 
   // One that has no picture to show is not one that never came.
   const since = Date.now();
 
-  // In two more tabs of the owner's: a watch whose answer never comes, and one that arrives with no frame.
+  // In three more tabs of the owner's: a watch whose answer never comes, one that arrives with no
+  // frame, and one that arrives so once the viewer has been told and has picked it again.
   const lost = await context.newPage();
   const lostLine = await routed(lost);
   const blank = await context.newPage();
-  await blank.addInitScript(() => {
-    const { MediaStream } = globalThis as unknown as { MediaStream: new () => unknown };
-    (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { picture: () => new MediaStream() };
-  });
-  await Promise.all([lost, blank].map((page) => page.goto(room)));
+  const slow = await context.newPage();
+  const slowLine = await routed(slow);
+  for (const page of [blank, slow]) {
+    await page.addInitScript(() => {
+      const { MediaStream } = globalThis as unknown as { MediaStream: new () => unknown };
+      (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { picture: () => new MediaStream() };
+    });
+  }
+  await Promise.all([lost, blank, slow].map((page) => page.goto(room)));
   lostLine.watch = "is lost";
-  for (const page of [lost, blank]) {
+  slowLine.late = [20_000];
+  for (const page of [lost, blank, slow]) {
     await roomOf(page).watch("Ruth").click();
     await expect(roomOf(page).stage.getByRole("figure")).toHaveCount(1);
   }
   await lost.waitForTimeout(12_000);
-  for (const page of [lost, blank]) await expect(roomOf(page).stage.getByRole("figure")).toHaveCount(1);
+  for (const page of [lost, blank, slow]) await expect(roomOf(page).stage.getByRole("figure")).toHaveCount(1);
+  await expect(roomOf(slow).heading(unopened)).toBeVisible({ timeout: 8_000 });
+  await roomOf(slow).stage.getByRole("button", { name: "Watch Ruth, webcam" }).click();
+  await expect(roomOf(slow).stage.getByRole("figure")).toHaveCount(1);
   for (const page of [lost, blank]) await expect(roomOf(page).heading(unopened)).toBeVisible({ timeout: 8_000 });
   await expect(blank.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Ruth’s webcam" })).toBeVisible();
   expect(Date.now() - since).toBeGreaterThan(15_000);
+  await expect(roomOf(slow).heading(unopened)).toBeVisible({ timeout: 25_000 });
   await expect(picture("Ruth")).toBeVisible();
 });
 

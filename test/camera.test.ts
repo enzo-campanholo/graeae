@@ -34,9 +34,13 @@ describe("what the sharer is offered", () => {
     expect(cameraChoice(liveOn(front), [back, front])).toEqual({ by: "turn", to: "back" });
     expect(cameraChoice(liveOn(front), [back, front, wide])).toEqual({ by: "turn", to: "back" });
     expect(cameraChoice(liveOn(wide), [back, front, wide])).toEqual({ by: "turn", to: "front" });
-    // A browser that says it of the live camera alone.
-    const silent = [back, front, wide].map((camera) => ({ ...camera, facing: undefined }));
-    expect(cameraChoice(liveOn(front), silent)).toEqual({ by: "turn", to: "back" });
+  });
+
+  it("is by name in a browser that says which way the live camera faces but not the others, as turning may reach none", () => {
+    // Firefox, on a laptop whose own camera faces its user, with a second one plugged in.
+    const [own, usb, phone] = [front, desk, back].map((camera) => ({ ...camera, facing: undefined }));
+    expect(cameraChoice(liveOn(front), [own!, usb!])).toEqual({ by: "other", to: usb });
+    expect(cameraChoice(liveOn(front), [own!, usb!, phone!])).toMatchObject({ by: "list" });
   });
 
   it("is by name where turning would leave a camera out of reach, or there is none on the other side", () => {

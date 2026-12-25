@@ -52,14 +52,15 @@ export function cameraName(label: string): string {
 
 /**
  * What the sharer of a webcam on `live` is offered, of `cameras`; null with no other camera.
- * A phone is turned, however many lenses it lists on its back. Where one of the cameras is
- * known to face neither way, or none the other way, turning would not reach them all.
+ * A phone is turned, however many lenses it lists on its back. Where one of the cameras faces
+ * neither way, or the browser does not say, or none faces the other way, turning might not
+ * reach them all, or reach none: they are offered by name.
  */
 export function cameraChoice(live: LiveCamera, cameras: readonly Camera[]): CameraChoice | null {
   if (cameras.length < 2) return null;
   if (live.facing !== null) {
     const to: Facing = live.facing === "front" ? "back" : "front";
-    if (cameras.every(({ facing }) => facing !== null) && cameras.some(({ facing }) => facing === to || facing === undefined)) return { by: "turn", to };
+    if (cameras.every(({ facing }) => facing) && cameras.some(({ facing }) => facing === to)) return { by: "turn", to };
   }
   const others = cameras.filter(({ id }) => id !== live.id);
   if (others.length === 1) return { by: "other", to: others[0]! };

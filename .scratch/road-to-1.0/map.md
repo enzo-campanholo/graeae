@@ -51,7 +51,7 @@ All **[orchestrator]**, 24 December 2026.
 - [Choosing the camera](issues/12-choosing-the-camera.md) and [changing what you share](issues/13-changing-what-you-share.md):
   both inside the live share, with nothing in the instance changed. A share that started without sound cannot
   gain any, and says so.
-- [A lost answer](issues/05-a-lost-answer-leaves-no-way-out.md): what four reviews and Cloudflare itself added
+- [A lost answer](issues/05-a-lost-answer-leaves-no-way-out.md): what five reviews and Cloudflare itself added
   to it is in its comments.
 - [The media work put off from 0.1](issues/01-the-put-off-media-work.md): neither ticket is built as written.
   29 is closed: it would work, and every sharer would pay for a watcher nobody has seen. 30's sign now
@@ -74,7 +74,7 @@ ever needed, it is 0012 or later.
 **[orchestrator]**, the owner's to overturn. No new promise about data or updates: 0.1 already updates without
 a manual step. What changes is what an evening can no longer do to you:
 
-- A connection that drops, a restart or a failing media server leaves nobody needing a reload, as far as four
+- A connection that drops, a restart or a failing media server leaves nobody needing a reload, as far as five
   reviews and the real media server could show. What is left is in ticket 05's comments.
 - Whatever does not work says so, and says what to do.
 - Changing a camera, or the window you share, no longer sends your watchers away.

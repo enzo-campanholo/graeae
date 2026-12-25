@@ -267,6 +267,7 @@ test("a screen share whose window closes with the picker open goes on with a pic
   expect(seen.closed).toEqual({ before: false, after: true });
   expect(seen.late).toEqual({ over: true, changed: false, released: true });
   expect(seen.stopped).toEqual({ changed: false, released: true });
+  expect(seen.again).toEqual({ before: false, after: true });
 });
 
 test("sound turned off in the middle of a change stays off, a webcam unplugged while another is asked about ends, and stopping silence twice is no error", async ({ page }) => {
