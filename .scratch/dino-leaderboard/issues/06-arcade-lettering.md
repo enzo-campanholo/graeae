@@ -1,7 +1,7 @@
 # 06: The leaderboard in the game's own lettering, in two columns
 
 Type: task
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: none
 
 The owner judged the leaderboard built in 03 and 05 and found that it does not fit, and that the words beside the name are noise. Of four rounds of pictures they chose this one. It replaces the list beside the keys altogether. What is kept, sent and ranked (01) does not change.
@@ -39,8 +39,8 @@ The pictures are the owner's word on the look: `.review/captures/dino-leaderboar
 - [x] Journeys on the fakes: a new best seen by both members, one to four and five to eight members, you below eighth, a share live, the "Reconnecting…" pill over a finished run, hidden during a run with the game in the same place, an upright phone, reduced motion.
 - [x] `pnpm capture` has each of those states; the set `dino-leaderboard-06` is beside the round 4 pictures and has been looked at against them, one by one.
 - [x] Typecheck, lint, `pnpm test`, `pnpm capture`, `pnpm perf`.
-- [ ] A fresh reviewer has read it.
-- [ ] Checked on the test instance.
+- [x] A fresh reviewer has read it.
+- [x] Checked on the test instance.
 - [ ] The owner has played it.
 
 ## Comments
@@ -114,3 +114,15 @@ A fresh reviewer read `f86e0269` and asked for changes. Each finding was checked
 - The reviewer's sums of the page's layout, with its gaps in rem: 7,091,040 sizes, none wrong.
 
 **Not proved:** that the flash ends when reduced motion is turned on during it, by a test; and the larger fonts with a share live in a browser, which only the sums cover.
+
+### On the test instance
+
+`graeae-test`, version `0b3b5bc4-06ac-47e0-9282-ab1cb213d40c`: this branch at `b11315c2`, joined with `feat/road-to-1.0` and `fix/after-deploy-files` for the check only.
+
+- Two throwaway members, each in a real run that ended at a cactus: the leaderboard over the game, centred, 28px above it; each member's own line; each other's best without a reload; a lower run that changes nothing; the leaderboard after a reload; none during a run; no page errors.
+- An equal score stays behind the one who had it first (seen on the deploy before, at 47 each).
+- A window of 390x664: under the keys, inside the stage, nothing scrolls sideways.
+- A new best is away three times for 250ms and then stays, read from the line's opacity frame by frame.
+- The members are removed. Real rooms' lines were not touched.
+
+Left for the owner: to play it, and to say whether it goes into `main`.
