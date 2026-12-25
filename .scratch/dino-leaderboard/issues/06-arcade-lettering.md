@@ -35,10 +35,10 @@ The pictures are the owner's word on the look: `.review/captures/dino-leaderboar
 
 ## Done when
 
-- [ ] The fits and the lines are tested without a browser (`test/dino-board.test.ts`), the alphabet too: every letter 7 by 7, every accent drawn, a name outside it, an empty one, a 40-character one.
-- [ ] Journeys on the fakes: a new best seen by both members, one to four and five to eight members, you below eighth, a share live, the "Reconnecting…" pill over a finished run, hidden during a run with the game in the same place, an upright phone, reduced motion.
-- [ ] `pnpm capture` has each of those states; the set `dino-leaderboard-06` is beside the round 4 pictures and has been looked at against them, one by one.
-- [ ] Typecheck, lint, `pnpm test`, `pnpm capture`, `pnpm perf`.
+- [x] The fits and the lines are tested without a browser (`test/dino-board.test.ts`), the alphabet too: every letter 7 by 7, every accent drawn, a name outside it, an empty one, a 40-character one.
+- [x] Journeys on the fakes: a new best seen by both members, one to four and five to eight members, you below eighth, a share live, the "Reconnecting…" pill over a finished run, hidden during a run with the game in the same place, an upright phone, reduced motion.
+- [x] `pnpm capture` has each of those states; the set `dino-leaderboard-06` is beside the round 4 pictures and has been looked at against them, one by one.
+- [x] Typecheck, lint, `pnpm test`, `pnpm capture`, `pnpm perf`.
 - [ ] A fresh reviewer has read it.
 - [ ] Checked on the test instance.
 - [ ] The owner has played it.
@@ -70,3 +70,24 @@ The leaderboard is in the game's own lettering, over the game on a computer and 
 9. **Flashing** starts 180ms in, once the leaderboard has faded in: away for 250ms and back for 250ms, three times. The game's own code flashes four times (`flashIterations <= 3`); the ticket says three.
 10. **On a phone** a larger browser font makes the cells larger until a line would be under 15 letters. Past that they stay.
 11. **A tap opens a cut name** on a touch screen. Names wrapped there before, and the tooltip library never opens on touch.
+12. **Two to four members where not all fit in one column** (1280x635 has two rows, 1366x560 one) go on in the second column rather than lose lines.
+
+**Checks**
+
+- Typecheck and lint pass. `pnpm test`: 672 of 672 in the Workers runtime, 190 of 190 in Playwright.
+- The full run before it had one failure, in the lost connection's journey: it expected a line at 1280x500, where none fits. Alone it had passed by measuring before the resize had landed. It now waits for that, and expects none at 500.
+- `pnpm capture`: 22 of 22, 520 pictures. `pnpm perf`: 1 of 1, no loading state flashed.
+- Broken on purpose, seen red, put back: the game's place (it moved up 28px), the height the stage keeps for the pill (it lay over a line at 1280x540), the same height left out of the leaderboard's sums, the strip's room, the room a share takes, and the hold (the old line showed at once).
+- The pictures: the leaderboard's own area against round 4, pixel by pixel: none differs, with eight members dark and light and four dark at 1366x768 and 1920x953, eight in Portuguese at 1366x768, and the upright phone. The rest was looked at by eye.
+
+**Where it is not as in the pictures**
+
+- On an upright phone the stage ends 24px sooner under the last line. The mock hid the old list and left the gap after it.
+- An undrawn or cut name, six digits, more than eight members, a share live, the pill and a phone held sideways are not in the pictures.
+
+**Not proved**
+
+- A real phone, Firefox, Safari, and a screen reader itself: the journeys read what Chromium gives one.
+- Chinese, Japanese, Korean and emoji names: this machine has no font for them, so the captures show boxes. Cyrillic and Arabic do show.
+- A real 1.25x or 1.5x screen: Chromium was started at 1, 1.25, 1.5 and 1.75, and the cells counted in its pictures.
+- A deployed instance.
