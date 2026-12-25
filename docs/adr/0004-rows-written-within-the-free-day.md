@@ -12,4 +12,4 @@ The free plan allows a Durable Object account 100,000 SQLite rows written a day;
 - A tab that vanishes without a final total (a crash, a closed laptop, a closed tab) has its watches charged at their maximum bitrate for up to a minute since its last report, not 5 seconds. That is the safe side for a budget.
 - When every tab in a room falls silent together, no heartbeat brings the alarm forward. The marks then come when the alarm next runs, which is at the latest the grace period's end; nobody is left to see them, and a tab that opens meanwhile gets them with its room.
 - A steady room writes 2 rows a tab a minute, and the alarm about 2.4 more a minute for the whole instance (a test in `test/harness.test.ts` holds four tabs to 4 rows a tab a minute; they write 2.6). Five tabs for 5 hours: about 3,700 rows, 4% of the day. Ten tabs for 8 hours: about 10,800, 11%.
-- The journeys that wait on a report set the fake media client's `reportEvery` to 5 seconds; a real tab cannot.
+- The journeys that wait on a report set the fake media client's `reportEvery` to a second; a real tab cannot.

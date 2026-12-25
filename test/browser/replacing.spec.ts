@@ -4,13 +4,13 @@ import type { Unavailable } from "../../src/shared/socket/index.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
-// A receiving connection the browser gave up on, whose replacement is unavailable. Asked
-// again while the media server fails, after a wait that doubles from 2 seconds up to 30;
-// never again once the instance has nothing to replace. And one whose replacement carried
-// nothing, which the instance then lets go of. The owner watches; the owner's socket is
-// routed through the test, which records what goes each way and can answer for the
-// instance or hold a message. The media is fake. Members Sami, Tiago and Ulla are this
-// file's alone.
+// A receiving connection the browser gave up on: replaced, with its watches moved over.
+// When the replacement is unavailable, asked again while the media server fails, after a
+// wait that doubles from 2 seconds up to 30; never again once the instance has nothing to
+// replace. And one whose replacement carried nothing, which the instance then lets go of.
+// The owner watches; the owner's socket is routed through the test, which records what goes
+// each way and can answer for the instance or hold a message. The media is fake. Members
+// Sami, Tiago and Ulla are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -106,15 +106,16 @@ const replaces = (route: Awaited<ReturnType<typeof routed>>) =>
 const connects = (route: Awaited<ReturnType<typeof routed>>) =>
   route.sent.filter((message) => message.request?.type === "connect" && message.request.connection === "receiving").length;
 
-test("a tab whose replacements the media server fails asks again 2, 4, 8, 16, 30 and 30 seconds apart, and from 2 again after one succeeds or the connection recovers", async ({
+test("a tab replaces a receiving connection the browser gave up on, and one whose replacements the media server fails asks again 2, 4, 8, 16 and 30 seconds apart, then every 30, and from 2 again after one succeeds or the connection recovers", async ({
   browser,
   baseURL,
 }) => {
   test.setTimeout(120_000);
-  const { owner, route, media } = await ownerAndSharer(browser, baseURL, "Sami", (page) => page.clock.install());
+  const { owner, route, sharer, media } = await ownerAndSharer(browser, baseURL, "Sami", (page) => page.clock.install());
   await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Sami’s webcam" }).click();
   const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Sami’s webcam, with no picture" });
   await expect(picture).toBeVisible();
+  await expect(sharer.getByText("Owner watching")).toBeVisible();
 
   // From here the page's time moves only a second at a time, each followed by a moment in
   // which its messages go and come back, so a wait it starts begins on the second it was
@@ -126,23 +127,41 @@ test("a tab whose replacements the media server fails asks again 2, 4, 8, 16, 30
     await new Promise((resolve) => setTimeout(resolve, 150));
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+  const replaced = () => route.heard.filter((message) => message.change?.type === "replaced").length;
   const gaps = (tries: { at: number }[]) => tries.slice(1).map((one, index) => one.at - tries[index]!.at);
 
-  // The browser gives the receiving connection up, and the media server fails every replacement.
+  // A receiving connection that falters says nothing: the 30-second rule is the sending connection's.
+  await media((control) => control.falter("receiving"));
+  await tick();
+  expect(route.sent.filter((message) => message.request?.type === "faltering")).toEqual([]);
+
+  // The browser gives up on it: the tab replaces it at once, just the once, and Sami's webcam moves over.
+  await media((control) => control.fail("receiving"));
+  await settle();
+  for (let waited = 0; waited < 5; waited += 1) await tick();
+  expect(replaces(route)).toHaveLength(1);
+  expect(await media((control) => [control.replacements, control.connections, control.restarts])).toEqual([1, { sending: 0, receiving: 2 }, 0]);
+  expect(replaced()).toBe(1);
+  await expect(picture).toBeVisible();
+  await expect(sharer.getByText("Owner watching")).toBeVisible();
+  await expect(owner.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0);
+
+  // Given up again, the media server failing every replacement this time.
   route.failing = "failed";
   await media((control) => control.fail("receiving"));
   await settle();
-  while (route.at < 95) await tick();
-  const failed = replaces(route);
-  expect(gaps(failed)).toEqual([2, 4, 8, 16, 30, 30]);
+  const givenUp = route.at;
+  while (route.at < givenUp + 65) await tick();
+  const failed = replaces(route).slice(1);
+  expect(gaps(failed)).toEqual([2, 4, 8, 16, 30]);
 
   // The media server is back: the next try, 30 seconds on, goes through, and the watch moves over.
   route.failing = null;
-  for (let waited = 0; waited < 40 && (await media((control) => control.replacements)) === 0; waited += 1) await tick();
-  expect(await media((control) => control.replacements)).toBe(1);
+  for (let waited = 0; waited < 40 && (await media((control) => control.replacements)) === 1; waited += 1) await tick();
+  expect(await media((control) => control.replacements)).toBe(2);
   expect(replaces(route).at(-1)!.at - failed.at(-1)!.at).toBe(30);
-  for (let waited = 0; waited < 10 && !route.heard.some((message) => message.change?.type === "replaced"); waited += 1) await tick();
-  expect(route.heard.filter((message) => message.change?.type === "replaced")).toHaveLength(1);
+  for (let waited = 0; waited < 10 && replaced() < 2; waited += 1) await tick();
+  expect(replaced()).toBe(2);
   await expect(picture).toBeVisible();
 
   // Given up again, the media server failing again: asked again 2 seconds on, then 4.

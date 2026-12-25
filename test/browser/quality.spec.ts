@@ -5,9 +5,10 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // The quality a viewer watches a screen share at: "Auto", "1080p" or "720p" on a share
 // that goes out at two qualities, and a "720p" mark on one received at the lower one.
-// The media is fake: a journey says which browser family a member's page runs in,
-// whether its Chromium screen share goes out at two qualities (one today, ticket 17), and
-// which quality the shares a page watches arrive at, through `window.graeaeFakeMedia`.
+// The media is fake: a journey says whether a member's screen share goes out at two
+// qualities (one today, ticket 17), and which quality the shares a page watches arrive at,
+// through `window.graeaeFakeMedia`. A Firefox screen share has one quality whatever is
+// asked, which `test/encoding.test.ts` and `test/quality.test.ts` hold.
 // Journeys share one instance; these name their members Kai, Lou and Noor, whom no other
 // journey uses.
 
@@ -26,7 +27,7 @@ async function newBrowser(browser: Browser, baseURL: string | undefined): Promis
   return context;
 }
 
-/** The owner in the first room, and a way to bring members into it on a browser family. */
+/** The owner in the first room, and a way to bring members into it. */
 async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
   const ownerContext = await newBrowser(browser, baseURL);
   const owner = await ownerContext.newPage();
@@ -34,22 +35,15 @@ async function ownerInRoom(browser: Browser, baseURL: string | undefined) {
   await expect(owner.getByRole("heading", { name: "First room" })).toBeVisible();
   const room = owner.url();
 
-  async function join(
-    name: string,
-    family: FakeMediaControl["browser"] = "chromium",
-    { twoQualities = false } = {},
-  ): Promise<Page> {
+  async function join(name: string, { twoQualities = false } = {}): Promise<Page> {
     const made = await ownerContext.request.post("/api/owner/invites", { data: { name } });
     expect(made.status(), "the invite was refused").toBe(200);
     const { invite } = (await made.json()) as CreateInviteAnswer;
     const context = await newBrowser(browser, baseURL);
-    // The browser family and the qualities are fixed before the page's own scripts run.
-    await context.addInitScript(
-      ({ browser, twoQualities }) => {
-        (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { browser, twoQualities };
-      },
-      { browser: family, twoQualities },
-    );
+    // The qualities are fixed before the page's own scripts run.
+    await context.addInitScript((twoQualities) => {
+      (globalThis as { graeaeFakeMedia?: Partial<FakeMediaControl> }).graeaeFakeMedia = { twoQualities };
+    }, twoQualities);
     const page = await context.newPage();
     await page.goto(`/invite/${invite.code}`);
     await page.getByRole("button", { name: `Join as ${name}` }).click();
@@ -78,7 +72,7 @@ test("a viewer chooses the quality of a Chromium screen share sent at two qualit
   baseURL,
 }) => {
   const { owner, join } = await ownerInRoom(browser, baseURL);
-  const kai = await join("Kai", "chromium", { twoQualities: true });
+  const kai = await join("Kai", { twoQualities: true });
   const here = owner.getByRole("region", { name: "Here" });
   const stage = owner.getByRole("main", { name: "Stage" });
   await shareScreen(kai);
@@ -122,20 +116,6 @@ test("a viewer chooses the quality of a Chromium screen share sent at two qualit
   await expect(quality.getByRole("radio", { name: "Auto" })).toBeChecked();
 });
 
-test("a Firefox screen share has one quality: no choice and no mark", async ({ browser, baseURL }) => {
-  const { owner, join } = await ownerInRoom(browser, baseURL);
-  const lou = await join("Lou", "firefox");
-  const stage = owner.getByRole("main", { name: "Stage" });
-  await shareScreen(lou);
-
-  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Lou", exact: true }).click();
-  await expect(stage.getByRole("img", { name: "Lou’s screen, with no picture" })).toBeVisible();
-  await receive(owner, "720p");
-
-  await expect(stage.getByRole("radiogroup")).toHaveCount(0);
-  await expect(stage.getByText("Received at 720p")).toHaveCount(0);
-});
-
 test("a Chromium screen share sent at one quality, as today, has no choice and no mark", async ({ browser, baseURL }) => {
   const { owner, join } = await ownerInRoom(browser, baseURL);
   const noor = await join("Noor");
@@ -158,7 +138,7 @@ test("with the bar folded, Stop watching from the keyboard hands the focus to a 
   const here = owner.getByRole("region", { name: "Here" });
   const stage = owner.getByRole("main", { name: "Stage" });
   // A whole screen, video only, so the quality choice is the first control on its tile.
-  const kai = await join("Kai", "chromium", { twoQualities: true });
+  const kai = await join("Kai", { twoQualities: true });
   await kai.evaluate(() => {
     (globalThis as unknown as Fake).graeaeFakeMedia.picker = { surface: "screen", audio: false };
   });
