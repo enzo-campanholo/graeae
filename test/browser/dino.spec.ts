@@ -6,7 +6,7 @@ import { boardCovers, endRun, flashed, flashesOf, inBar, leave, SETUP_SECRET, wa
 // a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
 // what graeae changed in it is covered, and the room's leaderboard, which the end of a run shows.
 // Journeys share one instance, and so its leaderboard; these name their members Iggy, Jonah,
-// Lena, Mirko and Nilo, whom no other journey uses.
+// Lena, Mirko and Oscar, whom no other journey uses.
 
 /** What the journeys read and set in the running game, which the fake-media build leaves on the window. */
 interface Game {
@@ -286,36 +286,36 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
 test("a line that another's passes does not flash again, be its flash over or not", async ({ browser, baseURL }) => {
   const { owner, join } = await ownerInRoom(browser, baseURL);
-  const nilo = await join("Nilo");
-  await watchFlashes(nilo);
-  for (const page of [owner, nilo]) await page.keyboard.press("Space");
+  const oscar = await join("Oscar");
+  await watchFlashes(oscar);
+  for (const page of [owner, oscar]) await page.keyboard.press("Space");
   const again = async (page: Page) => {
     await expect(async () => {
       await page.keyboard.press("Enter");
       expect(await read(page, "crashed")).toBe(false);
     }).toPass();
   };
-  const first = (name: string) => expect(boardOf(nilo).getByRole("listitem").first()).toContainText(name);
+  const first = (name: string) => expect(boardOf(oscar).getByRole("listitem").first()).toContainText(name);
 
   // Next to each other at the top, so that a pass swaps the two.
   await endRun(owner, 3000);
-  await endRun(nilo, 4000);
-  await first("Nilo");
-  await flashed(nilo, 3);
+  await endRun(oscar, 4000);
+  await first("Oscar");
+  await flashed(oscar, 3);
   await again(owner);
   await endRun(owner, 5000);
   await first("Owner");
-  await flashed(nilo, 3);
+  await flashed(oscar, 3);
 
-  for (const page of [owner, nilo]) await again(page);
-  await watchFlashes(nilo);
-  await endRun(nilo, 6000);
-  await expect.poll(async () => (await flashesOf(nilo)).length).toBeGreaterThan(0);
+  for (const page of [owner, oscar]) await again(page);
+  await watchFlashes(oscar);
+  await endRun(oscar, 6000);
+  await expect.poll(async () => (await flashesOf(oscar)).length).toBeGreaterThan(0);
   await endRun(owner, 7000);
   await first("Owner");
-  expect((await flashesOf(nilo)).length, "the pass came before it was over").toBeLessThan(3);
-  await nilo.waitForTimeout(2_000);
-  expect((await flashesOf(nilo)).length).toBeLessThanOrEqual(3);
+  expect((await flashesOf(oscar)).length, "the pass came before it was over").toBeLessThan(3);
+  await oscar.waitForTimeout(2_000);
+  expect((await flashesOf(oscar)).length).toBeLessThanOrEqual(3);
 });
 
 /** Opens the dino game in the quiet den's sample `variant`, does `during` in its first run and ends it with `score`. */
