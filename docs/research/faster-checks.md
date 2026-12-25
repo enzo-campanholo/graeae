@@ -256,3 +256,19 @@ uncleanly is **[unverified]**; closing the pages one by one, or 300 ms later, sh
 - **A second instance for a second lane of journeys.** Still ruled out by the 2.5 GB a heavy run may
   take. It would bring the Playwright half to about 6 minutes **[inferred]**, for about 500 MB more for
   the server and another browser on top.
+
+## 2026-12-24, later: fewer journeys, and shared waits
+
+From `2f9700b8` (before) to branch `perf/trim-tests` (after), on the same machine. Which journeys
+went, what covers each and what was folded where is in ticket 76.
+
+| Run | Before | After |
+| --- | --- | --- |
+| Tests | 623 Vitest, 175 Playwright | 623 Vitest, 170 Playwright |
+| Playwright half | 9.3 and 9.3 min | 6.7 min |
+| `pnpm test` | about 590 and 595 s | 432 s |
+
+- **[measured]** Peak tree PSS 2545 MB, as before. The changed journey files had passed twice in a
+  row, 84 of 84.
+- **[source]** A journey that said a tab that only shares reports no usage could not fail: the fake
+  media client answers null without a receiving connection, and a report is made only from an answer.
