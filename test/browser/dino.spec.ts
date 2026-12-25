@@ -66,7 +66,7 @@ const scripts = (page: Page) =>
 /** The first run is past its opening, so nothing ahead has been met yet. */
 async function running(page: Page) {
   await expect(gameOf(page)).toBeVisible();
-  await expect.poll(async () => (await read(page, "activated")) && !(await read(page, "playingIntro"))).toBe(true);
+  await expect.poll(async () => (await read(page, "activated")) && !(await read(page, "playingIntro")), { intervals: [50] }).toBe(true);
   expect(await read(page, "playing")).toBe(true);
 }
 

@@ -226,7 +226,7 @@ const controlsOf = (page: Page, share: string) => {
     picture: tile.locator(".picture"),
     shown: (value: boolean) =>
       expect
-        .poll(() => tile.locator(".controls").evaluate(IN_PAGE.controls))
+        .poll(() => tile.locator(".controls").evaluate(IN_PAGE.controls), { intervals: [50] })
         .toBe(value ? "1 auto" : "0 none"),
   };
 };

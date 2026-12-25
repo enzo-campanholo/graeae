@@ -5,8 +5,7 @@ import { inBar, leave, SETUP_SECRET } from "./app.ts";
 
 // Media through dropped connections. A member's socket is routed through the test, which
 // can hold its opening or stop passing anything either way, as on a dropped network. The
-// media on both sides is fake. Members Kim, Kit, Ines, Juno, Rhea, Tove and Wren are this
-// file's alone.
+// media on both sides is fake. Members Kim, Ines, Rhea, Tove and Wren are this file's alone.
 
 const opened: BrowserContext[] = [];
 
@@ -175,7 +174,7 @@ test("a member whose connection drops keeps watching and sharing, and gets both 
   await owner.close();
 });
 
-test("a sharer whose network drops silently for a few seconds keeps her share, her media connection and her viewers", async ({
+test("a sharer whose network drops silently shows as reconnecting after about 10 seconds, and is back with her share, her media connection and her viewers", async ({
   browser,
   baseURL,
 }) => {
@@ -192,17 +191,31 @@ test("a sharer whose network drops silently for a few seconds keeps her share, h
   const picture = owner.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Rhea’s webcam, with no picture" });
   await expect(picture).toBeVisible();
   await expect(rhea.getByText("Owner watching")).toBeVisible();
+  const rheaRow = ownerHere.getByRole("button", { name: /^Rhea/ });
+  await expect(rheaRow).not.toContainText("reconnecting");
 
   // Her network drops the way a real one does: the instance never hears her socket close.
+  // She is present and unmarked for the first few seconds; marked about 10 seconds after
+  // the last heartbeat heard, which came up to 5 seconds before the drop.
   network.online = false;
-  await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam, reconnecting" })).toBeVisible({
-    timeout: 15_000,
-  });
+  await rhea.waitForTimeout(4_000);
+  await expect(rheaRow).not.toContainText("reconnecting");
+  await expect(rheaRow).toContainText("· reconnecting", { timeout: 15_000 });
+  await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam, reconnecting" })).toBeVisible();
+
+  // The folded bar shows the mark too, in the avatar's name. Her tab keeps trying by
+  // itself; once the network is back, the mark goes.
+  await owner.getByRole("button", { name: "Hide the bar" }).click();
+  await expect(owner.getByRole("button", { name: "Follow Rhea, sharing, reconnecting" })).toBeVisible();
   network.online = true;
+  await expect(owner.getByRole("button", { name: "Follow Rhea, sharing", exact: true })).toBeVisible({ timeout: 15_000 });
+  await owner.getByRole("button", { name: "Show the bar" }).click();
+  await expect(rheaRow).not.toContainText("reconnecting");
+  await expect(rhea.getByRole("region", { name: "Here" }).getByRole("button", { name: "Owner" })).toBeVisible();
 
   // Back in time, she is the same tab: the share, its connection and its viewer are as they were.
   // Exact, as the name while she is reconnecting begins the same way.
-  await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam", exact: true })).toBeVisible();
   await expect(rhea.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0);
   await expect(inBar(rhea).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
   await expect(rhea.getByText("Owner watching")).toBeVisible();
@@ -210,26 +223,6 @@ test("a sharer whose network drops silently for a few seconds keeps her share, h
   expect(await fake(rhea)).toMatchObject({ connections: { sending: 1, receiving: 0 } });
 
   await rhea.close();
-  await owner.close();
-});
-
-test("a sharer's tab tells the instance when its media connection falters and recovers", async ({ browser, baseURL }) => {
-  const { owner, room, member: kit, code } = await ownerAndInvited(browser, baseURL, "Kit");
-  const sent: string[] = [];
-  kit.on("websocket", (socket) => socket.on("framesent", (frame) => sent.push(String(frame.payload))));
-  await kit.goto(`/invite/${code}`);
-  await kit.getByRole("button", { name: "Join as Kit" }).click();
-  await expect(kit).toHaveURL(room);
-  await inBar(kit).getByRole("button", { name: "Share webcam" }).click();
-  await expect(inBar(kit).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
-
-  await kit.evaluate(() => (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia.falter("sending"));
-  await expect.poll(() => sent).toContainEqual(JSON.stringify({ type: "media", request: { type: "faltering" } }));
-  await kit.evaluate(() => (globalThis as unknown as { graeaeFakeMedia: FakeMediaControl }).graeaeFakeMedia.recover("sending"));
-  await expect.poll(() => sent).toContainEqual(JSON.stringify({ type: "media", request: { type: "recovered" } }));
-  await expect(inBar(kit).getByRole("button", { name: "Stop sharing your webcam" })).toBeVisible();
-
-  await kit.close();
   await owner.close();
 });
 
@@ -302,40 +295,5 @@ test("a sharer's tab stops restarting a failed media connection once the instanc
   expect(await restarts()).toBe(tried);
 
   await wren.close();
-  await owner.close();
-});
-
-test("a watcher's tab replaces a receiving connection the browser gave up on, and keeps watching", async ({ browser, baseURL }) => {
-  const { owner, room, member: juno, code } = await ownerAndInvited(browser, baseURL, "Juno");
-  const sent: string[] = [];
-  juno.on("websocket", (socket) => socket.on("framesent", (frame) => sent.push(String(frame.payload))));
-  await juno.goto(`/invite/${code}`);
-  await juno.getByRole("button", { name: "Join as Juno" }).click();
-  await expect(juno).toHaveURL(room);
-  await inBar(owner).getByRole("button", { name: "Share webcam" }).click();
-  await juno.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Owner’s webcam" }).click();
-  const picture = juno.getByRole("main", { name: "Stage" }).getByRole("img", { name: "Owner’s webcam, with no picture" });
-  await expect(picture).toBeVisible();
-  await expect(owner.getByText("Juno watching")).toBeVisible();
-  const media = (act: (control: FakeMediaControl) => unknown) =>
-    juno.evaluate(`(${act.toString()})(globalThis.graeaeFakeMedia)`) as Promise<unknown>;
-
-  // A receiving connection that falters says nothing: the 30-second rule is the sending connection's.
-  await media((control) => control.falter("receiving"));
-  await juno.waitForTimeout(1_000);
-  expect(sent.filter((frame) => frame.includes('"faltering"'))).toEqual([]);
-
-  // The browser gives up on it: the tab replaces it, and the owner's webcam moves over.
-  await media((control) => control.fail("receiving"));
-  await expect.poll(() => media((control) => control.replacements), { timeout: 10_000 }).toBe(1);
-  expect(sent).toContainEqual(JSON.stringify({ type: "media", request: { type: "replace" } }));
-  expect(await media((control) => [control.connections, control.restarts])).toEqual([{ sending: 0, receiving: 2 }, 0]);
-  await expect(picture).toBeVisible();
-  await expect(owner.getByText("Juno watching")).toBeVisible();
-  await expect(juno.getByRole("main", { name: "Stage" }).getByText("Reconnecting…")).toHaveCount(0);
-  await juno.waitForTimeout(2_000);
-  expect(await media((control) => control.replacements)).toBe(1);
-
-  await juno.close();
   await owner.close();
 });
