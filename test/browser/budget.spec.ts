@@ -113,18 +113,18 @@ test("the warnings, the stop at the usage budget, and the confirm that raises it
     await expect(picture).toBeVisible();
     await screenshot(rui, "budget-95");
 
-    // Over a finished run of the dino game, the strip never lies over the leaderboard.
+    // Over a finished run of the dino game, the strip never lies over the leaderboard, which gives
+    // up lines to it, then all of them.
     const size = rui.viewportSize()!;
     await ruiStage.getByRole("button", { name: "Surprise me" }).click();
     await endRun(rui, 77);
     const board = ruiStage.getByRole("region", { name: "Leaderboard" });
     await expect(board).toBeVisible();
-    for (const height of [720, 640, 580, 520, 480, 460, 440]) {
+    for (const height of [720, 640, 580, 520]) {
       await rui.setViewportSize({ width: 1280, height });
-      await expect(async () => {
-        if (await board.count()) expect(await boardCovers(rui), `at 1280x${height}`).toEqual([]);
-      }).toPass({ timeout: 3_000 });
+      await expect(async () => expect(await boardCovers(rui), `at 1280x${height}`).toEqual([])).toPass({ timeout: 3_000 });
     }
+    await rui.setViewportSize({ width: 1280, height: 440 });
     await expect(board).toHaveCount(0);
     await rui.setViewportSize(size);
     await rui.keyboard.press("Escape");

@@ -46,7 +46,7 @@ export interface BoardFit {
   hang: number;
   before: number;
   after: number;
-  /** A line's height, in rem. */
+  /** A line's height, in pixels. */
   line: number;
   /** The game starts at the stage's top, as too little would fit under it from its usual place. */
   atTop: boolean;
@@ -58,22 +58,34 @@ const GAME_WIDTH = 1200;
 const OVER = 2 / 5;
 /** Between the last line and the game under it. */
 export const OVER_GAP = 28;
-/** Over the keys, between them and what comes under them, and under the last of it. */
-const KEYS_TOP = 32;
-const BETWEEN = 24;
-const FOOT = 8;
-/** Over the leaderboard under the keys, besides `BETWEEN`. */
+/** Over the keys, between them and what comes under them, and under the last of it. In rem, as the page has them. */
+const KEYS_TOP = 2;
+const BETWEEN = 1.5;
+const FOOT = 0.5;
+/** Over the leaderboard under the keys, besides `BETWEEN`. In pixels. */
 export const UNDER_GAP = 4;
 
 /**
  * Where the game starts at the stage's top (a phone held sideways): a stage narrower than this,
- * with less than this under the keys were the game in its usual place. In rem.
+ * with less than this besides the keys under the game were it in its usual place. In rem, and
+ * the pixels of the gaps, which do not grow here, so a larger font does not send it up sooner.
  */
 const TOP_WIDTH = 57;
 const TOP_UNDER = 6.5625;
+const TOP_GAPS = 64;
 
 /** A cell, in rem: 2px. */
 const CELL = 1 / 8;
+/** A line's height, in a window 40rem wide or more, and under that. In rem. */
+const LINE = 1.75;
+const LINE_NARROW = 1.625;
+/**
+ * A line's least height, in cells, for where they are rounded up (31.2px at 1.25x). No mark then
+ * reaches a letter of the line above or below. Nor does one reach another between two lines,
+ * except right under a letter with a mark under it (a cedilla, a dot): there a ring or a hook
+ * shares a row with it, and the marks of a letter with two over it share up to three.
+ */
+export const LINE_CELLS = 13;
 /** The letters of a line, in a window 40rem wide or more, and under that. */
 const LETTERS = 26;
 const LETTERS_NARROW = 19;
@@ -90,11 +102,9 @@ const MOST_UNDER = 5;
 
 export function boardFit({ width, height, rem, density, keys, shares, narrow, count }: StageRoom): BoardFit {
   const across = Math.min(GAME_WIDTH, width);
-  const line = narrow ? 1.625 : 1.75;
   // An upright phone has no margin to spare: there the arrow hangs closer, and is not balanced at the other end.
   const arrow = narrow ? { hang: 12, before: 11, after: 1 } : { hang: 16, before: 16, after: 16 };
   const most = narrow ? LETTERS_NARROW : LETTERS;
-  const linesIn = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / rem / line + 0.01)));
   /** The letters each of `columns` has with a cell `size` of the screen's pixels. */
   const lettersIn = (columns: number, size: number) => {
     const cells = (across * density) / size - arrow.before - arrow.after - (columns - 1) * COLUMN_GAP;
@@ -103,16 +113,18 @@ export function boardFit({ width, height, rem, density, keys, shares, narrow, co
   let size = Math.max(1, Math.round(CELL * rem * density));
   while (size > 1 && lettersIn(1, size) < LEAST) size--;
   const cell = size / density;
+  const line = Math.max((narrow ? LINE_NARROW : LINE) * rem, LINE_CELLS * cell);
+  const linesIn = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / line + 0.01)));
   const one = { cell, letters: Math.max(0, lettersIn(1, size)), ...arrow, line };
 
   const spare = Math.max(0, height - across / 4);
-  const keyed = KEYS_TOP + keys + FOOT;
-  const below = keyed + (shares ? BETWEEN + shares : 0);
+  const between = BETWEEN * rem;
+  const below = (KEYS_TOP + FOOT) * rem + keys + (shares ? between + shares : 0);
   if (narrow) return { ...one, where: "under", lines: MOST_UNDER, rows: MOST_UNDER, atTop: false };
 
   // Whether it starts at the top holds with a share live or not, so one that comes does not move it.
-  if (width < TOP_WIDTH * rem && spare * (1 - OVER) - keyed - BETWEEN < TOP_UNDER * rem) {
-    const rows = linesIn(spare - below - BETWEEN - UNDER_GAP, MOST_UNDER);
+  if (width < TOP_WIDTH * rem && spare * (1 - OVER) - keys < TOP_UNDER * rem + TOP_GAPS) {
+    const rows = linesIn(spare - below - between - UNDER_GAP, MOST_UNDER);
     return { ...one, where: rows ? "under" : null, lines: rows, rows, atTop: true };
   }
   // The game gives way upwards to what is under it, down to the stage's top.

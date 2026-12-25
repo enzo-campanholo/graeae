@@ -1,12 +1,12 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { boardCovers, endRun, inBar, leave, SETUP_SECRET } from "./app.ts";
+import { boardCovers, endRun, flashed, flashesOf, inBar, leave, SETUP_SECRET, watchFlashes } from "./app.ts";
 
 // The dino game on the empty stage: what opens and closes it, what a share going live does to
 // a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
 // what graeae changed in it is covered, and the room's leaderboard, which the end of a run shows.
 // Journeys share one instance, and so its leaderboard; these name their members Iggy, Jonah,
-// Lena and Mirko, whom no other journey uses.
+// Lena, Mirko and Nilo, whom no other journey uses.
 
 /** What the journeys read and set in the running game, which the fake-media build leaves on the window. */
 interface Game {
@@ -58,8 +58,6 @@ const gameOf = (page: Page) => stageOf(page).getByRole("img", { name: "Dinosaur 
 /** The leaderboard on `page`'s stage, which only the end of a run shows. */
 const boardOf = (page: Page) => stageOf(page).getByRole("region", { name: "Leaderboard" });
 const lineOf = (page: Page, name: string) => boardOf(page).getByRole("listitem").filter({ hasText: name });
-/** `name`'s line flashes, as it does for the new best a run has just ended with. */
-const flashes = (page: Page, name: string) => expect(lineOf(page, name)).toHaveCSS("animation-name", /flash$/);
 /** What a screen reader hears at the end of a run. */
 const heard = (page: Page) => stageOf(page).getByRole("status").filter({ hasText: "Game over" });
 /** The points the game itself shows. */
@@ -197,9 +195,7 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   // still shows, and the leaderboard goes before the game would cover it.
   for (const height of [620, 600, 580]) {
     await owner.setViewportSize({ width: 1280, height });
-    await expect(async () => {
-      if (await boardOf(owner).count()) expect(await boardCovers(owner), `at 1280x${height}`).toEqual([]);
-    }).toPass({ timeout: 3_000 });
+    await expect(async () => expect(await boardCovers(owner), `at 1280x${height}`).toEqual([])).toPass({ timeout: 3_000 });
   }
   await owner.setViewportSize({ width: 1280, height: 560 });
   await expect(stageOf(owner).getByRole("button", { name: "Watch everything" })).toBeInViewport({ ratio: 1 });
@@ -238,6 +234,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
     await page.keyboard.press("Space");
     await running(page);
     await untouchable(page, true);
+    await watchFlashes(page);
   }
   await expect(boardOf(lena)).toBeHidden();
   const before = (await gameOf(lena).boundingBox())!;
@@ -245,20 +242,20 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   // Lena's first run here is a new best. Mirko is still running, and sees no leaderboard.
   await endRun(lena, 512);
   await expect(lineOf(lena, "Lena")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Lena\s*· you\s*512$/);
-  await flashes(lena, "Lena");
+  await flashed(lena, 3);
   await expect(heard(lena)).toHaveText(/^Game over\. 512\u00A0points, your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/);
   expect((await gameOf(lena).boundingBox())!.y, "the game stays where it was").toBe(before.y);
   expect(await read(mirko, "playing")).toBe(true);
   await expect(boardOf(mirko)).toBeHidden();
 
-  // Mirko's run passes hers: his line goes over hers on both tabs.
+  // Mirko's run passes hers: his line goes over hers on both tabs, and hers does not flash again.
   await endRun(mirko, 900);
   await expect(lineOf(mirko, "Mirko")).toHaveText(/· you\s*900$/);
-  await flashes(mirko, "Mirko");
+  await flashed(mirko, 3);
   const order = async (page: Page) => (await boardOf(page).getByRole("listitem").allTextContents()).flatMap((line) => /Lena|Mirko/.exec(line) ?? []);
   for (const page of [lena, mirko]) await expect.poll(() => order(page)).toEqual(["Mirko", "Lena"]);
   await expect(lineOf(lena, "Mirko")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Mirko\s*900$/);
-  await expect(lineOf(lena, "Mirko")).toHaveCSS("animation-name", "none");
+  await flashed(lena, 3);
 
   // Lena's next run takes the leaderboard away, the game where it was. It is not her best, so
   // her line keeps the one before.
@@ -270,7 +267,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   expect((await gameOf(lena).boundingBox())!.y).toBe(before.y);
   await endRun(lena, 1);
   await expect(lineOf(lena, "Lena")).toHaveText(/^\s*\d+(st|nd|rd|th)\s*Lena\s*· you\s*512$/);
-  await expect(lineOf(lena, "Lena")).toHaveCSS("animation-name", "none");
+  await flashed(lena, 3);
   await expect(heard(lena)).toHaveText(/^Game over\. 1\u00A0point\. Your best in this room is 512\. Your place on the leaderboard: \d+ of \d+\.$/);
 
   // A run that ends in a frame of its own, as a player's does, counts the points on the screen.
@@ -285,6 +282,40 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   expect(shown).toBeGreaterThan(1234);
   await expect(lineOf(mirko, "Mirko")).toHaveText(new RegExp(`· you\\s*${shown}$`));
   await expect(lineOf(lena, "Mirko")).toHaveText(new RegExp(`Mirko\\s*${shown}$`));
+});
+
+test("a line that another's passes does not flash again, be its flash over or not", async ({ browser, baseURL }) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  const nilo = await join("Nilo");
+  await watchFlashes(nilo);
+  for (const page of [owner, nilo]) await page.keyboard.press("Space");
+  const again = async (page: Page) => {
+    await expect(async () => {
+      await page.keyboard.press("Enter");
+      expect(await read(page, "crashed")).toBe(false);
+    }).toPass();
+  };
+  const first = (name: string) => expect(boardOf(nilo).getByRole("listitem").first()).toContainText(name);
+
+  // Next to each other at the top, so that a pass swaps the two.
+  await endRun(owner, 3000);
+  await endRun(nilo, 4000);
+  await first("Nilo");
+  await flashed(nilo, 3);
+  await again(owner);
+  await endRun(owner, 5000);
+  await first("Owner");
+  await flashed(nilo, 3);
+
+  for (const page of [owner, nilo]) await again(page);
+  await watchFlashes(nilo);
+  await endRun(nilo, 6000);
+  await expect.poll(async () => (await flashesOf(nilo)).length).toBeGreaterThan(0);
+  await endRun(owner, 7000);
+  await first("Owner");
+  expect((await flashesOf(nilo)).length, "the pass came before it was over").toBeLessThan(3);
+  await nilo.waitForTimeout(2_000);
+  expect((await flashesOf(nilo)).length).toBeLessThanOrEqual(3);
 });
 
 /** Opens the dino game in the quiet den's sample `variant`, does `during` in its first run and ends it with `score`. */
@@ -346,16 +377,32 @@ test("one to four members make one column over the game, five to eight a second,
   }
 });
 
-test("a new best flashes three times, twice a second, and not at all under reduced motion", async ({ page }) => {
-  await sampleOver(page, "quiet", 3187);
-  await flashes(page, "Marta");
-  await expect(lineOf(page, "Marta")).toHaveCSS("animation-iteration-count", "3");
-  await expect(lineOf(page, "Marta")).toHaveCSS("animation-duration", "0.5s");
-  await expect(boardOf(page).locator(":scope li").first()).toHaveCSS("animation-name", "none");
+test("a new best flashes three times, twice a second, once a run, and not at all under reduced motion", async ({ page }) => {
+  const watch = () => watchFlashes(page);
+  await sampleOver(page, "quiet", 3187, watch);
+  await flashed(page, 3);
+  const [first, second, third] = await flashesOf(page);
+  for (const apart of [second! - first!, third! - second!]) expect(apart, "never more than three a second").toBeGreaterThan(400);
+
+  // Not as the window goes to a size with no room for the leaderboard and back.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1366, height: 400 });
+  await expect(boardOf(page)).toHaveCount(0);
+  await page.setViewportSize(size);
+  await expect(boardOf(page)).toBeVisible();
+  await flashed(page, 3);
+  // Nor as reduced motion comes and goes.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await sampleOver(page, "quiet", 3187);
-  await expect(lineOf(page, "Marta")).toHaveCSS("animation-name", "none");
+  await page.waitForTimeout(100);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await flashed(page, 3);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sampleOver(page, "quiet", 3187, watch);
   await expect(lineOf(page, "Marta")).toHaveCSS("opacity", "1");
+  await flashed(page, 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await flashed(page, 0);
 });
 
 /** In a picture of your line: how many colours it has, and how many pixels long the runs of the letters' own are, along the rows and down the columns. */
@@ -400,6 +447,7 @@ for (const density of [1, 1.25, 1.5, 1.75]) {
       await page.evaluate("Promise.all(document.querySelector('main .yours').getAnimations().map((one) => one.finished)).then(() => undefined)");
       const cell = Math.round(2 * density);
       expect((await line.locator("path").last().boundingBox())!.height * density).toBeCloseTo(7 * cell, 0);
+      expect((await line.boundingBox())!.height, "a line has room for the marks").toBeCloseTo(Math.max(28, (13 * cell) / density), 1);
       // Wherever between two of the screen's pixels it starts: a centred line is often half way.
       const at = async () => (await line.boundingBox())!.x * density;
       const start = await at();

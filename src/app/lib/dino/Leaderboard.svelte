@@ -3,6 +3,7 @@
   // a member, with their place, their name and their best run here, in one column or two. Yours is
   // in foreground, with an arrow by it.
   // `StageGame.svelte` says where it goes; `board.ts`, how large it is and which lines it has.
+  import type { Attachment } from "svelte/attachments";
   import { t } from "$lib/i18n/index.svelte.js";
   import { COLUMN_GAP, type BoardFit, type BoardLine } from "./board.ts";
   import LeaderboardLine from "./LeaderboardLine.svelte";
@@ -11,15 +12,15 @@
     fit,
     lines,
     you,
-    newBest,
+    yours,
     least = 0,
   }: {
     fit: BoardFit;
     lines: BoardLine[];
     /** Your member id. */
     you: string | null;
-    /** The run just ended is your new best, and on the leaderboard: your line flashes. */
-    newBest: boolean;
+    /** Given your line's element. */
+    yours: Attachment<HTMLElement>;
     /** It keeps the height of this many lines, however few it has. */
     least?: number;
   } = $props();
@@ -38,13 +39,12 @@
   <!-- With no markers a list is none to some screen readers (Safari's), unless it says so. -->
   <ol
     role="list"
-    style:grid-template-rows="repeat({Math.min(fit.rows, lines.length)}, {fit.line}rem)"
+    style:grid-template-rows="repeat({Math.min(fit.rows, lines.length)}, {fit.line}px)"
     style:column-gap="{COLUMN_GAP * fit.cell}px"
-    style:min-height="{least * fit.line}rem"
+    style:min-height="{least * fit.line}px"
   >
     {#each lines as line, i (line.member)}
-      {const yours = $derived(line.member === you)}
-      <LeaderboardLine {fit} {line} place={places[i]!} nameAt={nameAt(i)} {yours} flashes={yours && newBest} />
+      <LeaderboardLine {fit} {line} place={places[i]!} nameAt={nameAt(i)} yours={line.member === you && yours} />
     {/each}
   </ol>
 </section>

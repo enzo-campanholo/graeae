@@ -13,6 +13,7 @@
   import ArrowDown from "@lucide/svelte/icons/arrow-down";
   import { untrack, type Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { prefersReducedMotion } from "svelte/motion";
   import { devicePixelRatio } from "svelte/reactivity/window";
   import { narrow } from "$lib/abilities.svelte.js";
   import { Announcer } from "$lib/announce.svelte.js";
@@ -65,6 +66,26 @@
     if (!run || shown) return;
     const holding = setTimeout(() => (held = run), HOLD_MS);
     return () => clearTimeout(holding);
+  });
+
+  // A new best flashes your line as the game's own score does at each 100 points
+  // (`distance_meter.ts`): away for a quarter of a second and back for one, three times, once the
+  // leaderboard has faded in. Once a run: a style sheet's animation would start again whenever the
+  // line changes places or comes back, or reduced motion is turned off.
+  let line = $state.raw<HTMLElement | null>(null);
+  const yourLine: Attachment<HTMLElement> = (element) => {
+    line = element;
+    return () => (line = null);
+  };
+  /** The run whose flash has started, or was left out under reduced motion. */
+  let flashed: typeof run = null;
+  let flash: Animation | undefined;
+  $effect(() => {
+    const still = prefersReducedMotion.current;
+    if (still || !newBest) flash?.cancel();
+    if (!newBest || !line || flashed === run) return;
+    flashed = run;
+    if (!still) flash = line.animate({ opacity: [0, 1, 1], easing: "step-end" }, { duration: 500, delay: 180, iterations: 3 });
   });
 
   // A screen reader hears the end of a run: with your place, once the instance has answered a
@@ -168,9 +189,9 @@
       </div>
       {#if over && shares}<div class="arrive-grow" bind:offsetHeight={offered}>{@render shares()}</div>{/if}
       {#if fit?.where}
-        <!-- One element wherever it is, so that a stage that changes does not bring it anew. -->
+        <!-- One element over the game and under the keys, so that it does not fade in again as it goes from one to the other. -->
         <div class={[fit.where, shown && lines.length > 0 ? "arrive-fade" : "invisible"]} style:--over="{OVER_GAP}px" style:--under="{UNDER_GAP}px">
-          <Leaderboard {fit} {lines} {you} {newBest} {least} />
+          <Leaderboard {fit} {lines} {you} yours={yourLine} {least} />
         </div>
       {/if}
     </div>

@@ -2,6 +2,7 @@
   // A line of the dino game's leaderboard. It is drawn, on cells that are each a whole number of
   // the screen's pixels; a screen reader has its words instead. A name the lettering cannot draw
   // is written in the app's own face, as its member typed it, and the dots start after it.
+  import type { Attachment } from "svelte/attachments";
   import ClippedTip from "$lib/components/ClippedTip.svelte";
   import { t } from "$lib/i18n/index.svelte.js";
   import type { BoardFit, BoardLine } from "./board.ts";
@@ -13,7 +14,6 @@
     place,
     nameAt,
     yours,
-    flashes,
   }: {
     fit: BoardFit;
     line: BoardLine;
@@ -21,8 +21,8 @@
     place: string;
     /** The letter place its name starts at. */
     nameAt: number;
-    yours: boolean;
-    flashes: boolean;
+    /** Given its element when it is your own; false when it is not. */
+    yours: Attachment<HTMLElement> | false;
   } = $props();
 
   /** As the game writes them: five digits, or six. */
@@ -44,7 +44,7 @@
   );
 </script>
 
-<li class={{ yours, flashes }}>
+<li class={{ yours }} {@attach yours}>
   <svg aria-hidden="true" width={width(fit.letters)} height={LETTER * fit.cell} viewBox="0 0 {fit.letters * PITCH - (PITCH - LETTER)} {LETTER}">
     <path class="dots" d={dots} /><path d={words} />
   </svg>
@@ -105,20 +105,5 @@
     line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  /* As the game's own score flashes at each 100 points (`distance_meter.ts`): away for a quarter
-     of a second and back for one, three times. It starts once the leaderboard has faded in. */
-  @media (prefers-reduced-motion: no-preference) {
-    .flashes {
-      animation: flash 500ms step-end 180ms 3;
-    }
-  }
-  @keyframes flash {
-    0% {
-      opacity: 0;
-    }
-    50% {
-      opacity: 1;
-    }
   }
 </style>

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { boardCovers, endRun, leave, SETUP_SECRET } from "./app.ts";
+import { boardCovers, endRun, flashed, leave, SETUP_SECRET, watchFlashes } from "./app.ts";
 
 // The dino game's leaderboard over a connection that is lost and comes back: what it shows is
 // what the instance has said, and a run it has not heard of waits. The rest of what it does is in
@@ -32,8 +32,6 @@ async function ownerWithInvite(browser: Browser, baseURL: string | undefined, na
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 const lineOf = (page: Page, name: string) =>
   stageOf(page).getByRole("region", { name: "Leaderboard" }).getByRole("listitem").filter({ hasText: name });
-/** `name`'s line flashes, as it does for the new best a run has just ended with. */
-const flashes = (page: Page, name: string) => expect(lineOf(page, name)).toHaveCSS("animation-name", /flash$/);
 const heard = (page: Page, text: string) => stageOf(page).getByRole("status").filter({ hasText: text });
 
 /** Another run on `page`, over at once with `score`. */
@@ -70,13 +68,14 @@ test("a run that ends while the connection is lost counts once it is back, and o
   await expect(kiko.getByRole("heading", { name: "First room" })).toBeVisible();
 
   // The owner's own run is over, so the leaderboard stays on their stage throughout.
+  await watchFlashes(kiko);
   for (const [page, score] of [[owner, 5], [kiko, 120]] as const) {
     await page.keyboard.press("Space");
     await endRun(page, score);
   }
   await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*120$/);
   await expect(lineOf(kiko, "Kiko")).toHaveText(/Kiko\s*· you\s*120$/);
-  await flashes(kiko, "Kiko");
+  await flashed(kiko, 3);
 
   online = false;
   await open!.close({ code: 4000, reason: "lost" });
@@ -136,14 +135,14 @@ test("a run that ends while the connection is lost counts once it is back, and o
   expect(spoken.filter((text) => text.includes("Game over"))).toEqual([]);
 });
 
-/** What the leaderboard shows in each frame from now on, and every arrival on it, in `globalThis.frames` and `arrivals`. */
+/** What the leaderboard shows in each frame from now on, and every arrival of it or in it, in `globalThis.frames` and `arrivals`. */
 const WATCH_BOARD = `(() => {
   const board = document.querySelector("main section[aria-labelledby]");
   globalThis.frames = [];
   globalThis.arrivals = [];
   const game = globalThis.__dino;
   let ended = null;
-  board.addEventListener("animationstart", (event) => globalThis.arrivals.push(event.target.tagName));
+  board.parentElement.addEventListener("animationstart", (event) => globalThis.arrivals.push(event.target.tagName));
   const look = () => {
     if (!board.isConnected) return;
     if (game.crashed) {
@@ -176,10 +175,11 @@ test("your old line does not show for a run that is a new best while the instanc
   await zeno.goto(invite);
   await zeno.getByRole("button", { name: "Join as Zeno" }).click();
   await expect(zeno.getByRole("heading", { name: "First room" })).toBeVisible();
+  await watchFlashes(zeno);
   await zeno.keyboard.press("Space");
   await endRun(zeno, 100);
   await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*100$/);
-  await flashes(zeno, "Zeno");
+  await flashed(zeno, 3);
   await zeno.evaluate(WATCH_BOARD);
   type Frame = { after: number; text: string | null };
   const frames = () => zeno.evaluate<Frame[]>("globalThis.frames");
@@ -193,7 +193,7 @@ test("your old line does not show for a run that is a new best while the instanc
   await reset();
   await endRun(zeno, 200);
   await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*200$/);
-  await flashes(zeno, "Zeno");
+  await flashed(zeno, 6);
   const old = (await frames()).filter((frame) => frame.text?.includes("you 100") && frame.after < 280);
   expect(old).toEqual([]);
 
@@ -208,6 +208,6 @@ test("your old line does not show for a run that is a new best while the instanc
   expect((await frames()).filter((frame) => frame.text !== null && frame.after < 280)).toEqual([]);
   answer();
   await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*300$/);
-  await flashes(zeno, "Zeno");
-  await expect.poll(() => zeno.evaluate("globalThis.arrivals")).toEqual(["LI"]);
+  await flashed(zeno, 9);
+  expect(await zeno.evaluate("globalThis.arrivals"), "the one of the whole of it, with the old line").toEqual(["DIV"]);
 });

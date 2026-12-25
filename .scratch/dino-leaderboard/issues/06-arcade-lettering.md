@@ -64,10 +64,10 @@ The leaderboard is in the game's own lettering, over the game on a computer and 
 3. **A cut name** ends in "…" on the grid, so it does not pass for a short one followed by the dots.
 4. **The space over the game** is worked out, not measured: two fifths of the height the game leaves, or less where the keys and the shares push the game up. The pill and the strip already take their height from what is measured (`Stage.svelte`), so they need no rule.
 5. **The dots give way** down to 19 letters a column, the phone's length; then it is one column. Names longer than that leaves are cut.
-6. **A stage under 57rem wide and too short** (750x342) starts the game at its top, by the same numbers as before, so the game is nowhere it was not. There the leaderboard is under the keys, in one column: two lines at 750x342, where pairs had four.
+6. **A stage under 57rem wide and too short** (750x342) starts the game at its top, by the same numbers as before, so with a 16px font the game is nowhere it was not. With a larger one it may sit lower than before this ticket (by up to 64px), as the list under the keys used to push it up. There the leaderboard is under the keys, in one column: two lines at 750x342, where pairs had four.
 7. **A wide window too short for a line over the game** (1366x400) shows none, where one showed beside the keys. The end of the run is still heard.
-8. **One element wherever it goes,** after the keys in the document, so that a resize or a share does not bring it in again or flash it again. A keyboard reaches Close first, then the cut names.
-9. **Flashing** starts 180ms in, once the leaderboard has faded in: away for 250ms and back for 250ms, three times. The game's own code flashes four times (`flashIterations <= 3`); the ticket says three.
+8. **One element wherever it goes,** after the keys in the document, so that going from one place to the other does not fade it in again. A keyboard reaches Close first, then the cut names.
+9. **Flashing** is once a run, whatever comes after, so it is an animation the script starts, not one of the style sheet. It starts 180ms in, once the leaderboard has faded in: away for 250ms and back for 250ms, three times. The game's own code flashes four times (`flashIterations <= 3`); the ticket says three.
 10. **On a phone** a larger browser font makes the cells larger until a line would be under 15 letters. Past that they stay.
 11. **A tap opens a cut name** on a touch screen. Names wrapped there before, and the tooltip library never opens on touch.
 12. **Two to four members where not all fit in one column** (1280x635 has two rows, 1366x560 one) go on in the second column rather than lose lines.

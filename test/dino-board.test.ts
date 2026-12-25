@@ -2,7 +2,7 @@
 // which lines those are, and the lettering it is drawn in.
 
 import { describe, expect, it } from "vitest";
-import { boardFit, boardLines, OVER_GAP, type StageRoom } from "../src/app/lib/dino/board.ts";
+import { boardFit, boardLines, LINE_CELLS, OVER_GAP, UNDER_GAP, type StageRoom } from "../src/app/lib/dino/board.ts";
 import { ARROW, LETTERS, lettersOf, nameIn, OVER, pathOf, UNDER, type Letter } from "../src/app/lib/dino/lettering.ts";
 import { en } from "../src/app/lib/i18n/en.ts";
 import { ptBR } from "../src/app/lib/i18n/pt-BR.ts";
@@ -80,10 +80,43 @@ describe("where the leaderboard goes", () => {
   });
 
   it("is up to five lines under the keys on an upright phone, whatever the stage's height, with fewer dots on a narrower one", () => {
-    expect(phone(390)).toMatchObject({ where: "under", lines: 5, rows: 5, letters: 19, line: 1.625, atTop: false });
+    expect(phone(390)).toMatchObject({ where: "under", lines: 5, rows: 5, letters: 19, line: 26, atTop: false });
     expect(phone(390, { shares: 400 })).toMatchObject({ where: "under", lines: 5 });
     expect(phone(360).letters).toBe(18);
     expect(phone(320).letters).toBe(15);
+  });
+
+  it("has lines of 28px, or of 13 cells where the screen's pixels make them larger, which can cost one", () => {
+    const at = (width: number, height: number, density: number) => boardFit(stage(width, height, { density }));
+    for (const density of [1, 1.5, 2]) expect(at(1366, 768, density).line).toBe(28);
+    expect(at(1366, 768, 1.25).line).toBeCloseTo(31.2, 6);
+    expect(phone(390, { density: 1.25 }).line).toBeCloseTo(31.2, 6);
+    for (const rem of [12, 16, 20, 24, 32])
+      for (const density of [0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.625])
+        for (const narrow of [false, true]) {
+          const { line, cell } = boardFit(stage(1366, 768, { rem, density, narrow }));
+          expect(line / cell, `${rem}px at ${density}x`).toBeGreaterThanOrEqual(LINE_CELLS - 1e-9);
+        }
+    // Common windows at 1.25x: the last has just room for four at 28px.
+    expect([at(1536, 730, 1.25).rows, at(1536, 650, 1.25).rows, at(1366, 650, 1.25).rows]).toEqual([4, 3, 3]);
+    expect(at(1366, 650, 1).rows).toBe(4);
+  });
+
+  it("stays on the stage with a larger browser font, whose gaps and keys are larger too", () => {
+    for (const rem of [20, 32])
+      for (let width = 640; width <= 1920; width += 16)
+        for (let height = 300; height <= 1000; height += 10)
+          for (const shares of [0, (ONE_SHARE * rem) / 16]) {
+            const room = stage(width, height, { rem, keys: (61 * rem) / 16, shares });
+            const fit = boardFit(room);
+            const spare = Math.max(0, room.height - Math.min(1200, room.width) / 4);
+            const lines = fit.rows * fit.line;
+            // As the page lays it out: 2rem over the keys, 1.5rem between what is under them, 0.5rem at the end.
+            const under = 2 * rem + room.keys + (shares ? 1.5 * rem + shares : 0) + 0.5 * rem;
+            const name = JSON.stringify({ width, height, rem, shares });
+            if (fit.where === "under") expect(under + 1.5 * rem + UNDER_GAP + lines, name).toBeLessThanOrEqual(spare + 0.5);
+            if (fit.where === "over") expect(Math.min(spare * 0.4, spare - under) - OVER_GAP - lines, name).toBeGreaterThanOrEqual(-0.5);
+          }
   });
 
   it("is under the keys on a phone held sideways, the game at the top, and gives way to a share there", () => {
@@ -91,9 +124,11 @@ describe("where the leaderboard goes", () => {
     expect(boardFit(stage(750, 342, { shares: ONE_SHARE }))).toMatchObject({ where: null, lines: 0, atTop: true });
   });
 
-  it("starts the game at the top only where it did before the leaderboard went over it", () => {
+  it("starts the game at the top only where it did before the leaderboard went over it, with a larger font too", () => {
     expect(boardFit(stage(1024, 600)).atTop).toBe(false);
     expect(boardFit(stage(1024, 590)).atTop).toBe(true);
+    expect(boardFit(stage(1024, 880, { rem: 32, keys: 122 })).atTop).toBe(false);
+    expect(boardFit(stage(1024, 870, { rem: 32, keys: 122 })).atTop).toBe(true);
     expect(boardFit(stage(1366, 768, { width: 912, height: 300 })).atTop).toBe(false);
     expect(boardFit(stage(1366, 768, { width: 911, height: 300 })).atTop).toBe(true);
   });
@@ -168,14 +203,35 @@ describe("the lettering", () => {
       const base = lettersOf(char.toUpperCase().normalize("NFD").replace(/\p{M}/gu, ""))!;
       const added = cells(drawn![0]!).length - cells(base[0]!).length;
       expect(added, char).toBe(marks.flatMap((one) => cells((OVER[one] ?? UNDER[one])!)).length);
-      // No mark lies on another or on its letter, nor reaches the line above or below.
+      // No mark lies on another or on its letter, nor reaches a letter of the line above or below.
+      // It may reach a mark there: see the next test.
       expect(new Set(cells(drawn![0]!)).size, char).toBe(cells(drawn![0]!).length);
-      for (const [, y] of drawn![0]!) expect(y >= -6 && y <= 9, char).toBe(true);
+      for (const [, y] of drawn![0]!) expect(y > 6 - LINE_CELLS && y < LINE_CELLS, char).toBe(true);
     }
     expect(outside(lettersOf("ã")![0]!)).toHaveLength(OVER["\u0303"]!.length);
     // Typed as one character or as two, it is one letter.
     expect(lettersOf("Joa\u0303o")).toEqual(lettersOf("João"));
     expect(lettersOf("Straße")).toHaveLength(7);
+  });
+
+  it("keeps a mark clear of those under the letter right above it, but for a ring or a hook, which share a row with some", () => {
+    const meets = (over: string, under: string) => {
+      const above = new Set(cells(UNDER[under]!.map(([x, y, length]) => [x, y - LINE_CELLS, length] as const)));
+      return cells(OVER[over]!).filter((cell) => above.has(cell));
+    };
+    for (const over of Object.keys(OVER))
+      for (const under of Object.keys(UNDER)) {
+        const rows = new Set(meets(over, under).map((cell) => cell.split(",")[1]));
+        expect(rows.size, `A${over} under A${under}`).toBeLessThanOrEqual("\u0309\u030A".includes(over) ? 1 : 0);
+      }
+  });
+
+  it("draws none of a name with more marks on a letter than its line has room for", () => {
+    expect(lettersOf("Nguyễn Ẩ")).toHaveLength(8);
+    for (const name of [`A${"\u0301".repeat(39)}`, `Z${"\u0301".repeat(7)}`, "A\u0301\u0301\u0301", "ẨA\u0309\u0309\u0309"]) {
+      expect(lettersOf(name)).toBeNull();
+      expect(nameIn(name, 9)).toBeNull();
+    }
   });
 
   it("draws none of a name with anything it does not have", () => {

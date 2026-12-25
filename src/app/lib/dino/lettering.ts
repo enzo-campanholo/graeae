@@ -134,6 +134,8 @@ export const OVER: Readonly<Record<string, Letter>> = {
   "\u030F": [[1, -3, 1], [4, -3, 1], [2, -2, 1], [5, -2, 1]], // double grave
   "\u0311": [[2, -3, 3], [1, -2, 1], [5, -2, 1]], // inverted breve
 };
+/** The highest row a mark goes to: two over a letter, as Vietnamese has them. The line above starts over it. */
+const TOP = -6;
 /** Those under a letter, or at its side. */
 export const UNDER: Readonly<Record<string, Letter>> = {
   "\u031B": [[7, -2, 1], [6, -1, 2]], // horn
@@ -151,7 +153,10 @@ function runsOf(rows: string): Letter {
   return rows.split(" ").flatMap((row, y) => [...row.matchAll(/#+/g)].map((run) => [run.index, y, run[0].length] as const));
 }
 
-/** `text` in capitals, a `Letter` for each, or null when it has anything that is not drawn. */
+/**
+ * `text` in capitals, a `Letter` for each, or null when it has anything that is not drawn, or more
+ * marks over a letter than its line has room for.
+ */
 export function lettersOf(text: string): Letter[] | null {
   const letters: Letter[] = [];
   /** How far a further mark over the last letter goes up, clear of those under it. */
@@ -168,7 +173,9 @@ export function lettersOf(text: string): Letter[] | null {
     const mark = over ?? UNDER[char];
     const letter = letters.pop();
     if (!mark || !letter) return null;
-    letters.push([...letter, ...mark.map(([x, y, length]) => [x, over ? y - lift : y, length] as const)]);
+    const drawn = mark.map(([x, y, length]) => [x, over ? y - lift : y, length] as const);
+    if (drawn.some(([, y]) => y < TOP)) return null;
+    letters.push([...letter, ...drawn]);
     if (over) lift += new Set(over.map(([, y]) => y)).size;
   }
   return letters;
