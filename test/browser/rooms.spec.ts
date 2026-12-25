@@ -280,9 +280,9 @@ test("while the list of rooms loads, its placeholder rows wait in the panel the 
 
   // The list's socket opens, and what it sends waits until the test lets it go.
   let release = () => {};
+  const held: (string | Buffer)[] = [];
   await page.routeWebSocket(/\/api\/socket/, (socket) => {
     const instance = socket.connectToServer();
-    const held: (string | Buffer)[] = [];
     let holding = true;
     instance.onMessage((message) => (holding ? held.push(message) : socket.send(message)));
     release = () => {
@@ -313,6 +313,7 @@ test("while the list of rooms loads, its placeholder rows wait in the panel the 
   expect(loading.toned).toBe(true);
   expect(loading.inside).toBe(true);
 
+  await expect.poll(() => held.length).toBeGreaterThan(0);
   release();
   await expect(list.getByRole("link", { name: /First room/ })).toBeVisible();
   await expect(placeholders).toHaveCount(0);

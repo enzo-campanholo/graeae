@@ -33,6 +33,7 @@ Changes to stored data are applied by the instance itself and need no manual ste
 - A screen reader reads a name in the bar as "Follow Bia", so it says what pressing it does.
 - `S` and `[` do nothing while a picture is fullscreen. `S` could open the notice before the picker behind the film, where nobody saw it.
 - The [install guide](INSTALL.md) says how to make the setup secret in the browser, how to change your instance's address before you share it, how to have GitHub tell you about new releases, and how to check a secret you changed. After changing the TURN key, delete the old one the next day, not at once.
+- A page opened just after a deploy gets its styles and scripts. While a new version was spreading, one could load without them until it was reloaded.
 
 No manual step.
 

@@ -45,20 +45,71 @@ describe("nothing here", () => {
 
   it("is a page whose own scripts and styles load", async () => {
     const instance = await startOwned();
-    const page = await (await instance.fetch("/")).text();
 
-    const files = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]!);
-
-    expect(files).toEqual(
-      expect.arrayContaining([expect.stringMatching(/\.js$/), expect.stringMatching(/\.css$/)]),
-    );
-    for (const file of files) {
+    for (const file of builtFiles(await (await instance.fetch("/")).text())) {
       expect((await instance.fetch(file)).status, file).toBe(200);
     }
   });
 });
 
+// While a deploy spreads, a Worker and the instance can be of two versions, and the page is the
+// instance's: the files it names may be missing from the build of the Worker they are asked of.
+describe("a build file the Worker's own version lacks", () => {
+  it("is served from the instance's build, to anyone, exactly as the Worker serves its own", async () => {
+    const instance = await startOwned();
+    const files = builtFiles(await (await instance.throughAnotherVersion.fetch("/")).text());
+    const remembered = instance.browser();
+    await setUpOwner(remembered);
+
+    for (const file of files) {
+      const workers = await describeAnswer(await instance.fetch(file));
+      expect(workers.status, file).toBe(200);
+
+      expect(await describeAnswer(await instance.throughAnotherVersion.fetch(file)), file).toEqual(workers);
+      const headers = { Cookie: remembered.cookies() };
+      expect(await describeAnswer(await instance.throughAnotherVersion.fetch(file, { headers })), file).toEqual(workers);
+    }
+  });
+
+  it("is not sent again to a browser that already holds it", async () => {
+    const instance = await startOwned();
+    const [file] = builtFiles(await (await instance.fetch("/")).text());
+    const etag = (await instance.fetch(file!)).headers.get("ETag")!;
+
+    const again = await instance.throughAnotherVersion.fetch(file!, { headers: { "If-None-Match": etag } });
+
+    expect(again.status).toBe(304);
+    // The one trace of such a file in the logs, its refusal apart.
+    expect(instance.logs().filter((line) => line.event === "http").at(-1)).toMatchObject({ route: file, status: 304 });
+  });
+
+  it("is refused like any other address, and never kept, when the instance's build lacks it too", async () => {
+    const instance = await startOwned();
+    const refused = await describeAnswer(await instance.fetch("/a/b/c"));
+    expect(refused).toMatchObject({ status: 404, headers: { "cache-control": "no-store" } });
+    const [file] = builtFiles(await (await instance.fetch("/")).text());
+
+    for (const [address, init] of [
+      ["/assets/not-a-built-file.js", {}],
+      ["/assets/", {}],
+      ["/assets/../index.html", {}],
+      [file!, { method: "POST", body: "{}" }],
+    ] as const) {
+      expect(await describeAnswer(await instance.throughAnotherVersion.fetch(address, init)), address).toEqual(refused);
+    }
+  });
+});
+
+/** The scripts and styles `page` names. */
+function builtFiles(page: string): string[] {
+  const files = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]!);
+  expect(files).toEqual(expect.arrayContaining([expect.stringMatching(/\.js$/), expect.stringMatching(/\.css$/)]));
+  return files;
+}
+
 async function describeAnswer(response: Response) {
+  // Whether Cloudflare's cache held the file, which may differ from one request to the next.
+  response.headers.delete("CF-Cache-Status");
   return {
     status: response.status,
     headers: Object.fromEntries(response.headers),
