@@ -229,7 +229,7 @@ words. The pictures in them are drawings, which suits `PRODUCT.md`: no real peop
 | graeae "does not switch the share to 720p or warn about low upload speed" | True. The code for both is there, switched off (`STEP_DOWN`, `sending.ts`) **[source]** |
 | "Strangers who open any address see only Nothing here" | True once there is an owner **[measured]**. Before that they see the setup page, as INSTALL says |
 | Discord's ban in Brazil | True as a reason. A court allowed video back on 3 December 2026 for adults with a verified age ([CNN Brasil](https://www.cnnbrasil.com.br/politica/justica-libera-lives-no-discord-para-maiores-de-18-anos/)). I found nothing that says Discord has turned it on **[unverified]**. The README's "Even if sharing returns behind account verification" already covers it. Read that paragraph again on the day of 1.0 |
-| "About half an hour" | Nobody new has timed it. The walkthrough in ticket 73 will |
+| "About half an hour" | Nobody new has timed it. The owner dropped the walkthrough that would have (ticket 73, 2026-12-26) |
 
 **The first screen** gives the name, one sentence, the reason and then the picture, in both languages.
 "No accounts, no logins, nothing to install" is the first thing a friend would ask, and it is third in the list.
