@@ -57,10 +57,13 @@ export default defineConfig({
       workers: 1,
     },
     // The real media client against a stand-in media server, on no app (test/loopback),
-    // beside the journeys.
+    // beside the journeys. Playwright starts a project only once every project of the phase
+    // before has ended, so this waits for the ownerless journeys (seconds) to share a phase
+    // with the rest; without it, the rest would wait for this (minutes).
     {
       name: "media client",
       testDir: "./test/loopback",
+      dependencies: ["no owner yet"],
       workers: 1,
       use: {
         browserName: "chromium",
@@ -79,7 +82,7 @@ export default defineConfig({
       },
     },
     // The script the "Deploy to Cloudflare" button copies, in no browser (test/deploy).
-    { name: "deploy folder", testDir: "./test/deploy", workers: 1 },
+    { name: "deploy folder", testDir: "./test/deploy", dependencies: ["no owner yet"], workers: 1 },
   ],
   // The built app, as `pnpm test` leaves it, on an instance that starts empty each run.
   webServer: {

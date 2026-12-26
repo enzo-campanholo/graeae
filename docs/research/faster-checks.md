@@ -214,3 +214,45 @@ the repo):
 - **[measured]** After the fixes, `pnpm typecheck` and `pnpm lint` exit 0, and one `pnpm test`, which
   built first as `HEAD` had moved, passed 40 files and 590 tests then 84 journeys in 400 s, peak
   tree PSS 2459 MB.
+
+## 2026-12-24: the lanes stopped overlapping, and the push ran everything twice
+
+Measured on the same machine, from `0379bcd1` (before) to branch `perf/faster-checks` (after),
+with 623 Vitest tests and 175 in Playwright in every run.
+
+| Run | Before | After |
+| --- | --- | --- |
+| Playwright half | 11.5 and 12.0 min | 9.3 and 9.3 min |
+| `pnpm test` | 722 s | about 590 and 595 s, without the wait for the lock |
+| A push right after `pnpm test` passed on the same files | `pnpm test` again | under 1 s |
+
+- **[measured]** The media client's loopback had stopped running beside the journeys: the first
+  journey after the ownerless ones started at 131.6 s, once the loopback was over, and the second
+  worker sat idle from then on.
+- **[source]** Playwright groups projects into phases by their `dependencies` and starts a phase only
+  when the one before has ended. `a0f2aa3f` gave the journeys a dependency, `no owner yet`, which put
+  them a phase after the loopback. The loopback and the deploy folder now depend on it too, so they
+  share the journeys' phase.
+- **[source]** `scripts/test.sh` keeps a hash of what a whole passing `pnpm test` ran on: every file
+  git does not ignore but Markdown, docs and tickets, the env files, the installed packages, Node
+  and Chromium. The pre-push hook skips the suite only when the hash still matches in that checkout.
+  `pnpm test` itself always runs everything, and a run with arguments, or one during which a file
+  changed, is not kept.
+- **[measured]** Peak tree PSS 2565 and 2471 MB, against 2424 and 2123 MB before, each time in the
+  journeys after the loopback has ended, so the overlap does not set it. While the two lanes overlap it
+  stays under 2260 MB.
+
+**Where the journeys' time goes** **[measured]**, from Playwright's own steps: of about 590 s, some
+200 s is waiting on the app's real timers, the 10, 20 and 30 seconds of reconnecting, grace and
+faltering. In one full run and in 1 of 24 repeats of `stage.spec.ts:247`, a member whose page had
+closed was counted as lost, and `leave()` waited out their 30-second grace. Why that socket closed
+uncleanly is **[unverified]**; closing the pages one by one, or 300 ms later, showed no clear difference.
+
+**Tried and left out:**
+
+- **Traces off.** 64 journeys took 2.2 min either way **[measured]**.
+- **Typecheck and lint at once in the pre-commit hook.** 17 s against 20 to 22 s, for 600 MB more
+  **[measured]**.
+- **A second instance for a second lane of journeys.** Still ruled out by the 2.5 GB a heavy run may
+  take. It would bring the Playwright half to about 6 minutes **[inferred]**, for about 500 MB more for
+  the server and another browser on top.

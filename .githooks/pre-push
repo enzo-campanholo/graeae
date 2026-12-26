@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the whole of `pnpm test` before a push that carries code: Seam 1, Seam 2 and the
-# media client's loopback, all on the fakes, so nothing here calls Cloudflare. A push of
+# media client's loopback, all on the fakes, so nothing here calls Cloudflare. It is not run
+# again on files that have just passed it in this checkout (scripts/test.sh). A push of
 # tickets, docs and other Markdown alone skips it, as the pre-commit hook does.
 # `pnpm prepare` (run by `pnpm install`) points git here.
 set -euo pipefail
@@ -19,5 +20,5 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
 done
 [ -z "$code" ] && exit 0
 
-check='pnpm test'
+check='if bash scripts/test.sh --passed; then echo "pre-push: these files have already passed pnpm test here"; else pnpm test; fi'
 if command -v pnpm >/dev/null && command -v node >/dev/null; then bash -c "$check"; else bash scripts/shell.sh "$check"; fi
