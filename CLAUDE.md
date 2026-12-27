@@ -33,6 +33,8 @@ Node, pnpm and `GRAEAE_CHROMIUM` (the Chromium any Playwright script launches, a
 
 This machine has 7.5 GB of RAM: at most two agents run at once, subagents and delegates included. `pnpm test`, `test:browser`, `capture` and `perf` queue behind each other by themselves (`scripts/heavy.sh`).
 
+Review a change in at most three rounds. After the first, review only the fixes and what they affect. If problems remain after the third, stop and ask the owner.
+
 While working a ticket, ask the owner only for what no agent on this machine can do (a second machine, a Windows browser, a secret), all of it in one message with each step written out. For webrtc-internals numbers, ask for the saved dump file (`scripts/real-media/webrtc-dump.ts` reads it).
 
 Sharing a window of a browser that also holds a watching graeae tab (another profile or the same one) sends that tab's sound back out, and it loops until the watching tab is muted. To share and watch on one Windows machine, use two browsers, as `scripts/owner-checks.sh` does.
