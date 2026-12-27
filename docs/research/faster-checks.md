@@ -307,3 +307,20 @@ what fits beside the agents in the memory they share; a run now has its own 3.5 
   added up; other agents were at work on the machine during it.
 - **[measured]** `gone.spec.ts` is now the longest file on the first copy, 189 s for 8 journeys, most of it
   the app's real timers.
+
+## 2026-12-27: the whole suite on GitHub, not in the pre-push hook
+
+From `main` (`af344be0`) to branch `ci/tests-on-github`. A push no longer runs the suite here; GitHub runs it
+on seven standard runners at once (`.github/workflows/tests.yml`), free for a public repo. The hash that let the
+hook skip a suite these files had just passed went with the hook.
+
+| The whole suite | Time | Passed |
+| --- | --- | --- |
+| Here, in the pre-push hook | about 10 min 23 s | 4 of 4 |
+| GitHub, one runner, before the tests of ticket 04 (`flaky-sound-tests`) were fixed | 11 to 12 min | 4 of 12 |
+| GitHub, seven runners, six of the seven fixed | about 5 min | 11 of 12 |
+| **GitHub, seven runners, all seven fixed** | 4 min 22 s to 5 min 11 s | 12 of 12 |
+
+- **[measured]** A run uses 22 to 24 machine minutes in all, over the seven runners.
+- **[measured]** The parts list the same 243 Playwright tests as the whole suite, each once.
+- No test was removed or loosened, and none is retried.

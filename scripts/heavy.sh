@@ -3,8 +3,7 @@
 # browsers one at a time on this machine (7.5 GB of RAM), queueing behind whoever holds
 # the lock. package.json runs test, test:browser, capture and perf through it. A command
 # started by one that has its turn runs straight through, and one already inside the lock (a
-# brief's own `flock` on the same file, or the pre-push hook under a locked `git push`) skips
-# that lock alone. Where there is no flock (macOS), it runs unlocked. Extra args are appended to
+# brief's own `flock` on the same file) skips that lock alone. Where there is no flock (macOS), it runs unlocked. Extra args are appended to
 # the command, as pnpm appends them to a script.
 #
 # Its memory is its own: agents share a small slice that systemd-oomd watches, and a run inside
