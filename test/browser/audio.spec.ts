@@ -166,12 +166,12 @@ test("the volume a viewer sets for a member is kept on the device across a reloa
   const stage = owner.getByRole("main", { name: "Stage" });
   const here = owner.getByRole("region", { name: "Here" });
 
-  await here.getByRole("button", { name: "Dani", exact: true }).click();
+  await here.getByRole("button", { name: "Follow Dani" }).click();
   await stage.getByRole("slider", { name: "Volume of Dani’s screen" }).fill("25");
   await stage.getByRole("button", { name: "Mute Dani’s screen" }).click();
   await expect(stage.getByRole("button", { name: "Unmute Dani’s screen" })).toBeVisible();
 
   await owner.reload();
-  await here.getByRole("button", { name: "Dani", exact: true }).click();
+  await here.getByRole("button", { name: "Follow Dani" }).click();
   await expect(stage.getByRole("slider", { name: "Volume of Dani’s screen" })).toHaveValue("25");
   await expect(stage.getByRole("button", { name: "Mute Dani’s screen" })).toBeVisible();});

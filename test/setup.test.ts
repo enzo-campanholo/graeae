@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { DeviceInviteAnswer } from "../src/shared/api.ts";
 import type { LiveShare, ServerMessage } from "../src/shared/socket/index.ts";
 import { SETUP_SECRET, startInstance, type TestBrowser } from "./harness.ts";
 import { openRoom, type Tab } from "./sockets.ts";
-import { addMember, answer, connectMedia, setUpOwner, shareWebcam, useSetupSecret, watch } from "./steps.ts";
+import { addDevice, addMember, answer, connectMedia, pressJoin, setUpOwner, shareWebcam, useSetupSecret, watch } from "./steps.ts";
 
 /** Reads `tab`'s messages until `wanted` arrives, and returns every message read on the way, `wanted` last. */
 async function until(tab: Tab, wanted: (message: ServerMessage) => boolean): Promise<ServerMessage[]> {
@@ -17,6 +18,11 @@ async function until(tab: Tab, wanted: (message: ServerMessage) => boolean): Pro
 /** What the setup page asks once the browser is the owner's, and again on "Check again". */
 function checkMedia(browser: TestBrowser) {
   return browser.fetch("/api/owner/media-check", { method: "POST" });
+}
+
+/** What the setup page's form sends, with what is in its "Display name" field. */
+function setUpNamed(browser: TestBrowser, name: unknown) {
+  return browser.fetch("/api/setup", { method: "POST", body: JSON.stringify({ secret: SETUP_SECRET, name }) });
 }
 
 const THIRTY_ONE_CHARACTERS = "0123456789abcdef0123456789abcde";
@@ -86,6 +92,37 @@ describe("the setup secret", () => {
     });
   });
 
+  it("on first use gives the owner the display name sent with it, trimmed, with the rules an invite's has", async () => {
+    for (const [name, shown] of [
+      ["  Nora  ", "Nora"],
+      ["🦕".repeat(40), "🦕".repeat(40)],
+      // Left out, left empty, or no display name at all.
+      [undefined, "Owner"],
+      ["", "Owner"],
+      ["   ", "Owner"],
+      ["x".repeat(41), "Owner"],
+      [42, "Owner"],
+    ]) {
+      const instance = await startInstance();
+      const browser = instance.browser();
+
+      expect((await setUpNamed(browser, name)).status).toBe(200);
+
+      expect(await (await browser.fetch("/api/rooms")).json(), String(name)).toMatchObject({ me: { name: shown, owner: true } });
+    }
+  });
+
+  it("used again never renames the owner, whatever name is sent with it", async () => {
+    const instance = await startInstance();
+    await setUpNamed(instance.browser(), "Nora");
+
+    for (const name of [undefined, "", "Someone else"]) {
+      const back = instance.browser();
+      expect((await setUpNamed(back, name)).status).toBe(200);
+      expect(await (await back.fetch("/api/me")).json()).toMatchObject({ name: "Nora", owner: true });
+    }
+  });
+
   it("used again makes this browser an owner device and forgets every other", async () => {
     const instance = await startInstance();
     const first = instance.browser();
@@ -101,6 +138,23 @@ describe("the setup secret", () => {
     expect((await second.fetch(to)).status).toBe(200);
     expect((await first.fetch(to)).status).toBe(404);
     expect((await copied.fetch("/")).status).toBe(404);
+  });
+
+  it("used again ends the owner's unused \"Add a device\" links, and leaves the members' alone", async () => {
+    const instance = await startInstance();
+    const stolen = instance.browser();
+    await setUpOwner(stolen);
+    const { browser: bia } = await addMember(instance, stolen, "Bia");
+    const { invite: kept } = await (await addDevice(stolen)).json<DeviceInviteAnswer>();
+    const { invite: bias } = await (await addDevice(bia)).json<DeviceInviteAnswer>();
+    const owner = instance.browser();
+
+    await setUpOwner(owner);
+
+    expect((await pressJoin(stolen, kept.code)).status).toBe(404);
+    expect((await stolen.fetch("/api/owner/people")).status).toBe(404);
+    const { invite: later } = await (await addDevice(owner)).json<DeviceInviteAnswer>();
+    for (const code of [bias.code, later.code]) expect((await pressJoin(instance.browser(), code)).status).toBe(200);
   });
 
   it("used again cuts off every other owner device: its tabs close, and its shares and watching end", async () => {

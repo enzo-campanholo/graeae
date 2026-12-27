@@ -144,7 +144,7 @@ test("the owner makes and renames rooms, and a member with two finds them on the
   // Into a room from the list: the bar links back, and a rename arrives live.
   await nightLine.click();
   await expect(gil.getByRole("heading", { name: "Night shift" })).toBeVisible();
-  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Gil" })).toBeVisible();
+  await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Gil" })).toBeVisible();
   await admin.getByRole("navigation", { name: "Owner page" }).getByRole("link", { name: "Rooms" }).click();
   await every.getByRole("listitem").filter({ hasText: "Night shift" }).getByRole("button").click();
   await night.getByRole("button", { name: "Rename" }).click();

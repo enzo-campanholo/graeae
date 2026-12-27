@@ -82,6 +82,8 @@ export const ptBR: Messages = {
   nothingHere: {
     title: "Nada por aqui",
     body: "Se alguém te mandou um link, peça um novo.",
+    before: "Já esteve aqui antes?",
+    goToGraeae: "Ir para o graeae",
   },
   invite: {
     title: "Convite",
@@ -96,12 +98,13 @@ export const ptBR: Messages = {
     heading: "Configurar o graeae",
     body: "Cole o segredo de configuração que você usou no deploy do graeae, e este navegador passa a ser o do dono.",
     secret: "Segredo de configuração",
+    nameHint: "O nome que todo mundo vê nas suas salas. Se ficar vazio, vai ser “Owner”.",
     submit: "Configurar",
     secretEmpty: "Cole o segredo de configuração.",
     secretWrong: "Esse não é o segredo de configuração. Copie de novo de onde você guardou.",
     secretUnusable: (secret, file) =>
       fill(
-        "Nenhum segredo funciona ainda: o {secret} desta instância está faltando ou tem menos de 32\u00A0caracteres. Defina um mais longo no painel da Cloudflare, em Settings › Variables and Secrets deste Worker, ou no {file} e faça o deploy de novo. Depois, tente de novo.",
+        "Nenhum segredo funciona ainda: o {secret} desta instância está faltando ou tem menos de 32\u00A0caracteres. No painel da Cloudflare, abra Settings › Variables and Secrets deste Worker, clique em Rotate (ou adicione o segredo), cole um mais longo e clique em Deploy. Ou coloque no {file} e faça o deploy de novo. Depois, tente de novo.",
         { secret, file },
       ),
     mediaTitle: "Segredos para corrigir",
@@ -117,7 +120,7 @@ export const ptBR: Messages = {
     openPage: (page) => `Abrir ${page} no painel`,
     whereToFix: (file) =>
       fill(
-        "Corrija no painel da Cloudflare: abra Settings › Variables and Secrets deste Worker, altere os segredos e clique em Deploy. Se você faz o deploy pela linha de comando, também pode colocar os segredos no {file} e fazer o deploy de novo.",
+        "Corrija no painel da Cloudflare: abra Settings › Variables and Secrets deste Worker, clique em Rotate em cada um (ou adicione), cole o valor certo e clique em Deploy. Se você faz o deploy pela linha de comando, também pode colocar os segredos no {file} e fazer o deploy de novo.",
         { file },
       ),
     checkAgain: "Verificar de novo",
@@ -228,7 +231,36 @@ export const ptBR: Messages = {
         return hasPicture ? what : `${what}, sem imagem`;
       },
       handedOver: "Agora você está compartilhando pelo seu outro dispositivo.",
-      failed: (kind) => `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`,
+      failed: (kind, why) => {
+        if (why === "refused") return "O graeae não tem permissão para usar sua câmera. Libere na barra de endereço e compartilhe de novo.";
+        if (why === "missing") return "Nenhuma câmera encontrada. Conecte uma e compartilhe de novo.";
+        if (why === "held") return "Outro programa pode estar usando sua câmera. Feche-o e compartilhe de novo.";
+        if (why === "system")
+          return kind === "screen"
+            ? "Seu sistema não deixa este navegador capturar a tela. Libere nas configurações do sistema e compartilhe de novo."
+            : "Seu sistema não deixa este navegador usar a câmera. Libere nas configurações do sistema e compartilhe de novo.";
+        return `Seu compartilhamento de ${shareWord(kind)} não começou. Tente de novo.`;
+      },
+      camera: {
+        turn: (to) => (to === "front" ? "Trocar para a câmera frontal" : "Trocar para a câmera traseira"),
+        switchTo: (name) => `Trocar para ${name}`,
+        switch: "Trocar de câmera",
+        title: "Câmera",
+        numbered: (number) => `Câmera ${number}`,
+        failed: (why) => {
+          if (why === "refused") return "O graeae não tem permissão para usar essa câmera. Libere na barra de endereço e troque de novo.";
+          if (why === "missing") return "Essa câmera não está mais conectada. Conecte-a e troque de novo.";
+          if (why === "held") return "Outro programa pode estar usando essa câmera. Feche-o e troque de novo.";
+          if (why === "system") return "Seu sistema não deixa este navegador usar essa câmera. Libere nas configurações do sistema e troque de novo.";
+          return "Essa câmera não ligou. Tente de novo.";
+        },
+        another: "A câmera que você escolheu não está conectada, então esta é outra.",
+      },
+      change: "Trocar o que você compartilha",
+      changeFailed: (why) =>
+        why === "system"
+          ? "Seu sistema não deixa este navegador capturar a tela. Libere nas configurações do sistema e troque de novo."
+          : "Não começou, então você continua compartilhando a mesma coisa. Tente de novo.",
       note48Dismiss: "Dispensar o aviso sobre 48\u00A0fps",
       note48:
         "Capturando a 48\u00A0fps. O Windows limita a captura em monitores de 144\u00A0Hz. Mude para 120\u00A0Hz para ter 60\u00A0fps.",
@@ -236,6 +268,7 @@ export const ptBR: Messages = {
       noteUpload: (quality) =>
         `Seu upload está lento demais para 1080p, então este compartilhamento está em ${quality === "720p30" ? "720p a 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Só vídeo. Ninguém ouve este compartilhamento.",
+      noteUnsent: "Só vídeo, porque este compartilhamento começou sem som. Pare e compartilhe de novo para enviar o som.",
       noteSoftware: "Codificado por software, o que usa mais CPU e pode deixar seu jogo mais lento.",
     },
     screenNotice: {
@@ -257,16 +290,23 @@ export const ptBR: Messages = {
       otherShares: "Outros compartilhamentos",
       empty: {
         budgetUsedUp: "O orçamento de uso deste mês acabou.",
-        budgetUsedUpOwner:
-          "Ninguém consegue assistir até o mês virar ou você aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
-        budgetUsedUpMember:
-          "Ninguém consegue assistir até o mês virar ou o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.",
+        budgetUsedUpOwner: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que você aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
+        budgetUsedUpMember: (day) =>
+          `Dá para assistir de novo em ${day}, ou assim que o dono aumentar o orçamento. Os compartilhamentos continuam ao vivo.`,
         raiseInUsage: "Aumentar em Uso",
         followingIdle: (name) => fill("{name} não está compartilhando nada agora.", { name }),
         followingHint: "O que essa pessoa compartilhar aparece aqui.",
         notWatching: "Você ainda não está assistindo a nada.",
         onlyYouSharing: "Só você está compartilhando.",
         noOneSharing: "Ninguém está compartilhando ainda.",
+        shareEnded: (name, kind) =>
+          name === null
+            ? fill(`Seu compartilhamento de ${shareWord(kind)} terminou.`, {})
+            : fill(`O compartilhamento de ${shareWord(kind)} de {name} terminou.`, { name }),
+        didNotOpen: (name, kind) => (name === null ? fill(`Sua ${shareWord(kind)} não abriu.`, {}) : fill(`A ${shareWord(kind)} de {name} não abriu.`, { name })),
+        pickAgainHint: "Escolha de novo para tentar outra vez.",
+        whoeverCanWatch: "Quem estiver aqui pode assistir ao que você compartilha.",
         pickShareHint: "Escolha um compartilhamento para assistir ou assista a tudo.",
         startSharingHint: "Compartilhe sua tela ou webcam para quem estiver aqui assistir.",
         startSharingWebcamHint: "Compartilhe sua webcam para quem estiver aqui assistir.",
@@ -329,6 +369,7 @@ export const ptBR: Messages = {
   },
   owner: {
     navLabel: "Página do dono",
+    releasesLabel: (release) => `${release}, versões do graeae no GitHub`,
     loadFailed: "Não foi possível carregar esta seção. Recarregue a página para tentar de novo.",
     sections: {
       people: {
@@ -523,7 +564,8 @@ export const ptBR: Messages = {
       return "Um navegador";
     },
     dollars: (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "USD" }),
-    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }),
+    // The first of a month is "1º", which `Intl` leaves as "1".
+    day: (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).replace(/^1 /, "1º "),
   },
   removal: {
     fallbackRoom: "uma sala",

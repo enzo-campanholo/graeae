@@ -1,18 +1,22 @@
 <script lang="ts">
   // One of your own live shares at the foot of the bar, as one raised unit: a small preview,
   // what it is ("Your screen"), who is watching it, and Stop. A screen share with sound has
-  // its audio switch beside Stop; a screen share that ended up with no sound says so in one
-  // line beneath. Stop has an id (`stop-screen`, `stop-webcam`), for the focus to go on to
+  // its audio switch beside Stop. Between them is the way to another source inside the live share:
+  // for a screen the browser's picker again, and for a webcam, while there is another camera,
+  // `CameraSwitch`; a failure of either is a note beneath. A screen share that sends no sound says
+  // so in one line beneath. Stop has an id (`stop-screen`, `stop-webcam`), for the focus to go on to
   // when the share button that started it leaves the bar.
   //
   // Beneath it too, inside the unit, the notes only you see, from the share's statistics:
   // capture stuck at 48 fps and an upload that cannot carry 1080p, each until you dismiss it
   // or it no longer holds, and a quiet line while the share is encoded in software; a rule
   // above each one, across the unit, sets them off from the head and from each other.
+  import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
   import Volume2 from "@lucide/svelte/icons/volume-2";
   import VolumeOff from "@lucide/svelte/icons/volume-off";
   import { tick, type Snippet } from "svelte";
   import type { ShareKind } from "$lib/share.js";
+  import type { Blocked, CameraChoice, CameraWanted, ScreenSound } from "$lib/media/index.js";
   import type { SharerNotes } from "$lib/media/sending.js";
   import { Button } from "$lib/components/ui/button/index.js";
   import { t } from "$lib/i18n/index.svelte.js";
@@ -20,6 +24,7 @@
   import BdiParts from "../BdiParts.svelte";
   import ClippedTip from "../ClippedTip.svelte";
   import IconButton from "../IconButton.svelte";
+  import CameraSwitch from "./CameraSwitch.svelte";
   import SharerNote from "./SharerNote.svelte";
 
   let {
@@ -29,18 +34,41 @@
     stopping = false,
     onstop,
     onaudio,
+    camera = null,
+    switching = false,
+    unswitched = null,
+    another = false,
+    oncamera,
+    onchange,
+    onunswitched,
+    onanother,
     notes = null,
     children,
   }: {
     kind: ShareKind;
     watchers: readonly string[];
-    /** A screen share's sound: on, or turned off by you. Null when it has none. */
-    audio?: "on" | "off" | null;
+    /** A screen share's sound: on, turned off by you, or not one it can send. Null when it has none. */
+    audio?: ScreenSound;
     /** Stop was pressed and the share is ending. */
     stopping?: boolean;
     onstop?: () => void;
     /** Turn the share's sound on (true) or off (false). */
     onaudio?: (on: boolean) => void;
+    /** The other cameras a webcam can go to. Null when there is none. */
+    camera?: CameraChoice | null;
+    /** The webcam is going to another camera, or you are picking another screen. */
+    switching?: boolean;
+    /** The last change did not work: what kept that camera or the picker from starting. */
+    unswitched?: { why: Blocked | null } | null;
+    oncamera?: (wanted: CameraWanted) => void;
+    /** Pick something else for the screen share to show. */
+    onchange?: () => void;
+    /** The line on that change was dismissed. */
+    onunswitched?: () => void;
+    /** A webcam is on another camera than the one chosen on this device, which is not there. */
+    another?: boolean;
+    /** The line on that was dismissed. */
+    onanother?: () => void;
     /** What only you are told of this share, from its statistics. Null before it is live. */
     notes?: SharerNotes | null;
     /** The preview itself: the local video. */
@@ -60,13 +88,26 @@
   // Its close button goes with the note, so, pressed from the keyboard, the focus goes on to
   // this share's Stop rather than to nothing. (A click leaves it, as a click anywhere does.)
   let stopButton = $state<HTMLElement | null>(null);
-  async function dismiss(note: keyof typeof dismissed, event: MouseEvent) {
-    dismissed[note] = true;
+  const dismiss = (note: keyof typeof dismissed, event: MouseEvent) => goes(event, () => (dismissed[note] = true));
+  async function goes(event: MouseEvent, dismissing: () => void) {
+    dismissing();
     if (event.detail !== 0) return;
     await tick();
     const now = document.activeElement;
     if (now === null || now === document.body) stopButton?.focus();
   }
+
+  // Where the bar's foot scrolls (a phone held sideways), the line on a source that did not start
+  // would come under its edge, and the press would seem lost: it is brought into view, once the
+  // bar has made room for it on the next frame.
+  let notesBox = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (!unswitched && !another) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => notesBox?.firstElementChild?.scrollIntoView({ block: "nearest" }));
+    });
+    return () => cancelAnimationFrame(frame);
+  });
 
   // Stop pressed from a key (or a screen reader, `detail` 0) ends the share, and the unit goes
   // with its focus: the focus goes back to the share button that returns in its place, not to
@@ -130,7 +171,7 @@
       </span>
       <!-- On the raised unit, both hover to raised-2, and Stop rests on it. -->
       <span class="controls flex shrink-0 items-center gap-1">
-        {#if audio}
+        {#if audio === "on" || audio === "off"}
           <IconButton
             label={t().room.ownShare.audioToggle(kind, audio === "on")}
             size="icon-xs"
@@ -140,6 +181,12 @@
             onclick={() => onaudio?.(audio !== "on")}
           >
             {#if audio === "on"}<Volume2 />{:else}<VolumeOff />{/if}
+          </IconButton>
+        {/if}
+        {#if camera}<CameraSwitch choice={camera} off={stopping || switching} onchoose={oncamera} />{/if}
+        {#if onchange}
+          <IconButton label={t().room.ownShare.change} size="icon-xs" side="top" disabled={stopping || switching} class="hover:bg-raised-2" onclick={onchange}>
+            <ArrowLeftRight />
           </IconButton>
         {/if}
         <Button
@@ -159,7 +206,20 @@
     </div>
     <!-- The bar leaves the foot room for the share above its notes (`data-notes`): on a short
          window the notes scroll, and the people keep their rows. -->
-    <div class="notes" data-notes aria-live="polite">
+    <div bind:this={notesBox} class="notes" data-notes aria-live="polite">
+      {#if unswitched}
+        <SharerNote
+          inShare
+          label={t().common.dismiss}
+          ondismiss={(event) => goes(event, () => onunswitched?.())}
+          problem={kind === "screen" ? t().room.ownShare.changeFailed(unswitched.why) : t().room.ownShare.camera.failed(unswitched.why)}
+        />
+      {/if}
+      {#if another}
+        <SharerNote inShare label={t().common.dismiss} ondismiss={(event) => goes(event, () => onanother?.())}>
+          {t().room.ownShare.camera.another}
+        </SharerNote>
+      {/if}
       {#if notes?.at48 && !dismissed.at48}
         <SharerNote inShare label={t().room.ownShare.note48Dismiss} ondismiss={(event) => dismiss("at48", event)}>
           {t().room.ownShare.note48}
@@ -172,6 +232,8 @@
       {/if}
       {#if kind === "screen" && audio === null}
         <SharerNote inShare>{t().room.ownShare.noteVideoOnly}</SharerNote>
+      {:else if audio === "unsent"}
+        <SharerNote inShare>{t().room.ownShare.noteUnsent}</SharerNote>
       {/if}
       {#if notes?.software}
         <SharerNote inShare>{t().room.ownShare.noteSoftware}</SharerNote>

@@ -56,7 +56,7 @@ test("a member whose connection dies shows as reconnecting after about 10 second
   await hana.goto(`/invite/${invite.code}`);
   await hana.getByRole("button", { name: "Join as Hana" }).click();
   await expect(hana).toHaveURL(room);
-  const hanaRow = ownerHere.getByRole("button", { name: /^Hana/ });
+  const hanaRow = ownerHere.getByRole("button", { name: /^Follow Hana/ });
   await expect(hanaRow).not.toContainText("reconnecting");
 
   online = false;
@@ -69,7 +69,7 @@ test("a member whose connection dies shows as reconnecting after about 10 second
   // The browser keeps trying by itself; once the network is back, the mark goes.
   online = true;
   await expect(hanaRow).not.toContainText("reconnecting", { timeout: 10_000 });
-  await expect(hana.getByRole("region", { name: "Here" }).getByRole("button", { name: "Owner" })).toBeVisible();
+  await expect(hana.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Owner" })).toBeVisible();
 
   // The folded bar shows the mark too, in the avatar's name.
   online = false;

@@ -38,7 +38,10 @@
 // `replaced`; a watch asked for meanwhile waits its turn, then makes the new one. A watch
 // refused because the receiving connection is blocked (an offer that never reached the
 // tab, so the media server takes no other pull) replaces it first, then asks again; when
-// the replacement cannot be made, the watch fails, and the next click tries again. Every
+// the replacement cannot be made, the watch fails, and the next click tries again. One whose
+// last offer will have no answer (it or the answer was lost with a socket, or the media
+// server failed the answer) is replaced at once, since a share on the stage has no picture,
+// and again after the same waits if that fails. Every
 // step's offer is answered, even one for a share that left the stage meanwhile, whose
 // picture the tab then lets go of: the media server pulls nothing more until it is.
 //
@@ -71,8 +74,16 @@ import { LeaderboardRuns } from "./leaderboard-runs.ts";
 import { tabLog } from "./log.ts";
 import {
   createMediaClient,
+  blockedBy,
+  keptCamera,
+  wantedCamera,
+  type Blocked,
   type BrowserFamily,
+  type Camera,
+  type CameraWanted,
   type Capture,
+  type LiveCamera,
+  type ScreenSound,
   type MediaClient,
   type MediaHealth,
   type Offer,
@@ -80,8 +91,12 @@ import {
 } from "./media/index.ts";
 import { renewal } from "./media/renewal.ts";
 import type { SharerNotes } from "./media/sending.ts";
+import { readStored, writeStored } from "./stored.ts";
 import { UsageReports } from "./usage-reports.ts";
 import { WatchTimings } from "./watch-timing.ts";
+
+/** Where the camera last chosen is kept on this device. */
+const CAMERA_KEY = "graeae:camera";
 
 /** The wait between a restart of a failed sending connection that found no path and the next. */
 const RESTART_AGAIN_MS = 2_000;
@@ -96,6 +111,20 @@ const RESTART_AGAIN_MS = 2_000;
 const REPLACE_AGAIN_MS = 2_000;
 const REPLACE_AGAIN_MAX_MS = 30_000;
 
+/**
+ * How long a share chosen may take to its first picture before the stage says it didn't open:
+ * four times the slowest watch measured on real media (0.9 to 3.5 seconds over 32 of them,
+ * `.scratch/v1-build/issues/55-the-final-windows-check.md`).
+ */
+const OPENS_WITHIN_MS = 15_000;
+
+/**
+ * How long the instance has to answer a watch before it holds up the next no more: it waits up
+ * to 10 seconds each for the last answer and the pull. A pull that comes later still has the
+ * connection replaced (`unanswered`).
+ */
+const ANSWERED_WITHIN_MS = 25_000;
+
 /** The two purposes of the tab's media connections, in the order a rebuild makes them again. */
 const PURPOSES: readonly MediaPurpose[] = ["sending", "receiving"];
 
@@ -107,7 +136,9 @@ interface Side {
   made: boolean;
   /** How it is doing, as the media client last said. */
   health: MediaHealth;
-  /** Whether the tab is bringing back a connection the browser gave up on (`recover`). */
+  /** Whether the receiving connection's last offer will have no answer, or its replacement was cut short, so a share on the stage has no picture (`unanswered`). */
+  unanswered: boolean;
+  /** Whether the tab is bringing back a connection it cannot use as it is (`recover`). */
   recovering: boolean;
   /** Ends `recover`'s wait before its next try at once, as the connection is no longer given up. */
   wake: (() => void) | null;
@@ -116,7 +147,7 @@ interface Side {
 }
 
 function newSide(): Side {
-  return { asked: null, made: false, health: "fine", recovering: false, wake: null, iceServers: [] };
+  return { asked: null, made: false, health: "fine", unanswered: false, recovering: false, wake: null, iceServers: [] };
 }
 
 /** The wait after the failed try `tries` (counted from 0) at bringing back `connection`. */
@@ -143,6 +174,15 @@ export interface Picture {
   received: QualityName | null;
 }
 
+/** A share that left the stage, or never came to it, though its viewer did not let it go. */
+export interface Gone {
+  share: LiveShare;
+  /** Its sharer's name as the tab last had it: a member removed is no longer in the room's list. */
+  name: string;
+  /** It is live no more; or it is, and brought no picture. */
+  why: "ended" | "unopened";
+}
+
 /** One of this tab's own shares, from the press of its button until it has ended. */
 export interface OwnShare {
   kind: ShareKind;
@@ -150,13 +190,18 @@ export interface OwnShare {
   state: "starting" | "live" | "stopping";
   /** What is captured, once the browser has it. */
   capture: Capture | null;
-  /**
-   * A screen share's screen audio: on, or turned off by the sharer. Null when the share
-   * has no sound: a webcam, or a screen share that ended up video only.
-   */
-  audio: "on" | "off" | null;
+  /** A screen share's screen audio (`ScreenSound`). Null for a webcam. */
+  audio: ScreenSound;
   /** What only the sharer is told of it, from its statistics, once it is live. */
   notes: SharerNotes | null;
+  /** The camera a webcam is on. */
+  camera: LiveCamera | null;
+  /** It is going to another camera, or its sharer is picking another screen. */
+  switching: boolean;
+  /** The last such change did not work, though the share goes on: what kept the new source from starting, until dismissed or the next. */
+  unswitched: { why: Blocked | null } | null;
+  /** A webcam that started on another camera than the one chosen on this device, which is not there: until dismissed or the next change. */
+  another: boolean;
 }
 
 export class RoomClient {
@@ -164,8 +209,10 @@ export class RoomClient {
   view = $state<RoomView | null>(null);
   /** This tab's own shares. Another tab's or device's shares of yours are only in `view`. */
   mine = $state.raw<OwnShare[]>([]);
-  /** The kind of share that last failed to start, until the next attempt. */
-  failed = $state<ShareKind | null>(null);
+  /** The share that last failed to start, and what kept it where the member can mend that, until dismissed or the next attempt. */
+  failed = $state.raw<{ kind: ShareKind; why: Blocked | null } | null>(null);
+  /** This device's cameras, once it has shared its webcam. */
+  cameras = $state.raw<Camera[]>([]);
   /**
    * The kinds of share this tab sent until the member started them from another tab or
    * device instead, until dismissed or shared from here again: the page says so.
@@ -180,9 +227,21 @@ export class RoomClient {
    * start later joins the stage by itself. Null when it follows nobody.
    */
   following = $state<string | null>(null);
+  /**
+   * The last share gone from the stage by itself, until the viewer's next choice or the next
+   * share on its way there: the empty stage names it.
+   */
+  gone = $state.raw<Gone | null>(null);
+  /** Everyone's name as the tab last had it: a member removed leaves the room's list before their shares end. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
+  private readonly names = new Map<string, string>();
   /** Qualities this tab has chosen for shares it watches, until the instance answers. */
   choosing = $state.raw<{ share: LiveShare; quality: QualityChoice }[]>([]);
 
+  /** The camera last chosen on this device. One that is gone is kept for when it is back. */
+  private chosenCamera = wantedCamera(readStored(CAMERA_KEY));
+  /** How to stop listening for the device's cameras. */
+  private unhearCameras = () => {};
   /** The signaling connection. */
   private readonly socket: Connection<ServerMessage>;
   /**
@@ -204,7 +263,7 @@ export class RoomClient {
   /** Captures the browser ended by itself while their share was starting, to stop once it is live. */
   private readonly over = new WeakSet<Capture>();
   /** Requests waiting for their answer in the media area, oldest first. */
-  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: () => void }[] = [];
+  private readonly waiting: { accepts: (change: MediaChange) => boolean; lost: (why?: string) => void }[] = [];
   /** Shares being asked for that the tab no longer wants: each is stopped once it is watched. */
   private unwanted = $state.raw<LiveShare[]>([]);
   /** Shares on the stage the tab has asked to stop watching, until the instance has closed their pull. */
@@ -216,6 +275,11 @@ export class RoomClient {
   private rewatch = $state.raw<LiveShare[]>([]);
   /** Times each watch's arrival in the page's log and the browser's performance timeline. */
   private readonly timings = new WatchTimings((name, options) => performance.measure(name, options));
+  /** The shares on their way to the stage, by key, each with the end of its time to bring a picture (`expect`). */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the room client reads it
+  private readonly expected = new Map<string, () => void>();
+  /** Shares whose watch the lost socket cut short: the room's state on the next one says whether each is on the stage. */
+  private missed: LiveShare[] = [];
   /** The qualities a stage rebuilt after the grace period was watched at: each is chosen again once its share is watched. */
   private restoring: { share: LiveShare; quality: QualityChoice }[] = [];
   /** How to stop listening for the quality each watched share arrives at, by its key. Nothing renders from it. */
@@ -292,7 +356,47 @@ export class RoomClient {
    * this one replaces it.
    */
   shareWebcam({ handOver = false } = {}) {
-    return this.share("webcam", () => this.media.captureWebcam(), handOver);
+    return this.share("webcam", () => this.media.captureWebcam(this.chosenCamera), handOver);
+  }
+
+  /**
+   * Takes this tab's live webcam to the camera `wanted`, inside the share, and keeps the
+   * choice for the next one on this device. When it does not start the page says why: by the
+   * share while that goes on, else as of a share that did not start.
+   */
+  async switchCamera(wanted: CameraWanted) {
+    const own = this.mine.find((share) => share.kind === "webcam");
+    const capture = own?.capture;
+    if (!capture || own.state !== "live" || own.switching) return;
+    const tell = (patch: Partial<OwnShare>) =>
+      (this.mine = this.mine.map((share) => (share.capture === capture ? { ...share, ...patch, camera: capture.camera } : share)));
+    tabLog.info("camera.asked");
+    tell({ switching: true, unswitched: null, another: false });
+    try {
+      await this.media.switchCamera(capture, wanted);
+      tell({ switching: false });
+      // Stopped meanwhile: nothing came of it.
+      if (!capture.camera) return;
+      tabLog.info("camera.switched");
+      this.chosenCamera = wanted;
+      writeStored(CAMERA_KEY, keptCamera(wanted));
+    } catch (error) {
+      const live = capture.camera !== null;
+      tabLog.warn("camera.refused", { error, live });
+      const why = blockedBy("webcam", error);
+      tell({ switching: false, unswitched: live ? { why } : null });
+      if (!live) this.failed = { kind: "webcam", why };
+    }
+  }
+
+  /** The page has said that the share of `kind` did not change its source: it says so no more. */
+  dismissUnswitched(kind: ShareKind) {
+    this.update(kind, { unswitched: null });
+  }
+
+  /** The page has said that the webcam is on another camera than the one chosen: it says so no more. */
+  dismissAnother() {
+    this.update("webcam", { another: false });
   }
 
   /**
@@ -313,17 +417,44 @@ export class RoomClient {
     return this.runs.ended(score);
   }
 
+  /**
+   * Changes what this tab's live screen share shows, inside the share: the browser's picker
+   * again, and whoever watches goes on watching. Closing the picker changes nothing and says
+   * nothing.
+   */
+  async changeScreen() {
+    const own = this.mine.find((share) => share.kind === "screen");
+    const capture = own?.capture;
+    if (!capture || own.state !== "live" || own.switching) return;
+    const tell = (patch: Partial<OwnShare>) => (this.mine = this.mine.map((share) => (share.capture === capture ? { ...share, ...patch, audio: capture.audio } : share)));
+    tabLog.info("screen.asked");
+    tell({ switching: true, unswitched: null });
+    try {
+      const changed = await this.media.changeScreen(capture);
+      if (changed) tabLog.info("screen.changed", { audio: capture.audio });
+      tell({ switching: false });
+    } catch (error) {
+      tabLog.warn("screen.refused", { error });
+      tell({ switching: false, unswitched: { why: blockedBy("screen", error) } });
+    }
+  }
+
   /** The page has said that this tab's shares were handed over: it says so no more. */
   dismissHandedOver() {
     this.handedOver = [];
   }
 
+  /** The page has said that a share failed to start: it says so no more. */
+  dismissFailed() {
+    this.failed = null;
+  }
+
   /** Turns the sound of this tab's live screen share on or off, without stopping it. */
   setScreenAudio(on: boolean) {
     const share = this.mine.find((own) => own.kind === "screen");
-    if (!share?.capture || share.audio === null) return;
+    if (!share?.capture) return;
     this.media.setAudio(share.capture, on);
-    this.update("screen", { audio: on ? "on" : "off" });
+    this.update("screen", { audio: share.capture.audio });
   }
 
   /**
@@ -334,8 +465,9 @@ export class RoomClient {
   private async share(kind: ShareKind, captured: () => Promise<Capture | null>, handOver: boolean) {
     if (this.mine.some((share) => share.kind === kind)) return;
     this.failed = null;
+    this.gone = null;
     this.handedOver = this.handedOver.filter((handed) => handed !== kind);
-    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null }];
+    this.mine = [...this.mine, { kind, state: "starting", capture: null, audio: null, notes: null, camera: null, switching: false, unswitched: null, another: false }];
     tabLog.info("share.asked", { kind, handOver });
     tabLog.info("capture.asked", { kind });
     let capture: Capture | null;
@@ -344,7 +476,7 @@ export class RoomClient {
     } catch (error) {
       tabLog.warn("capture.refused", { kind, error });
       this.mine = this.mine.filter((share) => share.kind !== kind);
-      this.failed = kind;
+      this.failed = { kind, why: blockedBy(kind, error) };
       tabLog.warn("share.failed", { kind, why: "capture refused" });
       return;
     }
@@ -353,7 +485,7 @@ export class RoomClient {
       this.mine = this.mine.filter((share) => share.kind !== kind);
       return;
     }
-    tabLog.info("capture.granted", { kind, audio: capture.audio });
+    tabLog.info("capture.granted", { kind, audio: capture.audio !== null });
     const own = capture;
     void own.ended.then(() => {
       tabLog.info("capture.ended", { kind, by: "the browser" });
@@ -361,7 +493,17 @@ export class RoomClient {
       if (share?.state === "live") this.stop(kind);
       else if (share) this.over.add(own);
     });
-    this.update(kind, { capture, audio: capture.audio ? "on" : null });
+    this.update(kind, { capture, audio: capture.audio, camera: capture.camera });
+    if (kind === "webcam") {
+      const chosen = this.chosenCamera;
+      const id = capture.camera?.id;
+      if (chosen && "id" in chosen && id && id !== chosen.id) {
+        tabLog.info("camera.another");
+        this.update(kind, { another: true });
+      }
+      this.unhearCameras();
+      this.unhearCameras = this.media.cameras((cameras) => (this.cameras = cameras));
+    }
     await this.publish(kind, own, handOver);
   }
 
@@ -375,6 +517,8 @@ export class RoomClient {
     try {
       if (!(await this.connected("sending"))) throw new Error("no sending connection");
       const live = await this.negotiate("sending", async () => {
+        // Let go of while this waited its turn, behind a reconnect: a new one first, as `watch` does.
+        if (!this.sides.sending.made && !(await this.connected("sending"))) throw new Error("no sending connection");
         const offer = await this.media.offer(capture);
         tabLog.info("share.offered", { kind, offer: offer.sdp, video: offer.video, ...(offer.audio ? { audio: offer.audio } : {}) });
         const answer = await this.request(
@@ -398,7 +542,7 @@ export class RoomClient {
       tabLog.warn("share.failed", { kind, error });
       this.media.stop(capture);
       this.mine = this.mine.filter((share) => share.capture !== capture);
-      this.failed = kind;
+      this.failed = { kind, why: null };
     }
   }
 
@@ -471,6 +615,7 @@ export class RoomClient {
    * the timings a watch leaves in the page's log and the browser's performance timeline.
    */
   shown(share: LiveShare) {
+    this.opened(share);
     const ms = this.timings.shown(keyOf(share));
     tabLog.info("watch.shown", { share, ...(ms === undefined ? {} : { ms }) });
   }
@@ -481,6 +626,7 @@ export class RoomClient {
    * shows at once (`wants`).
    */
   toggle(share: LiveShare) {
+    this.chosen();
     this.following = null;
     if (this.wants(share)) this.drop(share);
     else void this.watch(share);
@@ -491,6 +637,7 @@ export class RoomClient {
    * the member already watched alone changes nothing.
    */
   follow(member: string) {
+    this.chosen();
     this.following = member;
     this.only((share) => share.member === member);
   }
@@ -500,6 +647,7 @@ export class RoomClient {
    * nothing. The stage becomes exactly that, and the tab follows nobody.
    */
   pick(what: Shortcut) {
+    this.chosen();
     this.following = null;
     this.only(this.chooses(what));
   }
@@ -536,12 +684,14 @@ export class RoomClient {
    * a new one if the instance let go of it, and asks once more.
    */
   private async watch(share: LiveShare) {
-    if (this.unwanted.some((candidate) => sameShare(candidate, share)))
+    if (this.unwanted.some((candidate) => sameShare(candidate, share))) {
       this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
+    }
     // Still leaving: watched afresh once the instance has closed its pull.
     if (this.leaving.some((candidate) => sameShare(candidate, share))) {
       this.leaving = this.leaving.filter((candidate) => !sameShare(candidate, share));
       this.rewatch = [...this.rewatch, { member: share.member, kind: share.kind }];
+      this.expect(share);
       return;
     }
     if (this.watches(share) || this.asking.some((asked) => sameShare(asked, share))) return;
@@ -551,6 +701,9 @@ export class RoomClient {
     share = { member: share.member, kind: share.kind };
     tabLog.info("watch.asked", { share });
     this.asking = [...this.asking, share];
+    this.gone = null;
+    // Its time begins with its turn: "Watch everything" asks for one share after another.
+    this.opened(share);
     const timing = this.timings.start(keyOf(share));
     let lost = false;
     try {
@@ -561,6 +714,7 @@ export class RoomClient {
       timing.step("media connection");
       await this.negotiate("receiving", async () => {
         timing.step("turn");
+        this.expect(share);
         // Let go of while this waited its turn, behind a replacement that carried nothing
         // or had nothing to replace: a new one first.
         if (!this.sides.receiving.made && !(await this.connected("receiving"))) {
@@ -571,6 +725,7 @@ export class RoomClient {
           this.request(
             { type: "watching", request: { type: "watch", share } },
             (change) => (change.type === "pulled" || change.type === "pull-refused") && sameShare(change.share, share),
+            ANSWERED_WITHIN_MS,
           );
         let pulled = await ask();
         if (pulled.type === "pull-refused" && pulled.blocked) {
@@ -596,7 +751,13 @@ export class RoomClient {
           return;
         }
         tabLog.info("watch.pulled", { share, offer: pulled.offer, video: pulled.video, ...(pulled.audio ? { audio: pulled.audio } : {}) });
-        const answer = await this.takePull(share, pulled);
+        // Again: given up on and picked again while its offer was on its way, it has no time left.
+        this.expect(share);
+        const { answer, taken } = await this.takePull(share, pulled);
+        if (!taken) {
+          tabLog.warn("watch.failed", { share, why: "the media server failed the answer" });
+          return;
+        }
         const ms = timing.step("answer");
         tabLog.info("watch.confirmed", { share, answer, ms });
       });
@@ -611,11 +772,90 @@ export class RoomClient {
       const unwanted = this.unwanted.some((candidate) => sameShare(candidate, share));
       this.asking = this.asking.filter((asked) => !sameShare(asked, share));
       if (!this.pictures.some((picture) => sameShare(picture.share, share))) this.timings.clear(keyOf(share));
-      if (!lost || !unwanted) {
+      const away = lost && !this.synced;
+      if (!away || !unwanted) {
         this.unwanted = this.unwanted.filter((candidate) => !sameShare(candidate, share));
         if (unwanted) this.drop(share);
       }
+      if (away && !unwanted) this.missed = [...this.missed, share];
+      else if (!unwanted && !this.wants(share) && !this.pictures.some((picture) => sameShare(picture.share, share))) this.unopened(share);
     }
+  }
+
+  /**
+   * Gives `share`, whose turn it is or whose pull has come, its time to bring a picture. It has
+   * it again while it cannot come: the network is away, or it was let go of and is still being
+   * asked for. It has it once more when a replacement is to pull it (`replaced`), no longer, as the
+   * media server may be failing every one. Only a page that is seen counts it: the browser may
+   * draw no frame of one that is not.
+   */
+  private expect(share: LiveShare, { replaced = false } = {}) {
+    this.opened(share);
+    const timer = setTimeout(() => {
+      this.expected.delete(keyOf(share));
+      const replacing = !replaced && (this.sides.receiving.unanswered || this.replaceAgain);
+      const unwanted = !this.wants(share);
+      if (unwanted ? this.asking.some((asked) => sameShare(asked, share)) : !this.synced) return this.expect(share);
+      if (!unwanted && replacing) return this.expect(share, { replaced: true });
+      if (unwanted) return;
+      if (document.hidden) {
+        const again = () => this.expect(share);
+        document.addEventListener("visibilitychange", again, { once: true });
+        this.expected.set(keyOf(share), () => document.removeEventListener("visibilitychange", again));
+        return;
+      }
+      tabLog.warn("watch.failed", { share, why: `no picture within ${OPENS_WITHIN_MS / 1000} seconds` });
+      this.drop(share);
+      this.unopened(share);
+    }, OPENS_WITHIN_MS);
+    this.expected.set(keyOf(share), () => clearTimeout(timer));
+  }
+
+  /** The viewer has chosen again: what became of the last choice is said no more. */
+  private chosen() {
+    this.gone = null;
+    this.missed = [];
+  }
+
+  /** `share` has its picture, or the media client has none to give it: it is waited for no more. */
+  private opened(share: LiveShare) {
+    this.expected.get(keyOf(share))?.();
+    this.expected.delete(keyOf(share));
+  }
+
+  /** `share`, which the viewer wants, is off the stage while it is live: the stage names it, unless it says watching has stopped. */
+  private unopened(share: LiveShare) {
+    this.opened(share);
+    const { view } = this;
+    if (!view || view.usage.budget === "used up" || !view.shares.live.some((live) => sameShare(live, share))) return;
+    this.gone = { share, name: this.nameOf(share), why: "unopened" };
+  }
+
+  /** The name of `share`'s sharer. */
+  private nameOf(share: LiveShare): string {
+    return this.names.get(share.member) ?? "";
+  }
+
+  /** Names in `gone` what `message` took off the stage, which held `staged` before it. */
+  private leftStage(staged: readonly LiveShare[], message: ServerMessage) {
+    const view = this.view!;
+    const isLive = (share: LiveShare) => view.shares.live.some((live) => sameShare(live, share));
+    // One that did not open and has ended since is no longer there to try again.
+    const missed = this.gone?.why === "unopened" ? [this.gone.share] : [];
+    const ended = [...staged, ...missed].filter((share) => !isLive(share)).at(-1);
+    if (ended) {
+      // Its end and its leaving the stage are two messages: named at the first.
+      const named = this.gone?.why === "ended" && sameShare(this.gone.share, ended);
+      if (!named) this.gone = { share: ended, name: this.nameOf(ended), why: "ended" };
+    }
+    // Let go of by the instance, as when it could not be carried to a new connection. Without
+    // `failed`, what took it says so itself: a stop of all watching, or its end here.
+    else if (message.type === "watching" && message.change.type === "unwatched" && message.change.failed) {
+      const { share } = message.change;
+      if (staged.some((on) => sameShare(on, share)) && !this.wants(share)) this.unopened(share);
+    }
+    // Every share leaves at once then, and the stage says that instead.
+    if (view.usage.budget === "used up") this.gone = null;
   }
 
   /**
@@ -623,6 +863,7 @@ export class RoomClient {
    * It leaves the stage once the instance has closed its pull.
    */
   unwatch(share: LiveShare) {
+    this.chosen();
     this.following = null;
     this.drop(share);
   }
@@ -656,7 +897,12 @@ export class RoomClient {
     this.usage.stop();
     for (const stop of this.listening.values()) stop();
     this.listening.clear();
+    for (const stop of this.expected.values()) stop();
+    this.expected.clear();
     for (const purpose of PURPOSES) this.sides[purpose] = newSide();
+    this.unhearCameras();
+    // One still waiting for a sending connection is not the media client's to stop yet.
+    for (const { capture } of this.mine) if (capture) this.media.stop(capture);
     this.media.close();
     this.socket.close();
   }
@@ -677,16 +923,23 @@ export class RoomClient {
         if (connection === "receiving" && this.sides.receiving.made) this.usage.report({ final: true });
         this.resetMedia(connection);
       }
+      // The page gave these up with a lost socket: the pull or the answer was still on its way.
+      if (message.change.type === "pulled") this.unanswered("its offer came too late");
+      if (message.change.type === "answered" && message.change.failed) this.unanswered("the media server failed the answer");
       if (message.change.type === "handed-over") this.handedOverFrom(message.change.kind);
       if (message.change.type === "moved") this.moved(message.change);
       if (message.change.type === "renewed") void this.renew(message.change.connection, message.change.iceServers);
       return;
     }
     const before = this.view;
+    const { staged } = this;
     this.view = applyMessage(this.view, message);
+    for (const person of this.view?.people.members ?? []) this.names.set(person.id, person.name);
+    if (before) this.leftStage(staged, message);
     if (message.type === "state" && before) this.rejoined(before, message.media);
     if (message.type === "state") {
       this.synced = true;
+      for (const share of this.missed.splice(0)) if (!this.wants(share)) this.unopened(share);
       this.tab = message.tab;
       this.runs.rejoined();
     }
@@ -721,7 +974,8 @@ export class RoomClient {
 
   /**
    * A new socket brought the whole room again, after the tab held `before`. The same tab,
-   * back within its grace period, lets go of what ended while it was away. A tab whose
+   * back within its grace period, lets go of what ended while it was away, and ends a share
+   * of its own it does not know of (`endUnknown`). A tab whose
    * grace period ran out finds its media connections gone with everything on them, and
    * builds them again: its shares start again with the captures it still holds, unless a
    * share of that kind of the member's went live meanwhile from elsewhere, and it
@@ -751,6 +1005,7 @@ export class RoomClient {
         // A stop the lost socket never carried.
         else if (own.state === "stopping") this.send({ type: "shares", request: { type: "stop", kind: own.kind } });
       }
+      this.endUnknown(media.sending);
       // The instance may have missed the sending connection faltering or recovering.
       if (this.sides.sending.made)
         this.send({ type: "media", request: { type: this.sides.sending.health !== "fine" ? "faltering" : "recovered" } });
@@ -761,19 +1016,43 @@ export class RoomClient {
         // An unwatch the lost socket may never have carried, of a share leaving or to be watched afresh.
         for (const share of [...this.leaving, ...this.rewatch])
           if (this.watches(share)) this.send({ type: "watching", request: { type: "unwatch", share } });
-        // A watch whose pull the lost socket never brought is on the stage with no picture: ask again.
-        for (const share of view.watching.stage) {
+        // A watch whose pull the lost socket never brought is on the stage with no picture:
+        // ask again, unless a replacement is to pull it, with every other.
+        for (const share of media.unanswered ? [] : view.watching.stage) {
           if ([...this.leaving, ...this.rewatch].some((other) => sameShare(other, share))) continue;
           if (this.pictures.some((picture) => sameShare(picture.share, share))) continue;
           this.rewatch = [...this.rewatch, share];
           this.send({ type: "watching", request: { type: "unwatch", share } });
         }
-        // A replacement the lost socket cut short starts again.
-        if (this.replaceAgain) void this.replace("again");
+        // A replacement the lost socket cut short starts again, until one is made: this tab
+        // may be on the new connection already, with pictures still on the old one.
+        if (this.replaceAgain) this.unanswered("its replacement was cut short");
+        // The last offer, or its answer, was lost with the socket. One this tab is about to
+        // answer after all is answered in the turn before the replacement's, which is then not made.
+        if (media.unanswered) this.unanswered("lost with the socket");
       }
     }
 
     if (lost.length > 0) void this.rebuild(before.watching, lost);
+  }
+
+  /**
+   * Ends whichever of the shares the instance says this tab sends (`sending`) the page does
+   * not know of: one whose `published` a lost socket never brought, which the page gave up
+   * and stopped capturing, live for everyone else with nothing sent. A share the page is
+   * starting now is not that one: the instance refuses it, or has not heard of it yet.
+   *
+   * With no other share here, the sending connection goes too. The page never had the answer
+   * to its offer, so no browser ever joined it. The media server drops a receiving session
+   * nobody joins within seconds; whether a sending one goes the same way has not been seen
+   * (`docs/media-server.md`), so the next share does not rely on it.
+   */
+  private endUnknown(sending: readonly ShareKind[]) {
+    const unknown = sending.filter((kind) => !this.mine.some((own) => own.kind === kind && own.state !== "starting"));
+    if (unknown.length === 0) return;
+    tabLog.warn("share.unknown", { kinds: unknown });
+    if (this.mine.length === 0 && this.sides.sending.made) void this.reconnectMedia();
+    else for (const kind of unknown) this.send({ type: "shares", request: { type: "stop", kind } });
   }
 
   /**
@@ -939,6 +1218,8 @@ export class RoomClient {
    * this offer, for the old one, is not taken.
    */
   private moved({ share, offer, video, audio }: Extract<MediaChange, { type: "moved" }>) {
+    // The state of a socket opened while the watch was moved left it out.
+    if (!this.watches(share)) this.view = applyMessage(this.view, { type: "watching", change: { type: "watched", share } });
     const replacements = this.replacements;
     void this.negotiate("receiving", async () => {
       if (this.replacements !== replacements) {
@@ -967,15 +1248,48 @@ export class RoomClient {
 
   /**
    * Takes the media server's `offer` pulling `share` onto the receiving connection: the
-   * share's picture is the new one at once, and the instance has the tab's answer, which
-   * this gives, once it settles.
+   * share's picture is the new one at once, and the instance has the tab's `answer`, which
+   * this gives, once it settles. `taken` says whether the media server has it too; if not,
+   * the connection is replaced (`unanswered`).
    */
-  private async takePull(share: LiveShare, { offer, video, audio }: { offer: string; video: string; audio?: string }): Promise<string> {
+  private async takePull(
+    share: LiveShare,
+    { offer, video, audio }: { offer: string; video: string; audio?: string },
+  ): Promise<{ answer: string; taken: boolean }> {
+    const side = this.sides.receiving;
     const { answer, stream, pulled } = await this.media.pull(offer, share.kind, video, audio);
     this.pictures = [...this.pictures.filter((picture) => !sameShare(picture.share, share)), { share, video, stream, pulled, received: null }];
     this.listen(share, video);
-    await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
-    return answer;
+    // Its picture may come now, however long its pull took. One that has shown a frame is waited for no more.
+    if (this.expected.has(keyOf(share))) this.expect(share);
+    if (!stream) this.opened(share);
+    const answered = await this.request({ type: "media", request: { type: "answer", answer } }, (change) => change.type === "answered");
+    const taken = !(answered.type === "answered" && answered.failed);
+    if (taken) this.usable(side);
+    else if (this.sides.receiving === side) this.unanswered("the media server failed the answer");
+    return { answer, taken };
+  }
+
+  /**
+   * The last offer to the receiving connection will have no answer, for `why`: a share on
+   * the stage has no picture, and the media server takes no other pull there. Or its
+   * replacement was cut short. The connection is replaced (`recover`), which pulls every
+   * share on the stage again.
+   */
+  private unanswered(why: string) {
+    const side = this.sides.receiving;
+    if (!side.made) return;
+    tabLog.warn("media.unanswered", { connection: "receiving", why });
+    side.unanswered = true;
+    if (side.recovering) side.wake?.();
+    else void this.recover("receiving");
+  }
+
+  /** The receiving connection `side` waits for no answer any more: a wait to replace it for that (`recover`) is over. */
+  private usable(side: Side) {
+    if (!side.unanswered) return;
+    side.unanswered = false;
+    side.wake?.();
   }
 
   /** Keeps the picture of `share`, arriving on `video`, told of the quality it arrives at. */
@@ -1026,7 +1340,9 @@ export class RoomClient {
    */
   private replace(why: ReplaceWhy = "failed"): Promise<boolean> {
     this.replaceAgain = false;
-    return this.negotiate("receiving", () => this.replacing(why)).catch((error: unknown) => {
+    // An answer that went through after all, in a turn before this one, leaves nothing to replace.
+    const needed = () => why !== "unanswered" || this.sides.receiving.unanswered;
+    return this.negotiate("receiving", async () => needed() && (await this.replacing(why))).catch((error: unknown) => {
       // The socket was lost on the way: asked for again once the next one has the room.
       tabLog.warn("media.replace-failed", { connection: "receiving", error });
       return false;
@@ -1058,13 +1374,14 @@ export class RoomClient {
         this.letGoOfReceiving(side);
         return false;
       }
-      // The instance kept the old connection: its watches stay on it, as do the reports.
+      // The instance has the tab on the connection it was on: its watches stay on it, as do the reports.
       this.usage.start();
       return false;
     }
     this.replacements += 1;
     side.iceServers = made.iceServers;
     side.health = "fine";
+    this.usable(side);
     this.media.replace(made.iceServers, (health) => this.healthChanged("receiving", health));
     this.usage.start();
     for (;;) {
@@ -1080,7 +1397,8 @@ export class RoomClient {
         return false;
       }
       if (step.type !== "pulled") break;
-      await this.takePull(step.share, step);
+      // The instance goes no further after a failed one: `unanswered` asks for another.
+      if (!(await this.takePull(step.share, step)).taken) return false;
       // Its share ended while the media server pulled it: answered all the same, since
       // the media server takes no other offer until it is, and let go of.
       if (!this.watches(step.share)) this.dropPicture(step.share);
@@ -1158,12 +1476,14 @@ export class RoomClient {
     if (connection === "sending" && (health === "fine") !== (was === "fine"))
       this.send({ type: "media", request: { type: health === "fine" ? "recovered" : "faltering" } });
     if (health === "failed") void this.recover(connection);
-    else side.wake?.();
+    // One replaced for an offer unanswered is no more usable for being fine.
+    else if (!side.unanswered) side.wake?.();
   }
 
   /**
-   * Brings back `connection` the browser gave up on, keeping every share and watch: the
-   * sending connection is restarted, the receiving one replaced. Again after each try
+   * Brings back `connection` the browser gave up on, or the receiving one once its last
+   * offer will have no answer (`unanswered`), keeping every share and watch: the sending
+   * connection is restarted, the receiving one replaced. Again after each try
    * that finds no path, as the network or the media server may still be down: 2 seconds
    * after each restart, and after each failed replacement a wait that doubles from 2
    * seconds up to 30 (`REPLACE_AGAIN_MS`). Stops once it recovers, by a try or by
@@ -1176,10 +1496,11 @@ export class RoomClient {
     const side = this.sides[connection];
     if (side.recovering) return;
     side.recovering = true;
-    const givenUp = () => this.sides[connection] === side && side.made && side.health === "failed";
+    const givenUp = () => this.sides[connection] === side && side.made && (side.health === "failed" || side.unanswered);
+    const why = () => (side.health === "failed" ? "failed" : "unanswered");
     try {
       for (let tries = 0; givenUp(); tries += 1) {
-        if (connection === "sending" ? await this.restart(side.iceServers) : await this.replace()) return;
+        if (connection === "sending" ? await this.restart(side.iceServers) : await this.replace(why())) return;
         if (!givenUp()) return;
         await new Promise<void>((resolve) => {
           side.wake = resolve;
@@ -1203,17 +1524,27 @@ export class RoomClient {
           resolve(change);
           return true;
         },
-        lost: () => reject(new Error("the connection was lost")),
+        lost: (why = "the connection was lost") => reject(new Error(why)),
       });
     });
   }
 
   /**
    * Sends `message` and gives the next change in the media area that `matches`, which
-   * answers it. Fails at once when the connection is lost and the message could not go.
+   * answers it. Fails at once when the connection is lost and the message could not go, and
+   * after `withinMs` with no answer, if given.
    */
-  private request(message: ClientMessage, matches: (change: MediaChange) => boolean): Promise<MediaChange> {
+  private request(message: ClientMessage, matches: (change: MediaChange) => boolean, withinMs?: number): Promise<MediaChange> {
     const reply = this.awaitChange(matches);
+    const asked = this.waiting.at(-1);
+    if (withinMs !== undefined) {
+      const timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(asked!), 1);
+        asked!.lost("no answer came");
+      }, withinMs);
+      const answered = () => clearTimeout(timer);
+      reply.then(answered, answered);
+    }
     if (!this.socket.send(message)) this.waiting.pop()?.lost();
     return reply;
   }
@@ -1243,10 +1574,11 @@ function startRequest(kind: ShareKind, offer: Offer, media: MediaClient, handOve
 
 /**
  * Why the tab replaces its receiving connection, as its `media.replace` line says: the
- * browser gave up on it, its relay credential was renewed while on the relay, a lost socket
- * cut the last replacement short, or a watch found it blocked.
+ * browser gave up on it, its last offer will have no answer or a lost socket cut its last
+ * replacement short (`media.unanswered` says which), its relay credential was renewed while
+ * on the relay, or a watch found it blocked.
  */
-type ReplaceWhy = "failed" | "renewed" | "again" | "blocked";
+type ReplaceWhy = "failed" | "unanswered" | "renewed" | "blocked";
 
 /** A share's key: its member and its kind. */
 function keyOf(share: LiveShare): string {

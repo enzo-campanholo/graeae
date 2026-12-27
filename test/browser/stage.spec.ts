@@ -1,11 +1,11 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, SETUP_SECRET, tooltipBesideDialog } from "./app.ts";
+import { inBar, leave, NO_FULLSCREEN, SETUP_SECRET, tooltipBesideDialog } from "./app.ts";
 
 // Watching from the bar, and how the stage lays out what is watched. The media on every
 // side is fake, so these cover what the owner sees, not pictures. Journeys share one
 // instance; these name their members Rui, Sol, Tom, Ugo, Vera, Wil, Xia, Yan, Zoe, Lia,
-// Noa, Cleo and Davi, whom no other journey uses. Every share here is a webcam, but for
+// Noa, Cleo, Davi and Petra, whom no other journey uses. Every share here is a webcam, but for
 // Tom's screen in the shortcuts journey, which tells "Watch every webcam" from "Watch
 // everything".
 
@@ -89,7 +89,7 @@ test("a name watches everything that member shares, and keeps following them unt
   // A name replaces the stage with everything that member shares.
   await here.getByRole("button", { name: "Watch Sol’s webcam" }).click();
   await expect(sols).toBeVisible();
-  const ruiName = here.getByRole("button", { name: "Rui", exact: true });
+  const ruiName = here.getByRole("button", { name: "Follow Rui", exact: true });
   await ruiName.click();
   await expect(ruis).toBeVisible();
   await expect(sols).toHaveCount(0);
@@ -108,7 +108,7 @@ test("a name watches everything that member shares, and keeps following them unt
   await expect(ruis).toBeVisible();
 
   // Another name ends it: Rui's next share stays off the stage.
-  const solName = here.getByRole("button", { name: "Sol", exact: true });
+  const solName = here.getByRole("button", { name: "Follow Sol", exact: true });
   await solName.click();
   await expect(sols).toBeVisible();
   await expect(ruis).toHaveCount(0);
@@ -158,7 +158,7 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   const toms = stage.getByRole("img", { name: "Tom’s webcam, with no picture" });
   const tomsScreen = stage.getByRole("img", { name: "Tom’s screen, with no picture" });
   const ugos = stage.getByRole("img", { name: "Ugo’s webcam, with no picture" });
-  const ugoName = here.getByRole("button", { name: "Ugo", exact: true });
+  const ugoName = here.getByRole("button", { name: "Follow Ugo", exact: true });
 
   // The shortcuts sit in the "Here" heading. The one whose pick the stage holds is lit,
   // and none is while the stage holds something else.
@@ -241,7 +241,7 @@ test("the shortcuts and the empty stage's offer are one-off picks, and the rail 
   await expect(ugos).toHaveCount(0);
   await expect(followTom).toHaveAttribute("aria-pressed", "true");
   await owner.getByRole("button", { name: "Show the bar" }).click();
-  await expect(here.getByRole("button", { name: "Tom", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(here.getByRole("button", { name: "Follow Tom", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("watched shares fill an even grid, one can be focused over a strip of the rest, and any can go fullscreen", async ({
@@ -346,6 +346,79 @@ test("watched shares fill an even grid, one can be focused over a strip of the r
   await picture("Wil").hover();
   await stage.getByRole("button", { name: "Leave fullscreen" }).click();
   await expect.poll(() => fills("Wil")).toBe(false);
+});
+
+test("Escape goes from the focused share back to the grid, once a panel and the You menu are closed", async ({ browser, baseURL }) => {
+  const { owner, join } = await ownerInRoom(browser, baseURL);
+  await join("Petra");
+  const stage = owner.getByRole("main", { name: "Stage" });
+  const focus = stage.getByRole("button", { name: "Focus Petra’s webcam" });
+  const back = stage.getByRole("button", { name: "Show watched shares" });
+  await owner.getByRole("region", { name: "Here" }).getByRole("button", { name: "Watch Petra’s webcam" }).click();
+  const picture = stage.getByRole("img", { name: "Petra’s webcam, with no picture" });
+  const byMouse = async () => {
+    await picture.hover();
+    await focus.click();
+    await expect(back).toHaveCount(1);
+  };
+
+  // At one press, though a tooltip is open under the pointer, which Escape closes too.
+  await byMouse();
+  await back.hover();
+  await expect(owner.locator('[data-slot="tooltip-content"]')).toContainText("Show watched shares");
+  await owner.keyboard.press("Escape");
+  await expect(focus).toHaveCount(1);
+  await expect(back).toHaveCount(0);
+
+  // From the keyboard, the focus stays with the share.
+  await focus.focus();
+  await owner.keyboard.press("Enter");
+  await expect(back).toBeFocused();
+  await owner.keyboard.press("Escape");
+  await expect(focus).toBeFocused();
+
+  // What a share button asks goes first, wherever the focus is.
+  await byMouse();
+  await inBar(owner).getByRole("button", { name: "Share screen" }).click();
+  const notice = owner.getByRole("dialog", { name: "Before you pick" });
+  await expect(notice).toBeVisible();
+  await stage.focus();
+  await owner.keyboard.press("Escape");
+  await expect(notice).toHaveCount(0);
+  await expect(back).toHaveCount(1);
+  await owner.keyboard.press("Escape");
+  await expect(back).toHaveCount(0);
+
+  // So does the You menu.
+  await byMouse();
+  await owner.getByRole("button", { name: "You", exact: true }).click();
+  await expect(owner.getByRole("menu")).toBeVisible();
+  await owner.keyboard.press("Escape");
+  await expect(owner.getByRole("menu")).toHaveCount(0);
+  await expect(back).toHaveCount(1);
+  await owner.keyboard.press("Escape");
+  await expect(back).toHaveCount(0);
+});
+
+test("Escape leaves fullscreen first, and the focused share by the next press", async ({ page }) => {
+  // Filling the window, where the page does what the browser does for a real fullscreen.
+  await page.addInitScript({ content: NO_FULLSCREEN });
+  await page.goto("/r/den?sample");
+  const stage = page.getByRole("main", { name: "Stage" });
+  const back = stage.getByRole("button", { name: "Show watched shares" });
+  await stage.locator(".picture").first().hover();
+  await stage.getByRole("button", { name: "Focus Bia’s screen" }).click();
+  await expect(back).toHaveCount(1);
+  await stage.locator(".focused .picture").hover();
+  await stage.getByRole("button", { name: "Show Bia’s screen fullscreen" }).click();
+  await expect(stage.getByRole("button", { name: "Leave fullscreen" })).toHaveCount(1);
+  // There the key is not the way back's, whose tooltip gives it otherwise.
+  await expect(back).not.toHaveAttribute("aria-keyshortcuts");
+  await page.keyboard.press("Escape");
+  await expect(stage.getByRole("button", { name: "Leave fullscreen" })).toHaveCount(0);
+  await expect(back).toHaveAttribute("aria-keyshortcuts", "Esc");
+  await page.keyboard.press("Escape");
+  await expect(back).toHaveCount(0);
 });
 
 /** Waits for the page's animations, such as a tile's arrival, to finish, so what is measured holds still. */

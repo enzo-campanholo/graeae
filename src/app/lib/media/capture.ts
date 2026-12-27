@@ -10,6 +10,7 @@
 // request: a hint it does not know is ignored. Audio its picker gives is sent only when
 // `isScreenAudio` keeps it.
 
+import { isGone } from "./camera.ts";
 import { encodingPlan, type BrowserFamily } from "../../../shared/encoding.ts";
 
 export type { BrowserFamily };
@@ -71,6 +72,33 @@ export function screenCapture(browser: BrowserFamily): ScreenCaptureRequest {
   };
 }
 
+/**
+ * What keeps a capture from starting, where the member can mend it: the browser is told to
+ * refuse the camera, there is none, something else holds it, or the system refuses the browser.
+ */
+export type Blocked = "refused" | "missing" | "held" | "system";
+
+/**
+ * What Chromium says when the system refuses it a capture (`ErrorCodeToString` in its
+ * user_media_processor.cc). The error's name is the one it has when the member says no.
+ */
+const DENIED_BY_SYSTEM = "Permission denied by system";
+
+/** What Chromium says when the member closed its prompt with no answer (the same `ErrorCodeToString`): the next press asks again. */
+const DISMISSED = "Permission dismissed";
+
+/** What kept a capture of `kind` that failed with `error` from starting, if it is one of `Blocked`. */
+export function blockedBy(kind: "screen" | "webcam", error: unknown): Blocked | null {
+  // As one asked for by its id fails too, in some browsers with no `DOMException`.
+  if (kind === "webcam" && isGone(error)) return "missing";
+  if (!(error instanceof DOMException)) return null;
+  if (error.name === "NotAllowedError" && error.message === DENIED_BY_SYSTEM) return "system";
+  if (kind === "screen" || (error.name === "NotAllowedError" && error.message === DISMISSED)) return null;
+  if (error.name === "NotAllowedError") return "refused";
+  if (error.name === "NotReadableError") return "held";
+  return null;
+}
+
 /** The part of `navigator.mediaDevices` a screen capture needs. */
 export interface DisplayDevices<Stream> {
   getDisplayMedia?: (options: ScreenCaptureRequest) => Promise<Stream>;
@@ -78,8 +106,8 @@ export interface DisplayDevices<Stream> {
 
 /**
  * Opens the browser's picker for a screen share, asking for `screenCapture(browser)`.
- * Returns null when the member closed the picker without picking (`NotAllowedError`), and
- * throws `NotSupportedError` when this browser has no `getDisplayMedia` (such as iOS Safari).
+ * Returns null when the member closed the picker without picking (`NotAllowedError`, unless it
+ * was the system that refused), and throws `NotSupportedError` when this browser has no `getDisplayMedia` (such as iOS Safari).
  */
 export async function pickDisplay<Stream>(
   mediaDevices: DisplayDevices<Stream> | undefined,
@@ -92,7 +120,7 @@ export async function pickDisplay<Stream>(
     return await mediaDevices.getDisplayMedia(screenCapture(browser));
   } catch (error) {
     // The member closed the picker without picking, or said no: nothing to share.
-    if (error instanceof DOMException && error.name === "NotAllowedError") return null;
+    if (error instanceof DOMException && error.name === "NotAllowedError" && blockedBy("screen", error) === null) return null;
     throw error;
   }
 }
@@ -111,6 +139,24 @@ const SCREEN_AUDIO_LABELS = new Set(["Tab audio", "Application Audio"]);
  */
 export function isScreenAudio(label: string): boolean {
   return SCREEN_AUDIO_LABELS.has(label);
+}
+
+/**
+ * A screen share's screen audio, as its sharer is told of it: on, or turned off by them. Null
+ * when what is shared has none; "unsent" when it has some that the share cannot send.
+ */
+export type ScreenSound = "on" | "off" | "unsent" | null;
+
+/**
+ * The screen audio of a share whose source has some or not (`found`). A share `carries` sound
+ * if it started with some, whatever it has been changed to since: a source without any then
+ * sends silence. One that started without cannot send any later, since that would take a new
+ * negotiation and a new track on the media server. Turned `off`, it stays so on every source.
+ */
+export function screenSound({ carries, found, off }: { carries: boolean; found: boolean; off: boolean }): ScreenSound {
+  if (!found) return null;
+  if (!carries) return "unsent";
+  return off ? "off" : "on";
 }
 
 /** The family of the browser that sent `userAgent`. */

@@ -136,6 +136,9 @@ describe("message catalogs", () => {
     expect(strongOf(pt.words.andList(["A", "B", "C"]))).toEqual(["A", "B", "C"]);
     expect(pt.words.dollars(50)).toMatch(/^US\$\s?50,00$/);
     expect(pt.words.day(dec15)).toBe("15 de dezembro");
+    expect(pt.words.day(Date.UTC(2027, 0, 1))).toBe("1º de janeiro");
+    expect(pt.words.day(Date.UTC(2027, 0, 11))).toBe("11 de janeiro");
+    expect(pt.room.stage.empty.budgetUsedUpMember(pt.words.day(Date.UTC(2027, 0, 1)))).toMatch(/^Dá para assistir de novo em 1º de janeiro, /);
   });
 
   it("builds whole sentences around their values, set apart, per locale", () => {
@@ -162,6 +165,11 @@ describe("message catalogs", () => {
     expect(textOf(en.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("this instance’s SETUP_SECRET is missing or shorter than 32\u00A0characters.");
     expect(strongOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toEqual(["SETUP_SECRET", ".secrets"]);
     expect(textOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("o SETUP_SECRET desta instância está faltando ou tem menos de 32\u00A0caracteres.");
+    // The word on the dashboard's own button, which no language translates.
+    for (const { setup } of [en, pt]) {
+      expect(textOf(setup.secretUnusable("SETUP_SECRET", ".secrets"))).toMatch(/\bRotate\b/);
+      expect(textOf(setup.whereToFix(".secrets"))).toMatch(/\bRotate\b/);
+    }
     expect(strongOf(en.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
     expect(textOf(en.setup.whereToFix(".secrets"))).toContain("put them in .secrets and deploy again instead.");
     expect(strongOf(pt.setup.whereToFix(".secrets"))).toEqual([".secrets"]);

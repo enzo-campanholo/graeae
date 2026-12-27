@@ -3,6 +3,8 @@
 
 import type { MediaPart } from "../../../shared/api.ts";
 import type { ShareKind } from "../../../shared/socket/shares.ts";
+import type { Facing } from "../media/camera.ts";
+import type { Blocked } from "../media/capture.ts";
 
 /** A piece of a sentence: a value set apart (a display name, a file, an amount), or the words around it. */
 export interface Part {
@@ -41,6 +43,9 @@ export interface Messages {
   nothingHere: {
     title: string;
     body: string;
+    /** Before the link to `/`, on the same line. The same for every visitor. */
+    before: string;
+    goToGraeae: string;
   };
   invite: {
     title: string;
@@ -58,6 +63,8 @@ export interface Messages {
     heading: string;
     body: string;
     secret: string;
+    /** Under the owner's "Display name", which may be left empty. */
+    nameHint: string;
     submit: string;
     secretEmpty: string;
     secretWrong: string;
@@ -185,12 +192,33 @@ export interface Messages {
       audioToggle: (kind: ShareKind, on: boolean) => string;
       previewLabel: (kind: ShareKind, hasPicture: boolean) => string;
       handedOver: string;
-      failed: (kind: ShareKind) => string;
+      failed: (kind: ShareKind, why: Blocked | null) => string;
+      camera: {
+        /** To the other side of a phone. */
+        turn: (to: Facing) => string;
+        /** To the other of two cameras, by its name. */
+        switchTo: (name: string) => string;
+        switch: string;
+        /** Over the list of cameras. */
+        title: string;
+        /** A camera the browser gives no name. */
+        numbered: (number: number) => string;
+        /** The other camera did not start, and the share goes on. */
+        failed: (why: Blocked | null) => string;
+        /** The camera chosen on this device is not there, and the share started on another. */
+        another: string;
+      };
+      /** The browser's picker again, for the live screen share. */
+      change: string;
+      /** The picker was refused, and the share goes on as it was. */
+      changeFailed: (why: Blocked | null) => string;
       note48Dismiss: string;
       note48: string;
       noteUploadDismiss: string;
       noteUpload: (quality: "720p" | "720p30") => string;
       noteVideoOnly: string;
+      /** What it was changed to has sound, which a share that started without any cannot send. */
+      noteUnsent: string;
       noteSoftware: string;
     };
     screenNotice: {
@@ -212,14 +240,22 @@ export interface Messages {
       otherShares: string;
       empty: {
         budgetUsedUp: string;
-        budgetUsedUpOwner: string;
-        budgetUsedUpMember: string;
+        /** `day` is when the month resets and watching comes back. */
+        budgetUsedUpOwner: (day: string) => string;
+        budgetUsedUpMember: (day: string) => string;
         raiseInUsage: string;
         followingIdle: (name: string) => Part[];
         followingHint: string;
         notWatching: string;
         onlyYouSharing: string;
         noOneSharing: string;
+        /** A share you were watching ended. No name: it was your own, from another tab or device. */
+        shareEnded: (name: string | null, kind: ShareKind) => Part[];
+        /** A share you picked brought no picture. */
+        didNotOpen: (name: string | null, kind: ShareKind) => Part[];
+        pickAgainHint: string;
+        /** Under "Only you are sharing." once there is nothing left for you to share. */
+        whoeverCanWatch: string;
         pickShareHint: string;
         startSharingHint: string;
         /** The same where the browser cannot capture a screen. */
@@ -283,6 +319,8 @@ export interface Messages {
   };
   owner: {
     navLabel: string;
+    /** For a screen reader, the link that shows the release the instance runs: that, and where it goes. */
+    releasesLabel: (release: string) => string;
     /** In place of a section whose data did not load. */
     loadFailed: string;
     sections: {
