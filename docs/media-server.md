@@ -106,6 +106,15 @@ sections.
   connection whose first share or watch failed. *Ticket 66,
   `scripts/real-media/repro-66.ts`.* The stand-in never drops a session; the fake media
   server of Seam 1 plays it when a test calls `disconnectUnjoined`.
+- **A sending session no browser joins answers nothing.** A browser joins a sending session by
+  taking the media server's answer to its first offer; a page that lost its socket before that
+  answer came never does. The first close of the track published there, 8 s after it was
+  published, had no answer within the instance's 10 seconds, and neither did listing its
+  tracks, nor any try of either since, about every 40 s for ten minutes. It is not the 410 a
+  receiving one gives. The retries slow to one every 5 minutes for it (`retries.ts`). So a tab leaves such a connection at once and makes another
+  (`shares.ts`, `leaveSending`), and never waits for a close. *Road to 1.0, ticket 05, on
+  `graeae-test`, 2026-12-24, `scripts/real-media/repro-lost-answer.ts`: two sessions of two.* The
+  stand-in answers every close; Seam 1 shows it by holding one (`test/retries.test.ts`).
 
 ## Closing
 
@@ -137,6 +146,13 @@ sections.
   `scripts/real-media/repro-68.ts`: 13 blocks in 25 tries, every next watch live with no
   406.* The stand-in takes any pull, so it never needs the block; Seam 1 shows it with
   `oneOfferAtATime`.
+  An offer that did go to the tab can wait for ever too: it, or the tab's answer, is lost
+  with a socket, or `renegotiate` fails. The instance notes each offer it sends until an
+  answer to it goes through (`shares.ts`, `offered`), and refuses a watch that finds one
+  out in the same way. That tab has a share on its stage with no picture, so it replaces the
+  connection at once when it learns of it, rather than at its next watch. A failed answer
+  counts as one never given, though the media server may have taken it before failing.
+  *Read in the code and shown at Seam 1 (road to 1.0, ticket 05); no real-media run yet.*
 - **A pull of a track the sharer has just closed is refused with no offer left waiting.**
   `tracks/new` answers 200 with `not_found_track_error Track not found on remote peer` on
   the track, and the next pull into the same session goes through. The instance refuses the
@@ -146,6 +162,13 @@ sections.
   waits for an answer as above is unknown: the instance never had the offer, and does
   not block the connection for it. Unlike the refusal above, the track was made. The sweep closes the track. *Ticket 68.* The stand-in
   fails no pull, so a real-media run is the only check.
+- **Not seen yet: a track that gets no packets.** Cloudflare's docs say it is dropped after 30
+  seconds (`docs/research/media-server-access.md`). So a screen share changed to something
+  without sound goes on sending silence in its sound's place, and one whose window closed with
+  the picker open waits 20 seconds for a pick, then ends (`browser.ts`, road to 1.0, ticket 13).
+  The silence does keep the track: a tone sent on it after 46 seconds was heard by its watcher
+  (`graeae-test`, 2026-12-24, one run of `scripts/real-media/check-switches.ts`).
+  The stand-in drops nothing: the loopback checks that packets go on arriving.
 - **Not seen yet: closing a pull whose offer was never answered, on a session let go
   of.** A hand-over's `moved` that reaches a tab just as its receiving connection is
   replaced is left unanswered (ticket 62): the replacement pulls the new share onto the

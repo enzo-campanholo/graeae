@@ -14,6 +14,7 @@ import {
   stepEncodings,
   type Reading,
   type Sending,
+  type SharerNotes,
 } from "../src/app/lib/media/sending.ts";
 import { encodingPlan, type Degradation, type EncodingPlan } from "../src/shared/encoding.ts";
 
@@ -276,6 +277,24 @@ describe("following a live share", () => {
     expect(firstApplied(chromiumScreen)).toEqual([{ degradation: "maintain-resolution", active: [true, true] }]);
   });
 
+  it("scales the picture again when it comes from another camera, keeping its step and its notes", () => {
+    const applied: { scale: number; fps: number }[] = [];
+    const heard: SharerNotes[] = [];
+    const following = follow(
+      encodingPlan("chromium", "webcam"),
+      720,
+      0,
+      { apply: ([one]) => applied.push({ scale: one!.scaleResolutionDownBy, fps: one!.maxFramerate }), notes: (notes) => heard.push(notes) },
+    );
+    following.read({ at: 2_000, software: true });
+    following.recaptured(1080);
+    expect(applied).toEqual([
+      { scale: 1, fps: 30 },
+      { scale: 1.5, fps: 30 },
+    ]);
+    expect(heard.map((notes) => notes.software)).toEqual([false, true]);
+  });
+
   it("sends a Firefox screen share and a webcam as before", () => {
     expect(firstApplied(encodingPlan("firefox", "screen"))).toEqual([{ degradation: "maintain-framerate", active: [true] }]);
     expect(firstApplied(encodingPlan("chromium", "webcam"))).toEqual([{ degradation: "balanced", active: [true] }]);
@@ -340,6 +359,17 @@ describe("the note on capturing at 48 fps", () => {
     expect(sharerNotes(sending).at48).toBe(true);
     sending = after(sending, 1, { captureFps: 59.9 }, 18);
     expect(sharerNotes(sending).at48).toBe(false);
+  });
+
+  it.each([{ of: "a 60 fps game", captureFps: 60 }, { of: "a 24 fps film", captureFps: 24 }, { of: "a still window", captureFps: 0 }])("goes as the share is changed to another source, $of", ({ captureFps }) => {
+    let notes!: SharerNotes;
+    const share = follow(chromiumScreen, 1080, 0, { apply: () => {}, notes: (now) => (notes = now) });
+    for (let at = 0; at <= 10_000; at += 2000) share.read({ at, captureFps: 48 });
+    expect(notes.at48).toBe(true);
+    share.recaptured(800);
+    expect(notes.at48).toBe(false);
+    for (let at = 12_000; at <= 40_000; at += 2000) share.read({ at, captureFps });
+    expect(notes.at48).toBe(false);
   });
 
   it("never appears for a share that asks for 30 fps or less", () => {

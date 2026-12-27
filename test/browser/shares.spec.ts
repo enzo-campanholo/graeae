@@ -55,7 +55,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await iara.getByRole("button", { name: "Join as Iara" }).click();
   await expect(iara).toHaveURL(room);
   const ownerHere = owner.getByRole("region", { name: "Here" });
-  await expect(ownerHere.getByRole("button", { name: "Iara" })).toBeVisible();
+  await expect(ownerHere.getByRole("button", { name: "Follow Iara" })).toBeVisible();
   const iarasWebcam = ownerHere.getByRole("button", { name: "Watch Iara’s webcam" });
   await expect(iarasWebcam).toHaveCount(0);
 
@@ -100,6 +100,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
     });
   await iara.emulateMedia({ forcedColors: "active" });
   expect(await inGrayText(starting)).toBe(true);
+  await expect.poll(() => held).toBe(true);
   release();
   await expect(iara.getByRole("img", { name: "Your webcam, with no picture" })).toBeVisible();
   await expect(iara.getByText("No one watching")).toBeVisible();
@@ -138,7 +139,7 @@ test("a webcam share goes live in one click, shows on the other member's bar, an
   await expect(iarasWebcam).toBeVisible();
   await iara.close();
   await expect(iarasWebcam).toHaveCount(0);
-  await expect(ownerHere.getByRole("button", { name: "Iara" })).toHaveCount(0);
+  await expect(ownerHere.getByRole("button", { name: "Follow Iara" })).toHaveCount(0);
 });
 
 test("pressed from the keyboard, the bar's Share webcam keeps the focus while it starts, then hands it to the share's Stop as it leaves", async ({
@@ -174,6 +175,7 @@ test("pressed from the keyboard, the bar's Share webcam keeps the focus while it
   const starting = bar.getByRole("button", { name: "Starting…" });
   await expect(starting).toBeFocused();
   await expect(starting).toHaveAttribute("aria-disabled", "true");
+  await expect.poll(() => held).toBe(true);
   release();
   // Live, the bar offers only the screen, and the focus is on the new share's Stop, not the page.
   const stop = bar.getByRole("button", { name: "Stop sharing your webcam" });
@@ -312,6 +314,7 @@ test("Stop pressed from the keyboard, slow to be answered, leaves the focus wher
   // page, then the instance answers.
   await owner.mouse.click(150, 30);
   expect(await owner.evaluate("document.activeElement === document.body")).toBe(true);
+  await expect.poll(() => held).toBe(true);
   release();
   const back = bar.getByRole("button", { name: "Share webcam" });
   await expect(back).toBeVisible();
@@ -379,6 +382,7 @@ test("clicked, then left and come back to with the keyboard while it starts, Sha
   await expect(starting).not.toBeFocused();
   await owner.keyboard.press("Tab");
   await expect(starting).toBeFocused();
+  await expect.poll(() => held).toBe(true);
   release();
   await expect(bar.getByRole("button", { name: "Stop sharing your webcam" })).toBeFocused();
 });

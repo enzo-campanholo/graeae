@@ -2,8 +2,9 @@
   // `/setup`: the page that makes this browser the owner's device. `/setup#<secret>` sends
   // the setup secret at once; the part after the `#` never leaves the browser in an
   // address, and the page takes it out of the address bar and history first. With none, and
-  // no owner yet, it asks for one: every address of a fresh instance leads here. Once there
-  // is an owner, anything but the right secret is "nothing here".
+  // no owner yet, it asks for one, and for the owner's display name, which may be left empty:
+  // every address of a fresh instance leads here. Once there is an owner, anything but the
+  // right secret is "nothing here".
   //
   // The browser is the owner's from the instance's answer on. Then the media values are
   // checked, and any that is missing or that Cloudflare refuses is named, with where to fix it.
@@ -30,6 +31,8 @@
     relay: { page: "TURN", href: "https://dash.cloudflare.com/?to=/:account/realtime/turn" },
   };
 
+  const NAME_MAX = 40;
+
   type State =
     | { state: "working" }
     | { state: "refused" }
@@ -45,6 +48,7 @@
 
   // The form, on an instance with no owner.
   let secret = $state("");
+  let name = $state("");
   let sending = $state(false);
   let problem = $state<"empty" | "wrong" | "unusable" | "unreached" | null>(null);
   let field = $state<HTMLInputElement | null>(null);
@@ -78,7 +82,7 @@
     event.preventDefault();
     if (sending) return;
     problem = secret.trim() === "" ? "empty" : null;
-    if (problem === null) await setUp(secret);
+    if (problem === null) await setUp(secret, name.trim());
     else await pointOut();
   }
 
@@ -87,11 +91,11 @@
     if (wanting !== null) await focusInvalid(field, (text) => said.say(text), wanting);
   }
 
-  async function setUp(offered: string) {
+  async function setUp(offered: string, named = "") {
     if (sending) return;
     sending = true;
     problem = null;
-    const reply = await ask<SetupAnswer>("/api/setup", { secret: offered });
+    const reply = await ask<SetupAnswer>("/api/setup", { secret: offered, name: named });
     if (reply.state === "refused" || (reply.state === "unreached" && owned)) current = { state: "refused" };
     else if (reply.state === "unreached") problem = "unreached";
     else if ("problem" in reply.data) problem = reply.data.problem;
@@ -184,6 +188,13 @@
             />
           </label>
           {#if wanting !== null}<Problem id="setup-wanting" text={wanting} />{/if}
+        </div>
+        <div class="grid gap-1.5">
+          <label class="grid gap-1.5">
+            <span class="text-muted-foreground text-xs">{t().you.displayName.title}</span>
+            <Input bind:value={name} maxlength={NAME_MAX} autocomplete="nickname" spellcheck={false} aria-describedby="setup-name-hint" />
+          </label>
+          <p id="setup-name-hint" class="text-dim text-xs text-pretty">{t().setup.nameHint}</p>
         </div>
         <div class="grid gap-2">
           <Button type="submit" size="lg" aria-disabled={sending ? "true" : undefined}>{t().setup.submit}</Button>

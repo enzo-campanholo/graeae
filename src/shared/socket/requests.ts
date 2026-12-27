@@ -7,6 +7,7 @@
 // the tab hears `refused` for that kind, as for any start the instance turns down.
 
 import type { BrowserFamily } from "../encoding.ts";
+import { isScore } from "./leaderboard.ts";
 import { isMediaPurpose, type MediaPurpose } from "./media.ts";
 import { isShareKind, type LiveShare, type ShareKind } from "./shares.ts";
 import { isQualityChoice, type QualityChoice } from "./watching.ts";
@@ -42,7 +43,8 @@ export type CheckedRequest =
   | { name: "watching.unwatch"; share: LiveShare }
   | { name: "watching.quality"; share: LiveShare; quality: QualityChoice }
   | { name: "shares.start"; kind: ShareKind; details: StartDetails | null }
-  | { name: "shares.stop"; kind: ShareKind };
+  | { name: "shares.stop"; kind: ShareKind }
+  | { name: "leaderboard.ended"; score: number };
 
 export type RequestName = CheckedRequest["name"];
 
@@ -86,6 +88,7 @@ const CHECKS: { [Name in RequestName]: (request: Fields) => Checked<Name> | null
     return { name: "shares.start", kind, details };
   },
   "shares.stop": ({ kind }) => (isShareKind(kind) ? { name: "shares.stop", kind } : null),
+  "leaderboard.ended": ({ score }) => (isScore(score) ? { name: "leaderboard.ended", score } : null),
 };
 
 /** The request `message` holds, checked; null when the instance does not understand it. */

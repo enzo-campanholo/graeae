@@ -3,7 +3,7 @@
 // the spec's Screen audio section and Chromium's own track labels, not from the code.
 
 import { describe, expect, it } from "vitest";
-import { browserFamily, isScreenAudio, pickDisplay, screenCapture, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
+import { blockedBy, browserFamily, isScreenAudio, pickDisplay, screenCapture, screenSound, stereoOpus, type ScreenCaptureRequest } from "../src/app/lib/media/capture.ts";
 import { logLine } from "../src/shared/log.ts";
 
 describe("a screen capture on Chromium", () => {
@@ -49,6 +49,38 @@ describe("a screen capture on Firefox", () => {
       video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } },
       audio: false,
     });
+  });
+});
+
+describe("what keeps a capture from starting", () => {
+  // As Chromium names and words them (user_media_request.cc and user_media_processor.cc).
+  const denied = new DOMException("Permission denied", "NotAllowedError");
+  const dismissed = new DOMException("Permission dismissed", "NotAllowedError");
+  const none = new DOMException("Requested device not found", "NotFoundError");
+  const held = new DOMException("Could not start video source", "NotReadableError");
+  const bySystem = new DOMException("Permission denied by system", "NotAllowedError");
+  const timedOut = new DOMException("Timeout starting video source", "AbortError");
+
+  it("is told apart for a webcam by the error's name, and the system's refusal by its words, and a prompt closed with no answer is no refusal", () => {
+    expect([denied, dismissed, none, held, bySystem].map((error) => blockedBy("webcam", error))).toEqual(["refused", null, "missing", "held", "system"]);
+  });
+
+  it("is a missing camera too when the one asked for is not there, though that is no DOMException everywhere", () => {
+    expect(blockedBy("webcam", Object.assign(new Error(""), { name: "OverconstrainedError" }))).toBe("missing");
+  });
+
+  it("is nothing the member can mend for any other error", () => {
+    expect([timedOut, new TypeError("no mediaDevices"), undefined].map((error) => blockedBy("webcam", error))).toEqual([null, null, null]);
+  });
+
+  it("is only the system's refusal for a screen, whose picker the member may close", () => {
+    expect([bySystem, denied, none, held].map((error) => blockedBy("screen", error))).toEqual(["system", null, null, null]);
+  });
+
+  it("is an error from the picker when the system refuses, and silence when the member closes it", async () => {
+    const refusing = (error: DOMException) => pickDisplay({ getDisplayMedia: () => Promise.reject(error) }, "chromium");
+    await expect(refusing(bySystem)).rejects.toBe(bySystem);
+    await expect(refusing(denied)).resolves.toBeNull();
   });
 });
 
@@ -164,5 +196,21 @@ describe("opening the screen picker", () => {
         error: { name: "NotSupportedError", message: "Screen sharing is not supported in this browser" },
       });
     }
+  });
+});
+
+describe("the sound of a live screen share whose source changes", () => {
+  const sound = (carries: boolean, found: boolean, off = false) => screenSound({ carries, found, off });
+
+  it("follows the source of a share that started with some", () => {
+    expect([sound(true, true), sound(true, false)]).toEqual(["on", null]);
+  });
+
+  it("stays off on every source once its sharer turned it off", () => {
+    expect([sound(true, true, true), sound(true, false, true)]).toEqual(["off", null]);
+  });
+
+  it("cannot be sent by a share that started without, which says so only where there is some", () => {
+    expect([sound(false, true), sound(false, true, true), sound(false, false)]).toEqual(["unsent", "unsent", null]);
   });
 });

@@ -373,6 +373,69 @@ describe("a media connection no tab is left to use", () => {
   });
 });
 
+describe("a tab that had left before the instance started again", () => {
+  /** The owner's page opened now: whether Bia is present in it, and what it hears in the 45 seconds after. */
+  async function biaSeenAfresh(instance: TestInstance, owner: TestBrowser, room: string, biaId: string) {
+    const { tab, state } = await openRoom(owner, room);
+    await pass(instance, 45 * SECOND, [tab]);
+    const heard = tab.received().filter((message) => message.type === "presence" || message.type === "shares");
+    await tab.close();
+    return { present: state.presence.present.includes(biaId), live: state.shares.live, heard };
+  }
+
+  it.each(["restart", "evict"] as const)("is not present again for a share whose close never goes through, at any later start (%s)", async (how) => {
+    const { instance, owner, room, ownerTabId, biaTabId, biaId, bia } = await ownerWatchingBia();
+    const { tab: ownerTab } = await openRoom(owner, room, { tab: ownerTabId });
+    const { tab: biaTab } = await openRoom(bia, room, { tab: biaTabId });
+    for (let i = 0; i < 40; i++) instance.media.fail("close");
+    await biaTab.close();
+    await pass(instance, 60 * SECOND, [ownerTab]);
+    await ownerTab.close();
+
+    for (let start = 0; start < 2; start++) {
+      await instance[how]();
+      expect(await biaSeenAfresh(instance, owner, room, biaId)).toEqual({ present: false, live: [], heard: [] });
+    }
+    // Its record is kept, and closed once the media server answers.
+    expect(instance.media.connections()[0]).toHaveLength(1);
+    while (instance.media.queued("close") > 0) await instance.clock.advance(300 * SECOND);
+    await instance.clock.advance(300 * SECOND);
+    await vi.waitFor(() => expect(instance.media.connections().flat()).toEqual([]));
+  });
+
+  it("has what was left of its cut-off done at once, and is present to nobody", async () => {
+    const { instance, owner, room, ownerTabId, biaId } = await ownerWatchingBia();
+    const { tab: ownerTab } = await openRoom(owner, room, { tab: ownerTabId });
+    await ownerTab.heartbeat();
+    // The instance stops as the first close of Bia's removal is under way.
+    const close = instance.media.hold("close");
+    expect((await owner.fetch(`/api/owner/people/${biaId}`, { method: "DELETE" })).status).toBe(204);
+    await close.reached;
+    await instance.restart();
+
+    await sweptAfterRestart(instance, owner);
+    expect(instance.media.connections().flat()).toEqual([]);
+    expect(await biaSeenAfresh(instance, owner, room, biaId)).toMatchObject({ present: false, live: [] });
+  });
+
+  it("no longer watches what it watched as it left, though the instance stopped before that was closed", async () => {
+    const { instance, owner, bia, room, ownerTabId, biaTabId, biasWebcam } = await ownerWatchingBia();
+    const { tab: biaTab } = await openRoom(bia, room, { tab: biaTabId });
+    const { tab: ownerTab } = await openRoom(owner, room, { tab: ownerTabId });
+    const close = instance.media.hold("close");
+    void ownerTab.close();
+    await close.reached;
+    await biaTab.heartbeat();
+    await instance.restart();
+    const { tab: back, state } = await openRoom(bia, room, { tab: biaTabId });
+
+    expect(state.presence.present).toEqual([biasWebcam.member]);
+    await vi.waitFor(() => expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([1, 0]));
+    await back.heartbeat();
+    expect((await openRoom(bia, room, { tab: biaTabId })).state).toMatchObject({ shares: { live: [biasWebcam] }, watching: { watchers: [] } });
+  });
+});
+
 describe("a media connection of a tab in its grace period after a restart", () => {
   it("is kept by the sweep, for the tab to share on when it is back", async () => {
     const { instance, bia, room, biaTab } = await ownerAndBia();

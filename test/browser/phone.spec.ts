@@ -7,12 +7,10 @@
 
 import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
+import { boardCovers, endRun, FRAMES, inBar, leave, NO_CAPTURE, NO_FULLSCREEN, PHONE, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "./app.ts";
 
 const SMALL = { width: 360, height: 560 };
 
-/** Two frames: what a scroll or a resize sets on the next one has landed. */
-const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
 /** How far the page, or a box in it, scrolls sideways. */
 const SIDEWAYS_SCROLL = "document.documentElement.scrollWidth - document.documentElement.clientWidth";
 /** Every tile's arrival is over, so what is measured holds still. */
@@ -74,7 +72,7 @@ test.describe("held upright", () => {
       expect(picture.height).toBeCloseTo((picture.width * 9) / 16, 0);
       const stage = (await stageOf(page).boundingBox())!;
       expect(stage.height, "the stage is as tall as what it holds").toBeCloseTo(12 + picture.height + 32 + 12, 0);
-      const first = (await here(page).getByRole("button", { name: "Bia", exact: true }).boundingBox())!;
+      const first = (await here(page).getByRole("button", { name: "Follow Bia" }).boundingBox())!;
       expect(first.y).toBeGreaterThan(stage.y + stage.height);
       expect(first.y + first.height).toBeLessThanOrEqual(viewport.height);
       expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
@@ -119,6 +117,54 @@ test.describe("held upright", () => {
     const [box, close] = [(await stage.boundingBox())!, (await stage.getByRole("button", { name: "Close" }).boundingBox())!];
     expect(close.y + close.height).toBeLessThanOrEqual(box.y + box.height);
     expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
+  });
+});
+
+test.describe("the dino game's leaderboard", () => {
+  test.use(PHONE);
+  // Your first run in the room, alone and below the lines that fit, a new best on a leaderboard
+  // that fits upright, one on a leaderboard that does not, and one among long names.
+  for (const [variant, lines, score] of [["quiet-first", 1, 1300], ["quiet-last", 5, 1300], ["quiet", 5, 1300], ["quiet-crowd", 5, 1300], ["quiet-long", 5, 10432]] as const) {
+    test(`comes with nothing moving, upright and sideways: ${variant}`, async ({ page }) => {
+      for (const [viewport, count] of [[UPRIGHT, lines], [SIDEWAYS, Math.min(2, lines)]] as const) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/r/den?sample=${variant}`);
+        const stage = stageOf(page);
+        await stage.getByRole("button", { name: "Surprise me" }).tap();
+        const game = stage.getByRole("img", { name: "Dinosaur game" });
+        const board = stage.getByRole("region", { name: "Leaderboard" });
+        await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro");
+        await expect(board).toBeHidden();
+        const look = async () => [(await game.boundingBox())!.y, (await stage.boundingBox())!.height];
+        const during = await look();
+        await endRun(page, score);
+        await expect(board.getByRole("listitem").filter({ hasText: "Marta" })).toHaveText(new RegExp(`· you\\s*${score}$`));
+        await expect(board.getByRole("listitem")).toHaveCount(count);
+        await settled(page);
+        expect(await look()).toEqual(during);
+        expect(await boardCovers(page)).toEqual([]);
+        expect(await page.evaluate(SIDEWAYS_SCROLL)).toBe(0);
+      }
+    });
+  }
+});
+
+test.describe("a name cut short on the leaderboard", () => {
+  test.use(PHONE);
+  test("opens whole at a tap, drawn or written, and closes at one elsewhere", async ({ page }) => {
+    for (const [variant, name] of [["quiet-long", "AlexandrinaVasconcelosCavalcantiNogueira"], ["quiet-scripts", "محمد عبد الرحمن الشريف"]] as const) {
+      await page.goto(`/r/den?sample=${variant}`);
+      const stage = stageOf(page);
+      await stage.getByRole("button", { name: "Surprise me" }).tap();
+      await endRun(page, 10432);
+      await settled(page);
+      const line = stage.getByRole("listitem").filter({ hasText: name });
+      const tip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: name });
+      await line.locator(".name").tap();
+      await expect(tip).toBeVisible();
+      await page.getByRole("heading", { name: "The den" }).tap();
+      await expect(tip).toHaveCount(0);
+    }
   });
 });
 

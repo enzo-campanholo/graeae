@@ -48,7 +48,7 @@ test("an instance whose own setup secret is missing or short says so, and where 
   await setUp(page).click();
 
   await expect(page.getByRole("alert")).toContainText("SETUP_SECRET is missing or shorter than 32\u00A0characters");
-  await expect(page.getByRole("alert")).toContainText("Settings › Variables and Secrets");
+  await expect(page.getByRole("alert")).toContainText("Settings › Variables and Secrets, press Rotate");
   // The names stay as they are when a browser translates the page.
   await expect(page.getByRole("alert").locator("[translate=no]")).toHaveText(["SETUP_SECRET", ".secrets"]);
   await expect(fieldOf(page)).toBeVisible();
@@ -74,16 +74,22 @@ test.describe("in Brazilian Portuguese", () => {
   });
 });
 
-test("pasting the setup secret, spaces and all, lands in the first room", async ({ page }) => {
+test("pasting the setup secret, spaces and all, lands in the first room, under the name typed", async ({ page }) => {
   const addresses: string[] = [];
   page.on("request", (request) => addresses.push(request.url()));
   await page.goto("/");
   await fieldOf(page).fill(` ${SETUP_SECRET} `);
-  await fieldOf(page).press("Enter");
+  const name = page.getByRole("textbox", { name: "Display name" });
+  await expect(name).toHaveAccessibleDescription("The name everyone in your rooms sees. Left empty, it’s “Owner”.");
+  await name.fill("Nora");
+  await name.press("Enter");
 
   await expect(page).toHaveURL(/\/r\/[a-z0-9]+$/);
   await expect(page.getByRole("heading", { name: "First room" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Owner page" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Here" }).getByRole("link", { name: /Nora/ })).toBeVisible();
+  // The journeys after this one know the owner by the name of one who left the field empty.
+  expect((await page.request.post("/api/me/name", { data: { name: "Owner" } })).status()).toBe(200);
   expect(addresses.filter((address) => address.includes(SETUP_SECRET))).toEqual([]);
 
   // Setup is over: a browser the instance does not know is told nothing any more.

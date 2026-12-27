@@ -116,6 +116,9 @@ type Marks = Record<string, string[]>;
 export type TabSilence = (address: string, tab: string, silent: boolean, exceptTab?: string) => void;
 
 export class Signaling {
+  /** The socket each request's tab was read from (`received`), for as long as the request is being answered. */
+  private readonly sockets = new WeakMap<Tab, WebSocket>();
+
   /**
    * `presenceChanged` hears the address of each room whose present members just
    * changed, once the change is counted, so the lists of rooms can be told. `schedule`
@@ -133,17 +136,15 @@ export class Signaling {
   /**
    * Run as the instance starts. Every room tab that was open when the instance last ran,
    * and whose socket is gone without its close being heard, was dropped by a restart: it
-   * becomes a lost tab heard now, in its grace period like everyone else. So do the tabs
-   * in `recorded`, which the instance's records of shares and watching name, if they are
-   * neither open nor lost: a restart in the middle of their leaving. Returns the tabs that
-   * became lost, none when the instance only woke from sleep with its sockets still open.
+   * becomes a lost tab heard now, in its grace period like everyone else. Returns the tabs
+   * that became lost, none when the instance only woke from sleep with its sockets still open.
    */
-  restore(recorded: readonly Omit<Tab, "heardAt">[] = []): Tab[] {
+  restore(): Tab[] {
     const open = this.ctx.storage.kv.get<Tab[]>(OPEN_KEY) ?? [];
     const lost = this.lost();
     const known = new Set(lost.map((tab) => tab.id));
     const restored: Tab[] = [];
-    for (const tab of [...open, ...recorded]) {
+    for (const tab of open) {
       if (known.has(tab.id) || this.hasSocket(tab.id)) continue;
       known.add(tab.id);
       restored.push({ id: tab.id, member: tab.member, device: tab.device, room: tab.room, heardAt: Date.now() });
@@ -331,7 +332,9 @@ export class Signaling {
     }
     if (type !== HEARTBEAT.beat.type) {
       log.info("ws.in", { ...tagsOf(tab), message: messageSummary(message, data.length) });
-      return isRoomTab(tab) ? { tab, message: message as ClientMessage } : null;
+      if (!isRoomTab(tab)) return null;
+      this.sockets.set(tab, socket);
+      return { tab, message: message as ClientMessage };
     }
 
     socket.serializeAttachment({ ...tab, heardAt: Date.now() });
@@ -397,6 +400,15 @@ export class Signaling {
   /** Whether the tab `id` still has its socket open. A tab in its grace period does not. */
   isOpen(id: string): boolean {
     return this.ctx.getWebSockets(tabTag(id)).some((socket) => tabOf(socket) !== null);
+  }
+
+  /**
+   * Whether the socket `tab`'s request came on is still its tab's: open, with no newer one
+   * in its place. A page gives up every request still unanswered when it loses its socket.
+   */
+  heardOn(tab: Tab): boolean {
+    const socket = this.sockets.get(tab);
+    return socket !== undefined && tabOf(socket) !== null;
   }
 
   /** Whether the tab `id` still keeps its member present: its socket is open, or it is lost and in its grace period. */

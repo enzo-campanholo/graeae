@@ -26,6 +26,7 @@ import type { RelayLives } from "../src/instance/relay.ts";
 import { fakeMediaControl, type FakeMediaControl } from "../src/instance/media/fake.ts";
 import { logControl } from "../src/instance/log.ts";
 import type { LogLine } from "../src/shared/log.ts";
+import worker from "../src/worker/index.ts";
 
 const ORIGIN = "https://graeae.test";
 
@@ -83,6 +84,11 @@ export interface TestBrowser extends Client {
 export interface TestInstance extends Client {
   /** A browser with no cookies, or with a copy of another browser's. */
   browser(options?: { userAgent?: string; cookies?: string }): TestBrowser;
+  /**
+   * The same instance, reached through a Worker of another version, as while a deploy
+   * spreads: none of this build's files are in that Worker's own assets.
+   */
+  throughAnotherVersion: Client;
   clock: TestClock;
   /**
    * The fake media server behind the instance: its tracks per media connection, and a
@@ -164,18 +170,27 @@ export async function startInstance(options: StartOptions = {}): Promise<TestIns
     },
   };
 
-  const fetch = async (path: string, init?: RequestInit) => {
-    const request = new Request(new URL(path, ORIGIN), { redirect: "manual", ...init });
-    const response = await exports.default.fetch(request);
+  const fetchThrough = (send: (request: Request) => Promise<Response>) => async (path: string, init?: RequestInit) => {
+    const response = await send(new Request(new URL(path, ORIGIN), { redirect: "manual", ...init }));
     if (response.webSocket) return response;
     // Read in full at once, so a test that looks only at the status leaves no body
     // streaming out of an instance the next test resets.
     const body = await response.arrayBuffer();
-    return new Response(response.status === 204 ? null : body, response);
+    return new Response([204, 304].includes(response.status) ? null : body, response);
   };
+  const fetch = fetchThrough((request) => exports.default.fetch(request));
 
   return {
     ...client(fetch),
+    // The Worker's own code, with assets that miss every path as `env.ASSETS` does: an empty 404.
+    throughAnotherVersion: client(
+      fetchThrough((request) =>
+        worker.fetch(request as Parameters<typeof worker.fetch>[0], {
+          ...env,
+          ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: 404 })) } as unknown as Fetcher,
+        }),
+      ),
+    ),
     browser({ userAgent = CHROME_ON_WINDOWS, cookies = "" } = {}) {
       const jar = new Map(parseCookieHeader(cookies));
       return {

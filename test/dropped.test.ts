@@ -11,8 +11,11 @@ import {
   addMember,
   addSecondBrowser,
   connectMedia,
+  FAKE_OFFER,
+  FAKE_VIDEO_MID,
   setUpOwner,
   shareWebcam,
+  startScreen,
   startWebcam,
   stopWatching,
   watch,
@@ -46,6 +49,18 @@ async function biaSharing() {
   await watch(ownerTab, webcam);
   await biaTab.next(); // the owner is watching
   return { instance, owner, room, bia, biaId, webcam, ownerTab, biaTab };
+}
+
+/** The owner and Bia in the first room, she on her laptop, with nothing shared or watched. */
+async function ownerAndBiasLaptop() {
+  const instance = await startInstance();
+  const owner = instance.browser();
+  const room = await setUpOwner(owner);
+  const { browser: bia } = await addMember(instance, owner, "Bia");
+  const { tab: ownerTab } = await openRoom(owner, room);
+  const { tab: laptop } = await openRoom(bia, room);
+  await ownerTab.next(); // Bia arrived
+  return { instance, owner, room, bia, ownerTab, laptop };
 }
 
 describe("a sharer whose connection drops", () => {
@@ -223,6 +238,109 @@ describe("a tab's media connection across a reconnect", () => {
     const iceServers = await connectMedia(again, "receiving");
     expect(iceServers.length).toBeGreaterThan(0);
   });
+
+  it("is made anew when its `connected` was lost in a socket the instance still held open", async () => {
+    const { instance, room, bia } = await biaSharing();
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const { tab: laptopTab } = await openRoom(laptop, room);
+    // The network died just before: the page never sees this answer, and the instance hears nothing.
+    await connectMedia(laptopTab, "sending");
+
+    const { tab: again } = await openRoom(laptop, room, { tab: laptopTab.id });
+
+    expect(await connectMedia(again, "sending")).toEqual(instance.media.credentials().at(-1)!.iceServers);
+  });
+
+  it("goes to the tab's new socket, made once, when the tab asks again while it is being made", async () => {
+    const { instance, room, bia } = await biaSharing();
+    const { other: laptop } = await addSecondBrowser(instance, bia);
+    const { tab: laptopTab } = await openRoom(laptop, room);
+    const connects = instance.media.calls("connect");
+    const made = instance.media.hold("connect");
+    laptopTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    await made.reached;
+
+    const { tab: again } = await openRoom(laptop, room, { tab: laptopTab.id });
+    again.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    await again.heartbeat();
+    made.release();
+
+    expect(await again.next()).toMatchObject({ type: "media", change: { type: "connected", connection: "receiving" } });
+    await again.heartbeat();
+    expect(again.queued().filter((message) => message.type === "media")).toEqual([]);
+    expect(instance.media.calls("connect")).toBe(connects + 1);
+  });
+
+  it("is refused while the old one still carries something, which is left as it is", async () => {
+    const { instance, owner, room, webcam, ownerTab, biaTab } = await biaSharing();
+    const open = instance.media.connections();
+
+    biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
+    expect(await biaTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "sending", reason: "failed" } });
+    ownerTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
+    expect(await ownerTab.next()).toEqual({ type: "media", change: { type: "unavailable", connection: "receiving", reason: "failed" } });
+
+    expect(instance.media.connections()).toEqual(open);
+    expect((await openRoom(owner, room, { tab: ownerTab.id })).state).toMatchObject({ shares: { live: [webcam] }, watching: { stage: [webcam] } });
+  });
+});
+
+describe("a share still starting when its tab loses its socket", () => {
+  /** Bia's laptop, back on a new socket while the media server still registers the webcam it asked to share on the last one. */
+  async function startingAcrossSockets({ fail = false } = {}) {
+    const setup = await ownerAndBiasLaptop();
+    const { instance, bia, room, laptop } = setup;
+    await connectMedia(laptop, "sending");
+    const publish = instance.media.hold("publish", { fail });
+    startWebcam(laptop);
+    await publish.reached;
+    const { tab: back } = await openRoom(bia, room, { tab: laptop.id });
+    expect(back.received()[0]).toMatchObject({ type: "state", media: { connected: ["sending"], sending: [] } });
+    return { ...setup, publish, back };
+  }
+
+  it("never goes live, since its page gave it up, and the tab can share again on a new connection", async () => {
+    for (const fail of [false, true]) {
+      const { instance, ownerTab, publish, back } = await startingAcrossSockets({ fail });
+      publish.release();
+
+      // Not `refused`, which the page would take for the answer to a press since.
+      expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+      await ownerTab.heartbeat();
+      expect(ownerTab.received().filter((message) => message.type === "shares")).toEqual([]);
+      await vi.waitFor(() => expect(instance.media.connections().flat()).toEqual([]));
+
+      await shareWebcam(back);
+      expect(await ownerTab.next()).toMatchObject({ type: "shares", change: { type: "started" } });
+    }
+  });
+
+  it("refuses a press made meanwhile, and nothing goes live by that name", async () => {
+    const { instance, ownerTab, publish, back } = await startingAcrossSockets();
+    startWebcam(back);
+    expect(await back.next()).toEqual({ type: "media", change: { type: "refused", kind: "webcam" } });
+    publish.release();
+    expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    await ownerTab.heartbeat();
+    expect(ownerTab.received().filter((message) => message.type === "shares")).toEqual([]);
+    expect(instance.media.connections().flat()).toEqual([]);
+  });
+
+  it("leaves the member's other device sharing when it was to take over from there", async () => {
+    const { instance, owner, room, webcam, bia, biaTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    const publish = instance.media.hold("publish");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await publish.reached;
+    const { tab: back } = await openRoom(other, room, { tab: phone.id });
+    publish.release();
+
+    expect(await back.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    expect(biaTab.received().filter((message) => message.type === "media" && message.change.type === "handed-over")).toEqual([]);
+    expect((await openRoom(owner, room)).state.shares.live).toEqual([webcam]);
+  });
 });
 
 describe("media that falters while the signaling connection is fine", () => {
@@ -255,16 +373,17 @@ describe("media that falters while the signaling connection is fine", () => {
   });
 
   it("leaves what the tab watches alone, and keeps its media connection for it", async () => {
-    const { instance, webcam, ownerTab, biaTab } = await biaSharing();
+    const { instance, owner, room, webcam, ownerTab, biaTab } = await biaSharing();
     ownerTab.send(faltering);
     await pass(instance, 35 * SECOND, [ownerTab, biaTab]);
 
     // The owner shares nothing, so nothing ends, and the owner still watches Bia's webcam.
     expect(ownerTab.queued()).toEqual([]);
     expect(biaTab.queued()).toEqual([]);
-    ownerTab.send({ type: "media", request: { type: "connect", connection: "receiving" } });
-    stopWatching(ownerTab, webcam);
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: webcam } });
+    const { tab: again } = await openRoom(owner, room, { tab: ownerTab.id });
+    expect(again.received()[0]).toMatchObject({ media: { connected: ["receiving"] } });
+    stopWatching(again, webcam);
+    expect(await again.next()).toEqual({ type: "watching", change: { type: "unwatched", share: webcam } });
   });
 
   it("leaves the share alone when the browser recovers in time", async () => {
@@ -290,6 +409,62 @@ describe("media that falters while the signaling connection is fine", () => {
 
     expect(ownerTab.queued()).toEqual([]);
     expect((await openRoom(owner, room)).state.shares.live).toEqual([webcam]);
+  });
+
+  it("drops the connection as its shares end, however long the closes take, and leaves alone the one the tab makes next", async () => {
+    const { instance, biaTab, ownerTab } = await biaSharing();
+    biaTab.send({ type: "media", request: { type: "faltering" } });
+    await pass(instance, 25 * SECOND, [biaTab, ownerTab]);
+    const close = instance.media.hold("close");
+    const passing = pass(instance, 5 * SECOND, [biaTab, ownerTab]);
+    await close.reached;
+
+    await vi.waitFor(() => expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } }));
+    while (biaTab.queued().length > 0) await biaTab.next();
+    await shareWebcam(biaTab);
+    close.release();
+    await passing;
+
+    await vi.waitFor(() => expect(instance.media.connections().map((tracks) => tracks.length)).toEqual([0, 0, 1]));
+    await biaTab.heartbeat();
+    expect(biaTab.queued().filter((message) => message.type === "media")).toEqual([]);
+  });
+
+  it("counts no 30 seconds against the connection made after one that faltered was let go of", async () => {
+    const { instance, owner, room, bia, ownerTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    phone.send({ type: "media", request: { type: "faltering" } });
+    await phone.heartbeat();
+    // Its only share is refused, so the connection goes, and with it what faltered.
+    instance.media.fail("publish");
+    startScreen(phone, { audio: null, video: "1" });
+    expect(await phone.next()).toEqual({ type: "media", change: { type: "refused", kind: "screen" } });
+    expect(await phone.next()).toEqual({ type: "media", change: { type: "dropped", connection: "sending" } });
+    await connectMedia(phone, "sending");
+    startScreen(phone, { audio: null, video: "1" });
+    expect(await phone.next()).toMatchObject({ type: "media", change: { type: "published", kind: "screen" } });
+
+    await pass(instance, 35 * SECOND, [phone, ownerTab]);
+    expect(phone.queued().filter((message) => message.type === "media")).toEqual([]);
+    expect((await openRoom(owner, room)).state.shares.live).toHaveLength(1);
+  });
+
+  it("can be left while a hand-over closes the share on it, and the tab makes another at once", async () => {
+    const { instance, room, bia, biaTab } = await biaSharing();
+    const { other } = await addSecondBrowser(instance, bia);
+    const { tab: phone } = await openRoom(other, room);
+    await connectMedia(phone, "sending");
+    const close = instance.media.hold("close");
+    phone.send({ type: "shares", request: { type: "start", kind: "webcam", offer: FAKE_OFFER, video: FAKE_VIDEO_MID, handOver: true } });
+    await close.reached;
+
+    biaTab.send({ type: "media", request: { type: "reconnect" } });
+    await vi.waitFor(() => expect(biaTab.queued()).toContainEqual({ type: "media", change: { type: "dropped", connection: "sending" } }));
+    while (biaTab.queued().length > 0) await biaTab.next();
+    expect((await connectMedia(biaTab, "sending")).length).toBeGreaterThan(0);
+    close.release();
   });
 });
 
