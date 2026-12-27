@@ -14,6 +14,8 @@ passed=node_modules/.cache/graeae/tests-passed
 inputs() {
   node --version
   echo "chromium ${GRAEAE_CHROMIUM:-}"
+  # Without a list of the files, a key that matches nothing stored.
+  git ls-files --cached --others --exclude-standard --deduplicate >/dev/null 2>&1 || echo "no file list: $$ $(date +%s%N)"
   git ls-files -z --cached --others --exclude-standard --deduplicate |
     grep -z -v -E '^(docs|\.scratch)/|\.md$' |
     # Git lists untracked files first, and a commit makes them tracked.
