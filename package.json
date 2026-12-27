@@ -15,7 +15,7 @@
     "typecheck": "wrangler types --check && tsc -b && svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings",
     "types:generate": "wrangler types",
     "lint": "eslint .",
-    "test": "bash scripts/heavy.sh 'bash scripts/fake-media-build.sh && vitest run && playwright test'",
+    "test": "bash scripts/heavy.sh 'bash scripts/test.sh'",
     "test:browser": "bash scripts/heavy.sh 'bash scripts/fake-media-build.sh && playwright test'",
     "capture": "bash scripts/heavy.sh 'bash scripts/fake-media-build.sh && playwright test -c scripts/capture/capture.config.ts'",
     "perf": "bash scripts/heavy.sh 'bash scripts/fake-media-build.sh && playwright test -c scripts/perf/perf.config.ts'",
