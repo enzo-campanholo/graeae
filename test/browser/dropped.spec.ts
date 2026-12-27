@@ -294,7 +294,7 @@ test("a sharer whose network drops silently shows as reconnecting after about 10
   browser,
   baseURL,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const { owner, room, member: rhea, code } = await ownerAndInvited(browser, baseURL, "Rhea");
   const network = await routed(rhea);
   await rhea.goto(`/invite/${code}`);
@@ -331,19 +331,25 @@ test("a sharer whose network drops silently shows as reconnecting after about 10
   await expect(hanaRow).toContainText("· reconnecting", { timeout: 15_000 });
   await expect(ownerHere.getByRole("button", { name: "Stop watching Rhea’s webcam, reconnecting" })).toBeVisible();
 
-  // The folded bar shows the mark too, in the avatar's name. Her tab keeps trying by
-  // itself; once the network is back, the mark goes.
+  // Their tabs keep trying by themselves; once the network is back, the marks go.
+  network.online = true;
+  hanasNetwork.online = true;
+  await expect(rheaRow).not.toContainText("reconnecting", { timeout: 15_000 });
+  await expect(hanaRow).not.toContainText("reconnecting", { timeout: 15_000 });
+  for (const member of [rhea, hana])
+    await expect(member.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Owner" })).toBeVisible();
+
+  // It drops again. The folded bar shows the marks too, in the avatars' names.
+  network.online = false;
+  hanasNetwork.online = false;
   await owner.getByRole("button", { name: "Hide the bar" }).click();
-  await expect(owner.getByRole("button", { name: "Follow Rhea, sharing, reconnecting" })).toBeVisible();
-  await expect(owner.getByRole("button", { name: "Follow Hana, reconnecting" })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Follow Rhea, sharing, reconnecting" })).toBeVisible({ timeout: 20_000 });
+  await expect(owner.getByRole("button", { name: "Follow Hana, reconnecting" })).toBeVisible({ timeout: 20_000 });
   network.online = true;
   hanasNetwork.online = true;
   await expect(owner.getByRole("button", { name: "Follow Rhea, sharing", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(owner.getByRole("button", { name: "Follow Hana", exact: true })).toBeVisible({ timeout: 15_000 });
   await owner.getByRole("button", { name: "Show the bar" }).click();
-  await expect(rheaRow).not.toContainText("reconnecting");
-  await expect(hanaRow).not.toContainText("reconnecting");
-  await expect(rhea.getByRole("region", { name: "Here" }).getByRole("button", { name: "Follow Owner" })).toBeVisible();
 
   // Back in time, she is the same tab: the share, its connection and its viewer are as they were.
   // Exact, as the name while she is reconnecting begins the same way.
