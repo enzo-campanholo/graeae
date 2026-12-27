@@ -79,8 +79,13 @@ a manual step. What changes is what an evening can no longer do to you:
 - Whatever does not work says so, and says what to do.
 - Changing a camera, or the window you share, no longer sends your watchers away.
 
-**Only the owner can check, and nothing here waits for it:** real phones and Windows (tickets 12 and 13, "Not yet
-known") and the step-down (ticket 17, after 1.0).
+**Only the owner can do these, before 1.0 is released:**
+
+- [Choosing the camera](issues/12-choosing-the-camera.md) and [changing what you share](issues/13-changing-what-you-share.md)
+  on real phones and Windows: the steps are under "Not yet known" in each.
+- [The README's opening](issues/20-the-readmes-opening-before-1.0.md), on Discord and Brazil, read again.
+
+The step-down ([ticket 17](issues/17-the-step-down-switched-back-on.md)) is the owner's to check too, after 1.0.
 
 ## Out of scope
 

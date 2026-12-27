@@ -29,7 +29,8 @@ and screenshots are true today.
   "Owner", in "First room"; no version and no word of a newer release; an address that may carry the
   owner's name; four sentences out of date; a sentence on checking a rotated media secret.
 - **After:** the app naming refused media secrets to the owner (M); a preview for an invite (S).
-- **The owner's choice:** GitHub's private vulnerability reporting and a preview image.
+- **The owner's choice:** GitHub's private vulnerability reporting and a preview image. Both are done (26 December
+  2026).
 - **Releases:** a version line on the owner page that links to the releases, and a step in the guide to watch
   them on GitHub. No new calls. The owner's browser asking GitHub is the next step up, and the owner's to allow.
 - **`agent-environment` ticket 03:** after, as already ruled. The version line does not need it.

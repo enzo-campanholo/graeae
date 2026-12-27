@@ -20,7 +20,7 @@ sentence.
 | 5 | Four sentences in the guides and on the setup page are out of date | the owner | S | **before 1.0** |
 | 6 | Media secrets that stop working after setup are never named | the owner | S for a sentence, M in the app | the sentence **before 1.0**, the app after |
 | 7 | An invite pasted into Discord gives a preview nothing but the word "graeae" | a friend | S | after |
-| 8 | GitHub's settings: no private way to report a hole, no preview image | a newcomer | S, the owner's to do | the owner's choice |
+| 8 | GitHub's settings: no private way to report a hole, no preview image | a newcomer | S, the owner's to do | done, 2026-12-26 |
 
 **Telling an owner about releases:** show the version at the foot of the owner page, linked to the
 releases, and add a step to the guide that has GitHub email them about new ones. No new calls. The
@@ -199,6 +199,9 @@ each page ("First room · graeae", "Invite · graeae") and the three-dot icon in
 
 ## 8. GitHub's settings
 
+**Done since, 2026-12-26 [measured]:** private vulnerability reporting is on, and the repository has a preview
+image. What follows is what was found on 24 December.
+
 The owner's to change, all optional **[measured]** unless marked:
 
 - **Private vulnerability reporting is off,** and there is no security policy. Someone who finds a hole can
@@ -228,7 +231,7 @@ words. The pictures in them are drawings, which suits `PRODUCT.md`: no real peop
 | The budget starts at 1,000 GB, and relay watching counts twice | True (`usage.ts:61`, `:57`) **[source]** |
 | graeae "does not switch the share to 720p or warn about low upload speed" | True. The code for both is there, switched off (`STEP_DOWN`, `sending.ts`) **[source]** |
 | "Strangers who open any address see only Nothing here" | True once there is an owner **[measured]**. Before that they see the setup page, as INSTALL says |
-| Discord's ban in Brazil | True as a reason. A court allowed video back on 3 December 2026 for adults with a verified age ([CNN Brasil](https://www.cnnbrasil.com.br/politica/justica-libera-lives-no-discord-para-maiores-de-18-anos/)). I found nothing that says Discord has turned it on **[unverified]**. The README's "Even if sharing returns behind account verification" already covers it. Read that paragraph again on the day of 1.0 |
+| Discord's ban in Brazil | True as a reason. A court allowed video back on 3 December 2026 for adults with a verified age ([CNN Brasil](https://www.cnnbrasil.com.br/politica/justica-libera-lives-no-discord-para-maiores-de-18-anos/)). I found nothing that says Discord has turned it on **[unverified]**. The README's "Even if sharing returns behind account verification" already covers it. Read that paragraph again on the day of 1.0 ([ticket 20](../../.scratch/road-to-1.0/issues/20-the-readmes-opening-before-1.0.md)) |
 | "About half an hour" | Nobody new has timed it. The owner dropped the walkthrough that would have (ticket 73, 2026-12-26) |
 
 **The first screen** gives the name, one sentence, the reason and then the picture, in both languages.
