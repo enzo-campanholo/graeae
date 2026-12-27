@@ -1,10 +1,10 @@
 # The dino game's leaderboard
 
-Status: ready-for-agent
+Status: resolved
 
 The owner's request (24 December 2026): a leaderboard of the dinosaur game for each room. The owner
-is away while it is built, so everything under "Decided by the orchestrator" is a guess the
-owner has not seen, and is theirs to overturn.
+was away while it was built, so everything under "Decided by the orchestrator" was a guess; the
+owner has since agreed to all of it.
 
 ## What it is
 

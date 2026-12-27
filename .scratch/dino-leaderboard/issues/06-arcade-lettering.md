@@ -1,7 +1,7 @@
 # 06: The leaderboard in the game's own lettering, in two columns
 
 Type: task
-Status: ready-for-human
+Status: resolved
 Blocked by: none
 
 The owner judged the leaderboard built in 03 and 05 and found that it does not fit, and that the words beside the name are noise. Of four rounds of pictures they chose this one. It replaces the list beside the keys altogether. What is kept, sent and ranked (01) does not change.
@@ -41,7 +41,7 @@ The pictures are the owner's word on the look: `.review/captures/dino-leaderboar
 - [x] Typecheck, lint, `pnpm test`, `pnpm capture`, `pnpm perf`.
 - [x] A fresh reviewer has read it.
 - [x] Checked on the test instance.
-- [ ] The owner has played it.
+- [x] The owner has played it.
 
 ## Comments
 
@@ -125,4 +125,14 @@ A fresh reviewer read `f86e0269` and asked for changes. Each finding was checked
 - A new best is away three times for 250ms and then stays, read from the line's opacity frame by frame.
 - The members are removed. Real rooms' lines were not touched.
 
-Left for the owner: to play it, and to say whether it goes into `main`.
+### The owner's answer, and the merge
+
+The owner played it: the look is final, two columns for two to four members in a short window are fine, and it goes into `main` if a reviewer on simplicity alone finds it good.
+
+- `main` with the 1.0 work is merged in. Two files conflicted, `room-client.svelte.ts` and `instance.ts`; both sides are kept.
+- That reviewer, who had not seen the work before: "Good to merge as it is", with eight optional findings. All eight are done in `eb3b1ac3`, about 40 lines fewer; nothing in them changes behaviour or look.
+- On that code: typecheck and lint pass; `pnpm test`, 776 of 776 in the Workers runtime and 248 of 248 in Playwright.
+- The dino states captured before and after those eight, at every size: they differ only inside the game's own drawing, whose clouds and ground are random, but for a dozen pixels at an avatar's edge, by 2 levels of 255 at most.
+- The instance `graeae-test` still runs the code from before those eight.
+
+Still not proved: a real phone, Firefox, Safari and a real screen reader.

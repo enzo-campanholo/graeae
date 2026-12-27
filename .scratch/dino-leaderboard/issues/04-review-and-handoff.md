@@ -1,7 +1,7 @@
 # 04: Review, the test instance, and the handoff
 
 Type: task
-Status: ready-for-human
+Status: resolved
 Blocked by: none (03 and 05 are resolved)
 
 The orchestrator's. Read `../spec.md` first.
@@ -12,19 +12,11 @@ The orchestrator's. Read `../spec.md` first.
 - [x] Deployed to `graeae-test` and checked there with two members, since removed.
 - [x] Left unmerged, with the prototypes' pictures, for the owner to judge.
 
-## Not yet known
+## What the owner said
 
-What only the owner can say:
-
-1. Whether variant C, as built, is the one. Play it on `graeae-test`, or look at
-   `.review/captures/dino-leaderboard-05/room--sample-dino*` and `phone--dino*`. A and B are in
-   `.review/captures/dino-leaderboard-prototypes/`, and run in the worktree of `prototype/dino-leaderboard`:
-   `bash scripts/shell.sh 'pnpm dev:fake-media'`, then `/r/den?sample=quiet&variant=A&state=best`.
-2. Whether the guesses under "Decided by the orchestrator" in `../spec.md` stand.
-3. Whether the drawn Space key should take a tap on a phone. It never has.
-
-If it is right: merge `feat/dino-leaderboard` into `main`. If not, say what to change. Then the worktree and
-the branch of the prototypes can go.
+1. Variant C is not the one: it did not fit, and the words by the name were noise. Ticket 06 has what they chose.
+2. The guesses under "Decided by the orchestrator" in `../spec.md` stand.
+3. The drawn Space key stays as it is.
 
 ## Comments
 
