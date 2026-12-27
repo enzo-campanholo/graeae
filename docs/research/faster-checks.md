@@ -293,3 +293,17 @@ what fits beside the agents in the memory they share; a run now has its own 3.5 
 - **[source]** Each copy is a `vite preview` process with its own in-memory instance. Vite stops a second
   preview of a project unless it is given `--bypass-lock`; the check only guards against starting the same
   one twice.
+
+## 2026-12-26: the same branches, with 1.0 and the leaderboard merged in
+
+| `pnpm test` | Whole run | Playwright half | Tests |
+| --- | --- | --- | --- |
+| `main` (`d6f0c254`) | about 1,220 s | 19.8 min | 776 Vitest, 248 Playwright |
+| `perf/faster-checks` | 1,124 s | 18.1 min | the same |
+| `perf/trim-tests` | 971 s | 15.6 min | 776 Vitest, 243 Playwright |
+| `perf/own-memory` | 619 and 622 s | 9.7 and 9.7 min | the same |
+
+- **[measured]** One run each but for the last. `main`'s whole run is its Playwright half and its Vitest run
+  added up; other agents were at work on the machine during it.
+- **[measured]** `gone.spec.ts` is now the longest file on the first copy, 189 s for 8 journeys, most of it
+  the app's real timers.
