@@ -206,6 +206,8 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await runAgain(owner, "Space");
   await expect(offered).toHaveCount(0);
   await owner.setViewportSize({ width: 1024, height: 700 });
+  // The stage takes its new size a frame after the window does.
+  await owner.evaluate(FRAMES);
   expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was at 1024x700").toBeCloseTo(small.y, 0);
   await owner.setViewportSize(size);
   await crash(owner);

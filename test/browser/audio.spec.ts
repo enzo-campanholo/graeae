@@ -72,6 +72,10 @@ test("a viewer hears every watched share with sound at once, and sets each one's
   await inBar(fabi).getByRole("button", { name: "Share webcam" }).click();
   const stage = owner.getByRole("main", { name: "Stage" });
 
+  // Everything is what is live as it is pressed, so each share has reached the owner first.
+  for (const share of ["Dani’s screen", "Eli’s screen", "Fabi’s screen", "Fabi’s webcam"]) {
+    await expect(owner.getByRole("region", { name: "Here" }).getByRole("button", { name: `Watch ${share}` })).toBeVisible();
+  }
   await owner.getByRole("group", { name: "Watch" }).getByRole("button", { name: "Watch everything" }).click();
   await expect(stage.getByRole("figure")).toHaveCount(4);
 
