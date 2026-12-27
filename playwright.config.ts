@@ -16,8 +16,9 @@ const baseURL = at(process.env.GRAEAE_SEAM_2_PORT);
 
 // The second instance's journeys: with the loopback, about the time of all the others. A file
 // not named here runs on the first, so a new one always runs. No journey may need another
-// file's, but for rooms.spec.ts and people.spec.ts, which run last, on the first.
-const onSecond = ["dropped.spec.ts", "dino.spec.ts", "phone.spec.ts", "stage.spec.ts"];
+// file's, but for rooms.spec.ts and people.spec.ts, which run last, on the first, and
+// leaderboard.spec.ts, whose board is as full as it should be only after dino.spec.ts's runs.
+const onSecond = ["dino.spec.ts", "dropped.spec.ts", "leaderboard.spec.ts", "phone.spec.ts"];
 
 export default defineConfig({
   testDir: "./test/browser",
