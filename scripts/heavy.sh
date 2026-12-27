@@ -25,7 +25,10 @@ if [ "${1:-}" = --locked ]; then
   shift
   exec 9>>"$machine"
   flock -n 9 || { echo "heavy.sh: waiting for another project's heavy command ($machine)" >&2; flock 9; }
-  run "$@"
+  # The command does not get the open lock file, so nothing it leaves running can hold up the
+  # other projects.
+  (run "$@") 9>&-
+  exit
 fi
 
 { command -v flock >/dev/null && [ -r /proc/locks ]; } || run "$@"
