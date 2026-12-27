@@ -22,8 +22,8 @@ let scratch: string;
 let graeae: string;
 
 /**
- * An environment with nothing of the caller's but the programs: the pre-push hook runs these
- * tests with git's own variables set, and a `git init` that heard them would write to this repo.
+ * An environment with nothing of the caller's but the programs: a git hook that runs these
+ * tests has git's own variables set, and a `git init` that heard them would write to this repo.
  */
 function environment(extra: Record<string, string> = {}): Record<string, string> {
   return {
