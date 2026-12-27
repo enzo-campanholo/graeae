@@ -11,7 +11,7 @@
   //
   // Loaded when it is first opened (`Room.svelte`), so the room's own code does not carry it.
   import ArrowDown from "@lucide/svelte/icons/arrow-down";
-  import { untrack, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { prefersReducedMotion } from "svelte/motion";
   import { devicePixelRatio } from "svelte/reactivity/window";
@@ -98,12 +98,11 @@
   $effect(() => {
     if (!run || run === told) return;
     const { score, best } = run;
-    const tell = () =>
-      untrack(() => {
-        // A line lower than the run is one the instance has yet to bring up to date.
-        const line = yours && yours.score >= score ? { score: yours.score, place: leaderboard.indexOf(yours) + 1, of: leaderboard.length } : null;
-        said.say(t().room.stage.dino.over(score, best && (!line || newBest), line));
-      });
+    const tell = () => {
+      // A line lower than the run is one the instance has yet to bring up to date.
+      const line = yours && yours.score >= score ? { score: yours.score, place: leaderboard.indexOf(yours) + 1, of: leaderboard.length } : null;
+      said.say(t().room.stage.dino.over(score, best && (!line || newBest), line));
+    };
     if (!best || newBest) {
       told = run;
       return tell();

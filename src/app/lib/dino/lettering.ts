@@ -163,7 +163,7 @@ export function lettersOf(text: string): Letter[] | null {
   let lift = 0;
   const capitals = [...text.toUpperCase()].map((char) => AS[char] ?? char).join("");
   for (const char of capitals.normalize("NFD")) {
-    const rows = Object.hasOwn(LETTERS, char) ? LETTERS[char] : undefined;
+    const rows = LETTERS[char];
     if (rows !== undefined) {
       letters.push(runsOf(rows));
       lift = 0;
@@ -189,7 +189,7 @@ export function nameIn(name: string, room: number): { letters: Letter[]; cut: bo
   const letters = lettersOf(name);
   if (!letters) return null;
   if (letters.length <= room) return { letters, cut: false };
-  const kept = letters.slice(0, Math.max(0, room - 1));
+  const kept = letters.slice(0, room - 1);
   while (kept.at(-1)?.length === 0) kept.pop(); // no space before the ellipsis
   return { letters: [...kept, runsOf(LETTERS["…"]!)], cut: true };
 }

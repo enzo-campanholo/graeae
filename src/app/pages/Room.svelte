@@ -578,12 +578,9 @@
   });
 
   // The room's leaderboard of the game, as the instance has said it.
-  const leaderboard = $derived({
-    you: room?.leaderboard.you ?? view?.people.you.id ?? null,
-    entries:
-      room?.leaderboard.entries ??
-      (view?.leaderboard.entries ?? []).map(({ member, score }) => ({ member, name: nameOf(member), score })),
-  });
+  const leaderboard = $derived(
+    room?.leaderboard.entries ?? (view?.leaderboard.entries ?? []).map(({ member, score }) => ({ member, name: nameOf(member), score })),
+  );
 
   async function openGame(event?: MouseEvent) {
     gameByRow = event?.detail === 0;
@@ -801,8 +798,8 @@
         {#if gameOn && StageGame}<StageGame
             active={shown() && !asking && !menuOpen}
             shares={others.length ? sharesToWatch : undefined}
-            leaderboard={leaderboard.entries}
-            you={leaderboard.you}
+            {leaderboard}
+            you={room?.me ?? view?.people.you.id ?? null}
             onended={(score) => (room ? room.leaderboard.ended(score) : (client?.runEnded(score) ?? false))}
             onnight={(value) => (night = value)}
             onclose={closeGame} />{:else if room || view}<StageEmpty

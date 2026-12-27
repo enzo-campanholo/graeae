@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { boardCovers, endRun, flashed, flashesOf, inBar, leave, SETUP_SECRET, watchFlashes } from "./app.ts";
+import { boardCovers, endRun, flashed, flashesOf, FRAMES, inBar, leave, runAgain, SETUP_SECRET, watchFlashes } from "./app.ts";
 
 // The dino game on the empty stage: what opens and closes it, what a share going live does to
 // a run, and its night. The game itself is Chromium's (`src/app/lib/dino/chromium`), and only
@@ -152,7 +152,7 @@ test("with the keyboard shortcuts off, the row has no key and Space does nothing
   await expect(surprise(owner).locator("kbd")).toHaveCount(0);
   await owner.keyboard.press("Space");
   // Nor is its code asked for, which is where opening it starts.
-  await owner.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await owner.evaluate(FRAMES);
   expect(await scripts(owner)).toBe(0);
   await surprise(owner).click();
   await running(owner);
@@ -203,10 +203,7 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await owner.setViewportSize(size);
 
   // Space plays again, and the offer goes for as long as the run lasts.
-  await expect(async () => {
-    await owner.keyboard.press("Space");
-    expect(await read(owner, "crashed")).toBe(false);
-  }).toPass();
+  await runAgain(owner, "Space");
   await expect(offered).toHaveCount(0);
   await owner.setViewportSize({ width: 1024, height: 700 });
   expect((await gameOf(owner).boundingBox())!.y, "the game stays where it was at 1024x700").toBeCloseTo(small.y, 0);
@@ -222,7 +219,7 @@ test("a share going live leaves the run alone and is offered once it is over; wa
   await expect(gameOf(owner)).toHaveCount(0);
   await expect(surprise(owner)).toHaveCount(0);
   await owner.keyboard.press("Space");
-  await owner.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+  await owner.evaluate(FRAMES);
   await expect(gameOf(owner)).toHaveCount(0);
 });
 
@@ -259,10 +256,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
 
   // Lena's next run takes the leaderboard away, the game where it was. It is not her best, so
   // her line keeps the one before.
-  await expect(async () => {
-    await lena.keyboard.press("Enter");
-    expect(await read(lena, "crashed")).toBe(false);
-  }).toPass();
+  await runAgain(lena);
   await expect(boardOf(lena)).toBeHidden();
   expect((await gameOf(lena).boundingBox())!.y).toBe(before.y);
   await endRun(lena, 1);
@@ -271,10 +265,7 @@ test("the end of a run shows the room's leaderboard: each member's best, and a n
   await expect(heard(lena)).toHaveText(/^Game over\. 1\u00A0point\. Your best in this room is 512\. Your place on the leaderboard: \d+ of \d+\.$/);
 
   // A run that ends in a frame of its own, as a player's does, counts the points on the screen.
-  await expect(async () => {
-    await mirko.keyboard.press("Enter");
-    expect(await read(mirko, "crashed")).toBe(false);
-  }).toPass();
+  await runAgain(mirko);
   await untouchable(mirko, false);
   await mirko.evaluate("globalThis.__dino.distanceRan = 1234.4 / 0.025");
   await expect.poll(() => read(mirko, "crashed"), { timeout: 15_000 }).toBe(true);
@@ -289,12 +280,6 @@ test("a line that another's passes does not flash again, be its flash over or no
   const oscar = await join("Oscar");
   await watchFlashes(oscar);
   for (const page of [owner, oscar]) await page.keyboard.press("Space");
-  const again = async (page: Page) => {
-    await expect(async () => {
-      await page.keyboard.press("Enter");
-      expect(await read(page, "crashed")).toBe(false);
-    }).toPass();
-  };
   const first = (name: string) => expect(boardOf(oscar).getByRole("listitem").first()).toContainText(name);
 
   // Next to each other at the top, so that a pass swaps the two.
@@ -302,12 +287,12 @@ test("a line that another's passes does not flash again, be its flash over or no
   await endRun(oscar, 4000);
   await first("Oscar");
   await flashed(oscar, 3);
-  await again(owner);
+  await runAgain(owner);
   await endRun(owner, 5000);
   await first("Owner");
   await flashed(oscar, 3);
 
-  for (const page of [owner, oscar]) await again(page);
+  for (const page of [owner, oscar]) await runAgain(page);
   await watchFlashes(oscar);
   await endRun(oscar, 6000);
   await expect.poll(async () => (await flashesOf(oscar)).length).toBeGreaterThan(0);
@@ -338,7 +323,7 @@ test("one to four members make one column over the game, five to eight a second,
     const found: number[] = [];
     for (const size of sizes) {
       await page.setViewportSize(size);
-      await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      await page.evaluate(FRAMES);
       const y = (await gameOf(page).boundingBox())!.y;
       // Where it was before there was a leaderboard: over it, two fifths of the height it leaves.
       const usual = await page.evaluate<number>(`(() => {
@@ -488,10 +473,7 @@ test("a name cut short on the leaderboard opens whole, for the pointer and the k
   await expect(tip(name)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(tip("Constança")).toBeVisible();
-  await expect(async () => {
-    await page.keyboard.press("Space");
-    expect(await read(page, "crashed")).toBe(false);
-  }).toPass();
+  await runAgain(page, "Space");
   await expect(boardOf(page)).toBeHidden();
   await expect(tip("Constança")).toHaveCount(0);
 });

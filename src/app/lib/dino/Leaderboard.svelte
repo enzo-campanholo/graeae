@@ -13,7 +13,7 @@
     lines,
     you,
     yours,
-    least = 0,
+    least,
   }: {
     fit: BoardFit;
     lines: BoardLine[];
@@ -22,7 +22,7 @@
     /** Given your line's element. */
     yours: Attachment<HTMLElement>;
     /** It keeps the height of this many lines, however few it has. */
-    least?: number;
+    least: number;
   } = $props();
 
   const heading = $props.id();

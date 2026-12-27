@@ -122,6 +122,14 @@ export async function endRun(page: Page, score: number) {
   }`);
 }
 
+/** Starts the next run of the dino game on `page`, once the pause after a crash lets `key`. */
+export async function runAgain(page: Page, key = "Enter") {
+  await expect(async () => {
+    await page.keyboard.press(key);
+    expect(await page.evaluate("globalThis.__dino.crashed")).toBe(false);
+  }).toPass();
+}
+
 /** Two frames: what a scroll or a resize sets on the next one has landed. */
 export const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
 

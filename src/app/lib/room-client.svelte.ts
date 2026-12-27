@@ -408,10 +408,8 @@ export class RoomClient {
   }
 
   /**
-   * A run of the dino game ended by a crash with `score`, the points the game showed.
-   * Whether it is the member's new best in this room, as far as this tab knows: if so it
-   * goes to the instance, at once or once a lost connection is back, and shows in
-   * `view.leaderboard` when the instance answers. Any other run is forgotten.
+   * A run of the dino game ended by a crash with `score`, the points the game showed. Whether
+   * it is the member's new best in this room, as far as this tab knows (`leaderboard-runs.ts`).
    */
   runEnded(score: number): boolean {
     return this.runs.ended(score);

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
 import type { CreateInviteAnswer } from "../../src/shared/api.ts";
-import { boardCovers, endRun, flashed, leave, SETUP_SECRET, watchFlashes } from "./app.ts";
+import { boardCovers, endRun, flashed, leave, runAgain, SETUP_SECRET, watchFlashes } from "./app.ts";
 
 // The dino game's leaderboard over a connection that is lost and comes back: what it shows is
 // what the instance has said, and a run it has not heard of waits. The rest of what it does is in
@@ -33,15 +33,6 @@ const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 const lineOf = (page: Page, name: string) =>
   stageOf(page).getByRole("region", { name: "Leaderboard" }).getByRole("listitem").filter({ hasText: name });
 const heard = (page: Page, text: string) => stageOf(page).getByRole("status").filter({ hasText: text });
-
-/** Another run on `page`, over at once with `score`. */
-async function runAgain(page: Page, score: number) {
-  await expect(async () => {
-    await page.keyboard.press("Enter");
-    expect(await page.evaluate("globalThis.__dino.crashed")).toBe(false);
-  }).toPass();
-  await endRun(page, score);
-}
 
 test("a run that ends while the connection is lost counts once it is back, and only the best of them is sent", async ({
   browser,
@@ -80,12 +71,15 @@ test("a run that ends while the connection is lost counts once it is back, and o
   online = false;
   await open!.close({ code: 4000, reason: "lost" });
   await expect(stageOf(kiko).getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
-  await runAgain(kiko, 200);
-  await runAgain(kiko, 300);
+  await runAgain(kiko);
+  await endRun(kiko, 200);
+  await runAgain(kiko);
+  await endRun(kiko, 300);
   // His new best is said, but not his place, which the instance has not said; his line waits too.
   await expect(heard(kiko, "300")).toHaveText("Game over. 300\u00A0points, your new best in this room.");
   await expect(lineOf(kiko, "Kiko")).toHaveText(/· you\s*120$/);
-  await runAgain(kiko, 250);
+  await runAgain(kiko);
+  await endRun(kiko, 250);
   await expect(heard(kiko, "250")).toHaveText("Game over. 250\u00A0points, not a new best in this room.");
   await expect(lineOf(owner, "Kiko")).toHaveText(/Kiko\s*120$/);
 
@@ -111,7 +105,8 @@ test("a run that ends while the connection is lost counts once it is back, and o
   online = false;
   await open!.close({ code: 4000, reason: "lost" });
   await expect(stageOf(kiko).getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
-  await runAgain(kiko, 400);
+  await runAgain(kiko);
+  await endRun(kiko, 400);
   await expect(heard(kiko, "400")).toHaveText("Game over. 400\u00A0points, your new best in this room.");
   online = true;
   await expect(heard(kiko, "400")).toHaveText(/your new best in this room\. Your place on the leaderboard: \d+ of \d+\.$/, { timeout: 10_000 });
@@ -188,8 +183,7 @@ test("your old line does not show for a run that is a new best while the instanc
   // An answer in time: the first the board shows is the new best. On a machine so busy that the
   // answer is late after all, the old line may show, but only once the wait is over.
   delay = 120;
-  await zeno.keyboard.press("Enter");
-  await zeno.waitForFunction("!globalThis.__dino.crashed");
+  await runAgain(zeno);
   await reset();
   await endRun(zeno, 200);
   await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*200$/);
@@ -200,8 +194,7 @@ test("your old line does not show for a run that is a new best while the instanc
   // No answer: what there is shows, and when the answer comes the line changes where it is,
   // rather than going and arriving again.
   delay = null;
-  await zeno.keyboard.press("Enter");
-  await zeno.waitForFunction("!globalThis.__dino.crashed");
+  await runAgain(zeno);
   await reset();
   await endRun(zeno, 300);
   await expect(lineOf(zeno, "Zeno")).toHaveText(/· you\s*200$/);

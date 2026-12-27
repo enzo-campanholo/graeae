@@ -62,12 +62,7 @@ describe("where the leaderboard goes", () => {
   it("gives up lines, then all of them, to what else is at the stage's top", () => {
     const over = (more: Partial<StageRoom>, taken = 0) => {
       const room = stage(1366, 768, more);
-      const fit = boardFit({ ...room, height: room.height - taken });
-      // What is left over it once it is there: it never goes past the stage's top.
-      const spare = room.height - taken - room.width / 4;
-      const above = Math.min(spare * 0.4, spare - 32 - 61 - 8 - (room.shares ? 24 + room.shares : 0));
-      expect(above - (fit.rows ? OVER_GAP + fit.rows * 28 : 0)).toBeGreaterThanOrEqual(Math.min(0, above) - 0.5);
-      return fit;
+      return boardFit({ ...room, height: room.height - taken });
     };
     expect(over({}, RECONNECTING)).toMatchObject({ where: "over", rows: 4 });
     expect(over({}, RECONNECTING + STRIP)).toMatchObject({ where: "over", rows: 3, lines: 6 });
@@ -102,11 +97,11 @@ describe("where the leaderboard goes", () => {
     expect(at(1366, 650, 1).rows).toBe(4);
   });
 
-  it("stays on the stage with a larger browser font, whose gaps and keys are larger too", () => {
-    for (const rem of [20, 32])
+  it("stays on the stage at any size, and with a larger browser font, whose gaps and keys are larger too", () => {
+    for (const rem of [16, 20, 32])
       for (let width = 640; width <= 1920; width += 16)
         for (let height = 300; height <= 1000; height += 10)
-          for (const shares of [0, (ONE_SHARE * rem) / 16]) {
+          for (const shares of [0, (ONE_SHARE * rem) / 16, 240, 300]) {
             const room = stage(width, height, { rem, keys: (61 * rem) / 16, shares });
             const fit = boardFit(room);
             const spare = Math.max(0, room.height - Math.min(1200, room.width) / 4);

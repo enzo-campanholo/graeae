@@ -115,9 +115,9 @@ export function boardFit({ width, height, rem, density, keys, shares, narrow, co
   const cell = size / density;
   const line = Math.max((narrow ? LINE_NARROW : LINE) * rem, LINE_CELLS * cell);
   const linesIn = (room: number, most: number) => Math.max(0, Math.min(most, Math.floor(room / line + 0.01)));
-  const one = { cell, letters: Math.max(0, lettersIn(1, size)), ...arrow, line };
+  const one = { cell, letters: lettersIn(1, size), ...arrow, line };
 
-  const spare = Math.max(0, height - across / 4);
+  const spare = height - across / 4;
   const between = BETWEEN * rem;
   const below = (KEYS_TOP + FOOT) * rem + keys + (shares ? between + shares : 0);
   if (narrow) return { ...one, where: "under", lines: MOST_UNDER, rows: MOST_UNDER, atTop: false };
