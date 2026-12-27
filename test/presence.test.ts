@@ -37,6 +37,7 @@ describe("a tab on a room", () => {
       shares: { live: [] },
       watching: { stage: [], watchers: [], qualities: [] },
       usage: {},
+      leaderboard: { entries: [] },
     });
   });
 });

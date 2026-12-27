@@ -3,14 +3,27 @@
 
 import type { Degradation, QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
+import type { Camera } from "./camera.ts";
 import type { BrowserFamily, ScreenCaptureRequest } from "./capture.ts";
 import type { StatsEntry, StepEncoding } from "./sending.ts";
 
 /**
  * What the browser's picker returns: the surface picked, and whether its audio checkbox
- * gave any sound. "cancel" is the member closing the picker without picking.
+ * gave any sound. "cancel" is the member closing the picker without picking; an error is the
+ * browser's own refusal.
  */
-export type FakePick = { surface: "tab" | "window" | "screen"; audio: boolean } | "cancel";
+export type FakePick = { surface: "tab" | "window" | "screen"; audio: boolean } | "cancel" | FakeError;
+
+/** An error a capture fails with, as the browser names and words it. */
+export interface FakeError {
+  name: string;
+  message: string;
+}
+
+/** A camera of the device's, and the error it fails with, when it does. */
+export interface FakeCamera extends Camera {
+  fails?: FakeError;
+}
 
 export interface FakeMediaControl {
   /** The browser family the page believes it runs in. Set it before the page loads. */
@@ -27,11 +40,32 @@ export interface FakeMediaControl {
   stepDown: boolean;
   /** What the picker returns next. A tab with its sound, unless a journey says otherwise. */
   picker: FakePick;
+  /** Waited for before the picker returns, as while the member has it open. It returns at once unless a journey sets this. */
+  picking?: () => Promise<void>;
+  /** The error the next webcam captures fail with. Null while the camera works. */
+  camera: FakeError | null;
+  /** The device's cameras, the first being the browser's own pick. One plain webcam, unless a journey says otherwise. */
+  cameras: FakeCamera[];
+  /** The device opens one camera at a time, as some phones do: another fails as held while one is on. */
+  oneCamera: boolean;
+  /** Every camera opened by a capture or a switch, by its id, in order. */
+  opened: string[];
+  /** The camera that is on now, by its id. Null while none is. */
+  webcam: string | null;
+  /** The device's cameras are now `cameras`: the page is told, and the webcam ends if it was on one that is gone. */
+  plug(cameras: FakeCamera[]): void;
+  /** Makes the `MediaStream` the webcam's preview shows. It shows none unless a journey sets this. */
+  preview?: () => unknown;
   /** Every request made of the picker, oldest first. */
   asked: ScreenCaptureRequest[];
+  /** What the live screen share is on: a tab, a window or a whole screen. Null when there is none. */
+  surface: "tab" | "window" | "screen" | null;
   /** Whether the live screen share's audio is on; null when no screen share sends any. */
   screenAudio: boolean | null;
-  /** The browser ends the screen capture by itself: its "stop sharing" bar, or the shared tab closing. */
+  /**
+   * The browser ends the capture of what the live screen share is on by itself: its "stop sharing"
+   * bar, or the shared tab closing. Read before the share changed, it is the source before's.
+   */
   endScreen(): void;
   /** `connection` falters, as when the browser loses its path to the media server. */
   falter(connection: MediaPurpose): void;

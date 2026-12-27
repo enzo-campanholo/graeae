@@ -9,7 +9,8 @@
 
 <script lang="ts">
   // One member in the bar. A present member's name follows them (watches everything they
-  // share, now and later); each icon watches or stops watching one live share. An icon
+  // share, now and later) and is named so, "Follow Bia", as on the rail, less its "sharing",
+  // which the icons beside it say; each icon watches or stops watching one live share. An icon
   // lights with the eye while you watch that share, from the click on: the picture may
   // take a moment to arrive. Watching never rests on the eye's hue alone: a watched glyph is
   // far lighter (dark) or darker (light) than a faint one, and sits on a raised-2 pill.
@@ -19,7 +20,7 @@
   // as a reconnecting avatar breathes; the icon itself stays whole.
   import Monitor from "@lucide/svelte/icons/monitor";
   import Video from "@lucide/svelte/icons/video";
-  import { t } from "$lib/i18n/index.svelte.js";
+  import { t, textOf } from "$lib/i18n/index.svelte.js";
   import type { ShareKind } from "$lib/share.js";
   import Avatar from "../Avatar.svelte";
   import ClippedTip from "../ClippedTip.svelte";
@@ -32,6 +33,7 @@
     away = false,
     reconnecting = false,
     followed = false,
+    stopped = false,
     screen = null,
     webcam = null,
     onfollow,
@@ -46,6 +48,8 @@
     /** Present, but the room has not heard from them for about 10 seconds. */
     reconnecting?: boolean;
     followed?: boolean;
+    /** Nobody can watch now (the usage budget is used up): the share icons are off. */
+    stopped?: boolean;
     screen?: RowShare | null;
     webcam?: RowShare | null;
     onfollow?: () => void;
@@ -101,6 +105,7 @@
           {...props}
           type="button"
           class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 text-start focus-visible:outline-offset-0"
+          aria-label={textOf(t().room.bar.follow(name, { sharing: false, reconnecting }))}
           aria-pressed={followed}
           onclick={onfollow}
         >
@@ -127,6 +132,7 @@
     size="icon-xs"
     side="right"
     pressed={share.watched}
+    disabled={stopped}
     class={[
       "not-forced-colors:pointer-coarse:touch-pill",
       // Watched: the eye's ink on a raised-2 pill. The glyph is 3:1 or more in luminance from a
@@ -138,7 +144,9 @@
       // there a border draws it.
       share.watched
         ? "bg-raised-2 text-eye-ink hover:bg-raised-2-hover hover:text-eye-ink contrast-more:inset-ring contrast-more:inset-ring-edge forced-colors:border"
-        : "text-faint hover:bg-raised-2 hover:text-faint",
+        : stopped
+          ? "text-faint hover:bg-transparent hover:text-faint"
+          : "text-faint hover:bg-raised-2 hover:text-faint",
       share.reconnecting && "share-reconnecting relative",
     ]
       .filter(Boolean)

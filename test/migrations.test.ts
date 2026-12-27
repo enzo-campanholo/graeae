@@ -5,6 +5,7 @@ import type { DeviceInviteAnswer, InvitesAnswer } from "../src/shared/api.ts";
 import {
   addMember,
   connectMedia,
+  createRoom,
   FAKE_ANSWER,
   invite,
   pressJoin,
@@ -14,7 +15,7 @@ import {
   stopWebcam,
   watch,
 } from "./steps.ts";
-import { openRoom } from "./sockets.ts";
+import { addressOf, openRoom } from "./sockets.ts";
 
 // Stand-ins for migrations later code might ship, so these tests outlive any real
 // schema change. The second needs the first's table, and neither can run twice.
@@ -347,5 +348,36 @@ describe("the a-replaced-connections-watches migration", () => {
 
     // 1 MB as received, and 2 seconds of the webcam at 1.5 Mbps on the old connection after it.
     expect(await (await owner.fetch("/api/owner/usage")).json()).toMatchObject({ used: 1_000_000 + 375_000 });
+  });
+});
+
+describe("the leaderboard migration", () => {
+  const added = migrations.find((migration) => migration.name === "leaderboard")!;
+  const before = migrations.filter((migration) => migration.number < added.number);
+
+  // No tab can open on the older schema with today's code, which reads the leaderboard into
+  // the room's state: the runs come after the restart.
+  it("starts an instance that already has members, rooms and access, whose runs then count, and whose members can still be removed", async () => {
+    const instance = await startInstance({ migrations: before });
+    const owner = instance.browser();
+    const first = await setUpOwner(owner);
+    const second = await createRoom(owner, "Late shift");
+    const { browser: bia } = await addMember(instance, owner, "Bia", [second]);
+
+    await instance.restart({ migrations });
+
+    expect(await (await bia.fetch("/api/me")).json()).toMatchObject({ name: "Bia", owner: false });
+    expect(await (await owner.fetch("/api/rooms")).json()).toMatchObject({
+      rooms: [{ address: addressOf(first), name: "First room" }, { address: second, name: "Late shift" }],
+    });
+    expect((await bia.fetch(first)).status).toBe(404);
+    const { tab: biaTab, state } = await openRoom(bia, second);
+    expect(state.leaderboard).toEqual({ entries: [] });
+    const biaId = state.people.you.id;
+    biaTab.send({ type: "leaderboard", request: { type: "ended", score: 312 } });
+    expect(await biaTab.next()).toMatchObject({ type: "leaderboard", change: { type: "best", entry: { member: biaId, score: 312 } } });
+
+    expect((await owner.fetch(`/api/owner/people/${biaId}`, { method: "DELETE" })).status).toBe(204);
+    expect((await openRoom(owner, second)).state.leaderboard).toEqual({ entries: [] });
   });
 });

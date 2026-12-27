@@ -172,11 +172,17 @@ describe("a replacement of the receiving connection", () => {
 
     await alsoShareScreen(biaTab, ownerTab);
     const biasScreen: LiveShare = { member: biasWebcam.member, kind: "screen" };
-    startWatching(ownerTab, biasScreen);
-    const pulled = await ownerTab.next();
-    expect(pulled).toMatchObject({ type: "media", change: { type: "pulled", share: biasScreen } });
-
+    // The step's answer is still on its way to the media server: the watch waits for it, and is not refused as blocked.
+    const answer = instance.media.hold("renegotiate");
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
+    await answer.reached;
+    startWatching(ownerTab, biasScreen);
+    await ownerTab.heartbeat();
+    expect(ownerTab.queued()).toEqual([]);
+    answer.release();
+    await vi.waitFor(() =>
+      expect(ownerTab.queued()).toContainEqual({ type: "media", change: expect.objectContaining({ type: "pulled", share: biasScreen }) }),
+    );
     ownerTab.send({ type: "media", request: { type: "answer", answer: FAKE_ANSWER } });
     await ownerTab.heartbeat();
     const heard = ownerTab.queued();
@@ -210,8 +216,8 @@ describe("a replacement of the receiving connection", () => {
     }
     expect(heard).toEqual(
       expect.arrayContaining([
-        { type: "watching", change: { type: "unwatched", share: biasWebcam } },
-        { type: "watching", change: { type: "unwatched", share: biasScreen } },
+        { type: "watching", change: { type: "unwatched", share: biasWebcam, failed: true } },
+        { type: "watching", change: { type: "unwatched", share: biasScreen, failed: true } },
       ]),
     );
     await vi.waitFor(() => expect(names(instance)[2]).toEqual([]));
@@ -357,7 +363,7 @@ describe("a receiving connection given up while it carries nothing", () => {
 
     ownerTab.send({ type: "media", request: { type: "replace" } });
     expect(await ownerTab.next()).toMatchObject({ type: "media", change: { type: "connected", connection: "receiving" } });
-    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: biasWebcam } });
+    expect(await ownerTab.next()).toEqual({ type: "watching", change: { type: "unwatched", share: biasWebcam, failed: true } });
     expect(await ownerTab.next()).toEqual(dropped);
     instance.media.disconnectUnjoined();
 

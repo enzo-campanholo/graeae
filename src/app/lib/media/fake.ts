@@ -9,7 +9,8 @@
 //
 // A Seam 2 journey steers it through `window.graeaeFakeMedia` (`FakeMediaControl`): the
 // browser family, whether a Chromium screen share goes out at two qualities, what the
-// browser's picker returns, the browser ending a screen share by itself, the quality the
+// browser's picker returns, why the webcam does not start, the device's
+// cameras, the browser ending a screen share by itself, the quality the
 // shares it watches arrive at, the picture they arrive with, the statistics of the shares it
 // sends, which go through the same rule as the real client's, each connection's health,
 // and the bytes its receiving connection has received for the usage count, and how often
@@ -18,13 +19,14 @@
 import { encodingPlan, TWO_QUALITIES, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
-import { screenCapture, type BrowserFamily } from "./capture.ts";
+import { openWebcam, switchCamera, type Camera, type CameraWanted } from "./camera.ts";
+import { pickDisplay, screenCapture, screenSound, type BrowserFamily, type ScreenSound } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
-import type { FakeMediaControl } from "./fake-control.ts";
+import type { FakeCamera, FakeError, FakeMediaControl, FakePick } from "./fake-control.ts";
 import type { TransportTotals } from "./transport.ts";
-import { follow, NotesBoard, readingOf, STEP_DOWN, type SharerNotes } from "./sending.ts";
+import { follow, NotesBoard, readingOf, STEP_DOWN, type Following, type SharerNotes } from "./sending.ts";
 
-export type { FakeMediaControl, FakePick } from "./fake-control.ts";
+export type { FakeCamera, FakeMediaControl, FakePick } from "./fake-control.ts";
 
 declare global {
   interface Window {
@@ -36,7 +38,15 @@ declare global {
 const listeners = new Set<(quality: QualityName) => void>();
 
 /** Where a journey's statistics of each live share go. */
-const reading = new Map<Capture["kind"], ReturnType<typeof follow>>();
+const reading = new Map<Capture["kind"], Following>();
+
+/** Who hears the device's cameras change. */
+const watchingCameras = new Set<() => void>();
+/** The webcam's capture, for its camera to be unplugged. */
+let webcam: FakeCapture | null = null;
+
+/** The screen share's capture, what it shares now, and its sound, as `screenSound` reads it. */
+let screen: { capture: FakeCapture; on: FakeSource; sound: { carries: boolean; found: boolean; off: boolean } } | null = null;
 
 /** Who hears how each connection is doing: nobody while it is not made. */
 const health: Record<MediaPurpose, (health: MediaHealth) => void> = { sending: () => undefined, receiving: () => undefined };
@@ -50,8 +60,21 @@ function control(): FakeMediaControl {
       twoQualities: TWO_QUALITIES,
       stepDown: STEP_DOWN,
       picker: { surface: "tab", audio: true },
+      camera: null,
+      cameras: [{ id: "a-webcam", name: "HD Webcam", facing: null }],
+      oneCamera: false,
+      opened: [],
+      webcam: null,
+      plug: (cameras) => {
+        made.cameras = cameras;
+        for (const heard of watchingCameras) heard();
+        if (made.webcam === null || cameras.some(({ id }) => id === made.webcam)) return;
+        made.webcam = null;
+        webcam?.end();
+      },
       asked: [],
       screenAudio: null,
+      surface: null,
       endScreen: () => undefined,
       falter: (connection) => health[connection]("faltering"),
       fail: (connection) => health[connection]("failed"),
@@ -69,7 +92,7 @@ function control(): FakeMediaControl {
         made.received = quality;
         for (const heard of listeners) heard(quality);
       },
-      stats: (kind, entries, at) => reading.get(kind)?.(readingOf(entries, at)),
+      stats: (kind, entries, at) => reading.get(kind)?.read(readingOf(entries, at)),
       sent: {},
       offers: 0,
       ...preset,
@@ -83,6 +106,12 @@ function control(): FakeMediaControl {
 interface FakeCapture extends Capture {
   end: () => void;
 }
+
+/** What the picker gave: a tab, a window or a screen, with sound or not. */
+type FakeSource = Extract<FakePick, { surface: string }>;
+
+/** An error as the browser throws it. */
+const thrown = ({ name, message }: FakeError) => new DOMException(message, name);
 
 export class FakeMediaClient implements MediaClient {
   /** The next mid an offer on the sending connection takes. */
@@ -107,21 +136,96 @@ export class FakeMediaClient implements MediaClient {
     return encodingPlan(this.browser, kind, { twoQualities: control().twoQualities });
   }
 
-  async captureWebcam(): Promise<Capture> {
-    return capture("webcam", false);
+  async captureWebcam(chosen: CameraWanted | null): Promise<Capture> {
+    const fake = control();
+    fake.webcam = (await openWebcam(async (wanted) => this.openCamera(wanted), chosen)).id;
+    webcam = capture("webcam", (fake.preview?.() as MediaStream | undefined) ?? null);
+    return webcam;
+  }
+
+  /** The camera `wanted`, or the browser's own pick, unless it fails. */
+  private openCamera(wanted: CameraWanted | null): FakeCamera {
+    const fake = control();
+    if (fake.camera) throw thrown(fake.camera);
+    const found = fake.cameras.find((camera) => wanted === null || ("id" in wanted ? camera.id === wanted.id : camera.facing === wanted.facing));
+    if (!found) throw new DOMException("", wanted === null ? "NotFoundError" : "OverconstrainedError");
+    fake.opened = [...fake.opened, found.id];
+    if (fake.oneCamera && fake.webcam !== null) throw new DOMException("Could not start video source", "NotReadableError");
+    if (found.fails) throw thrown(found.fails);
+    return found;
+  }
+
+  cameras(heard: (cameras: Camera[]) => void): () => void {
+    const read = () => heard(control().cameras.map(({ id, name, facing }) => ({ id, name, facing })));
+    watchingCameras.add(read);
+    read();
+    return () => watchingCameras.delete(read);
+  }
+
+  async switchCamera(capture: Capture, wanted: CameraWanted) {
+    const live = capture.camera;
+    if (!live) return;
+    const fake = control();
+    await switchCamera(wanted, {
+      live,
+      open: async (camera) => this.openCamera(camera),
+      use: async ({ id }) => {
+        if (webcam === capture) fake.webcam = id;
+      },
+      release: () => (fake.webcam = null),
+      over: () => fake.webcam === null,
+      stopped: () => webcam !== capture,
+      end: () => webcam?.end(),
+    });
   }
 
   async captureScreen(): Promise<Capture | null> {
+    const on = await this.pickScreen();
+    if (!on) return null;
+    const sound = { carries: on.audio, found: on.audio, off: false };
+    screen = { capture: capture("screen", null, () => screenSound(sound)), on, sound };
+    this.shows(on);
+    return screen.capture;
+  }
+
+  async changeScreen(capture: Capture): Promise<boolean> {
+    const on = await this.pickScreen();
+    if (!on || screen?.capture !== capture) return false;
+    this.shows(on);
+    return true;
+  }
+
+  /** The live screen share is on `on` from now on: the browser's bar for it ends the share, and the one before's no more. */
+  private shows(on: FakeSource) {
+    const live = screen;
+    if (!live) return;
+    live.on = on;
+    live.sound.found = on.audio;
+    const fake = control();
+    fake.surface = on.surface;
+    fake.endScreen = () => {
+      if (live.on === on) live.capture.end();
+    };
+    this.hear(live.capture);
+  }
+
+  /** What the live screen share sends of its sound, for a journey to read. */
+  private hear({ audio }: Capture) {
+    control().screenAudio = audio === "on" ? true : audio === "off" ? false : null;
+  }
+
+  /** What the member picks; null when they close the picker. */
+  private async pickScreen(): Promise<FakeSource | null> {
     const fake = control();
     const request = screenCapture(fake.browser);
     fake.asked.push(request);
+    await fake.picking?.();
     const pick = fake.picker;
     if (pick === "cancel") return null;
+    // By the real client's own rule for what the browser refuses.
+    if ("name" in pick) return pickDisplay<never>({ getDisplayMedia: () => Promise.reject(new DOMException(pick.message, pick.name)) }, fake.browser);
     // Sound comes only when it was asked for and the picker gave some.
-    const screen = capture("screen", request.audio !== false && pick.audio);
-    fake.screenAudio = screen.audio ? true : null;
-    fake.endScreen = () => screen.end();
-    return screen;
+    return { ...pick, audio: request.audio !== false && pick.audio };
   }
 
   connect(connection: MediaPurpose, iceServers: IceServer[], heard: (health: MediaHealth) => void) {
@@ -188,7 +292,7 @@ export class FakeMediaClient implements MediaClient {
     control().offers += 1;
     this.offered = capture;
     const video = this.mid();
-    const audio = capture.audio ? this.mid() : undefined;
+    const audio = capture === screen?.capture && screen.sound.carries ? this.mid() : undefined;
     return { sdp: this.standIn(`a stand-in offer for a ${capture.kind}`, this.nextMid), video, ...(audio === undefined ? {} : { audio }) };
   }
 
@@ -255,11 +359,20 @@ export class FakeMediaClient implements MediaClient {
   }
 
   setAudio(capture: Capture, on: boolean) {
-    if (capture.kind === "screen" && capture.audio) control().screenAudio = on;
+    if (capture !== screen?.capture) return;
+    screen.sound.off = !on;
+    this.hear(capture);
   }
 
   stop(capture: Capture) {
-    if (capture.kind === "screen") control().screenAudio = null;
+    if (capture === webcam) {
+      webcam = null;
+      control().webcam = null;
+    }
+    if (capture === screen?.capture) {
+      screen = null;
+      control().screenAudio = control().surface = null;
+    }
     this.unfollow(capture.kind);
     this.board.forget(capture);
   }
@@ -296,8 +409,21 @@ function standInSection(mid: number): string {
   return section;
 }
 
-function capture(kind: Capture["kind"], audio: boolean): FakeCapture {
+function capture(kind: Capture["kind"], stream: MediaStream | null, audio: () => ScreenSound = () => null): FakeCapture {
   let end = () => undefined as void;
   const ended = new Promise<void>((resolve) => (end = resolve));
-  return { kind, stream: null, audio, ended, end };
+  return {
+    kind,
+    stream,
+    get audio() {
+      return audio();
+    },
+    get camera() {
+      const { webcam, cameras } = control();
+      const on = kind === "webcam" ? cameras.find(({ id }) => id === webcam) : undefined;
+      return on ? { id: on.id, facing: on.facing ?? null } : null;
+    },
+    ended,
+    end,
+  };
 }

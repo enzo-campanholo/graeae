@@ -153,7 +153,7 @@ test("the owner grants a room, then removes a present member from a room and fro
   await made;
   await confirm.getByRole("button", { name: "Remove Jo", exact: true }).click();
   await expect(picture).toHaveCount(0, { timeout: CUT_OFF_MS });
-  await expect(stage.getByText("No one is sharing yet.")).toBeVisible();
+  await expect(stage.getByRole("heading", { name: "Jo’s webcam share ended." })).toBeVisible();
   await expect(jo.getByRole("heading", { name: "Nothing here" })).toBeVisible({ timeout: CUT_OFF_MS });
   await expect(confirm).toBeHidden();
   await expect(first).not.toBeChecked();

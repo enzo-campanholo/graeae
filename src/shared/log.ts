@@ -31,7 +31,9 @@
 // - `error`: every exception, caught or not, with its stack and what it was `during`
 // - `http`: every request: `method`, `route`, `status`, `ms`, the `room`, `subject` or
 //   `subjectDevice` its address names, and `refused` with why (the visitor sees only
-//   "nothing here", but for a setup that fails while there is no owner, which says why)
+//   "nothing here", but for a setup that fails while there is no owner, which says why).
+//   One under `/assets/` with status 200 or 304 is a build file the instance served because
+//   the Worker's own version lacked it, as while a deploy spreads
 // - `ws.open` (`name`: the member's display name), `ws.close` (`code`, `reason`, `how`:
 //   left, lost, list, closed by the instance, unknown), `ws.error`, `ws.silent` (closed when its
 //   grace period ran out), `ws.taken-back`, `ws.cut`, and `ws.in` and `ws.out` with the
@@ -42,8 +44,12 @@
 // - `presence.arrived`, `presence.left`, `presence.reconnecting`,
 //   `presence.reconnected`, `tab.silent`, `tab.heard` (a tab's own shares' mark)
 // - `media.connected`, `media.unavailable` (`why`: the media server or the relay
-//   failed, nothing to replace, or not allowed), `media.answered`, `media.restarted`,
-//   `media.reconnect`, `media.dropped` (`why`: a share, watch or hand-over's move did not
+//   failed, the one on record still carries something, nothing to replace, or not
+//   allowed), `media.answered` (`late` when the tab had moved to a newer connection by
+//   then, and is told nothing), `media.restarted`,
+//   `media.reconnect`, `media.left-behind` (a sending connection its tab makes anew, on
+//   record until the closes of the `shares` on it go through),
+//   `media.dropped` (`why`: a share, watch or hand-over's move did not
 //   go live, a replacement carried nothing, a watch found it blocked carrying nothing,
 //   asked, or faltered), each with the `connection` it is about (sending or receiving);
 //   `media.blocked` (a pull closed with its offer never sent to the tab, which blocks the
@@ -64,6 +70,7 @@
 // - `usage.gap-charged`, `budget.told`, `budget.stop`, `budget.stopped`,
 //   `usage.reset-day`, `usage.budget`; what each tab received is its `usage.received`
 //   in `ws.in`
+// - `leaderboard.best` (`score`): a member's run of the dino game is their new best in the room
 // - `relay.minted`, `relay.renewed`, `relay.failed`
 // - `owner.setup`, `owner.media-check` (the secrets `missing`, and the parts `refused` by
 //   Cloudflare), `invite.made`, `invite.used`, `invite.cancelled`, `device.remembered`,
@@ -91,17 +98,22 @@
 //   `capture.track` (what the browser captured), `capture.ended` (by the browser),
 //   `capture.track-ended`, `capture.muted`, `capture.unmuted`, `capture.audio-dropped`
 //   (a screen share's audio that was not a tab's or one application's, by `kind`, never
-//   its label)
+//   its label); `screen.asked`, `screen.changed` (with `audio`: "on", "off", "unsent" or null)
+//   and `screen.refused` (with `error`), of a change of what a live share shows; `camera.asked`, `camera.switched` and `camera.refused` (with `error`, and
+//   whether the share is still `live`), as a live webcam goes to another camera, never
+//   named; `camera.another`, as a webcam starts on another than the one chosen, which is gone
 // - `share.asked`, `share.offered`, `share.confirmed`, `share.failed`, `share.stopped`,
-//   `share.handed-over`, `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`
+//   `share.handed-over`, `share.unknown` (the `kinds` the instance had live from a tab whose
+//   page knew of none, which it ends), `watch.asked`, `watch.pulled`, `watch.confirmed`, `watch.shown`
 //   (its first frame), `watch.refused`, `watch.blocked` (refused as blocked, so the tab
 //   replaces its receiving connection, or makes a new one once it was dropped, and asks
 //   again; `made` whether it still had one), `watch.failed`, `watch.left`, `watch.moved`,
 //   `quality.chosen`
 // - `media.connected`, `media.unavailable` (with the instance's `reason`, when it gave
-//   one), `media.health`, `media.dropped`, `media.rejoined`, `media.rebuild`,
+//   one), `media.unanswered` (`why`: the last offer will have no answer, or
+//   a replacement was cut short, so the connection is replaced), `media.health`, `media.dropped`, `media.rejoined`, `media.rebuild`,
 //   `media.reconnect`, `media.reconnect-failed`, `media.renew`, `media.replace` (`why`:
-//   failed, renewed, again or blocked), `media.replaced`, `media.replace-failed`, each
+//   failed, unanswered, renewed or blocked), `media.replaced`, `media.replace-failed`, each
 //   with its `connection`;
 //   `pc.*` lines too
 // - `stats`: every 15 seconds while sharing or watching, one line per live share's or

@@ -8,8 +8,33 @@ Changes to stored data are applied by the instance itself and need no manual ste
 
 ## Unreleased
 
+- Each room has a leaderboard of the dinosaur game. At the end of a run it shows the best run of each member with access to the room, in the game's own pixel lettering; a new best of yours flashes, and reaches everyone in the room at once. It starts empty: the high score a browser has kept so far is not on it.
 - graeae can be deployed from the browser alone, with a "Deploy to Cloudflare" button in the [README](README.md#deploying), and updated by editing a file on github.com. The command line works as before.
 - The full steps to deploy, update and look after an instance moved from the README to [INSTALL.md](INSTALL.md).
+- A connection that drops in the second after you press Share or Watch no longer leaves you needing a reload:
+  - A share that said "didn't start" starts when you press again. It used to say "Starting…" for ever.
+  - A share the others saw as live while nothing was being sent ends once your page is back, and you can start it again. It used to say it was live from another tab, which was the same one.
+  - A share you watch no longer stays black, and the next one you pick plays. The page fetches your pictures again on a new connection, which takes a second or two. The same goes for when Cloudflare's media server fails at that moment.
+- When Cloudflare's media server fails to close a share, or takes long over it, you can share again at once. A member you remove meanwhile is still cut off at once, and someone who left is not shown as here again after an update.
+- A member removed while sharing has their camera and screen capture turned off at once. Before, the room stopped receiving them, but the member's browser kept capturing until they closed the tab. The same goes for a room you leave just as a share starts.
+- Forgetting a device also ends the "Add a device" links its member has not used yet. So does letting them back in, and so does the setup secret for the owner's. Before, a link kept from a lost or stolen browser could sign it back in for up to 10 minutes. A link made afterwards works.
+- A request far larger than any the app sends is refused without being read. Before, a stranger could make the instance hold all of one in memory, which might have restarted the room for everyone.
+- "Nothing here" links to graeae. If you open the invite you joined with, one press takes you to your room, and you don't need a new invite.
+- A new instance asks its owner for a display name with the setup secret, so friends don't meet someone called "Owner". Left empty, or set up with `/setup#<secret>`, it is "Owner" as before, and the You page changes it. Getting back in with the secret renames nobody.
+- The owner page names the release your instance runs, at the foot of its navigation, and links to graeae's releases, where the newest is first. graeae itself asks GitHub nothing.
+- Where a secret needs fixing, the setup page now says to press Rotate, as Cloudflare's dashboard does.
+- In fullscreen, the controls and the pointer leave the picture after 3 seconds without a movement, and come back with a movement or a key. Beside a game, pressing Mute with the mouse no longer leaves the controls over the picture until you click somewhere else.
+- When your webcam doesn't start, graeae says why: the browser isn't allowed to use it, there is none, or another program may be using it. A system that refuses the browser the camera or the screen is named too. Before, all of them said "Try again", as closing the browser's question without an answer still does.
+- While your webcam is live you can switch cameras, if you have more than one: a button beside Stop takes the other one, lists them by name when there are more, and on a phone goes between front and back. Whoever is watching keeps watching. graeae remembers your choice on that device, and says so when that camera isn't connected and another one starts in its place.
+- You can change what your live screen share shows without stopping it, say to the window with the next film: the two arrows beside Stop open the browser's picker again. Whoever is watching stays in fullscreen, focus and mute, and the sound follows what you pick. A share that started without sound still can't send any later, and says so.
+- When the last share you watch ends, the stage says whose it was: "Bia's screen share ended." It used to say "No one is sharing yet." A share that doesn't open, or brings no picture within 15 seconds of its turn, is named too, to pick again. With your screen and webcam both live, the stage no longer asks you to share.
+- With the bar folded, a share that didn't start is said beside the rail, and one you started from the empty stage is said right under its button. "Now sharing from your other device." shows there too. Before, a folded bar said nothing.
+- `Esc` goes from a focused share back to all of them. It still leaves fullscreen first, and closes a panel or a menu before that.
+- When the month's usage budget runs out, the stage says which day watching comes back. The bar's icons that would watch something are dimmed until then. They used to look ready and do nothing.
+- A screen reader reads a name in the bar as "Follow Bia", so it says what pressing it does.
+- `S` and `[` do nothing while a picture is fullscreen. `S` could open the notice before the picker behind the film, where nobody saw it.
+- The [install guide](INSTALL.md) says how to make the setup secret in the browser, how to change your instance's address before you share it, how to have GitHub tell you about new releases, and how to check a secret you changed. After changing the TURN key, delete the old one the next day, not at once.
+- A page opened just after a deploy gets its styles and scripts. While a new version was spreading, one could load without them until it was reloaded.
 
 No manual step.
 

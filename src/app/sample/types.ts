@@ -7,6 +7,7 @@ import type { MeAnswer } from "../../shared/api.ts";
 import type { SharerNotes } from "../lib/media/sending.ts";
 import type { Shortcut } from "../lib/room-client.svelte.ts";
 import type { ShareKind } from "../lib/share.ts";
+import type { MadeUpLeaderboard } from "./leaderboard.svelte.ts";
 
 export type Scene = "game" | "race" | "webcam" | "webcam-2";
 
@@ -38,6 +39,8 @@ export interface SampleRoom {
   stage: SampleShare[];
   /** The watch shortcut the stage holds, lit in the "Here" heading. */
   picked: Shortcut | null;
+  /** The dino game's, made up, on which a run played in the sample counts. */
+  leaderboard: MadeUpLeaderboard;
 }
 
 export interface Sample {

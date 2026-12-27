@@ -21,12 +21,14 @@ import type {
   UsageAnswer,
 } from "../shared/api.ts";
 import { encodingPlan } from "../shared/encoding.ts";
-import type { BudgetLevel, ClientMessage, LiveShare, MediaPurpose, RoomView, Unavailable, UsageState } from "../shared/socket/index.ts";
+import type { BudgetLevel, BudgetNews, ClientMessage, LiveShare, MediaPurpose, RoomView, Unavailable } from "../shared/socket/index.ts";
 import { checkRequest, requestNameOf, type Checked, type CheckedRequest, type RequestName } from "../shared/socket/requests.ts";
 import { LIST_SOCKET_PATH, type ListedRoom, type ListState } from "../shared/socket/list.ts";
-import { LOG_PATH } from "../shared/socket/log.ts";
+import { LOG_PATH, MAX_BATCH_BYTES } from "../shared/socket/log.ts";
 import { routeOf } from "../shared/log.ts";
-import { BUILT_FILES, done, json, nothingHere, page, redirect } from "./answers.ts";
+import { BUILT_FILES, builtFile, done, json, nothingHere, page, redirect } from "./answers.ts";
+import { parseJson, readBody, readJson } from "./body.ts";
+import { Leaderboard } from "./leaderboard.ts";
 import { log } from "./log.ts";
 import { refusedParts } from "./media/check.ts";
 import { mediaLayer, type MediaLayer } from "./media/index.ts";
@@ -67,6 +69,7 @@ export class Instance extends DurableObject<Env> {
   private readonly signaling: Signaling;
   private readonly shares: Shares;
   private readonly usage: Usage;
+  private readonly leaderboard: Leaderboard;
   private readonly relay: Relay;
   private readonly media: MediaLayer;
   /**
@@ -82,6 +85,7 @@ export class Instance extends DurableObject<Env> {
     log.knowSecrets(env);
     this.people = new People(ctx.storage.sql);
     this.usage = new Usage(ctx.storage.sql);
+    this.leaderboard = new Leaderboard(ctx.storage.sql);
     const media = mediaLayer(env);
     this.media = media;
     // Made first, since the signaling may set the alarm as it starts; it reads the tabs only when asked.
@@ -106,7 +110,8 @@ export class Instance extends DurableObject<Env> {
       ctx.storage.kv,
       media,
       {
-        unwatched: (tab, share) => this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share } }),
+        unwatched: (tab, share, how) =>
+          this.signaling.toTab(tab, { type: "watching", change: { type: "unwatched", share, ...(how?.failed ? { failed: true as const } : {}) } }),
       // Only the sharer learns who is watching.
         watchers: (address, share, members) =>
           this.signaling.toMemberIn(address, share.member, { type: "watching", change: { type: "watchers", share, members } }),
@@ -150,19 +155,22 @@ export class Instance extends DurableObject<Env> {
 
   /**
    * As the instance starts: the tabs a restart dropped become lost tabs, in their grace
-   * period, so their shares and watching carry on while their browsers reconnect.
+   * period, so their shares and watching carry on while their browsers reconnect. A tab on
+   * record that is neither open nor lost had left before: the room heard so then, and what
+   * is left of its cut-off is done now. It is never present again, as a share whose close
+   * never goes through keeps its record for days (`docs/media-server.md`).
    */
   private restored() {
     // An instance that wakes from sleep still holds its sockets. One that holds none has
     // started afresh, after a restart or a long rest, and its records are swept.
     const woke = this.ctx.getWebSockets().length > 0;
-    const recorded = this.shares.recordedTabs().flatMap((tab) => {
-      const member = tab.member ?? this.people.deviceMember(tab.device)?.id;
-      return member ? [{ ...tab, member }] : [];
-    });
-    const dropped = this.signaling.restore(recorded);
-    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id) });
-    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart());
+    const dropped = this.signaling.restore();
+    const recorded = this.shares.recordedTabs();
+    const left = recorded.filter((tab) => !this.signaling.holds(tab) && this.shares.carries(tab));
+    log.info("restart.restored", { woke, recorded: recorded.length, lost: dropped.map((tab) => tab.id), ...(left.length > 0 ? { left } : {}) });
+    const cutOff = Promise.all(left.map((tab) => this.cutOff({ tabId: tab })));
+    if (!woke || dropped.length > 0) this.ctx.waitUntil(this.afterRestart(cutOff));
+    else if (left.length > 0) this.inBackground(cutOff);
     // A stop a restart broke off runs again; a month that reset while asleep is told.
     this.checkBudget();
   }
@@ -170,13 +178,15 @@ export class Instance extends DurableObject<Env> {
   /**
    * The sweep after a restart: every media connection on record is checked against the
    * media server, and anything the records do not account for is closed. Shares whose
-   * tracks turn out to be gone end, and their rooms hear so as they do.
+   * tracks turn out to be gone end, and their rooms hear so as they do. `cutOff` is what
+   * was left to do of the cut-offs a restart broke off, which sweeps their own first.
    */
-  private async afterRestart() {
+  private async afterRestart(cutOff: Promise<unknown>) {
     const failed = (during: string) => (error: unknown) => {
       log.error("error", error, { during });
       return [];
     };
+    await cutOff.catch(failed("finishing cut-offs after a restart"));
     const ended: Ended[] = await this.shares
       .sweep((tab) => this.signaling.holds(tab))
       .catch(failed("the sweep after a restart"));
@@ -220,6 +230,12 @@ export class Instance extends DurableObject<Env> {
     const { route, room, member: subject, device: subjectDevice } = routeOf(new URL(request.url).pathname);
     let visitor: Visitor | null = null;
     try {
+      // A file the Worker's version lacks. It goes out as the Worker would send it: to anyone, and with no cookie.
+      const file = await builtFile(this.env.ASSETS, request);
+      if (file) {
+        log.info("http", { method, route, status: file.status, ms: Date.now() - started });
+        return file;
+      }
       visitor = await this.people.recognise(request);
       // Every visit from a remembered device renews it, whatever the address.
       if (visitor) this.people.visited(visitor);
@@ -261,14 +277,14 @@ export class Instance extends DurableObject<Env> {
    * what it did, written tagged as the device's. Answered with nothing.
    */
   private async postedLog(request: Request, visitor: Visitor): Promise<Response> {
-    const text = await request.text().catch(() => null);
-    let batch: unknown = null;
-    try {
-      batch = text === null ? null : JSON.parse(text);
-    } catch {
-      // Not JSON: refused below.
+    const tags = { member: visitor.member.id, device: visitor.deviceId };
+    const body = await readBody(request, MAX_BATCH_BYTES);
+    // Answered as taken: refused, the page would keep it and send it again.
+    if ("tooLarge" in body) {
+      log.tooLarge(tags, body.bytes);
+      return done();
     }
-    const written = log.tabBatch({ member: visitor.member.id, device: visitor.deviceId }, batch, text?.length);
+    const written = log.tabBatch(tags, parseJson(body.text), body.text.length);
     return written ? done() : this.refuse(request, "not a batch of events");
   }
 
@@ -343,7 +359,11 @@ export class Instance extends DurableObject<Env> {
         room.address,
         (tab) => ({
           state: this.roomView(member, room, tab),
-          media: { connected: this.shares.connections(tab), sending: this.shares.liveFrom(tab).map((share) => share.kind) },
+          media: {
+            connected: this.shares.connections(tab),
+            sending: this.shares.liveFrom(tab).map((share) => share.kind),
+            ...(this.shares.rejoined(tab) ? { unanswered: true as const } : {}),
+          },
         }),
         searchParams.get("tab") ?? undefined,
         member.name,
@@ -366,7 +386,7 @@ export class Instance extends DurableObject<Env> {
       return json({ name: member.name, owner: member.owner, devices, home: this.landing(member) } satisfies MeAnswer);
     }
     if (pathname === "/api/me/name" && method === "POST") {
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const renamed = body && this.people.rename(member, body.name);
       if (!renamed) return refuse("not a display name");
       log.info("member.renamed", { member: member.id, device: visitor.deviceId, name: renamed.name });
@@ -480,13 +500,18 @@ export class Instance extends DurableObject<Env> {
     },
     "media.answer": async (tab, { answer }) => {
       // An answer only completes the tab's own negotiation, so it needs no check. A failed
-      // one leaves the pull with no media flowing; the watch stays, as on any media trouble.
-      const answered = await this.shares.renegotiate(tab, answer);
-      (answered ? log.info : log.warn)("media.answered", { ...tagsOf(tab), ok: answered });
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "answered" } });
+      // one leaves the pull with no media flowing, and the connection taking no other: the
+      // watch stays, and the tab, told so, replaces the connection.
+      const outcome = await this.shares.renegotiate(tab, answer);
+      const answered = outcome === "taken";
+      (outcome === "failed" ? log.warn : log.info)("media.answered", { ...tagsOf(tab), ok: answered, ...(outcome === "late" ? { late: true } : {}) });
+      // The tab would take it for what became of its answer on the connection it has now.
+      if (outcome === "late") return;
+      this.signaling.toTab(tab.id, { type: "media", change: { type: "answered", ...(answered ? {} : { failed: true as const }) } });
       // While the tab replaces its receiving connection, every offer it answers is one of
-      // the replacement's steps: on to the next, unless one is under way already.
-      const replacement = this.shares.replacing(tab.id);
+      // the replacement's steps: on to the next, unless one is under way already. Not after
+      // a failed one, since nothing more can be pulled there: the tab asks for another.
+      const replacement = answered ? this.shares.replacing(tab.id) : null;
       if (replacement !== null && !this.stepping.has(tab.id)) await this.replaceStep(tab, replacement);
     },
     // A replacement needs a check, as a connection does: it pulls the tab's watches again.
@@ -494,7 +519,9 @@ export class Instance extends DurableObject<Env> {
     "media.replace": async (tab, _, allowed) => {
       const unavailable = (reason: Unavailable) => {
         log.warn("media.unavailable", { ...tagsOf(tab), connection: "receiving", why: whyUnavailable(reason) });
-        this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection: "receiving", reason } });
+        // Told only on the socket it was asked on, like all that comes of a replacement: a
+        // page on a newer one gave this up, asks again, and would take it for that one's answer.
+        if (this.signaling.heardOn(tab)) this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection: "receiving", reason } });
       };
       if (!allowed) {
         unavailable("not allowed");
@@ -515,10 +542,12 @@ export class Instance extends DurableObject<Env> {
         return;
       }
       log.info("media.connected", { ...tagsOf(tab), connection: "receiving", replacement: true });
-      this.usage.newTotal(tab.id);
-      this.relay.minted(tab.id, "receiving");
-      this.schedule();
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection: "receiving", iceServers: made.iceServers } });
+      if (this.signaling.heardOn(tab)) {
+        this.usage.newTotal(tab.id);
+        this.relay.minted(tab.id, "receiving");
+        this.schedule();
+        this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection: "receiving", iceServers: made.iceServers } });
+      }
       await this.replaceStep(tab, made.id);
     },
     // A restart needs no check: like an answer, it only renews the tab's own path to the media server.
@@ -540,26 +569,23 @@ export class Instance extends DurableObject<Env> {
         log.warn("media.unavailable", { ...tagsOf(tab), connection, why: whyUnavailable("not allowed") });
         return;
       }
-      const iceServers = await this.shares.connect(tab, connection, () => this.relay.mint());
-      if (iceServers === "already") {
+      const made = await this.shares.connect(tab, connection, () => this.relay.mint());
+      if (made === "already") {
         log.info("media.connected", { ...tagsOf(tab), connection, already: true });
         return;
       }
-      if (iceServers) {
-        log.info("media.connected", { ...tagsOf(tab), connection });
-        // Usage counts what the receiving connection receives, and nothing the sending one does.
-        if (connection === "receiving") this.usage.newTotal(tab.id);
-        this.relay.minted(tab.id, connection);
-        this.schedule();
-      } else log.warn("media.unavailable", { ...tagsOf(tab), connection, why: whyUnavailable("failed") });
-      // The socket was lost while the connection was being made: the tab may ask again.
-      if (iceServers && !this.signaling.isOpen(tab.id)) this.shares.unanswered(tab.id, connection);
-      this.signaling.toTab(
-        tab.id,
-        iceServers
-          ? { type: "media", change: { type: "connected", connection, iceServers } }
-          : { type: "media", change: { type: "unavailable", connection, reason: "failed" } },
-      );
+      if (made === "carrying" || made === null) {
+        const why = made === null ? whyUnavailable("failed") : "the one on record still carries something";
+        log.warn("media.unavailable", { ...tagsOf(tab), connection, why });
+        this.signaling.toTab(tab.id, { type: "media", change: { type: "unavailable", connection, reason: "failed" } });
+        return;
+      }
+      log.info("media.connected", { ...tagsOf(tab), connection });
+      // Usage counts what the receiving connection receives, and nothing the sending one does.
+      if (connection === "receiving") this.usage.newTotal(tab.id);
+      this.relay.minted(tab.id, connection);
+      this.schedule();
+      this.signaling.toTab(tab.id, { type: "media", change: { type: "connected", connection, iceServers: made } });
     },
     "watching.watch": async (tab, { share }, allowed) => {
       // Refused while the usage budget is used up, including a pull that was under way when it ran out.
@@ -609,7 +635,7 @@ export class Instance extends DurableObject<Env> {
               details.offer,
               details.mids,
               encodingPlan(family, kind, { twoQualities: details.twoQualities }),
-              () => this.signaling.isOpen(tab.id),
+              () => this.signaling.heardOn(tab),
               { handOver: details.handOver },
             )
           : { live: false as const };
@@ -617,7 +643,8 @@ export class Instance extends DurableObject<Env> {
         log.warn("share.refused", { ...tagsOf(tab), kind, why: !allowed ? "not allowed" : !details ? "malformed" : "no browser family" });
       }
       if (!started.live) {
-        this.signaling.toTab(tab.id, { type: "media", change: { type: "refused", kind } });
+        // Its page on a newer socket gave this one up, and would take `refused` for the answer to its next.
+        if (this.signaling.heardOn(tab)) this.signaling.toTab(tab.id, { type: "media", change: { type: "refused", kind } });
         this.letGoOfMedia(tab, "sending", "a share did not go live");
         return;
       }
@@ -632,6 +659,14 @@ export class Instance extends DurableObject<Env> {
     },
     // Stopping needs no check: it only ever takes something away.
     "shares.stop": (tab, { kind }) => this.shares.stop(tab, kind),
+    // A run that is no new best is not answered: it changes nothing any tab shows.
+    "leaderboard.ended": (tab, { score }, allowed) => {
+      if (!allowed) return;
+      const entry = this.leaderboard.ended(tab.room, tab.member, score);
+      if (!entry) return;
+      log.info("leaderboard.best", { ...tagsOf(tab), score });
+      this.signaling.toRoom(tab.room, { type: "leaderboard", change: { type: "best", entry } });
+    },
   };
 
   /**
@@ -658,7 +693,7 @@ export class Instance extends DurableObject<Env> {
     this.stepping.set(tab.id, replacement);
     let step: Awaited<ReturnType<Shares["replaceNext"]>>;
     try {
-      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.isOpen(tab.id));
+      step = await this.shares.replaceNext(tab, replacement, () => this.signaling.heardOn(tab), () => this.signaling.holds(tab.id));
     } finally {
       // Not a step of a later replacement's, which may have begun meanwhile.
       if (this.stepping.get(tab.id) === replacement) this.stepping.delete(tab.id);
@@ -707,14 +742,18 @@ export class Instance extends DurableObject<Env> {
    */
   private async reconnectMedia(tab: Tab) {
     log.info("media.reconnect", tagsOf(tab));
+    // The shares' end has begun once this returns its promise, before the first close. The tab
+    // is told at once, and may share again: the media server may take 10 seconds over a close,
+    // or never answer it, and the closes are tried until they go through, on a connection
+    // that is no longer the tab's.
+    const closed = this.shares.cutOff({ sendingFrom: tab.id });
+    this.shares.leaveSending(tab.id);
+    log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
+    this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     try {
-      await this.shares.cutOff({ sendingFrom: tab.id });
+      this.inBackground((await closed).before);
     } finally {
       this.checkBudget();
-      // A close that failed keeps the connection on record, and is tried again. Until the
-      // tab leaves, its next `connect` then gets no answer, as for any tab that has one.
-      log.info("media.dropped", { ...tagsOf(tab), connection: "sending", why: "asked" });
-      this.signaling.toTab(tab.id, { type: "media", change: { type: "dropped", connection: "sending" } });
     }
   }
 
@@ -724,18 +763,20 @@ export class Instance extends DurableObject<Env> {
    * request from what is covered is refused from that instant; `cut` holds the tabs it
    * cut off. The room and the lists hear which shares ended as their closes begin. This
    * force-closes the covered shares' tracks, then everyone else's pulls of them, then the
-   * covered pulls; and last, the cut-off tabs are told they are gone and closed. `subject`
+   * covered pulls; and last, the cut-off tabs are told they are gone and closed. A share
+   * whose end had begun before is closed again beside it, and nothing waits for that. `subject`
    * is the member the owner hears about if a close is still failing after a minute: the
    * one removed, or whose device was forgotten.
    */
   private async cutOff(covered: Covered, cut?: Cut, subject?: Member) {
     log.info("cutoff.start", { covered, tabs: cut?.tabs.map((tab) => tab.id) ?? [], ...(subject ? { subject: subject.id } : {}) });
     try {
-      const ended = await this.shares.cutOff(
+      const { ended, before } = await this.shares.cutOff(
         covered,
         cut?.tabs.map((tab) => tab.id),
         subject && { member: subject.id, name: subject.name, at: Date.now() },
       );
+      this.inBackground(before);
       log.info("cutoff.done", { covered, ended: ended.map(({ share }) => share) });
     } finally {
       // The tabs cut off report no more: what they watched since their last report is charged.
@@ -787,10 +828,17 @@ export class Instance extends DurableObject<Env> {
     this.signaling.toEveryRoomTab((id) => {
       if (!owners.has(id)) owners.set(id, this.people.member(id)?.owner ?? false);
       const owner = owners.get(id)!;
-      const now = budgetFor(level, owner);
-      return now === budgetFor(told, owner) ? null : { type: "usage", change: { type: "budget", budget: now } };
+      const now = this.budgetNews(level, owner);
+      return (now?.budget ?? null) === budgetFor(told, owner) ? null : { type: "usage", change: { type: "budget", ...(now ?? { budget: null }) } };
     });
     this.schedule();
+  }
+
+  /** What the owner or a member is told of the usage budget at `level`; null below their warning. */
+  private budgetNews(level: BudgetLevel | null, owner: boolean): BudgetNews | null {
+    const budget = budgetFor(level, owner);
+    if (budget === null) return null;
+    return budget === "used up" ? { budget, resetsAt: this.usage.resetsAt() } : { budget };
   }
 
   /** The level of the usage budget the room was last told of. */
@@ -802,7 +850,7 @@ export class Instance extends DurableObject<Env> {
    * Lets `work` carry on after the answer has gone, as a cut-off's closes do once the
    * owner has their answer. A failure there is already kept as a record to try again.
    */
-  private inBackground(work: Promise<void>) {
+  private inBackground(work: Promise<unknown>) {
     this.ctx.waitUntil(work.catch((error: unknown) => log.error("error", error, { during: "work after the answer" })));
   }
 
@@ -828,12 +876,14 @@ export class Instance extends DurableObject<Env> {
   }
 
   private async alarmed() {
-    for (const tab of this.signaling.alarm()) await this.left(tab);
-    await this.shares.retry((tab) => this.signaling.holds(tab));
-    for (const tab of await this.shares.faltered()) {
+    // Each tab's cut-off on its own, and the tries of old closes beside them: the alarm waits
+    // for none of those, or the next tab's cut-off would wait for it.
+    this.inBackground(this.shares.retry((tab) => this.signaling.holds(tab)));
+    await Promise.all(this.signaling.alarm().map((tab) => this.left(tab)));
+    await this.shares.faltered((tab) => {
       log.info("media.dropped", { tab, connection: "sending", why: "faltered" });
       this.signaling.toTab(tab, { type: "media", change: { type: "dropped", connection: "sending" } });
-    }
+    });
     await this.relay.renew((tab, connection, iceServers) =>
       this.signaling.toTab(tab, { type: "media", change: { type: "renewed", connection, iceServers } }),
     );
@@ -844,11 +894,12 @@ export class Instance extends DurableObject<Env> {
 
   /** The whole room as `member`'s tab sees it: what a tab gets on connecting. */
   private roomView(member: Member, room: RoomSummary, tab: string): RoomView {
+    const members = this.people.membersOf(room.address);
     return {
       room,
       people: {
         you: { id: member.id, owner: member.owner, rooms: this.people.rooms(member).length },
-        members: this.people.membersOf(room.address).map(({ id, name }) => ({ id, name })),
+        members: members.map(({ id, name }) => ({ id, name })),
       },
       presence: {
         present: [...this.signaling.present(room.address)],
@@ -861,7 +912,8 @@ export class Instance extends DurableObject<Env> {
         watchers: this.shares.watchers(room.address, member.id),
         qualities: this.shares.qualities(tab),
       },
-      usage: usageFor(this.usage.level(), member.owner),
+      usage: this.budgetNews(this.usage.level(), member.owner) ?? {},
+      leaderboard: { entries: this.leaderboard.of(room.address, members) },
     };
   }
 
@@ -915,7 +967,7 @@ export class Instance extends DurableObject<Env> {
         } satisfies InvitesAnswer);
       }
       if (method === "POST") {
-        const body = await request.json<{ name?: unknown; rooms?: unknown }>().catch(() => null);
+        const body = await readJson<{ name?: unknown; rooms?: unknown }>(request);
         const invite = body && this.people.createInvite(body.name, body.rooms);
         if (invite) log.info("invite.made", { member: owner.id, device: visitor.deviceId, kind: "member", rooms: invite.rooms.map((room) => room.address) });
         return invite ? json({ invite } satisfies CreateInviteAnswer) : refuse("not an invite");
@@ -925,7 +977,7 @@ export class Instance extends DurableObject<Env> {
     if (pathname === "/api/owner/rooms") {
       if (method === "GET") return json({ rooms: this.people.allRooms() } satisfies OwnerRoomsAnswer);
       if (method !== "POST") return refuse("not a get or a post");
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const room = body && this.people.newRoom(body.name);
       if (!room) return refuse("not a room name");
       log.info("room.made", { member: owner.id, room: room.address, name: room.name });
@@ -939,7 +991,7 @@ export class Instance extends DurableObject<Env> {
     }
     const ownerRoom = /^\/api\/owner\/rooms\/([^/]+)$/.exec(pathname);
     if (ownerRoom && method === "PATCH") {
-      const body = await request.json<{ name?: unknown }>().catch(() => null);
+      const body = await readJson<{ name?: unknown }>(request);
       const room = body && this.people.renameRoom(ownerRoom[1]!, body.name);
       if (!room) return refuse("no such room, or not a room name");
       log.info("room.renamed", { member: owner.id, room: room.address, name: room.name });
@@ -966,14 +1018,22 @@ export class Instance extends DurableObject<Env> {
     // A new reset day or budget may move the month past a warning, or back below one. Raising
     // the budget allows watching at once; setting it below what is used stops it at once.
     if (pathname === "/api/owner/usage/reset-day" && method === "PUT") {
-      const body = await request.json<{ day?: unknown }>().catch(() => null);
+      const body = await readJson<{ day?: unknown }>(request);
+      const before = this.usage.resetsAt();
       if (!body || !this.usage.setResetDay(body.day)) return refuse("not a reset day");
       log.info("usage.reset-day", { member: owner.id, day: body.day });
-      this.checkBudget();
+      const level = this.usage.level();
+      const resetsAt = this.usage.resetsAt();
+      // Still used up, the level says nothing new, but watching comes back on another day.
+      if (level === "used up" && this.told() === level && resetsAt !== before)
+        this.signaling.toEveryRoomTab(() => ({ type: "usage", change: { type: "budget", budget: level, resetsAt } }));
+      else this.checkBudget();
+      // The alarm waits for the reset.
+      this.schedule();
       return json(this.usage.answer() satisfies UsageAnswer);
     }
     if (pathname === "/api/owner/usage/budget" && method === "PUT") {
-      const body = await request.json<{ gigabytes?: unknown }>().catch(() => null);
+      const body = await readJson<{ gigabytes?: unknown }>(request);
       if (!body || !this.usage.setBudget(body.gigabytes)) return refuse("not a budget");
       log.info("usage.budget", { member: owner.id, gigabytes: body.gigabytes });
       this.checkBudget();
@@ -1072,6 +1132,9 @@ export class Instance extends DurableObject<Env> {
   /** `member` has just been given access to the room at `address`: every tab that shows it hears so. */
   private accessGranted(member: Member, address: string) {
     this.signaling.toRoom(address, { type: "people", change: { type: "added", person: { id: member.id, name: member.name } } });
+    // A score from before access was taken away is on the leaderboard again: a tab opened since has never heard it.
+    const entry = this.leaderboard.best(address, member.id);
+    if (entry) this.signaling.toRoom(address, { type: "leaderboard", change: { type: "best", entry } });
     this.signaling.toMember(member.id, {
       type: "people",
       change: { type: "access", rooms: this.people.rooms(member).length },
@@ -1097,9 +1160,9 @@ export class Instance extends DurableObject<Env> {
     };
   }
 
-  /** `POST /api/setup` with `{ secret }`: the setup page sends the secret here itself. */
+  /** `POST /api/setup` with `{ secret, name? }`: the setup page sends the secret here itself. */
   private async setup(request: Request, visitor: Visitor | null): Promise<Response> {
-    const body = await request.json<{ secret?: unknown }>().catch(() => null);
+    const body = await readJson<{ secret?: unknown; name?: unknown }>(request);
     const problem = await setupProblem(this.env, body?.secret);
     if (problem) {
       const why = problem === "wrong" ? "not the setup secret" : "no setup secret of 32 characters or more";
@@ -1110,7 +1173,7 @@ export class Instance extends DurableObject<Env> {
     }
 
     // Every other device of the owner's is forgotten, and the browser's own old one.
-    const { owner, cookie, forgotten } = await this.people.becomeOwner(request, visitor);
+    const { owner, cookie, forgotten } = await this.people.becomeOwner(request, visitor, body?.name);
     log.info("owner.setup", { member: owner.id, forgotten: forgotten.length, missing: missingSecrets(this.env) });
     this.devicesForgotten(forgotten);
     return withCookie(
@@ -1181,10 +1244,4 @@ function withAudio(audio: string | null): { audio?: string } {
  */
 function budgetFor(level: BudgetLevel | null, owner: boolean): BudgetLevel | null {
   return level === "80%" && !owner ? null : level;
-}
-
-/** The usage area of the room as `owner` or a member sees it at `level`. */
-function usageFor(level: BudgetLevel | null, owner: boolean): UsageState {
-  const budget = budgetFor(level, owner);
-  return budget === null ? {} : { budget };
 }
