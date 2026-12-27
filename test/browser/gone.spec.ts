@@ -17,6 +17,8 @@ test.afterEach(async () => {
 interface Line {
   /** Nothing goes either way, as on a lost network. */
   cut: boolean;
+  /** How many sockets that reached the instance the page has closed, or given up as lost. */
+  closed: number;
   /** What becomes of the next requests to watch. */
   watch: "reaches the instance" | "is refused" | "is lost";
   /** How long each of the next offers takes to arrive, in milliseconds. */
@@ -33,7 +35,7 @@ interface Line {
 
 /** Puts `page`'s sockets through a line the test can cut. */
 async function routed(page: Page): Promise<Line> {
-  const line: Line = { cut: false, watch: "reaches the instance", late: [], loses: null, moves: () => {}, movesWatch: false, noReplacement: false };
+  const line: Line = { cut: false, closed: 0, watch: "reaches the instance", late: [], loses: null, moves: () => {}, movesWatch: false, noReplacement: false };
   /** Whether `type` is the message the line loses, which takes the line or `socket` with it. */
   const lost = (type: string | undefined, socket: WebSocketRoute, instance: WebSocketRoute) => {
     if (!line.loses || type !== line.loses.message) return false;
@@ -81,6 +83,7 @@ async function routed(page: Page): Promise<Line> {
       });
     });
     socket.onClose((code, reason) => {
+      line.closed++;
       if (!line.cut) void instance.close({ code, reason });
     });
   });
@@ -196,9 +199,13 @@ test("a share that ends as you watch it is named, until your next choice or a sh
   await shareWebcam(queli.page);
   await watch("Queli").click();
   await expect(picture("Queli")).toBeVisible();
+  const { closed } = line;
   line.cut = true;
   await queli.page.getByRole("button", { name: "Stop sharing your webcam" }).click();
   await expect(owner.getByText("Reconnecting…")).toBeVisible({ timeout: 10_000 });
+  // The line drops for good what a real network would send again on the same socket, so it comes
+  // back only once the page has given that socket up.
+  await expect.poll(() => line.closed).toBe(closed + 1);
   line.cut = false;
   await expect(ended).toBeVisible({ timeout: 10_000 });
 
