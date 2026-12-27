@@ -7,8 +7,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import { GIGABYTE, type CreateInviteAnswer, type UsageAnswer } from "../../src/shared/api.ts";
 import type { FakeMediaControl } from "../../src/app/lib/media/fake-control.ts";
 import type { StatsEntry } from "../../src/app/lib/media/sending.ts";
-import { inBar, SETUP_SECRET } from "../../test/browser/app.ts";
-import { shoot } from "./shoot.ts";
+import { endRun, inBar, SETUP_SECRET, SIDEWAYS, UPRIGHT } from "../../test/browser/app.ts";
+import { shoot, SIZES } from "./shoot.ts";
 
 type Fake = { graeaeFakeMedia: FakeMediaControl };
 
@@ -125,16 +125,44 @@ test("every state of the room and the owner page the samples lack", async ({ bro
     return page;
   }
 
-  // Four members: Bia and Caio share screens with sound, Bia and Duda webcams.
+  // The dino game, with "Reconnecting…" over the end of a run and its leaderboard.
   const bia = await join("Bia");
+  await bia.keyboard.press("Space");
+  await endRun(bia, 4820);
+  await bia.keyboard.press("Escape");
+  const eliLine = { online: true };
+  const eli = await join("Eli", eliLine);
+  await eli.keyboard.press("Space");
+  await endRun(eli, 1977);
+  await expect(stageOf(eli).getByRole("listitem")).toHaveCount(2);
+  eliLine.online = false;
+  await expect(stageOf(eli).getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
+  await shoot(eli, "room--dino-reconnecting", { sizes: [...SIZES, { width: 1366, height: 560 }, { width: 1024, height: 700 }, UPRIGHT] });
+  eliLine.online = true;
+  await expect(stageOf(eli).getByText("Reconnecting…")).toHaveCount(0, { timeout: 15_000 });
+  await eli.keyboard.press("Escape");
+
+  // With a share gone live meanwhile: it is offered at the end of the run, under the keys, and the
+  // leaderboard is over the game.
+  await stageOf(owner).getByRole("button", { name: "Surprise me" }).click();
+  await owner.waitForFunction("globalThis.__dino?.activated");
+  await owner.evaluate("globalThis.__dino.checkForCollision = () => null");
   await shareScreen(bia);
+  await endRun(owner, 3187);
+  await expect(stageOf(owner).getByRole("button", { name: "Watch Bia, screen" })).toBeVisible();
+  await owner.waitForTimeout(2_000);
+  await shoot(owner, "room--dino-share-live", { sizes: [...SIZES, { width: 1024, height: 700 }, UPRIGHT, SIDEWAYS] });
+  await owner.setViewportSize(SIZES[0]);
+  await owner.keyboard.press("Escape");
+  await owner.mouse.move(0, 0);
+
+  // Four members: Bia and Caio share screens with sound, Bia and Duda webcams.
   await shareWebcam(bia);
   const caio = await join("Caio");
   await shareScreen(caio);
   const dudaLine = { online: true };
   const duda = await join("Duda", dudaLine);
   await shareWebcam(duda);
-  await join("Eli");
   // The empty stage offers each live share.
   await expect(stageOf(owner).getByRole("button", { name: "Watch Duda, webcam" })).toBeVisible();
   await shoot(owner, "room--choices");
@@ -207,14 +235,14 @@ test("every state of the room and the owner page the samples lack", async ({ bro
   dudaLine.online = false;
   await expect(duda.getByText("Reconnecting…")).toBeVisible({ timeout: 15_000 });
   await shoot(duda, "room--reconnecting-pill");
-  await expect(hereOf(owner).getByRole("button", { name: /^Duda/ })).toContainText("· reconnecting", { timeout: 20_000 });
+  await expect(hereOf(owner).getByRole("button", { name: /^Follow Duda/ })).toContainText("· reconnecting", { timeout: 20_000 });
   // The pointer leaves "Hide the bar", where the click on "Show the bar" left it, and its
   // tooltip closes.
   await owner.mouse.move(0, 0);
   await expect(owner.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
   await shoot(owner, "room--member-reconnecting");
   dudaLine.online = true;
-  await expect(hereOf(owner).getByRole("button", { name: /^Duda/ })).not.toContainText("reconnecting", { timeout: 15_000 });
+  await expect(hereOf(owner).getByRole("button", { name: /^Follow Duda/ })).not.toContainText("reconnecting", { timeout: 15_000 });
 
   // The owner page over the busy room, from the gear, with everyone present.
   await inBar(owner).getByRole("link", { name: "Owner page" }).click();

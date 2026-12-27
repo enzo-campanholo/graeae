@@ -64,15 +64,18 @@ describe("a tab's media connection", () => {
     expect(bias).not.toEqual(owners);
   });
 
-  it("is made once per tab: asking again makes no second one", async () => {
+  it("is made once per tab: asking again while it is being made makes no second one", async () => {
     const { instance, biaTab } = await twoPresent();
-    await connectMedia(biaTab, "sending");
-
+    const made = instance.media.hold("connect");
     biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
-    startWebcam(biaTab);
+    await made.reached;
+    biaTab.send({ type: "media", request: { type: "connect", connection: "sending" } });
+    await biaTab.heartbeat();
+    made.release();
 
-    expect((await biaTab.next()).type, "an answer to the second connect").toBe("media");
-    expect(biaTab.received().at(-1)).toMatchObject({ change: { type: "published" } });
+    expect(await biaTab.next()).toMatchObject({ change: { type: "connected", connection: "sending" } });
+    startWebcam(biaTab);
+    expect(await biaTab.next(), "one answer to both").toMatchObject({ change: { type: "published" } });
     expect(instance.media.connections()).toHaveLength(1);
     expect(instance.media.credentials()).toHaveLength(1);
   });

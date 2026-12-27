@@ -1,8 +1,9 @@
 // The one Worker. Every request comes here first: the front end's built files are
 // served as they are, and everything else goes to the instance, which decides what
-// each visitor may see.
+// each visitor may see. So does a built file this version lacks: the instance may be of
+// another version.
 
-import { BUILT_FILES } from "../instance/answers.ts";
+import { builtFile } from "../instance/answers.ts";
 import { INSTANCE_NAME } from "../instance/instance.ts";
 import { log } from "../instance/log.ts";
 import { routeOf } from "../shared/log.ts";
@@ -21,10 +22,8 @@ export default {
     if (import.meta.env.DEV && VITE_DEV_PATHS.some((prefix) => pathname.startsWith(prefix))) {
       return env.ASSETS.fetch(request);
     }
-    if (pathname.startsWith(BUILT_FILES)) {
-      const file = await env.ASSETS.fetch(request);
-      if (file.ok || file.status === 304) return file;
-    }
+    const file = await builtFile(env.ASSETS, request);
+    if (file) return file;
     try {
       return await env.INSTANCE.getByName(INSTANCE_NAME).fetch(request);
     } catch (error) {

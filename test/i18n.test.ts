@@ -61,6 +61,19 @@ describe("message catalogs", () => {
     expect(pt.words.watchersLine(["Bia", "Caio"]).filter((p) => p.strong).map((p) => p.text)).toEqual(["Bia", "Caio"]);
   });
 
+  it("says the end of a run of the dino game in English and Brazilian Portuguese", () => {
+    const [english, portuguese] = [en.room.stage.dino.over, pt.room.stage.dino.over];
+    expect(english(3187, true, { score: 3187, place: 3, of: 8 })).toBe("Game over. 3187\u00A0points, your new best in this room. Your place on the leaderboard: 3 of 8.");
+    expect(english(1, false, { score: 512, place: 8, of: 8 })).toBe("Game over. 1\u00A0point. Your best in this room is 512. Your place on the leaderboard: 8 of 8.");
+    expect(english(300, true, null)).toBe("Game over. 300\u00A0points, your new best in this room.");
+    expect(english(0, false, null)).toBe("Game over. 0\u00A0points, not a new best in this room.");
+
+    expect(portuguese(3187, true, { score: 3187, place: 3, of: 8 })).toBe("Fim de jogo. 3187\u00A0pontos, seu novo recorde nesta sala. Você está em 3º lugar de 8.");
+    expect(portuguese(1, false, { score: 512, place: 8, of: 8 })).toBe("Fim de jogo. 1\u00A0ponto. Seu recorde nesta sala é 512. Você está em 8º lugar de 8.");
+    expect(portuguese(300, true, null)).toBe("Fim de jogo. 300\u00A0pontos, seu novo recorde nesta sala.");
+    expect(portuguese(250, false, null)).toBe("Fim de jogo. 250\u00A0pontos, sem novo recorde nesta sala.");
+  });
+
   it("formats relative times and device labels per locale", () => {
     const now = Date.UTC(2026, 11, 2, 12, 0, 0);
     const min = 60_000;
@@ -123,6 +136,9 @@ describe("message catalogs", () => {
     expect(strongOf(pt.words.andList(["A", "B", "C"]))).toEqual(["A", "B", "C"]);
     expect(pt.words.dollars(50)).toMatch(/^US\$\s?50,00$/);
     expect(pt.words.day(dec15)).toBe("15 de dezembro");
+    expect(pt.words.day(Date.UTC(2027, 0, 1))).toBe("1º de janeiro");
+    expect(pt.words.day(Date.UTC(2027, 0, 11))).toBe("11 de janeiro");
+    expect(pt.room.stage.empty.budgetUsedUpMember(pt.words.day(Date.UTC(2027, 0, 1)))).toMatch(/^Dá para assistir de novo em 1º de janeiro, /);
   });
 
   it("builds whole sentences around their values, set apart, per locale", () => {
@@ -149,6 +165,11 @@ describe("message catalogs", () => {
     expect(textOf(en.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("this instance’s SETUP_SECRET is missing or shorter than 32\u00A0characters.");
     expect(strongOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toEqual(["SETUP_SECRET", ".secrets"]);
     expect(textOf(pt.setup.secretUnusable("SETUP_SECRET", ".secrets"))).toContain("o SETUP_SECRET desta instância está faltando ou tem menos de 32\u00A0caracteres.");
+    // The word on the dashboard's own button, which no language translates.
+    for (const { setup } of [en, pt]) {
+      expect(textOf(setup.secretUnusable("SETUP_SECRET", ".secrets"))).toMatch(/\bRotate\b/);
+      expect(textOf(setup.whereToFix(".secrets"))).toMatch(/\bRotate\b/);
+    }
     expect(strongOf(en.setup.whereToFix(".secrets"))).toEqual([".secrets"]);
     expect(textOf(en.setup.whereToFix(".secrets"))).toContain("put them in .secrets and deploy again instead.");
     expect(strongOf(pt.setup.whereToFix(".secrets"))).toEqual([".secrets"]);

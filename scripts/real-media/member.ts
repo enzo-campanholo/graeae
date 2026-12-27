@@ -23,8 +23,9 @@
 //   --pick <source>      what the browser's picker chooses by itself: "Entire screen", a
 //                        window's title ("<page title> - Chromium" for a Chromium window),
 //                        or tab:<title> for a tab. The picker opens otherwise.
-//   --webcam real|fake|<file.y4m>   the camera: the real one (default), or a generated
-//                        640x480 (4:3) test picture, or a .y4m file
+//   --webcam real|fake|<file.y4m>|<number>   the camera: the real one (default), a generated
+//                        640x480 (4:3) test picture, a .y4m file, or that many of Chromium's
+//                        own test cameras, to switch between
 //   --every <seconds>    how often it prints its streams (default 5; 0 for never)
 //   --shots <dir>        where `shot` saves (default .review/real-media)
 //   --position X,Y       where its window opens
@@ -58,6 +59,15 @@
 //   share screen|webcam          press Share screen (and the first-time notice) or Share webcam
 //   handover screen|webcam       "Share from here" in the offer a share of yours live elsewhere brings
 //   stop screen|webcam           graeae's Stop
+//   camera [name]                the camera button on your own webcam: takes the other of two, or
+//                                turns a phone; with more, picks <name> from its menu
+//   change <kind> [WxH] [X,Y] [fps] [tone Hz]   opens other content (as `content` does) under the title of
+//                                what is shared, which gives it up, then presses "Change what you share":
+//                                the picker, given `--pick`, takes the new one. With no kind, only the press.
+//                                The content shared before stays open, and closes with `closebefore`
+//   closebefore                  closes the content shared before the last `change`
+//   picksound off|on             off: what the picker takes from now on has no sound track, as a window with no
+//                                sound has none. A tab has one even when it plays nothing. Until a reload
 //   stopbar                      the browser's own "Stop sharing" bar, clicked as a person
 //                                would (needs xdotool: XDO=<path>)
 //   audio on|off                 your screen share's audio switch
@@ -186,6 +196,8 @@ let page = listen(context.pages()[0] ?? (await context.newPage()));
 tabs.push(page);
 let content: Page | null = null;
 let contentTitle: string | null = null;
+/** The content shared before the last `change`, still open. */
+let contentBefore: Page | null = null;
 let hovered: { name: string; kind: string } | null = null;
 let cdp: CDPSession | null = null;
 
@@ -221,7 +233,8 @@ async function launch(): Promise<BrowserContext> {
   const args = [`--window-position=${options.position}`, `--window-size=${viewport.width},${viewport.height + 90}`];
   if (options.pick?.startsWith("tab:")) args.push(`--auto-select-tab-capture-source-by-title=${options.pick.slice(4)}`);
   else if (options.pick) args.push(`--auto-select-desktop-capture-source=${options.pick}`);
-  if (options.webcam !== "real") {
+  if (/^\d+$/.test(options.webcam)) args.push(`--use-fake-device-for-media-stream=device-count=${options.webcam}`);
+  else if (options.webcam !== "real") {
     const file = options.webcam === "fake" ? fakeWebcam(join(profile, "webcam-640x480.y4m")) : resolve(options.webcam);
     args.push("--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${file}`);
   }
@@ -348,6 +361,11 @@ async function run(line: string) {
     }
     case "stop":
       return page.getByRole("button", { name: `Stop sharing your ${kind(0)}` }).click();
+    case "camera": {
+      await bar.getByRole("button", { name: /^Switch (to|camera)/ }).click();
+      const [name] = rest;
+      return name === undefined ? undefined : page.getByRole("menuitemradio", { name }).click();
+    }
     case "stopbar":
       return clickStopBar();
     case "audio":
@@ -356,7 +374,7 @@ async function run(line: string) {
     case "unwatch":
       return here.getByRole("button", { name: `${command === "watch" ? "Watch" : "Stop watching"} ${rest[0]}’s ${kind(1)}` }).click();
     case "follow":
-      return here.getByRole("button", { name: new RegExp(`^${escape(rest[0] ?? "")}`) }).first().click();
+      return here.getByRole("button", { name: new RegExp(`^Follow ${escape(rest[0] ?? "")}`) }).first().click();
     case "everything":
     case "webcams":
     case "nothing":
@@ -426,6 +444,27 @@ async function run(line: string) {
       await content.mouse.click(10, 10);
       return say(`content "${contentTitle}" shows ${rest[0] ?? "game"}`);
     }
+    case "change": {
+      if (rest[0]) {
+        if (!content || !contentTitle) throw new Error("no content open");
+        const title = contentTitle;
+        await contentBefore?.close();
+        contentBefore = content;
+        // The picker chooses by title, so only the new content may have it.
+        await contentBefore.evaluate("document.title = 'before'");
+        content = null;
+        await openContent([rest[0], title, ...rest.slice(1)]);
+        await page.bringToFront();
+      }
+      return bar.getByRole("button", { name: "Change what you share" }).click();
+    }
+    case "picksound":
+      await page.evaluate(`window.__realMedia.soundless = ${rest[0] === "off"}`);
+      return;
+    case "closebefore":
+      await contentBefore?.close();
+      contentBefore = null;
+      return;
     case "raise":
       return raiseContent();
     case "closecontent":

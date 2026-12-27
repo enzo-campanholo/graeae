@@ -56,6 +56,7 @@ What the 1,000 GB buys, by the estimate graeae was designed to: 30 hours a month
 - Designed for a group of about 4 to 6, with at most 8 members present in one room at once. Access lists and the number of rooms are not limited.
 - Four screens live at once at 1080p60 is the aim, but the load on a viewer's machine of decoding three or four game shares has not been measured.
 - Plan on at least 20 Mbps of upload to share a screen at 1080p60. The browser adapts to a weaker connection; graeae does not switch the share to 720p or warn about low upload speed.
+- Plan on about 15 Mbps of download for each 1080p60 screen share you watch. A slower connection freezes the picture instead of lowering its quality.
 - A shared game window carries only that game's audio, even with its launcher running beside it. This was checked once, with one game and launcher on Windows Chrome.
 - Hardware encoding at 1080p60 has been proven on two recent NVIDIA graphics cards only. The effect of sharing on a game is unmeasured on a weaker machine.
 - **The 144 Hz caveat:** on Windows, a sharer whose monitor runs at 144 Hz gets 48 fps instead of 60, until Chrome's fix for it ships. graeae notices and tells the sharer; setting the monitor to 120 Hz gives 60.
@@ -86,8 +87,8 @@ From an empty Cloudflare account to a working instance takes about half an hour,
 **First time? Follow the [full guide](INSTALL.md).** It explains each step and what to do when one fails. In short:
 
 1. In the Cloudflare dashboard, turn on **Realtime**. Create a [media server application](https://dash.cloudflare.com/?to=/:account/realtime/sfu) and a [TURN key](https://dash.cloudflare.com/?to=/:account/realtime/turn), and copy the two values each one gives you.
-2. Press the button below. Fill in the form with those four values and a setup secret: 64 letters and numbers, made and kept in your password manager.
-3. When the build ends, open your instance's address and paste the setup secret.
+2. Press the button below. Fill in the form with those four values and a setup secret: 64 letters and numbers, kept in your password manager. If it cannot make one that long, [Bitwarden's free generator](https://bitwarden.com/password-generator/) can. graeae refuses one under 32 characters.
+3. When the build ends, open your instance's address, paste the setup secret and type the name your friends will see.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/enzo-campanholo/graeae/tree/main/deploy)
 
@@ -97,6 +98,7 @@ You can also deploy [on the command line](INSTALL.md#on-the-command-line).
 
 Nothing updates by itself. The guide has the steps for:
 
+- [hearing about new releases](INSTALL.md#6-hear-about-new-releases)
 - [updating to a new release](INSTALL.md#updating)
 - [getting back in as the owner](INSTALL.md#getting-back-in-as-the-owner)
 - [changing a secret](INSTALL.md#rotating-a-secret)

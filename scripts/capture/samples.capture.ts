@@ -2,8 +2,8 @@
 // pictures, in the fake-media build. See capture.config.ts.
 
 import { expect, test, type Page } from "@playwright/test";
-import { NO_CAPTURE, PHONE, tapUpControls } from "../../test/browser/app.ts";
-import { PHONE_SIZES, shoot, type ShootOptions } from "./shoot.ts";
+import { endRun, NO_CAPTURE, PHONE, tapUpControls } from "../../test/browser/app.ts";
+import { PHONE_SIZES, shoot, THEMES, type ShootOptions } from "./shoot.ts";
 
 const stageOf = (page: Page) => page.getByRole("main", { name: "Stage" });
 
@@ -24,6 +24,20 @@ function scrolled(end: "top" | "bottom", ...selectors: string[]) {
     await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
   };
 }
+
+/**
+ * Opens the dino game in the quiet den's sample `variant`, which has its leaderboard, and ends its
+ * first run with `score`, its restart button's turn over: every shot has the same frame but for the clouds.
+ */
+async function gameOver(page: Page, variant: string, score: number) {
+  await open(page, "/r/den", variant);
+  await page.keyboard.press("Space");
+  await endRun(page, score);
+  await expect(page.getByRole("main").getByRole("list")).toBeVisible();
+  await page.waitForTimeout(2_000);
+}
+/** A window where the leaderboard's two columns have fewer dots, and one where they are one. */
+const SMALL: ShootOptions = { sizes: [{ width: 1280, height: 720 }, { width: 1024, height: 700 }] };
 
 test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "busy");
@@ -58,14 +72,6 @@ test("the room, with pictures", async ({ page }) => {
   await open(page, "/r/den", "quiet");
   await expect(stageOf(page).getByRole("button", { name: "Share webcam" })).toBeVisible();
   await shoot(page, "room--sample-quiet");
-
-  // The dino game, crashed at once and its restart button's turn over, so every shot has the
-  // same frame but for the clouds.
-  await page.keyboard.press("Space");
-  await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro");
-  await page.evaluate("globalThis.__dino.gameOver()");
-  await page.waitForTimeout(2_000);
-  await shoot(page, "room--sample-dino");
 
   // Rows that hold a watched icon beside one that is not, at rest and with Bia's row hovered.
   await open(page, "/r/den", "mixed");
@@ -105,6 +111,88 @@ test("the room, with pictures", async ({ page }) => {
   await page.getByRole("button", { name: "Show the bar" }).click();
 });
 
+// The dino game at the end of a run, with the room's leaderboard.
+test("the dino game", async ({ page }) => {
+  // A new best, third of six; then a run that is not one; then one that is on.
+  await gameOver(page, "quiet", 3187);
+  await shoot(page, "room--sample-dino");
+  await shoot(page, "room--sample-dino-small", SMALL);
+  await page.keyboard.press("Enter");
+  await endRun(page, 412);
+  await page.waitForTimeout(2_000);
+  await shoot(page, "room--sample-dino-again");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("list")).toBeHidden();
+  await page.evaluate("globalThis.__dino.checkForCollision = () => null");
+  await shoot(page, "room--sample-dino-run");
+
+  await gameOver(page, "quiet-first", 842);
+  await shoot(page, "room--sample-dino-first");
+  await gameOver(page, "quiet-four", 3187);
+  await shoot(page, "room--sample-dino-four");
+  await gameOver(page, "quiet-eight", 3187);
+  await shoot(page, "room--sample-dino-eight");
+  await gameOver(page, "quiet-crowd", 612);
+  await shoot(page, "room--sample-dino-crowd");
+  await shoot(page, "room--sample-dino-crowd-small", SMALL);
+  await gameOver(page, "quiet-long", 10432);
+  await shoot(page, "room--sample-dino-long");
+  await shoot(page, "room--sample-dino-long-small", SMALL);
+  await gameOver(page, "quiet-scripts", 3187);
+  await shoot(page, "room--sample-dino-scripts");
+  // A browser whose font is a quarter larger.
+  await page.addStyleTag({ content: ":root { font-size: 20px }" });
+  await shoot(page, "room--sample-dino-font");
+});
+
+// What a member's system asks for, and the longer words.
+for (const { name, media, locale } of [
+  { name: "contrast", media: { contrast: "more" } },
+  { name: "forced-colours", media: { forcedColors: "active" } },
+  { name: "still", media: { reducedMotion: "reduce" } },
+  { name: "pt-BR", media: {}, locale: "pt-BR" },
+] as const) {
+  test.describe(`the dino game: ${name}`, () => {
+    if (locale) test.use({ locale });
+    test("at the end of a run", async ({ page }) => {
+      await page.emulateMedia(media);
+      await gameOver(page, "quiet-eight", 3187);
+      await shoot(page, `room--sample-dino-${name}`);
+    });
+  });
+}
+
+// A 1080p monitor whose system draws everything larger, in a Chromium of its own (see
+// `dino.spec.ts`), so the lettering's cells are as such a screen has them.
+for (const density of [1.25, 1.5]) {
+  test(`the dino game: ${density}x`, async ({ playwright, baseURL }) => {
+    const dense = await playwright.chromium.launch({
+      executablePath: process.env.GRAEAE_CHROMIUM || undefined,
+      args: [`--force-device-scale-factor=${density}`, `--window-size=${Math.round(1920 / density)},${Math.round(953 / density) + 87}`],
+    });
+    const page = await (await dense.newContext({ baseURL, viewport: null, locale: "en-US" })).newPage();
+    await gameOver(page, "quiet-eight", 3187);
+    await shoot(page, `room--sample-dino-${density}x`, { sizes: "as it is" });
+    await dense.close();
+  });
+}
+
+// The night turns the stage to the theme the page is not in, so the page has its theme, as chosen
+// on "You", before the night comes.
+test("the dino game: night", async ({ page }) => {
+  for (const theme of THEMES) {
+    await open(page, "/r/den", "quiet");
+    await page.evaluate((theme) => {
+      localStorage.setItem("graeae:theme", theme);
+      localStorage.removeItem("graeae:dino");
+    }, theme);
+    await gameOver(page, "quiet", 3187);
+    await page.evaluate("globalThis.__dino.invertTrigger = true, globalThis.__dino.invert(false)");
+    await page.waitForTimeout(1_600);
+    await shoot(page, "room--sample-dino-night", { themes: [theme] });
+  }
+});
+
 // The room on a phone, upright and sideways, under a finger, in a browser that cannot capture a
 // screen, as an Android phone's cannot.
 test.describe("on a phone", () => {
@@ -138,6 +226,22 @@ test.describe("on a phone", () => {
     await expect(stageOf(page).getByRole("button", { name: "Share webcam" })).toBeVisible();
     await shoot(page, "phone--empty", phone);
 
+    // The dino game at the end of a run, on a narrower phone too, and with long names or more than fit.
+    const phones: ShootOptions = { sizes: [...PHONE_SIZES, { width: 360, height: 640 }] };
+    await gameOver(page, "quiet-eight", 3187);
+    await shoot(page, "phone--dino", phones);
+    await gameOver(page, "quiet-crowd", 612);
+    await shoot(page, "phone--dino-crowd", phones);
+    await gameOver(page, "quiet-long", 10432);
+    await shoot(page, "phone--dino-long", phones);
+    await gameOver(page, "quiet-scripts", 3187);
+    await shoot(page, "phone--dino-scripts", phones);
+    await gameOver(page, "quiet-four", 3187);
+    await shoot(page, "phone--dino-four", phones);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main").getByRole("list")).toBeHidden();
+    await shoot(page, "phone--dino-run", phones);
+
     // Your webcam live, at the bar's foot.
     await open(page, "/r/den", "none");
     const stop = page.getByRole("button", { name: "Stop sharing your webcam" });
@@ -165,6 +269,8 @@ test.describe("on a phone", () => {
         await open(page, "/r/den", "quiet");
         await expect(page.getByRole("main").getByRole("button", { name: /webcam/i })).toBeVisible();
         await shoot(page, `phone--empty-${name}`, phone);
+        await gameOver(page, "quiet", 3187);
+        await shoot(page, `phone--dino-${name}`, phone);
       });
     });
   }

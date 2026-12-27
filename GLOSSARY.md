@@ -79,3 +79,7 @@ _Avoid_: Bandwidth, traffic, data
 **Usage budget**:
 The monthly limit on usage that the owner sets for an instance. When usage reaches it, watching stops until the owner raises it or the month resets.
 _Avoid_: Quota, cap, data limit, spending limit
+
+**Leaderboard**:
+A room's list of the best run of the dinosaur game by each member with access to it, highest score first. A run counts only in the room it was played in, and only once it ends by a crash.
+_Avoid_: Ranking, scoreboard, high scores, hall of fame. Only the interface in Brazilian Portuguese says "Ranking", which is the everyday word for it there.

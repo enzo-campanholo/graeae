@@ -10,18 +10,19 @@
 // is read against. It is kept thin enough to read against the spec's Screen audio,
 // Encoding and quality and Relay sections; what a screen capture asks for, the encoding
 // plan, how the browser's API takes it, and what a live share sends on a weak upload with
-// the notes its sharer sees, and how a stopped share's transceiver is let go of, are pure
-// rules in `capture.ts`, `src/shared/encoding.ts`, `encodings.ts`, `sending.ts` and
-// `stopping.ts`, which are tested. The owner's real-media pass (tickets 13 and 27) proves
+// the notes its sharer sees, which camera a webcam is on, and how a stopped share's transceiver is let go of, are pure
+// rules in `capture.ts`, `src/shared/encoding.ts`, `encodings.ts`, `sending.ts`,
+// `camera.ts` and `stopping.ts`, which are tested. The owner's real-media pass (tickets 13 and 27) proves
 // it on a deployed instance.
 
 import { encodingPlan, type Codec, type Degradation, type EncodingPlan, type QualityName } from "../../../shared/encoding.ts";
 import type { IceServer, MediaPurpose, ShareKind } from "../../../shared/socket/index.ts";
 import { USAGE_REPORT_EVERY_MS } from "../../../shared/socket/usage.ts";
-import { browserFamily, isScreenAudio, pickDisplay, stereoOpus, type BrowserFamily, type DisplayDevices } from "./capture.ts";
+import { cameraName, facingOf, openWebcam, switchCamera, type Camera, type CameraWanted, type LiveCamera } from "./camera.ts";
+import { browserFamily, isScreenAudio, pickDisplay, screenSound, stereoOpus, type BrowserFamily, type DisplayDevices, type ScreenSound } from "./capture.ts";
 import type { Capture, MediaClient, MediaHealth, Offer, Pulled } from "./client.ts";
 import { codecPreferences, hardwareQuery, limitedLines, lists, receivedQuality, sendEncodings } from "./encodings.ts";
-import { follow, NotesBoard, READ_EVERY_MS, readingOf, type SharerNotes } from "./sending.ts";
+import { follow, NotesBoard, READ_EVERY_MS, readingOf, type Following, type SharerNotes } from "./sending.ts";
 import { stopping } from "./stopping.ts";
 import { type ReceiverTotals, totalsOf, SOUND_EVERY_MS, soundAfterPicture, soundDelay, watchDelay } from "./watch-delay.ts";
 import { transportTotals, type StatsEntry, type TransportTotals } from "./transport.ts";
@@ -69,37 +70,155 @@ export class BrowserMediaClient implements MediaClient {
   /** The transceivers sending each capture, so stopping one stops its sending. */
   private readonly sending = new Map<Capture, RTCRtpTransceiver[]>();
   /** The last offer's capture, its video transceiver, plan and capture lines (`limitedLines`), followed once it is accepted. */
-  private offered: { capture: Capture; transceiver: RTCRtpTransceiver; plan: EncodingPlan; lines?: number } | null =
+  private offered: { capture: Capture; transceiver: RTCRtpTransceiver; plan: EncodingPlan; lines: number | undefined } | null =
     null;
-  /** How to stop reading each live share's statistics. */
-  private readonly following = new Map<Capture, () => void>();
+  /** Each live share being followed, and how to stop reading its statistics. */
+  private readonly following = new Map<Capture, Following & { stop: () => void }>();
   /** The notes on each live share, for its sharer. */
   private readonly board = new NotesBoard<Capture>();
   /** Each watched screen share's sound steered to just after its picture, by the sound's mid on the receiving connection, with its pull. */
   private readonly steering = new Map<string, { picture: string; pulled: Pulled; stop: () => void }>();
   /** How often each connection's `stats` lines go in the page's log. */
   private readonly statsEvery: number;
+  /** How long a screen share goes on with no picture while its sharer picks another. */
+  private readonly pictureless: number;
 
-  /** `statsEvery` is `STATS_EVERY_MS` but in the loopback, which need not wait 15 seconds for a line. */
-  constructor({ statsEvery = STATS_EVERY_MS }: { statsEvery?: number } = {}) {
+  /** `statsEvery` is `STATS_EVERY_MS`, and `pictureless` `PICTURELESS_MS`, but in the loopback, which need not wait so long. */
+  constructor({ statsEvery = STATS_EVERY_MS, pictureless = PICTURELESS_MS }: { statsEvery?: number; pictureless?: number } = {}) {
     this.statsEvery = statsEvery;
+    this.pictureless = pictureless;
   }
 
   plan(kind: Capture["kind"]): EncodingPlan {
     return encodingPlan(this.browser, kind);
   }
 
-  async captureWebcam(): Promise<Capture> {
+  async captureWebcam(chosen: CameraWanted | null): Promise<Capture> {
+    return new Webcam(await openWebcam((wanted) => this.openCamera(wanted), chosen), this.pictureless);
+  }
+
+  /** The picture of the camera `wanted`, or of the browser's own pick. */
+  private async openCamera(wanted: CameraWanted | null): Promise<MediaStreamTrack> {
     const { width, height, frameRate } = this.plan("webcam").capture;
+    // `exact`: with a mere wish, a camera that is gone would be another one, without a word.
+    const which: MediaTrackConstraints =
+      wanted === null
+        ? {}
+        : "id" in wanted
+          ? { deviceId: { exact: wanted.id } }
+          : { facingMode: { exact: wanted.facing === "front" ? "user" : "environment" } };
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate, max: frameRate } },
+      video: { ...which, width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate, max: frameRate } },
       audio: false,
     });
     watchTracks("webcam", stream);
-    return { kind: "webcam", stream, audio: false, ended: endedOf(stream) };
+    return stream.getVideoTracks()[0]!;
+  }
+
+  cameras(heard: (cameras: Camera[]) => void): () => void {
+    let listening = true;
+    const read = async () => {
+      const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+      // Before the browser lets the page use a camera, it lists one with no id.
+      const cameras = devices.filter((device) => device.kind === "videoinput" && device.deviceId !== "");
+      if (listening) heard(cameras.map((device) => ({ id: device.deviceId, name: cameraName(device.label), facing: listedFacing(device) })));
+    };
+    const changed = () => void read();
+    navigator.mediaDevices.addEventListener("devicechange", changed);
+    changed();
+    return () => {
+      listening = false;
+      navigator.mediaDevices.removeEventListener("devicechange", changed);
+    };
+  }
+
+  async switchCamera(capture: Capture, wanted: CameraWanted) {
+    if (!(capture instanceof Webcam) || capture.switching || !capture.camera) return;
+    capture.switching = true;
+    try {
+      await switchCamera(wanted, {
+        live: capture.camera,
+        open: (camera) => this.openCamera(camera),
+        use: (track) => this.sendInstead(capture, [track]),
+        release: () => capture.track.stop(),
+        over: () => capture.over,
+        stopped: () => capture.stopped,
+        end: () => capture.end(),
+      });
+    } finally {
+      capture.switching = false;
+    }
+  }
+
+  /**
+   * Sends `tracks` in place of what `capture` sends now, on the same transceivers: its picture,
+   * then its sound if it carries one. Lets go of the source before once the new one is being
+   * sent. A share between two sending connections (a restart that failed) has no transceiver:
+   * its next offer sends `tracks`.
+   */
+  private async sendInstead(capture: Source, tracks: MediaStreamTrack[]) {
+    try {
+      for (let sent: RTCRtpTransceiver[] | undefined; ; ) {
+        const now = this.sending.get(capture);
+        if (now === sent) break;
+        sent = now;
+        await Promise.all((sent ?? []).map(({ sender }, i) => sender.replaceTrack(tracks[i]!))).catch((error: unknown) => {
+          // Not the connection's refusal but its end, which the next turn sees.
+          if (this.sending.get(capture) !== sent) return;
+          for (const [i, { sender }] of (sent ?? []).entries()) void sender.replaceTrack(capture.tracks[i]!).catch(() => undefined);
+          throw error;
+        });
+      }
+    } catch (error) {
+      for (const track of tracks) track.stop();
+      throw error;
+    }
+    if (capture.stopped) {
+      for (const track of tracks) track.stop();
+      return;
+    }
+    capture.take(tracks);
+    // Its lines may be others, and the scale it is sent at follows them.
+    const lines = limitedLines(capture.kind, capture.track.getSettings());
+    if (this.offered?.capture === capture) this.offered = { ...this.offered, lines };
+    this.following.get(capture)?.recaptured(lines);
   }
 
   async captureScreen(): Promise<Capture | null> {
+    const stream = await this.pickScreen();
+    return stream && new Screen(stream, this.pictureless);
+  }
+
+  async changeScreen(capture: Capture): Promise<boolean> {
+    if (!(capture instanceof Screen) || capture.switching || capture.stopped || capture.over) return false;
+    capture.switching = true;
+    try {
+      const picked = await this.pickScreen();
+      if (!picked) return false;
+      const [picture] = picked.getVideoTracks();
+      const [sound] = picked.getAudioTracks();
+      // Stopped, or ended for want of a picture, while the picker was open.
+      if (capture.stopped || !picture) {
+        for (const track of picked.getTracks()) track.stop();
+        return false;
+      }
+      if (!capture.carries) sound?.stop();
+      const sent = capture.carries ? (sound ?? silence()) : null;
+      if (sent) sent.enabled = !capture.off;
+      await this.sendInstead(capture, sent ? [picture, sent] : [picture]);
+      if (capture.stopped) return false;
+      // Turned on or off while the new sound was put in the old one's place.
+      if (sent) sent.enabled = !capture.off;
+      capture.found = sound !== undefined;
+      return true;
+    } finally {
+      capture.switching = false;
+      if (capture.over && !capture.stopped) capture.end();
+    }
+  }
+
+  /** What the member picks of their screen, with only its screen audio; null when they close the picker. */
+  private async pickScreen(): Promise<MediaStream | null> {
     // Chromium's picker hints are not in the DOM's types yet.
     const stream = await pickDisplay(
       navigator.mediaDevices as DisplayDevices<MediaStream> | undefined,
@@ -119,7 +238,7 @@ export class BrowserMediaClient implements MediaClient {
       stream.removeTrack(track);
       tabLog.warn("capture.audio-dropped", { kind: "screen" });
     }
-    return { kind: "screen", stream, audio: stream.getAudioTracks().length > 0, ended: endedOf(stream) };
+    return stream;
   }
 
   connect(purpose: MediaPurpose, iceServers: IceServer[], health: (health: MediaHealth) => void) {
@@ -306,12 +425,13 @@ export class BrowserMediaClient implements MediaClient {
     const lines = limitedLines(capture.kind, video.getSettings());
     const encodings = sendEncodings(plan, lines);
     const videoSender = connection.addTransceiver(video, { direction: "sendonly", streams, sendEncodings: encodings });
-    // Before the offer, which carries the codecs offered.
-    await preferCodecs(videoSender, plan);
     // A screen share's sound goes with its picture, as one unit.
     const audioSender = audio ? connection.addTransceiver(audio, { direction: "sendonly", streams }) : null;
+    // Before anything is waited for, so a camera switched meanwhile finds what sends it.
     this.sending.set(capture, audioSender ? [videoSender, audioSender] : [videoSender]);
-    this.offered = { capture, transceiver: videoSender, plan, ...(lines === undefined ? {} : { lines }) };
+    this.offered = { capture, transceiver: videoSender, plan, lines };
+    // Before the offer, which carries the codecs offered.
+    await preferCodecs(videoSender, plan);
     const offer = await connection.createOffer();
     await connection.setLocalDescription({ type: "offer", sdp: stereoOpus(offer.sdp ?? "") });
     if (!videoSender.mid || !connection.localDescription) throw new Error("The offer gave the capture no mid");
@@ -343,8 +463,8 @@ export class BrowserMediaClient implements MediaClient {
    * negotiation.
    */
   private follow(capture: Capture, sender: RTCRtpSender, plan: EncodingPlan, lines: number | undefined) {
-    this.following.get(capture)?.();
-    const read = follow(plan, lines, performance.now(), {
+    this.following.get(capture)?.stop();
+    const following = follow(plan, lines, performance.now(), {
       apply: (encodings, degradation) => {
         const parameters = sender.getParameters() as RTCRtpSendParameters & {
           degradationPreference?: Degradation;
@@ -358,15 +478,15 @@ export class BrowserMediaClient implements MediaClient {
     const stop = every(READ_EVERY_MS, () => {
       void sender
         .getStats()
-        .then((stats) => read(readingOf(stats.values() as Iterable<StatsEntry>, performance.now())))
+        .then((stats) => following.read(readingOf(stats.values() as Iterable<StatsEntry>, performance.now())))
         .catch(() => undefined);
     });
-    this.following.set(capture, stop);
+    this.following.set(capture, { ...following, stop });
   }
 
   /** Stops reading the statistics of the share of `capture`, which is no longer sent. */
   private unfollow(capture: Capture) {
-    this.following.get(capture)?.();
+    this.following.get(capture)?.stop();
     this.following.delete(capture);
     this.board.forget(capture);
   }
@@ -500,11 +620,14 @@ export class BrowserMediaClient implements MediaClient {
   }
 
   setAudio(capture: Capture, on: boolean) {
+    if (!(capture instanceof Screen)) return;
+    capture.off = !on;
     // A disabled track sends silence: the share stays live, with no sound.
-    for (const track of capture.stream?.getAudioTracks() ?? []) track.enabled = on;
+    for (const track of capture.stream.getAudioTracks()) track.enabled = on;
   }
 
   stop(capture: Capture) {
+    if (capture instanceof Source) capture.stopped = true;
     this.unfollow(capture);
     for (const track of capture.stream?.getTracks() ?? []) track.stop();
     const connection = this.peers.sending?.connection;
@@ -572,6 +695,156 @@ export class BrowserMediaClient implements MediaClient {
 }
 
 /**
+ * A capture whose picture may come from one source after another: a camera, or something on
+ * the screen. Its stream stays the same and holds the tracks of the source it is on, so what
+ * reads the stream follows it: the preview, the `stats` lines and a share started again on a
+ * new connection.
+ */
+abstract class Source implements Capture {
+  abstract readonly kind: Capture["kind"];
+  abstract readonly audio: ScreenSound;
+  abstract readonly camera: LiveCamera | null;
+  readonly ended: Promise<void>;
+  /** The share has no source left: `ended` settles. */
+  end: () => void = () => undefined;
+  /** While it goes to another source, a picture that ends is the switch's to answer. */
+  switching = false;
+  /** Ends the share once it has been without a picture for too long. */
+  private losing: ReturnType<typeof setTimeout> | undefined;
+  /** graeae stopped it. */
+  stopped = false;
+
+  constructor(
+    readonly stream: MediaStream,
+    private readonly pictureless: number,
+  ) {
+    this.ended = new Promise((resolve) => (this.end = resolve));
+    this.listen(this.track);
+  }
+
+  /** The picture of the source it is on, live or ended. */
+  get track(): MediaStreamTrack {
+    return this.stream.getVideoTracks()[0]!;
+  }
+
+  /** Its picture, then the sound it sends, if any: in the order of its transceivers. */
+  get tracks(): MediaStreamTrack[] {
+    return [this.track, ...this.stream.getAudioTracks()];
+  }
+
+  /** Whether the source it is on is gone: let go of, or ended by the browser. */
+  get over(): boolean {
+    return this.track.readyState === "ended";
+  }
+
+  /** It is on the source of `tracks` from now on, and the one before is let go of. */
+  take(tracks: MediaStreamTrack[]) {
+    clearTimeout(this.losing);
+    const before = this.tracks;
+    // Added first: a stream left with nothing live in it ends what plays it.
+    for (const track of tracks) this.stream.addTrack(track);
+    for (const track of before) {
+      this.stream.removeTrack(track);
+      track.stop();
+    }
+    this.listen(this.track);
+  }
+
+  /** The source ended while the share goes to another: it waits for that one, but not for ever. */
+  private lost() {
+    this.losing = setTimeout(() => {
+      if (this.over && !this.stopped) this.end();
+    }, this.pictureless);
+  }
+
+  private listen(track: MediaStreamTrack) {
+    track.addEventListener("ended", () => {
+      if (track !== this.track) return;
+      if (this.switching) this.lost();
+      else this.end();
+    });
+  }
+}
+
+class Webcam extends Source {
+  readonly kind = "webcam";
+  readonly audio = null;
+
+  constructor(track: MediaStreamTrack, pictureless: number) {
+    super(new MediaStream([track]), pictureless);
+  }
+
+  get camera(): LiveCamera | null {
+    if (this.over) return null;
+    const { deviceId, facingMode } = this.track.getSettings();
+    return { id: deviceId ?? null, facing: facingOf(facingMode) };
+  }
+}
+
+/**
+ * How long a screen share goes on with no picture while its sharer picks another: the window
+ * shared was closed with the picker open. Under the 30 seconds after which the media server
+ * drops a track that receives nothing (`docs/research/media-server-access.md`), and the share
+ * with it: past them a pick would be shown to nobody.
+ */
+const PICTURELESS_MS = 20_000;
+
+class Screen extends Source {
+  readonly kind = "screen";
+  readonly camera = null;
+  /** The sharer turned its sound off. */
+  off = false;
+  /** Whether the source it is on has screen audio. */
+  found: boolean;
+
+  /** `stream` holds what was picked, and only its screen audio (`pickScreen`). */
+  constructor(stream: MediaStream, pictureless: number) {
+    super(stream, pictureless);
+    this.found = this.carries;
+  }
+
+  /** Whether it sends a sound, be it silence: only if it started with one. */
+  get carries(): boolean {
+    return this.stream.getAudioTracks().length > 0;
+  }
+
+  get audio(): ScreenSound {
+    return screenSound(this);
+  }
+
+}
+
+/**
+ * A sound of nothing, for a share that sends one and is on a source without: it goes on
+ * sending, as when its sharer turns the sound off. A sender with no track, a stopped one, or an
+ * audio context's with nothing playing in it sends no packets at all, and the media server
+ * drops a track that receives none for 30 seconds.
+ */
+function silence(): MediaStreamTrack {
+  const context = new AudioContext();
+  const zeros = context.createConstantSource();
+  zeros.offset.value = 0;
+  const out = context.createMediaStreamDestination();
+  zeros.connect(out);
+  zeros.start();
+  const track = out.stream.getAudioTracks()[0]!;
+  const stop = track.stop.bind(track);
+  track.stop = () => {
+    stop();
+    // Stopped again as the instance says the share has ended: a closed one refuses.
+    if (context.state !== "closed") void context.close();
+  };
+  return track;
+}
+
+/** The way a listed camera faces, where the browser's list says. */
+function listedFacing(device: MediaDeviceInfo): Camera["facing"] {
+  if (!("getCapabilities" in device)) return undefined;
+  const { facingMode } = (device as InputDeviceInfo).getCapabilities();
+  return facingMode && facingOf(facingMode[0]);
+}
+
+/**
  * Offers only the first of the plan's codecs this browser has, since the media server
  * picks its own favourite among several: on a Chromium screen share at one quality,
  * H.264 high when the browser encodes it in hardware; otherwise H.264 baseline, in
@@ -625,14 +898,4 @@ function watchTracks(kind: Capture["kind"], stream: MediaStream) {
     track.addEventListener("mute", () => tabLog.warn("capture.muted", { kind, track: track.kind }));
     track.addEventListener("unmute", () => tabLog.info("capture.unmuted", { kind, track: track.kind }));
   }
-}
-
-/**
- * Settles when the browser ends the capture's picture by itself: its "stop sharing" bar,
- * the shared tab or window closing, or the camera going away. A track graeae stops itself
- * fires no "ended", so this never settles for an ordinary stop.
- */
-function endedOf(stream: MediaStream): Promise<void> {
-  const [video] = stream.getVideoTracks();
-  return new Promise((resolve) => video?.addEventListener("ended", () => resolve(), { once: true }));
 }

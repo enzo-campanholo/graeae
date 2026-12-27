@@ -71,6 +71,8 @@ export const en: Messages = {
   nothingHere: {
     title: "Nothing here",
     body: "If someone sent you a link, ask them for a new one.",
+    before: "Been here before?",
+    goToGraeae: "Go to graeae",
   },
   invite: {
     title: "Invite",
@@ -85,12 +87,13 @@ export const en: Messages = {
     heading: "Set up graeae",
     body: "Paste the setup secret you deployed graeae with, and this browser becomes the owner’s.",
     secret: "Setup secret",
+    nameHint: "The name everyone in your rooms sees. Left empty, it’s “Owner”.",
     submit: "Set up",
     secretEmpty: "Paste the setup secret.",
     secretWrong: "That’s not the setup secret. Copy it again from where you keep it.",
     secretUnusable: (secret, file) =>
       fill(
-        "No secret works yet: this instance’s {secret} is missing or shorter than 32\u00A0characters. Set a longer one in the Cloudflare dashboard, in this Worker’s Settings › Variables and Secrets, or in {file} and deploy again. Then try again.",
+        "No secret works yet: this instance’s {secret} is missing or shorter than 32\u00A0characters. In the Cloudflare dashboard, open this Worker’s Settings › Variables and Secrets, press Rotate (or add it), paste a longer one and press Deploy. Or put it in {file} and deploy again. Then try again.",
         { secret, file },
       ),
     mediaTitle: "Secrets to fix",
@@ -106,7 +109,7 @@ export const en: Messages = {
     openPage: (page) => `Open ${page} in the dashboard`,
     whereToFix: (file) =>
       fill(
-        "Fix them in the Cloudflare dashboard: open this Worker’s Settings › Variables and Secrets, change them and press Deploy. If you deploy from the command line, you can put them in {file} and deploy again instead.",
+        "Fix them in the Cloudflare dashboard: open this Worker’s Settings › Variables and Secrets, press Rotate on each (or add it), paste the right value and press Deploy. If you deploy from the command line, you can put them in {file} and deploy again instead.",
         { file },
       ),
     checkAgain: "Check again",
@@ -213,13 +216,43 @@ export const en: Messages = {
       audioToggle: (kind, on) => (on ? `Turn your ${kind} audio off` : `Turn your ${kind} audio on`),
       previewLabel: (kind, hasPicture) => (hasPicture ? `Your ${kind}` : `Your ${kind}, with no picture`),
       handedOver: "Now sharing from your other device.",
-      failed: (kind) => `Your ${kind === "screen" ? "screen share" : "webcam share"} didn’t start. Try again.`,
+      failed: (kind, why) => {
+        if (why === "refused") return "graeae isn’t allowed to use your camera. Allow it in the address bar, then share again.";
+        if (why === "missing") return "No camera found. Plug one in, then share again.";
+        if (why === "held") return "Another program may be using your camera. Close it, then share again.";
+        if (why === "system")
+          return kind === "screen"
+            ? "Your system doesn’t let this browser capture the screen. Allow it in the system settings, then share again."
+            : "Your system doesn’t let this browser use the camera. Allow it in the system settings, then share again.";
+        return kind === "screen" ? "Your screen share didn’t start. Try again." : "Your webcam share didn’t start. Try again.";
+      },
+      camera: {
+        turn: (to) => (to === "front" ? "Switch to the front camera" : "Switch to the back camera"),
+        switchTo: (name) => `Switch to ${name}`,
+        switch: "Switch camera",
+        title: "Camera",
+        numbered: (number) => `Camera ${number}`,
+        failed: (why) => {
+          if (why === "refused") return "graeae isn’t allowed to use that camera. Allow it in the address bar, then switch again.";
+          if (why === "missing") return "That camera isn’t connected any more. Plug it in, then switch again.";
+          if (why === "held") return "Another program may be using that camera. Close it, then switch again.";
+          if (why === "system") return "Your system doesn’t let this browser use that camera. Allow it in the system settings, then switch again.";
+          return "That camera didn’t start. Try again.";
+        },
+        another: "The camera you chose isn’t connected, so this is another one.",
+      },
+      change: "Change what you share",
+      changeFailed: (why) =>
+        why === "system"
+          ? "Your system doesn’t let this browser capture the screen. Allow it in the system settings, then change again."
+          : "That didn’t start, so you’re still sharing the same thing. Try again.",
       note48Dismiss: "Dismiss the note on 48\u00A0fps",
       note48: "Capturing at 48\u00A0fps. Windows limits capture on a 144\u00A0Hz monitor. Set it to 120\u00A0Hz for 60\u00A0fps.",
       noteUploadDismiss: "Dismiss the note on your upload",
       noteUpload: (quality) =>
         `Your upload is too slow for 1080p, so this share is at ${quality === "720p30" ? "720p and 30\u00A0fps" : "720p"}.`,
       noteVideoOnly: "Video only. No one hears this share.",
+      noteUnsent: "Video only, as this share started without sound. Stop and share again to send its sound.",
       noteSoftware: "Encoded in software, which uses more CPU and can slow your game.",
     },
     screenNotice: {
@@ -241,14 +274,18 @@ export const en: Messages = {
       otherShares: "Other shares",
       empty: {
         budgetUsedUp: "This month’s usage budget is used up.",
-        budgetUsedUpOwner: "Watching stops until the month resets or you raise it. Shares stay live.",
-        budgetUsedUpMember: "Watching stops until the month resets or the owner raises it. Shares stay live.",
+        budgetUsedUpOwner: (day) => `Watching comes back on ${day}, or as soon as you raise the budget. Shares stay live.`,
+        budgetUsedUpMember: (day) => `Watching comes back on ${day}, or as soon as the owner raises the budget. Shares stay live.`,
         raiseInUsage: "Raise it in Usage",
         followingIdle: (name) => fill("{name} isn’t sharing anything now.", { name }),
         followingHint: "What they share next appears here.",
         notWatching: "You’re not watching anything yet.",
         onlyYouSharing: "Only you are sharing.",
         noOneSharing: "No one is sharing yet.",
+        shareEnded: (name, kind) => (name === null ? fill(`Your ${shareWord(kind)} share ended.`, {}) : fill(`${sharePhrase("{name}", kind)} share ended.`, { name })),
+        didNotOpen: (name, kind) => (name === null ? fill(`Your ${shareWord(kind)} didn’t open.`, {}) : fill(`${sharePhrase("{name}", kind)} didn’t open.`, { name })),
+        pickAgainHint: "Pick it again to try once more.",
+        whoeverCanWatch: "Whoever is here can watch what you share.",
         pickShareHint: "Pick a share to watch it, or watch everything.",
         startSharingHint: "Share your screen or webcam, and whoever is here can watch it.",
         startSharingWebcamHint: "Share your webcam, and whoever is here can watch it.",
@@ -263,6 +300,14 @@ export const en: Messages = {
         down: "Down arrow",
         jump: "Jump",
         duck: "Duck",
+        leaderboard: "Leaderboard",
+        place: (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`,
+        over: (score, newBest, yours) =>
+          [
+            `Game over. ${score}\u00A0${score === 1 ? "point" : "points"}${newBest ? ", your new best in this room" : yours ? "" : ", not a new best in this room"}.`,
+            ...(yours && !newBest ? [`Your best in this room is ${yours.score}.`] : []),
+            ...(yours ? [`Your place on the leaderboard: ${yours.place} of ${yours.of}.`] : []),
+          ].join(" "),
       },
       budgetStrip: {
         past: (level) => `Usage is past ${level} of this month’s usage budget.`,
@@ -303,6 +348,7 @@ export const en: Messages = {
   },
   owner: {
     navLabel: "Owner page",
+    releasesLabel: (release) => `${release}, graeae’s releases on GitHub`,
     loadFailed: "Couldn’t load this section. Reload the page to try again.",
     sections: {
       people: {

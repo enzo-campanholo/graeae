@@ -106,6 +106,86 @@ export async function closingTooltipPointer(page: Page, text: string): Promise<(
   return () => page.evaluate<string[] | null>("window.__closingTooltipPointer");
 }
 
+/**
+ * Ends the dino game's run on `page` now, with `score` on it, as running into something does: no
+ * test can play it to a given score. The fake-media build leaves the game on the window.
+ */
+export async function endRun(page: Page, score: number) {
+  await page.waitForFunction("globalThis.__dino?.activated && !globalThis.__dino.playingIntro && !globalThis.__dino.crashed");
+  await page.evaluate(`{
+    const game = globalThis.__dino;
+    game.distanceRan = ${score} * 40;
+    game.canvasCtx.clearRect(425, 0, 175, 22);
+    game.distanceMeter.achievement = false;
+    game.distanceMeter.update(0, game.distanceRan);
+    game.gameOver();
+  }`);
+}
+
+/** Starts the next run of the dino game on `page`, once the pause after a crash lets `key`. */
+export async function runAgain(page: Page, key = "Enter") {
+  await expect(async () => {
+    await page.keyboard.press(key);
+    expect(await page.evaluate("globalThis.__dino.crashed")).toBe(false);
+  }).toPass();
+}
+
+/** Two frames: what a scroll or a resize sets on the next one has landed. */
+export const FRAMES = "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))";
+
+/**
+ * What the leaderboard on `page`'s stage lies over, or is cut by: nothing, wherever it goes and
+ * whatever else is on the stage. It is measured as drawn, with your arrow and the names' marks,
+ * and with the names that are written, once a resize just before has landed: until then the
+ * lines are those of the last size.
+ */
+export const boardCovers = (page: Page) =>
+  page.evaluate<string[]>(`(async () => {
+    await ${FRAMES};
+    const main = document.querySelector("main");
+    const others = [...main.querySelectorAll("[data-licence], .keys, button, .note, :scope > :first-child > *")];
+    const holds = main.querySelector(".empty").getBoundingClientRect();
+    const drawn = [...main.querySelectorAll("section li path:last-child, section li .written")].filter((one) => one.checkVisibility({ visibilityProperty: true }));
+    const found = drawn.length ? [] : ["no lines"];
+    for (const line of drawn.map((one) => one.getBoundingClientRect())) {
+      if (line.top < holds.top || line.left < holds.left || line.right > holds.right || (innerWidth >= 640 && line.bottom > holds.bottom)) found.push("the stage's edge");
+      for (const other of others) {
+        const box = other.getBoundingClientRect();
+        if (line.left < box.right && line.right > box.left && line.top < box.bottom && line.bottom > box.top) found.push(other.className || other.textContent);
+      }
+    }
+    return [...new Set(found)];
+  })()`);
+
+/**
+ * Counts from now on how often your line on `page`'s leaderboard goes away and comes back, as it
+ * flashes, by looking at it in every frame.
+ */
+export const watchFlashes = (page: Page) =>
+  page.evaluate<void>(`(() => {
+    const watched = "flashes" in globalThis;
+    globalThis.flashes = [];
+    if (watched) return;
+    let away = false;
+    const look = () => {
+      const line = document.querySelector("main section .yours");
+      const gone = !!line && getComputedStyle(line).opacity === "0";
+      if (gone && !away) globalThis.flashes.push(performance.now());
+      away = gone;
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`);
+/** When each flash since `watchFlashes` began, in milliseconds. */
+export const flashesOf = (page: Page) => page.evaluate<number[]>("globalThis.flashes");
+/** Your line has flashed `times` since `watchFlashes`, and does not again. */
+export async function flashed(page: Page, times: number) {
+  await expect.poll(async () => (await flashesOf(page)).length).toBe(times);
+  // Longer than one more would take to start: it waits for the leaderboard's own fade.
+  await page.waitForTimeout(700);
+  expect(await flashesOf(page), "it flashes no more than that").toHaveLength(times);
+}
+
 /** How long the instance keeps a lost member present and sharing, waiting for them to come back (`GRACE_MS`), and a margin. */
 const LEFT_WITHIN_MS = 40_000;
 

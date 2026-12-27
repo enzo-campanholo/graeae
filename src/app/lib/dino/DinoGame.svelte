@@ -38,8 +38,8 @@
     held?: boolean;
     /** Its night came, at 700 points and every 700 after, or went, 12 seconds on. */
     onnight?: (night: boolean) => void;
-    /** A run ended (true), or the next one began. */
-    onover?: (over: boolean) => void;
+    /** A run ended, with the points the game shows for it, or (null) the next one began. */
+    onover?: (score: number | null) => void;
   } = $props();
 
   const HIGH_SCORE_KEY = "graeae:dino";
@@ -67,7 +67,7 @@
             if (score === 0 || score > highScore()) writeStored(HIGH_SCORE_KEY, String(score));
           },
           onNight: (night) => onnight?.(night),
-          onOver: (over) => onover?.(over),
+          onOver: (score) => onover?.(score),
         }),
     );
     game.start();
