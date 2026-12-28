@@ -214,3 +214,113 @@ the repo):
 - **[measured]** After the fixes, `pnpm typecheck` and `pnpm lint` exit 0, and one `pnpm test`, which
   built first as `HEAD` had moved, passed 40 files and 590 tests then 84 journeys in 400 s, peak
   tree PSS 2459 MB.
+
+## 2026-12-24: the lanes stopped overlapping, and the push ran everything twice
+
+Measured on the same machine, from `0379bcd1` (before) to branch `perf/faster-checks` (after),
+with 623 Vitest tests and 175 in Playwright in every run.
+
+| Run | Before | After |
+| --- | --- | --- |
+| Playwright half | 11.5 and 12.0 min | 9.3 and 9.3 min |
+| `pnpm test` | 722 s | about 590 and 595 s, without the wait for the lock |
+| A push right after `pnpm test` passed on the same files | `pnpm test` again | under 1 s |
+
+- **[measured]** The media client's loopback had stopped running beside the journeys: the first
+  journey after the ownerless ones started at 131.6 s, once the loopback was over, and the second
+  worker sat idle from then on.
+- **[source]** Playwright groups projects into phases by their `dependencies` and starts a phase only
+  when the one before has ended. `a0f2aa3f` gave the journeys a dependency, `no owner yet`, which put
+  them a phase after the loopback. The loopback and the deploy folder now depend on it too, so they
+  share the journeys' phase.
+- **[source]** `scripts/test.sh` keeps a hash of what a whole passing `pnpm test` ran on: every file
+  git does not ignore but Markdown, docs and tickets, the env files, the installed packages, Node
+  and Chromium. The pre-push hook skips the suite only when the hash still matches in that checkout.
+  `pnpm test` itself always runs everything, and a run with arguments, or one during which a file
+  changed, is not kept.
+- **[measured]** Peak tree PSS 2565 and 2471 MB, against 2424 and 2123 MB before, each time in the
+  journeys after the loopback has ended, so the overlap does not set it. While the two lanes overlap it
+  stays under 2260 MB.
+
+**Where the journeys' time goes** **[measured]**, from Playwright's own steps: of about 590 s, some
+200 s is waiting on the app's real timers, the 10, 20 and 30 seconds of reconnecting, grace and
+faltering. In one full run and in 1 of 24 repeats of `stage.spec.ts:247`, a member whose page had
+closed was counted as lost, and `leave()` waited out their 30-second grace. Why that socket closed
+uncleanly is **[unverified]**; closing the pages one by one, or 300 ms later, showed no clear difference.
+
+**Tried and left out:**
+
+- **Traces off.** 64 journeys took 2.2 min either way **[measured]**.
+- **Typecheck and lint at once in the pre-commit hook.** 17 s against 20 to 22 s, for 600 MB more
+  **[measured]**.
+- **A second instance for a second lane of journeys.** Still ruled out by the 2.5 GB a heavy run may
+  take. It would bring the Playwright half to about 6 minutes **[inferred]**, for about 500 MB more for
+  the server and another browser on top.
+
+## 2026-12-24, later: fewer journeys, and shared waits
+
+From `2f9700b8` (before) to branch `perf/trim-tests` (after), on the same machine. Which journeys
+went, what covers each and what was folded where is in ticket 76.
+
+| Run | Before | After |
+| --- | --- | --- |
+| Tests | 623 Vitest, 175 Playwright | 623 Vitest, 170 Playwright |
+| Playwright half | 9.3 and 9.3 min | 6.7 min |
+| `pnpm test` | about 590 and 595 s | 432 s |
+
+- **[measured]** Peak tree PSS 2545 MB, as before. The changed journey files had passed twice in a
+  row, 84 of 84.
+- **[source]** A journey that said a tab that only shares reports no usage waited 43 s for what the fake
+  media client makes certain: it answers null without a receiving connection, and a report is made
+  only from an answer. Another journey asserts that such a tab has no receiving connection.
+
+## 2026-12-24, last: a pool of its own, and two copies of the app
+
+Branch `perf/own-memory`, on top of `perf/trim-tests`. The 2.5 GB a heavy run could take, above, was
+what fits beside the agents in the memory they share; a run now has its own 3.5 GB (`scripts/heavy.sh`).
+
+| `pnpm test` | Whole run | Playwright half | Peak tree PSS |
+| --- | --- | --- | --- |
+| One copy, two workers | 432 and 442 s | 6.7 and 6.8 min | 2545 and 2600 MB |
+| Two copies, three workers | 328 and 308 s, one loopback failure | 4.8 and 4.6 min | 3160 and 3379 MB |
+| **Two copies, two workers** | 357, 351 and 343 s | 5.4, 5.3 and 5.1 min | 3447, 3521 and 3277 MB |
+
+- **[measured]** The scope never reached its limit in the run watched for it, where its anonymous memory
+  peaked at 1844 MB; much of the
+  PSS is mapped files. The machine kept about 2.4 GB available throughout.
+- **[measured]** With three workers a loopback test missed its 10 ms by 0.4 ms once in two runs, and never
+  in ten full runs with two workers. That the extra journey caused it is **[inferred]**.
+- **[source]** Each copy is a `vite preview` process with its own in-memory instance. Vite stops a second
+  preview of a project unless it is given `--bypass-lock`; the check only guards against starting the same
+  one twice.
+
+## 2026-12-26: the same branches, with 1.0 and the leaderboard merged in
+
+| `pnpm test` | Whole run | Playwright half | Tests |
+| --- | --- | --- | --- |
+| `main` (`d6f0c254`) | about 1,220 s | 19.8 min | 776 Vitest, 248 Playwright |
+| `perf/faster-checks` | 1,124 s | 18.1 min | the same |
+| `perf/trim-tests` | 971 s | 15.6 min | 776 Vitest, 243 Playwright |
+| `perf/own-memory` | 619 and 622 s | 9.7 and 9.7 min | the same |
+
+- **[measured]** One run each but for the last. `main`'s whole run is its Playwright half and its Vitest run
+  added up; other agents were at work on the machine during it.
+- **[measured]** `gone.spec.ts` is now the longest file on the first copy, 189 s for 8 journeys, most of it
+  the app's real timers.
+
+## 2026-12-27: the whole suite on GitHub, not in the pre-push hook
+
+From `main` (`af344be0`) to branch `ci/tests-on-github`. A push no longer runs the suite here; GitHub runs it
+on seven standard runners at once (`.github/workflows/tests.yml`), free for a public repo. The hash that let the
+hook skip a suite these files had just passed went with the hook.
+
+| The whole suite | Time | Passed |
+| --- | --- | --- |
+| Here, in the pre-push hook | about 10 min 23 s | 4 of 4 |
+| GitHub, one runner, before the tests of ticket 04 (`flaky-sound-tests`) were fixed | 11 to 12 min | 4 of 12 |
+| GitHub, seven runners, six of the seven fixed | about 5 min | 11 of 12 |
+| **GitHub, seven runners, all seven fixed** | 4 min 22 s to 5 min 11 s | 12 of 12 |
+
+- **[measured]** A run uses 22 to 24 machine minutes in all, over the seven runners.
+- **[measured]** The parts list the same 243 Playwright tests as the whole suite, each once.
+- No test was removed or loosened, and none is retried.

@@ -113,17 +113,21 @@ test("a watched screen share's picture and sound both start WATCH_DELAY_MS behin
 // With both at WATCH_DELAY_MS, the sound's jitter buffer and device held it longer than the
 // picture's, and the media server gives each its own stream, so Chrome never lines them up
 // (`watch-delay.ts`). Only a browser shows that its statistics reach the steering under the
-// names it reads, and that the steering moves the sound: with no reading the sound stays at
-// WATCH_DELAY_MS, which is inside its bounds. Where the sound then settles is checked in
-// `test/watch-delay.test.ts`, with no browser: here it follows how busy the machine is, as
-// late frames bend the picture's reading (`.scratch/flaky-sound-tests/diagnosis.md`).
+// names it reads, and that the steering moves the sound: with no reading the sound stays where
+// it is, which is inside its bounds. At WATCH_DELAY_MS it can already be as far after the
+// picture as the steering wants, and is then rightly left there, so here it is first put 100 ms
+// later. Where the sound then settles is checked in `test/watch-delay.test.ts`, with no
+// browser: here it follows how busy the machine is, as late frames bend the picture's reading
+// (`.scratch/flaky-sound-tests/diagnosis.md`).
 
-test("a watched screen share's sound is steered away from WATCH_DELAY_MS by Chromium's own statistics, and its picture stays there", async ({ page }) => {
-  const seen = await scenario<SteeredSeen>(page, "screenShareSteered(20)");
+const TOO_LATE_MS = WATCH_DELAY_MS + 100;
+
+test("a watched screen share's sound put too late is steered by Chromium's own statistics, and its picture stays there", async ({ page }) => {
+  const seen = await scenario<SteeredSeen>(page, `screenShareSteered(20, ${TOO_LATE_MS})`);
 
   expect(seen.seconds.map((second) => second.picture)).toEqual(Array(seen.seconds.length).fill(WATCH_DELAY_MS));
-  // The scenario ends at the first move, so with none in the 20 s this is still WATCH_DELAY_MS.
-  expect(seen.seconds.at(-1)!.sound).not.toBe(WATCH_DELAY_MS);
+  // The scenario ends at the first move, so with none in the 20 s this is still TOO_LATE_MS.
+  expect(seen.seconds.at(-1)!.sound).not.toBe(TOO_LATE_MS);
   for (const { sound } of seen.seconds) {
     expect(sound).toBeGreaterThanOrEqual(WATCH_DELAY_MS - SOUND_UNDER_MOST_MS);
     expect(sound).toBeLessThanOrEqual(WATCH_DELAY_MS + SOUND_OVER_MOST_MS);

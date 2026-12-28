@@ -7,7 +7,7 @@ import { BrowserMediaClient } from "../../../src/app/lib/media/browser.ts";
 import type { Capture, Pulled } from "../../../src/app/lib/media/client.ts";
 import { streamSummaries, type Counted, type StreamSummary } from "../../../src/app/lib/media/stats.ts";
 import type { StatsEntry } from "../../../src/app/lib/media/transport.ts";
-import { totalsOf, soundAfterPicture, WATCH_DELAY_MS } from "../../../src/app/lib/media/watch-delay.ts";
+import { totalsOf, soundAfterPicture } from "../../../src/app/lib/media/watch-delay.ts";
 import { tabLog } from "../../../src/app/lib/log.ts";
 import type { MediaPurpose, ShareKind } from "../../../src/shared/socket/index.ts";
 import type { LogRequest, TabEvent } from "../../../src/shared/socket/log.ts";
@@ -219,10 +219,10 @@ class Run {
   /**
    * The watch `watched` of a screen share with its sound, for `seconds`: each second, how
    * much longer the sound took than the picture over it, and each receiver's delay. With
-   * `untilMoved`, no longer than the first second that ends with the sound's delay moved from
-   * WATCH_DELAY_MS, where it starts.
+   * `from`, the sound's delay is first put there, and it is followed no longer than the first
+   * second that ends with the delay moved from it.
    */
-  async steered(watched: Watched, seconds: number, untilMoved = false): Promise<SteeredSeen> {
+  async steered(watched: Watched, seconds: number, from?: number): Promise<SteeredSeen> {
     const picture = this.receiver(watched.mid);
     const sound = this.receiver(watched.audio!);
     const read = async () => {
@@ -230,6 +230,7 @@ class Run {
       return { picture: totalsOf(entries, watched.mid), sound: totalsOf(entries, watched.audio!) };
     };
     const steered: SteeredSeen = { seconds: [] };
+    if (from !== undefined) sound.jitterBufferTarget = from;
     let then = await read();
     for (let second = 0; second < seconds; second++) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -239,7 +240,7 @@ class Run {
           ? soundAfterPicture([then.picture, now.picture], [then.sound, now.sound])
           : null;
       steered.seconds.push({ after, picture: picture.jitterBufferTarget, sound: sound.jitterBufferTarget });
-      if (untilMoved && sound.jitterBufferTarget !== WATCH_DELAY_MS) break;
+      if (from !== undefined && sound.jitterBufferTarget !== from) break;
       then = now;
     }
     return steered;
@@ -353,11 +354,11 @@ export async function screenShareWithSound(): Promise<WatchesSeen> {
   return { watches: [watch], received };
 }
 
-/** A watch of a screen share with its screen audio, followed until its sound's delay moves, for `seconds` at most. */
-export async function screenShareSteered(seconds: number): Promise<SteeredSeen> {
+/** A watch of a screen share with its screen audio, its sound's delay put at `from`, followed until that moves, for `seconds` at most. */
+export async function screenShareSteered(seconds: number, from: number): Promise<SteeredSeen> {
   const run = new Run();
   const watch = await run.watch("screen", true);
-  const steered = await run.steered(watch, seconds, true);
+  const steered = await run.steered(watch, seconds, from);
   run.close();
   return steered;
 }

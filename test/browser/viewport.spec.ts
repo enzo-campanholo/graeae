@@ -359,6 +359,8 @@ test("the owner page under 40rem keeps 8px of its panel at each side of its cont
   await page.goto("/owner/people");
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   const panel = page.getByRole("dialog", { name: "Owner" });
+  // It grows as it opens, and the two boxes are read one after the other.
+  await panel.evaluate((element) => Promise.all(element.getAnimations().map((one: { finished: Promise<unknown> }) => one.finished)));
   const [outer, content] = [(await panel.boundingBox())!, (await panel.getByRole("main").boundingBox())!];
   expect(Math.round(content.x - outer.x)).toBe(8);
   expect(Math.round(outer.x + outer.width - (content.x + content.width))).toBe(8);

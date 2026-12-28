@@ -188,6 +188,8 @@ describe("a try that falls due while another close of the same record is under w
         await passing;
       }
       expect(instance.media.calls("close")).toBe(2);
+      // The next try is timed from when the instance hears of the failure, so time waits for that.
+      if (fail) await until(() => instance.logs().filter((line) => line.event === "retry.scheduled").length === 2);
 
       await pass(instance, 10 * SECOND, [ownerTab]);
       await until(() => instance.media.connections().flat().length === 0);

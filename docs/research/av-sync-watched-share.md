@@ -339,8 +339,10 @@ come after the picture. Without `media-playout`, the device delay counts as 0, a
 later, not earlier. A browser without `jitterBufferTarget` is not steered at all (the check in `steer`) [source].
 
 Two automatic tests cover this. The loopback (`test/loopback`) checks what only a browser shows: at
-a picture delay of 250, Chromium's real statistics reach the steering and move the sound's target
-from 250, inside its bounds, and the picture's target stays at 250. With the sharer's sound off, the
+a picture delay of 250, Chromium's real statistics reach the steering and move the sound's target,
+first put at 350, inside its bounds, and the picture's target stays at 250. (Until 2026-12-27 it
+started at 250, where the sound is sometimes already 30 to 40 ms after the picture and is rightly
+left alone.) With the sharer's sound off, the
 sound stays at 250. `test/watch-delay.test.ts` checks where the loop goes, with the real
 `soundAfterPicture` and `soundDelay` around a model of Chromium's sound buffer
 (`test/steered-watch.ts`), at picture delays of 100, 250 and 400. After a steady picture the sound

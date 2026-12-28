@@ -1,7 +1,7 @@
 # Coding standards
 
-What a review checks that no tool does. Typecheck and lint run before every commit, and
-`pnpm test` before every push (`.githooks/`).
+What a review checks that no tool does. Typecheck and lint run before every commit
+(`.githooks/`), and every test on GitHub after every push (`.github/workflows/tests.yml`).
 
 Read a change with `bash scripts/review-diff.sh <base> <dir>`: its `--stat`, then one patch per file in `<dir>`, with `.scratch/` left out.
 

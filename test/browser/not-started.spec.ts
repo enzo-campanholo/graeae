@@ -142,6 +142,8 @@ test("a failure of a press on the empty stage is said under its choices, moving 
   const stage = stageOf(page);
   const choice = stage.getByRole("button", { name: "Share webcam" });
   await cameraFails(page, HELD);
+  // The font's own widths move the choices by a fraction of a pixel as it comes in.
+  await page.evaluate("document.fonts.ready.then(() => undefined)");
   const was = await choice.boundingBox();
   await choice.click();
   await expect(stage.getByText(heldLine)).toBeVisible();

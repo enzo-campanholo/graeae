@@ -1,0 +1,65 @@
+# Every test `pnpm test` runs, on GitHub's standard runners: on each push that carries code, and on
+# pull requests from forks. The parts together are the whole suite, each on a runner of its own
+# with one browser at a time. It reads no secrets, deploys nothing and calls no instance: every
+# test runs on the fakes.
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+    # Tickets, docs and other Markdown, which no test reads.
+    paths-ignore: &untested [".scratch/**", "docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: *untested
+
+permissions:
+  contents: read
+
+# A newer push to a branch replaces the run before it. Each push to main keeps its own.
+concurrency:
+  group: tests-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: ${{ matrix.part }}
+    # A branch of this repo is tested when it is pushed, so its pull request need not be.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [worker, media, dropped, gone, second, stage, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The full Chromium, as shell.nix provides, not the smaller one Playwright runs headless.
+      - name: Install Chromium
+        if: matrix.part != 'worker'
+        run: |
+          pnpm exec playwright install --with-deps --no-shell chromium
+          path=$(node -p "require('@playwright/test').chromium.executablePath()")
+          "$path" --version
+          echo "GRAEAE_CHROMIUM=$path" >>"$GITHUB_ENV"
+      - name: Run the tests
+        run: bash scripts/test-part.sh ${{ matrix.part }}
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-${{ matrix.part }}-${{ github.run_attempt }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
